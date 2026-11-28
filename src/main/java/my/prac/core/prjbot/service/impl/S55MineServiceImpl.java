@@ -10080,6 +10080,43 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         m.put("mode", mineMercPreModeK(items, k) ? 1 : 0); // [2026-11-06] 선공/협공, [2026-11-18] 용병마다
         return m;
     }
+    /** [2026-11-28] 채팅 "/용병" -- 내 광산 용병(이름 · 직업 · 레벨 · 속성 · 장비 · 3차 스킬 열림)을 글로. 읽기만 한다(계정이 없으면 만들지 않는다). */
+    public String mineMercChat(String userName) {
+        if (userName == null || userName.trim().isEmpty()) return "유저명을 확인할 수 없어요.";
+        if (!mineAccess(userName)) return "⛏️ 광산은 아직 준비 중입니다.";
+        final String NL = "♬"; // 채팅 줄바꿈(BotS5ServiceImpl.NL과 같음)
+        Map<String, Integer> items = mineItems(userName);
+        StringBuilder sb = new StringBuilder("⚔️ " + userName + " 님의 용병").append(NL);
+        int n = 0;
+        for (int k = 0; k <= MINE_MERC_K3; k++) {
+            int lv = mineMercLv(items, k);
+            if (lv <= 0) continue;
+            n++;
+            int c = mineMercCls(items, k), el = mineMercEl(items, k), slot = mineMercSlotOf(k);
+            boolean on = slot == 3 ? mineMercOn3(items) : slot == 2 ? mineMercOn2(items) : mineMercOn(items) == k;
+            sb.append(NL).append("[").append(slot).append("번째 칸] ").append(mineMercNm(items, k, "NM")).append(" · ").append(MINE_MERC_NAMES[c])
+              .append(" Lv.").append(lv).append(on ? " (함께 다님)" : "").append(NL);
+            sb.append(" 속성: ").append(S5MineMobs.ELEM_NAMES[el]).append(" · 공격력 ").append(String.format("%,d", mineMercAtk(items, k))).append(NL);
+            List<String> gear = new ArrayList<>();
+            for (int i = 0; i < MG_PARTS.length; i++) {
+                int g = Math.max(0, Math.min(7, items.getOrDefault(mineMercKey(k, "G" + MG_PARTS[i]), 0)));
+                if (g > 0) gear.add(MG_PART_NAMES[i] + " " + g + "성");
+            }
+            sb.append(" 장비: ").append(gear.isEmpty() ? "없음" : String.join(", ", gear)).append(NL);
+            if (!gear.isEmpty()) {
+                int[] b = mineMgBonus(items, k);
+                List<String> e = new ArrayList<>();
+                if (b[0] > 0) e.add("공격력 +" + b[0] + "%");
+                if (b[1] > 0) e.add("치명타 " + b[1] + "%");
+                if (b[2] > 0) e.add("상성 피해 +" + b[2] + "%");
+                if (!e.isEmpty()) sb.append("  └ ").append(String.join(" · ", e)).append(NL);
+            }
+            String[] s3 = mineMercSkill3(c, el);
+            sb.append(" 3차 스킬: ").append(s3[0]).append(mineMercU3Ok(userName, items, k) ? " ✅ 열림" : " 🔒 잠김").append(NL);
+        }
+        if (n == 0) return "⚔️ " + userName + " 님은 아직 계약한 용병이 없어요." + NL + "광산 왕도의 용병소에서 계약할 수 있어요.";
+        return sb.toString().trim();
+    }
     static List<HashMap<String, Object>> mineMercCards(Map<String, Integer> items) {
         List<HashMap<String, Object>> l = new ArrayList<>();
         for (int k = 0; k <= MINE_MERC_K3; k++) l.add(mineMercCard(items, k)); // [2026-11-18] 목록 번호 = 기록 번호(3 = 두 번째 칸, [2026-11-23] 4 = 세 번째 칸)

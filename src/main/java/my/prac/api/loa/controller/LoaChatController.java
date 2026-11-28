@@ -690,6 +690,9 @@ public class LoaChatController {
 			case "/광산": // [2026-10-28] 광산 게임 바로 들어가기 링크(계정이 없으면 지금 이름으로 만든다)
 				val = s5.mineLink(reqMap);
 				break;
+			case "/용병": // [2026-11-28] 내 광산 용병 정보(이름·직업·레벨·속성·장비·3차 스킬 열림)
+				val = s5.mineMerc(reqMap);
+				break;
 			case "/광산공지": // [2026-10-28] 관리자 전용(비공개) -- 광산에 들어올 때 한 번 뜨는 "광산 소식" 바꾸기(소스 수정 없이)
 				val = s5.setMineNotice(reqMap);
 				break;
