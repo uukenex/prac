@@ -137,7 +137,7 @@ public class Season5Controller {
 
     /** [2026-11-28] /용병 -- 내 광산 용병 정보. */
     public String mineMerc(HashMap<String, Object> map) {
-        return s5Service.mineMercChat(userNameOf(map));
+        return s5Service.mineMercChat(userNameOf(map), param1Of(map)); // [2026-11-28] /용병 이름 -- 다른 사람 것도
     }
 
     /** /갱신 — 다른 시즌들의 /갱신과 같이 눌리는 공용 명령어에 얹어서 호출됨(LoaChatController 참고) */

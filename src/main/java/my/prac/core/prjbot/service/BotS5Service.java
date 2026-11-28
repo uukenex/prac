@@ -523,6 +523,9 @@ public interface BotS5Service {
     /** [2026-11-28] /용병 -- 내 광산 용병 정보(이름·직업·레벨·속성·장비·3차 스킬 열림). */
     String mineMercChat(String userName);
 
+    /** [2026-11-28] /용병 이름 -- 다른 사람 용병(이름 앞부분만 써도). */
+    String mineMercChat(String userName, String query);
+
     /** [2026-09-30] 몬스터 정보 표(웹 도감 탭 몬스터도감의 원본)용 -- 층별 일반/보스 몬스터의
      *  HP/ATK/DEF/처치 PP/전투력/안전기준을 실제 전투와 같은 계산(applyHardcoreFloorScale 등)으로 만든 표. */
     java.util.List<java.util.HashMap<String, Object>> monsterInfoTable();

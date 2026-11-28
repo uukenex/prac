@@ -10081,10 +10081,17 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return m;
     }
     /** [2026-11-28] 채팅 "/용병" -- 내 광산 용병(이름 · 직업 · 레벨 · 속성 · 장비 · 3차 스킬 열림)을 글로. 읽기만 한다(계정이 없으면 만들지 않는다). */
-    public String mineMercChat(String userName) {
-        if (userName == null || userName.trim().isEmpty()) return "유저명을 확인할 수 없어요.";
-        if (!mineAccess(userName)) return "⛏️ 광산은 아직 준비 중입니다.";
+    public String mineMercChat(String userName) { return mineMercChat(userName, null); }
+    /** [2026-11-28] "/용병 로스" -- 다른 사람 것도(이름 앞부분만 써도 -- /탑현황과 같은 resolveUserName). 남의 것은 읽기만. */
+    public String mineMercChat(String viewer, String query) {
+        if (viewer == null || viewer.trim().isEmpty()) return "유저명을 확인할 수 없어요.";
+        if (!mineAccess(viewer)) return "⛏️ 광산은 아직 준비 중입니다.";
         final String NL = "♬"; // 채팅 줄바꿈(BotS5ServiceImpl.NL과 같음)
+        String userName = viewer;
+        if (query != null && !query.trim().isEmpty()) {
+            userName = resolveUserName(query.trim());
+            if (userName == null) return "🔍 '" + query.trim() + "' 로 시작하는 유저를 찾을 수 없습니다.";
+        }
         Map<String, Integer> items = mineItems(userName);
         StringBuilder sb = new StringBuilder("⚔️ " + userName + " 님의 용병").append(NL);
         int n = 0;
@@ -10111,10 +10118,21 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 if (b[2] > 0) e.add("상성 피해 +" + b[2] + "%");
                 if (!e.isEmpty()) sb.append("  └ ").append(String.join(" · ", e)).append(NL);
             }
-            String[] s3 = mineMercSkill3(c, el);
-            sb.append(" 3차 스킬: ").append(s3[0]).append(mineMercU3Ok(userName, items, k) ? " ✅ 열림" : " 🔒 잠김").append(NL);
+            sb.append(" 3차 스킬: ").append(mineMercU3Ok(userName, items, k) ? "✅ 열림" : "🔒 잠김").append(NL); // [2026-11-28] 스킬 이름은 안 보인다
         }
         if (n == 0) return "⚔️ " + userName + " 님은 아직 계약한 용병이 없어요." + NL + "광산 왕도의 용병소에서 계약할 수 있어요.";
+        // [2026-11-28] 주인 장비로 용병이 받는 효과(피해 / 스킬 쿨타임) -- 모든 용병에게
+        List<String> own = new ArrayList<>();
+        int nd = mineMercNeckPct(items, MINE_ITEM_MERC_DMG_NECK), nc = mineMercNeckPct(items, MINE_ITEM_MERC_CD_NECK), wp = mineWeaponMercPct(items);
+        if (nd > 0) own.add("투지의 목걸이 " + items.getOrDefault(MINE_ITEM_MERC_DMG_NECK, 0) + "단계: 용병 피해 +" + nd + "%");
+        if (wp > 0) { MineWeapon w = mineWeaponOn(items); own.add((MINE_ITEM_BH_TREMOR.equals(w.code) ? "베히모스의 전율" : "거룡의 이빨") + ": 용병 공격력 +" + wp + "%"); }
+        if (nc > 0) own.add("지휘관의 목걸이 " + items.getOrDefault(MINE_ITEM_MERC_CD_NECK, 0) + "단계: 용병 2차 스킬 쿨타임 -" + nc + "%");
+        if (mineBhArmorOn(items)) own.add("베히모스의 비늘 갑옷: 용병 2차 스킬 쿨타임 -" + MINE_BH_ARMOR_CD2 + "% · 3차 스킬 쿨타임 -" + MINE_BH_ARMOR_CD3 + "%");
+        if (!own.isEmpty()) {
+            sb.append(NL).append("🔸 주인 장비로 받는 효과").append(NL);
+            for (String o : own) sb.append(" · ").append(o).append(NL);
+            if (nd > 0 || wp > 0) sb.append(" (용병 공격력에는 이미 들어가 있어요)").append(NL);
+        }
         return sb.toString().trim();
     }
     static List<HashMap<String, Object>> mineMercCards(Map<String, Integer> items) {
