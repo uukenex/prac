@@ -10124,12 +10124,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         // [2026-11-28] 주인 장비로 용병이 받는 효과(피해 / 스킬 쿨타임) -- 모든 용병에게
         List<String> own = new ArrayList<>();
         int nd = mineMercNeckPct(items, MINE_ITEM_MERC_DMG_NECK), nc = mineMercNeckPct(items, MINE_ITEM_MERC_CD_NECK), wp = mineWeaponMercPct(items);
-        if (nd > 0) own.add("투지의 목걸이 " + items.getOrDefault(MINE_ITEM_MERC_DMG_NECK, 0) + "단계: 용병 피해 +" + nd + "%");
-        if (wp > 0) { MineWeapon w = mineWeaponOn(items); own.add((MINE_ITEM_BH_TREMOR.equals(w.code) ? "베히모스의 전율" : "거룡의 이빨") + ": 용병 공격력 +" + wp + "%"); }
-        if (nc > 0) own.add("지휘관의 목걸이 " + items.getOrDefault(MINE_ITEM_MERC_CD_NECK, 0) + "단계: 용병 2차 스킬 쿨타임 -" + nc + "%");
-        if (mineBhArmorOn(items)) own.add("베히모스의 비늘 갑옷: 용병 2차 스킬 쿨타임 -" + MINE_BH_ARMOR_CD2 + "% · 3차 스킬 쿨타임 -" + MINE_BH_ARMOR_CD3 + "%");
+        // [2026-11-28] "장비명은 안 나오게" -- 효과만. 목걸이 "피해"와 무기 "공격력"은 둘 다 용병 공격력에 곱해지는 같은 종류라 "공격력"으로 맞추고, 아이템마다 한 줄
+        if (nd > 0) own.add("용병 공격력 +" + nd + "%");
+        if (wp > 0) own.add("용병 공격력 +" + wp + "%");
+        if (nc > 0) own.add("용병 2차 스킬 쿨타임 -" + nc + "%");
+        if (mineBhArmorOn(items)) own.add("용병 2차 스킬 쿨타임 -" + MINE_BH_ARMOR_CD2 + "% · 3차 스킬 쿨타임 -" + MINE_BH_ARMOR_CD3 + "%");
         if (!own.isEmpty()) {
-            sb.append(NL).append("🔸 주인 장비로 받는 효과").append(NL);
+            sb.append(NL).append("🔸 플레이어 장비 효과").append(NL);
             for (String o : own) sb.append(" · ").append(o).append(NL);
             if (nd > 0 || wp > 0) sb.append(" (용병 공격력에는 이미 들어가 있어요)").append(NL);
         }
