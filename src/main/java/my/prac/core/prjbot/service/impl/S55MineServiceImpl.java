@@ -574,7 +574,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final java.util.concurrent.ConcurrentLinkedDeque<long[]> MINE_MTH_RECENT = new java.util.concurrent.ConcurrentLinkedDeque<>(); // {x, y, 등급, 캔 시각}
     static final int[] MINE_MTH_GEM_W = { 12, 12, 12, 12, 12, 12, 12, 12, 4 }; // 보석 9종(다이아몬드는 드물게)
     /** 캔 칸 기록의 주인 -- 공유 광산이면 공용 이름, 아니면 그 사람. */
-    static String mineDugUser(String userName, S5MineMap map) { return map != null && S5MineMap.MITHRIL.equals(map.id) ? MINE_SHARED_DUG_USER : userName; }
+    static String mineDugUser(String userName, S5MineMap map) { return map != null && S5MineMap.isMithril(map.id) ? MINE_SHARED_DUG_USER : userName; }
     /** 미스릴 광산에 들어간 시각(메모리, 없으면 DB의 MTH_AT -- 서버를 다시 켜도 1분이 이어진다). */
     long mineMthAt(String userName) {
         Long v = MINE_MTH_AT.get(userName);
@@ -585,11 +585,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return db;
     }
     /** 최근 6초 안에 누군가 캔 칸 {x, y, 등급} -- 1초 턴이 그대로 화면 구멍으로. */
-    static List<int[]> mineMthRecent(long now) {
+    static List<int[]> mineMthRecent(long now, String mapId) {
+        int fl = S5MineMap.MITHRIL2.equals(mapId) ? 2 : 1;
         long[] h;
         while ((h = MINE_MTH_RECENT.peekFirst()) != null && now - h[3] > 15_000L) MINE_MTH_RECENT.pollFirst();
         List<int[]> l = new ArrayList<>();
-        for (long[] c : MINE_MTH_RECENT) if (now - c[3] <= 6_000L) l.add(new int[] { (int) c[0], (int) c[1], (int) c[2] });
+        for (long[] c : MINE_MTH_RECENT) if (now - c[3] <= 6_000L && c[4] == fl) l.add(new int[] { (int) c[0], (int) c[1], (int) c[2] });
         return l;
     }
     @Override
@@ -6555,7 +6556,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         out.put("todayDay", S5MineMap.dayIndex(now)); // [2026-10-28] 요일 동굴 문지기 창
         out.put("dungeonDay", mineDungeonDay(items, now));
-        if (S5MineMap.MITHRIL.equals(map.id)) out.put("mthUntil", mineMthAt(userName) + MINE_MTH_MS); // [2026-11-30] 미스릴 광산 남은 시간
+        if (S5MineMap.isMithril(map.id)) out.put("mthUntil", mineMthAt(userName) + MINE_MTH_MS); // [2026-11-30] 미스릴 광산 남은 시간
         for (HashMap<String, Object> d : dao.selectMineDugCells(mineDugUser(userName, map), mineDugKey(map, now, items))) { // [2026-11-30] 공유 광산이면 모두가 캔 자리
             int cell = intVal(d.get("CELL"), 0);
             dug.add(cell % map.w);
@@ -6643,7 +6644,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 e.put("sy", m.spawnY);
                 maps.add(e);
             }
-            if (isMineAdmin(userName)) for (String id : new String[] { S5MineMap.OPEN_SEA, S5MineMap.SEA_CITY, S5MineMap.VAST_SEA, S5MineMap.LAKE, S5MineMap.MITHRIL }) { // [2026-11-30] + 호수, 미스릴 광산 // [2026-11-18] 바다 위, 해상도시, 망망대해(관리자만)
+            if (isMineAdmin(userName)) for (String id : new String[] { S5MineMap.OPEN_SEA, S5MineMap.SEA_CITY, S5MineMap.VAST_SEA, S5MineMap.LAKE, S5MineMap.MITHRIL, S5MineMap.MITHRIL2 }) { // [2026-11-30] + 호수, 미스릴 광산 // [2026-11-18] 바다 위, 해상도시, 망망대해(관리자만)
                 S5MineMap m = S5MineMap.get(id);
                 HashMap<String, Object> e = new HashMap<>();
                 e.put("id", m.id); e.put("name", m.name); e.put("w", m.w); e.put("h", m.h); e.put("sx", m.spawnX); e.put("sy", m.spawnY);
@@ -7070,7 +7071,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         List<HashMap<String, Object>> wide = new ArrayList<>();
         int pickSlot = items.getOrDefault(MINE_ITEM_PICK_SLOT, 0);
         List<int[]> around = new ArrayList<>();
-        if (S5MineMap.MITHRIL.equals(map.id)) {
+        if (S5MineMap.isMithril(map.id)) {
             // [2026-11-30] "미스릴 광산에서는 광역 곡괭이가 적용되지 않게 -- 1칸만" (광역/대광역/쌍날 모두)
         } else if (pickSlot == 1 && items.getOrDefault(MINE_ITEM_WIDE_PICK, 0) > 0) {
             for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (dx != 0 || dy != 0) around.add(new int[] { dx, dy });
@@ -7192,7 +7193,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             int g = map.oreAt(nx, ny);
             if (g == 0 || dug.contains(ny * map.w + nx)) continue;
             if (S5MineMap.DUNGEON.equals(map.id)) g = S5MineMap.DAY_STONE_GRADE_BASE + mineDungeonDay(items, now);
-            else if (S5MineMap.SEAROAD.equals(map.id) || (g == 1 && S5MineMap.MITHRIL.equals(map.id))) g = -1; // [2026-11-30] 미스릴 광산 보석 줄기도 보석으로
+            else if (S5MineMap.SEAROAD.equals(map.id) || (g == 1 && S5MineMap.isMithril(map.id))) g = -1; // [2026-11-30] 미스릴 광산 보석 줄기도 보석으로
             else if (g == 6 && S5MineMap.isArchi(map.id)) g = S5MineMap.MOON_STONE_GRADE; // [2026-10-28] 다도해 = 달빛석
             if (g == 6 || g == S5MineMap.MOON_STONE_GRADE) glow = true;
             cells.add(new int[] { dx, dy, g });
@@ -7225,7 +7226,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             g = S5MineMap.GEM_GRADE_BASE + gi2;
             code = S5MineMap.GEM_CODES[gi2];
             name = S5MineMap.GEM_NAMES[gi2];
-        } else if (S5MineMap.MITHRIL.equals(map.id) && g != 5) { // [2026-11-30] 미스릴 광산 보석 줄기 -- 반은 보석(9종), 반은 바다 보석(5종). 캔 칸 기록 등급은 받은 보석으로
+        } else if (S5MineMap.isMithril(map.id) && g != 5) { // [2026-11-30] 미스릴 광산 보석 줄기 -- 반은 보석(9종), 반은 바다 보석(5종). 캔 칸 기록 등급은 받은 보석으로
             if (RND.nextBoolean()) {
                 int roll = RND.nextInt(100), gi = 0;
                 for (int acc = 0; gi < MINE_MTH_GEM_W.length - 1; gi++) { acc += MINE_MTH_GEM_W[gi]; if (roll < acc) break; }
@@ -7256,7 +7257,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         String dugU = mineDugUser(userName, map);
         if (!dugU.equals(userName)) { // [2026-11-30] 공유 광산 -- 먼저 기록한 한 명만(기본 키), 늦으면 아무것도 안 받는다
             try { dao.insertMineDug(dugU, dugKey, y * map.w + x, g, now); } catch (org.springframework.dao.DuplicateKeyException e) { return null; }
-            MINE_MTH_RECENT.add(new long[] { x, y, g, now });
+            MINE_MTH_RECENT.add(new long[] { x, y, g, now, S5MineMap.MITHRIL2.equals(map.id) ? 2 : 1 }); // [2026-11-30] 층
         } else dao.insertMineDug(userName, dugKey, y * map.w + x, g, now);
         dao.addUserOre(userName, code, gain);
         HashMap<String, Object> r = new HashMap<>();
@@ -7438,7 +7439,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             return out;
         }
         String llMsg = "";
-        if (S5MineMap.MITHRIL.equals(target.id)) { // [2026-11-30] 미스릴 광산은 광산지기 다람쥐에게 입장료를 내고(mineMithrilGate)
+        if (S5MineMap.MITHRIL.equals(target.id) && !S5MineMap.isMithril(map.id)) { // [2026-11-30] 미스릴 광산은(2층에서 올라오는 건 그대로) 광산지기 다람쥐에게 입장료를 내고(mineMithrilGate)
             dao.updateMinePos(userName, map.id, x, y, now);
             out.put("locked", true);
             out.put("message", "🐿️ 광산지기 다람쥐에게 " + S5MineMap.SQ_MEDAL_R_NAME + " " + MINE_MTH_COST + "개를 내야 들어갈 수 있어요. (하루 " + MINE_MTH_DAILY + "번, 1분)");
@@ -7660,7 +7661,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         dao.updateMinePos(userName, map.id, p[0], p[1], System.currentTimeMillis());
         if (S5MineMap.CHAOS.equals(map.id)) { mineDisengageAll(userName); String cm = mineChaosStart(userName, map, System.currentTimeMillis()); out.put("chaosMob", cm); } // [2026-11-17] 관리자 시험 -- 혼돈 몬스터도 깨운다
         if (S5MineMap.DEMON_VILLAGE.equals(map.id)) MINE_VILLAGE_AT.put(userName, System.currentTimeMillis()); // [2026-11-17] 마계 마을 -- 3초
-        if (S5MineMap.MITHRIL.equals(map.id)) MINE_MTH_AT.put(userName, System.currentTimeMillis()); // [2026-11-30] 미스릴 광산 -- 1분
+        if (S5MineMap.isMithril(map.id)) MINE_MTH_AT.put(userName, System.currentTimeMillis()); // [2026-11-30] 미스릴 광산 -- 1분
         MINE_ICE_FROZEN.remove(userName); // [2026-10-28] 관리자 이동 -- 얼어 있었으면 녹인다(다른 맵에서도 막히지 않게)
         out.put("ok", true);
         out.put("message", "🛠️ " + map.name + " (" + p[0] + ", " + p[1] + ")로 이동했어요." + (p[0] != x || p[1] != y ? " (입력한 칸에 설 수 없어 가장 가까운 칸으로)" : ""));
@@ -13487,17 +13488,17 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
         }
         if (S5MineMap.isSqDen(mapId)) { mineSqLvSync(now); out.put("sqLv", S5MineMobs.SQ_LV); } // [2026-11-30] 최강다람쥐 지금 레벨(화면 이름표)
-        if (S5MineMap.MITHRIL.equals(mapId)) { // [2026-11-30] 미스릴 광산
+        if (S5MineMap.isMithril(mapId)) { // [2026-11-30] 미스릴 광산(1 · 2층 -- 들어간 때부터 1분)
             long ma = mineMthAt(userName);
             if (now - ma >= MINE_MTH_MS) {
                 HashMap<String, Object> vr = dao.selectMineUser(userName);
-                if (vr != null && S5MineMap.MITHRIL.equals(strVal(vr.get("MAP_ID"), ""))) { dao.updateMinePos(userName, S5MineMap.CASTLE, S5MineMap.CASTLE_MTH_OUT_X, S5MineMap.CASTLE_MTH_Y, now); mineDisengageAll(userName); }
+                if (vr != null && S5MineMap.isMithril(strVal(vr.get("MAP_ID"), ""))) { dao.updateMinePos(userName, S5MineMap.CASTLE, S5MineMap.CASTLE_MTH_OUT_X, S5MineMap.CASTLE_MTH_Y, now); mineDisengageAll(userName); }
                 MINE_MTH_AT.remove(userName);
                 out.put("villageOut", "⏰ 1분이 지나 광산지기 다람쥐가 밖으로 데리고 나왔어요. 찍찍!");
                 return out;
             }
             out.put("mthUntil", ma + MINE_MTH_MS);
-            out.put("sdug", mineMthRecent(now));
+            out.put("sdug", mineMthRecent(now, mapId));
         }
         if (S5MineMap.VAST_SEA.equals(mapId)) { HashMap<String, Object> vo = mineVastTick(userName, now, out); if (vo != null) return vo; } // [2026-11-18] 망망대해
         if (!MINE_BH_KNOCK.isEmpty()) { // [2026-11-23] "물보라를 내뿜어 벽 쪽으로 넉백시켜 왼쪽 맵으로 날려 버리면" -- 베히모스 물보라 분출에 맞으면 성벽 너머 중앙 평원(성곽 서쪽 입구 앞)으로

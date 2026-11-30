@@ -10558,7 +10558,7 @@ var TowerMine = (function () {
     var mmss = function (ms) { return Math.floor(ms / 60000) + ':' + ('0' + Math.floor(ms / 1000) % 60).slice(-2); };
     var lk = st && st.luckUntil ? st.luckUntil - nowSrv() : 0, tx = lk > 0 ? '🍀 경험치 3배 · 드랍 2배 ' + mmss(lk) : '';
     var am = st && st.antMapUntil ? st.antMapUntil - nowSrv() : 0, ta = am > 0 ? '🔥 개미굴 횃불 ' + mmss(am) : ''; // [2026-11-26] "횃불 남은 시간도 금괴 버프처럼 한 줄 띄워줘"
-    var mt = map && map.id === 'mithrilmine' && st && st.mthUntil ? st.mthUntil - nowSrv() : 0; // [2026-11-30] 미스릴 광산 남은 시간
+    var mt = map && /^mithrilmine/.test(map.id) && st && st.mthUntil ? st.mthUntil - nowSrv() : 0; // [2026-11-30] 미스릴 광산 남은 시간
     if (mt > 0) ta = (ta ? ta + ' · ' : '') + '⛏️ 미스릴 광산 ' + mmss(mt);
     var key = tx + '|' + ta;
     if (lu._t !== key) { lu._t = key; lu.innerHTML = (tx ? '<div>' + tx + '</div>' : '') + (ta ? '<div style="color:#ffb04a' + (tx ? ';margin-top:3px' : '') + '">' + ta + '</div>' : ''); lu.style.display = tx || ta ? 'block' : 'none'; }
