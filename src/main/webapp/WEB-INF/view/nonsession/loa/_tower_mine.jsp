@@ -3112,7 +3112,16 @@ var TowerMine = (function () {
   // [2026-10-28] "최근 캔 곳에 최근 획득이나 구매한 걸, 사용한 건 안 나와도" -- 위: 최근 획득·구매(창을 열 때 서버에서), 아래: 최근 캔 곳
   var recentGet = [], rareGet = null; // [2026-12-01] 이번 맵 귀한 기록(창을 열 때 서버에서)
   function renderLog() {
-    var h = '<div class="mine-log-head">🎁 최근 획득·구매<button type="button" class="mine-mini-btn" style="pointer-events:auto" onclick="TowerMine.toggleLog()">✖ 닫기</button></div>'; // [2026-11-04] 닫기
+    // [2026-12-01] "최근 기록 상단에 귀한 기록(별빛석·달빛석만)" -- 이번 맵에서 내가 캔 자리(맵 초기화 때 같이 비워짐). 닫기 버튼은 맨 위 제목에.
+    var h = '<div class="mine-log-head">🌟 귀한 기록<button type="button" class="mine-mini-btn" style="pointer-events:auto" onclick="TowerMine.toggleLog()">✖ 닫기</button></div>'; // [2026-11-04] 닫기
+    var rs = (rareGet && rareGet.stones) || [];
+    if (!rareGet) h += '<div class="mine-log-empty">불러오는 중...</div>';
+    else if (!rs.length) h += '<div class="mine-log-empty">이번 맵에서 캔 별빛석·달빛석이 아직 없어요. (맵이 바뀌면 비워져요)</div>';
+    else h += rs.map(function (d) {
+      return '<div class="mine-log-row"><span class="mine-log-xy">' + d.mapName + ' (' + d.x + ', ' + d.y + ')</span> <img src="' + oreIcon(d.grade) + '" alt=""> ' + (d.name || ORE_NAME[d.grade] || '')
+          + '<span class="mine-log-when">' + digTime(d.at) + '</span></div>';
+    }).join('');
+    h += '<div class="mine-log-head" style="margin-top:8px">🎁 최근 획득·구매</div>';
     if (!recentGet.length) h += '<div class="mine-log-empty">아직 없어요. (서버를 다시 켜면 비워져요)</div>';
     else h += recentGet.slice(0, 20).map(function (e) {
       var body = e.t === 'buy' ? '🛒 ' + e.text : '<b>+' + e.qty + '</b> ' + e.name;
@@ -3124,21 +3133,6 @@ var TowerMine = (function () {
       return '<div class="mine-log-row"><span class="mine-log-xy">' + d.mapName + ' (' + d.x + ', ' + d.y + ')</span> <img src="' + oreIcon(d.grade) + '" alt=""> ' + ORE_NAME[d.grade]
           + '<span class="mine-log-when">' + digTime(d.at) + '</span></div>';
     }).join('');
-    // [2026-12-01] "이번 맵에 본인이 캔 별빛석/달빛석 위치는 따로, 각종 신화 아이템도 -- 맵 초기화 때 같이 초기화"
-    h += '<div class="mine-log-head" style="margin-top:8px">🌟 이번 맵 귀한 기록</div>';
-    var rs = (rareGet && rareGet.stones) || [], rm = (rareGet && rareGet.myth) || [];
-    if (!rareGet) h += '<div class="mine-log-empty">불러오는 중...</div>';
-    else if (!rs.length && !rm.length) h += '<div class="mine-log-empty">이번 맵에서 캔 별빛석·달빛석, 얻은 신화 장비가 아직 없어요. (맵이 바뀌면 비워져요)</div>';
-    else {
-      h += rs.map(function (d) {
-        return '<div class="mine-log-row"><span class="mine-log-xy">' + d.mapName + ' (' + d.x + ', ' + d.y + ')</span> <img src="' + oreIcon(d.grade) + '" alt=""> ' + (d.name || ORE_NAME[d.grade] || '')
-            + '<span class="mine-log-when">' + digTime(d.at) + '</span></div>';
-      }).join('');
-      h += rm.map(function (e) {
-        return '<div class="mine-log-row">✨ <b style="color:#ff8fd0">' + e.name + '</b>' + (e.src ? ' <span class="mine-log-src">' + e.src + '</span>' : '')
-            + '<span class="mine-log-when">' + digTime(e.at) + '</span></div>';
-      }).join('');
-    }
     el.log.innerHTML = h;
   }
 
