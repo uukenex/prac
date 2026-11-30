@@ -7070,7 +7070,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         List<HashMap<String, Object>> wide = new ArrayList<>();
         int pickSlot = items.getOrDefault(MINE_ITEM_PICK_SLOT, 0);
         List<int[]> around = new ArrayList<>();
-        if (pickSlot == 1 && items.getOrDefault(MINE_ITEM_WIDE_PICK, 0) > 0) {
+        if (S5MineMap.MITHRIL.equals(map.id)) {
+            // [2026-11-30] "미스릴 광산에서는 광역 곡괭이가 적용되지 않게 -- 1칸만" (광역/대광역/쌍날 모두)
+        } else if (pickSlot == 1 && items.getOrDefault(MINE_ITEM_WIDE_PICK, 0) > 0) {
             for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (dx != 0 || dy != 0) around.add(new int[] { dx, dy });
         } else if (pickSlot == 4 && items.getOrDefault(MINE_ITEM_WIDE_PICK5, 0) > 0) { // [2026-11-13] 대광역 곡괭이 5x5(가까운 칸부터)
             for (int r2 = 1; r2 <= 2; r2++) for (int dy = -r2; dy <= r2; dy++) for (int dx = -r2; dx <= r2; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) == r2) around.add(new int[] { dx, dy });
