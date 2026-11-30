@@ -841,7 +841,7 @@ var TowerMine = (function () {
   // [2026-11-23] "NPC도 64x64로(시안 없이)" -- 캐릭터 그림 옵션(64x64, charHD)이 켜져 있으면 사람 NPC는 플레이어 64x64 그림(MineChar.sprite)으로 그린다.
   //  종류마다 옷/모자/머리를 정해 두고(NPC_LOOK), 상자·노점·게시판·부표·등대는 원래 그림 그대로(NPC_NOHD). 외형을 안 정한 새 종류도 기본 외형으로 늘 보이게.
   //  같은 날 "NPC 작업할 때마다 안 나오던 것 잘 확인" -- 새 NPC를 만들면 여기(NPC_LOOK)와 tiles.npc 둘 다 넣고, 맵에 실제로 섰는지(서버 맵 생성) 확인한다.
-  var NPC_NOHD = { chest: 1, antchest: 1, stall: 1, wbboard: 1, seabuoy: 1, lighthouse: 1 };
+  var NPC_NOHD = { chest: 1, antchest: 1, stall: 1, wbboard: 1, seabuoy: 1, lighthouse: 1, mithrilsq: 1 }; // [2026-11-30] 광산지기 다람쥐는 최강다람쥐(귀여운 모습) 그림으로
   var NPC_LOOK_DEF = { gender: 0, hair: '#3a2a1a', hairStyle: 'boy', top: '#8a6a3a', hat: '', bottom: '#3a2b22', shoes: '', weapon: 'none' };
   var NPC_LOOK = {
     smith: { gender: 0, hair: '#3a2a1a', hairStyle: 'boy', top: '#7a4a1f', hat: '', bottom: '#3a2b22', shoes: '', weapon: 'none' },
@@ -3052,7 +3052,7 @@ var TowerMine = (function () {
     }
     g.putImageData(img, 0, 0);
   }
-  var NPC_MINI_COL = { smith: '#ff9a2a', boutique: '#c06bff', priest: '#ffffff', guide: '#3fdc6a', captain: '#5ad8ff', furrier: '#ffd27a', blackmarket: '#3a3a3a',
+  var NPC_MINI_COL = { mithrilsq: '#d08a48', smith: '#ff9a2a', boutique: '#c06bff', priest: '#ffffff', guide: '#3fdc6a', captain: '#5ad8ff', furrier: '#ffd27a', blackmarket: '#3a3a3a',
     refiner: '#ff8a5a', primalsmith: '#fff4b0', mgsmith: '#ffd24a', fishshop: '#5ad8ff', shipwright: '#c9a050', alchemist: '#b8f06a', demonfolk: '#ff6a8a', wbboard: '#ffd27a', mailbox: '#7ab8ff', daykeeper: '#ffe14d', wallguard: '#ffe14d', swordmaster: '#ff6a3a', basecamp: '#bfefff', forestguard: '#ff8a5a', citymerchant: '#7cf08a', mercenary: '#ffb04a', enhancer: '#ff8a3a', armorer: '#9fd0ff', whirlmaster: '#8ef08e', ultmaster: '#ffd27a', ninjaquest: '#ff4a4a', boatwright: '#c8964a', ferry: '#3a8aff', chest: '#ffd23f', smelter: '#ff8a3a', gemcutter: '#3ad8d8', artisan: '#c84a4a', archishop: '#3a9aff' };
   function drawMini() {
     var v = miniView(), ox = v.x0, oy = v.y0; // [2026-10-28] 긴 맵은 플레이어 주변 창만
@@ -4586,6 +4586,11 @@ var TowerMine = (function () {
     if (n.kind === 'mgsmith') { setAuto(false); mgInv = null; openSmith(n, 'mgsmith'); tokenGo('list'); return; } // [2026-11-23] 햇빛 대장장이
     if (n.kind === 'fishshop') { setAuto(false); fishShop = null; openSmith(n, 'fishshop'); fishShopGo('fishshop'); return; } // [2026-11-23] 낚시 용품 상인
     if (n.kind === 'shipwright') { setAuto(false); openSmith(n, 'shipyard'); return; } // [2026-11-24] 조선공(화포선)
+    if (n.kind === 'mithrilsq') { // [2026-11-30] 광산지기 다람쥐(미스릴 광산)
+      setAuto(false); mthInfo = null; openSmith(n, 'mithril');
+      api('/api/tower-mine-mithril?action=info').then(function (d) { mthInfo = d; if (smithOpen && smithView === 'mithril') renderSmith(smithNpc); }).catch(function () {});
+      return;
+    }
     if (n.kind === 'squirrel') { // [2026-11-23] 최강다람쥐
       setAuto(false); bossCallInfo = null; openSmith(n, 'squirrel');
       api('/api/tower-mine-bosscall?action=info').then(function (d) { bossCallInfo = d; if (smithOpen && smithView === 'squirrel') renderSmith(smithNpc); }).catch(function () {});
@@ -5478,6 +5483,7 @@ var TowerMine = (function () {
     tasks.push(function () { ultImg('sword'); ultImg('zan'); if (st && st.adminMaps) whirlLoad(); });
     try { Object.keys(NPC_LOOK).forEach(function (kd) { tasks.push(function () { var had = npcHdC[kd] != null, c = npcHdBuild(kd); if (!had && c && c.getContext) sprSave('n:' + kd, c); }); }); } catch (e) { } // [2026-11-23] 64x64 NPC
     tasks.push(function () { worldBgBuild(); });
+    tasks.push(function () { sqArt('squirrelCute', 0); sqArt('squirrelCute', 1); }); // [2026-11-30] 광산지기 다람쥐(동쪽 성곽)
     tasks.push(function () { for (var bf = 0; bf < 8; bf++) { bhWhirlPx(bf); if (bf < 6) bhSplashPx(bf); if (bf < 4) bhJetPx(bf); } bhJetHeadPx(0); bhJetHeadPx(1); }); // [2026-11-24] 베히모스 장비 그림
     for (var ci = 0; ci < CIT_LOOKS; ci++) (function (ci) { [charHD].forEach(function (hd) { /* [2026-11-25] 주민도 지금 해상도만 */ tasks.push(function () { ['down', 'up', 'left', 'right'].forEach(function (d) { for (var sp = 0; sp < 3; sp++) { var k = (hd ? 'h' : 's') + ci + d + sp, had = !!citCache[k], c = citSprite(ci, d, sp, hd); if (!had && c && c.getContext) sprSave('c:' + k, c); } }); }); }); })(ci);
     preExtraP = new Promise(function (res) {
@@ -6370,6 +6376,21 @@ var TowerMine = (function () {
     if (busy) return;
     travel('/api/tower-mine-daygate?day=' + d, '들어가지 못했어요.');
   }
+  // [2026-11-30] 광산지기 다람쥐 -- 다람쥐메달 10개로 미스릴 광산 1분(하루 5번, 남이 먼저 캔 자리는 비어 있다)
+  var mthInfo = null;
+  function mthHtml(n) {
+    var d = mthInfo, can = !!(d && d.ok && (d.admin || (d.left > 0 && d.medals >= d.cost)));
+    var info = !d ? '불러오는 중...' : '다람쥐메달 보유 <b>' + (d.medals | 0) + '</b>개 · 오늘 남은 입장 <b>' + (d.admin ? '∞' : (d.left | 0) + '/' + (d.daily | 0)) + '</b>';
+    var why = !d || can ? '' : d.left <= 0 ? '오늘은 다 들어갔어요. 내일 다시!' : '다람쥐메달이 ' + (d.cost - (d.medals | 0)) + '개 모자라요.';
+    return npcHead('🐿️ ' + (n ? n.name : '광산지기 다람쥐'), false) + talkBlock(n, n ? n.line : '')
+        + '<div class="mine-smith-dur">' + info + '</div>'
+        + '<div class="mine-smith-menu"><button type="button" ' + (can ? '' : 'disabled ') + 'onclick="TowerMine.mthGo()">⛏️ 미스릴 광산 들어가기<small>' + (why || ('다람쥐메달 ' + (d ? d.cost : 10) + '개 · 1분')) + '</small></button></div>';
+  }
+  function mthGo() {
+    closeSmith();
+    if (busy) return;
+    travel('/api/tower-mine-mithril?action=enter', '들어가지 못했어요.');
+  }
   // [2026-10-25] "마을 이동을 누르면 브라우저 알림창이 뜬다" -- 게임 화면 안의 확인 창(NPC 창 모양)
   var askCfg = null;
   function ask(title, text, okLabel, onOk) {
@@ -6729,6 +6750,7 @@ var TowerMine = (function () {
       el.smith.innerHTML = craftNpcHtml(n);
       return;
     }
+    if (smithView === 'mithril') { el.smith.innerHTML = mthHtml(n); return; } // [2026-11-30] 광산지기 다람쥐
     if (smithView === 'daygate') { // [2026-10-28] 요일 동굴 문지기
       el.smith.innerHTML = dayGateHtml(n);
       return;
@@ -8429,6 +8451,8 @@ var TowerMine = (function () {
       if (d && d.twLeft != null && st && st.twLeft !== d.twLeft) { st.twLeft = d.twLeft; twRender(); } // [2026-11-19] 수문장 반복 보상 남은 수
       if (d && d.wn) { var wnk = JSON.stringify(d.wn); if (wnk !== wanderKey) { wanderKey = wnk; wanderAt = d.wn; if (smithOpen && smithView === 'world') renderSmith(smithNpc); } } // [2026-11-21] 떠돌이 NPC 자리(전체 지도)
       if (!map || map.id !== mid || !d) return;
+      if (d.mthUntil != null && st) st.mthUntil = d.mthUntil; // [2026-11-30] 미스릴 광산 남은 시간
+      if (d.sdug) { var sdc = false; d.sdug.forEach(function (c) { var k = c[0] + ',' + c[1]; if (!dug[k]) { dug[k] = c[2] || 1; sdc = true; } }); if (sdc) buildMiniBase(); } // [2026-11-30] 공유 광산 -- 남이 방금 캔 자리
       hermit = d.hermit ? { m: mid, x: d.hermit.x, y: d.hermit.y, until: d.hermit.until } : null; // [2026-10-30]
       armorer = d.armorer ? { m: mid, x: d.armorer.x, y: d.armorer.y, until: d.armorer.until } : null; // [2026-11-20] 떠돌이 갑옷장이
       if (d.armorerAdmin && d.armorerAdmin !== armorerAdminSaid) { armorerAdminSaid = d.armorerAdmin; msg('🕵️ 관리자 안내: 떠돌이 갑옷장이 ' + d.armorerAdmin, 5000); }
@@ -9651,7 +9675,7 @@ var TowerMine = (function () {
           var np = npcAt[x + ',' + y];
           var nk = np && np.kind === 'blackmarket' && !blackOpen() ? 'stall' : np && np.kind; // [2026-10-26] 암상인이 없을 땐 빈 노점
           if (np && !tiles.npc[nk]) tiles.npc[nk] = npcSprite(nk); // [2026-11-18] "새 NPC를 만들 때마다 안 보이는 문제" -- 그림이 따로 없는 종류는 기본 NPC 그림으로
-          var nhd = np ? npcHD(nk) : null; // [2026-11-23] 64x64 NPC
+          var nhd = np ? (nk === 'mithrilsq' ? sqArt('squirrelCute', Math.floor(now / 480) % 2) : npcHD(nk)) : null; // [2026-11-23] 64x64 NPC // [2026-11-30] 광산지기 다람쥐
           if (np && nk !== 'lighthouse' && !/chest/.test(nk)) npcShadow(sx, sy); // [2026-11-24] "모든 NPC 그림자"
           if (nhd) ctx.drawImage(nhd, sx, sy - 3 * scale, TS, TS);
           else if (np && tiles.npc[nk] && nk !== 'lighthouse') ctx.drawImage(tiles.npc[nk], sx, sy - 3 * scale, TS, TS); // [2026-11-18] 등대는 seaDrawBack이 크게
@@ -10472,6 +10496,8 @@ var TowerMine = (function () {
     var mmss = function (ms) { return Math.floor(ms / 60000) + ':' + ('0' + Math.floor(ms / 1000) % 60).slice(-2); };
     var lk = st && st.luckUntil ? st.luckUntil - nowSrv() : 0, tx = lk > 0 ? '🍀 경험치 3배 · 드랍 2배 ' + mmss(lk) : '';
     var am = st && st.antMapUntil ? st.antMapUntil - nowSrv() : 0, ta = am > 0 ? '🔥 개미굴 횃불 ' + mmss(am) : ''; // [2026-11-26] "횃불 남은 시간도 금괴 버프처럼 한 줄 띄워줘"
+    var mt = map && map.id === 'mithrilmine' && st && st.mthUntil ? st.mthUntil - nowSrv() : 0; // [2026-11-30] 미스릴 광산 남은 시간
+    if (mt > 0) ta = (ta ? ta + ' · ' : '') + '⛏️ 미스릴 광산 ' + mmss(mt);
     var key = tx + '|' + ta;
     if (lu._t !== key) { lu._t = key; lu.innerHTML = (tx ? '<div>' + tx + '</div>' : '') + (ta ? '<div style="color:#ffb04a' + (tx ? ';margin-top:3px' : '') + '">' + ta + '</div>' : ''); lu.style.display = tx || ta ? 'block' : 'none'; }
   }
@@ -10881,7 +10907,7 @@ var TowerMine = (function () {
     if (d.levelUp && d.combat) { flashT0 = performance.now(); banner = { text: '🎉 레벨 업! Lv.' + d.combat.lv, t0: performance.now() }; }
   }
   // [2026-11-19] "물 필드라면 전체 바다낚시" -- 서버 mineFishSpot/mineFishRegion과 같은 규칙: 배를 탄 물 위, 또는 낚시 지역 맵에서 바라보는 칸이 물(~)(북쪽 끝 설원은 아래쪽 바다만).
-  var FISH_MAPS = { field: 1, desert: 1, beach: 1, island: 1, opensea: 1, vastsea: 1, seacity: 1, archi: 1, archisea: 1, isle1: 1, isle2: 1, isle3: 1, isle4: 1, isle5: 1, isle6: 1, isle7: 1, north: 1, towercity: 1, towergate: 1, harpyferry: 1 };
+  var FISH_MAPS = { lake: 1, field: 1, desert: 1, beach: 1, island: 1, opensea: 1, vastsea: 1, seacity: 1, archi: 1, archisea: 1, isle1: 1, isle2: 1, isle3: 1, isle4: 1, isle5: 1, isle6: 1, isle7: 1, north: 1, towercity: 1, towergate: 1, harpyferry: 1 };
   function fishWater(x, y) { return !!(map && FISH_MAPS[map.id] && cellAt(x, y) === '~' && !(map.id === 'north' && y < map.h - 20)); }
   function fishHere() {
     if (!map) return false;
@@ -11084,6 +11110,6 @@ var TowerMine = (function () {
   }
 
   return { mercLvSet: mercLvSet, /* [2026-11-24] */ prefetch: prefetch, prefetchBind: prefetchBind, prefetchOk: function () { return preSt.ok; }, /* [2026-11-24] 앱을 켤 때 미리 받기 */ fishInfo: fishInfo, fishBuy: function (k, g) { fishShopGo('fishbuy:' + k + ':' + g); }, /* [2026-11-23] 낚시 용품 상인 */ primal: primalGo, alchemy: function (f, n) { alchemyGo('alchemy', f, n); }, alchemyBack: function (f, n) { alchemyGo('alchemyBack', f, n); }, barber: function (a, i) { tryLook = null; lookAct(a, String(i)); }, barberTry: barberTry, /* [2026-11-20] 미용실 */ dmgSum: function (on) { dmgSumGo(on); }, /* [2026-11-20] 데미지 합산 */ charRes: function (hd) { charResGo(hd); }, /* [2026-11-20] 캐릭터 그림 16/64 */ /* [2026-11-20] 연금술사 복원 */ /* [2026-11-20] 연금술사 */ /* [2026-11-20] 태초의 보석 */ krkRespawn: function () { api('/api/tower-mine-archi?action=krkrespawn').then(function (d) { msg((d && d.message) || '요청 실패', 3500); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, /* [2026-11-19] 관리자 */ wbTest: function (a) { api('/api/tower-mine-wb?action=' + a).then(function (d) { if (d && d.message) msg(d.message, 3000); if (a === 'stop') { wbInfo = null; wbRender(); } }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, tkGem: function (c, n) { tokenGo('gem', c, n); }, demonRefine: function (n) { refineGo('refine', n); }, /* [2026-11-18] 예전 이름 refine이 구리 정련(refine: refine)과 겹쳐 정제사 버튼이 구리 정련을 불렀다 */ manaSwap: function (n) { refineGo('mana', n); }, mailGet: function (id) { mailGo('mailGet', id); }, mailAll: function () { mailGo('mailAll', null); } /* [2026-11-27] */, tkTab: function (t) { tokenTab = t; if (smithOpen) renderSmith(smithNpc); }, mgPull: function (k, t, n) { tokenGo(n === 10 ? 'pull10' : 'pull', k, t); }, mgOn: function (c, m) { tokenGo('equip', c, m); }, mgOff: function (p, m) { tokenGo('unequip', p, m); }, mg7: function (c, m) { tokenGo('mg7', c, m); }, u3Open: function (s) { tokenGo('u3open', 'x', s | 0); } /* [2026-11-27] 3차 스킬 열기 */, sqGift: sqGiftGo, mgPop: mgPopGo, twRoll: twRoll, twFloors: twFloors, twGo: twGo, twExit: twExit, twFerry: twFerry, wbJoin: wbJoin, bossCall: bossCallGo, worldBoss: function () { worldBossOpen = !worldBossOpen; if (smithOpen && smithView === 'world') renderSmith(smithNpc); if (worldBossOpen) bossListRefresh(); }, hermitGo: hermitGo, open: open, close: close, eqPop: eqPopGo, archiBuy: archiBuy, cityBuy: cityBuy, mercHire: mercHire, wpTab: wpTabGo, mercHireGo: mercHireGo, mercUse: mercUse, mercSkill: mercSkill, mercMode: mercMode, mercView: mercViewGo, mercLv99: mercLv99, mercPay: mercPay, mercAuto: mercAuto, mercSel: mercSelGo, mercTab: mercTabGo, talkNext: talkNext, smelt: smelt, gemCut: gemCut, artisan: artisan, digBtn: digBtn, atkBtn: atkBtn, ult: ultBtn, ultReset: ultReset, ultLearn: ultLearn, ultGift: ultGift, whirlSet: whirlSet, whirlLearn: whirlLearn, toggleMenu: toggleMenu, menuGo: menuGo, zoom: zoomGo, openEquip: openEquip, eqInfo: eqInfo, equipTab: equipTabGo, auraSet: auraSet, auraLearn: auraLearn, auraGift: auraGift, archiAct: archiAct, sail: sailGo, wpFix: function (id, n) { wpKeepGo('wpfix:' + id + ':' + n); }, boatFix: function (code, n) { gearAct('/api/tower-mine-archi?action=' + encodeURIComponent('boatfix:' + (code || 'PEARL') + ':' + (n || 1))); }, dig: dig, goVillage: goVillage, toggleMini: toggleMini, toggleLog: toggleLog, oreIcon: oreIcon, pickUpgrade: pickUpgrade, helmetUpgrade: helmetUpgrade, closeSmith: closeSmith, smithGo: smithGo, craft: craft, equipRing: equipRing, enhance: enhance, enhanceArmor: enhanceArmor, synthGalaxy: synthGalaxy, synth: synth, captain: captain,
-           act: act, toggleAuto: toggleAuto, greet: greet, greetPick: greetPick, sail: sail, lookAct: lookAct, openWarp: openWarp, openWarpForm: openWarpForm, worldWarp: worldWarp, worldTab: worldTabGo, worldZoom: worldZoom, worldGo: worldGo, adminWarp: adminWarp, openWorld: openWorld, tryOn: tryOn, priestAct: priestAct, teleport: teleport, guideGo: guideGo, askYes: askYes, coatAct: coatAct, refine: refine, deliver: deliver, noticeOk: noticeOk, dayGo: dayGo, ORE_NAME: ORE_NAME, digTime: digTime };
+           act: act, toggleAuto: toggleAuto, greet: greet, greetPick: greetPick, sail: sail, lookAct: lookAct, openWarp: openWarp, openWarpForm: openWarpForm, worldWarp: worldWarp, worldTab: worldTabGo, worldZoom: worldZoom, worldGo: worldGo, adminWarp: adminWarp, openWorld: openWorld, tryOn: tryOn, priestAct: priestAct, teleport: teleport, guideGo: guideGo, askYes: askYes, coatAct: coatAct, refine: refine, deliver: deliver, noticeOk: noticeOk, dayGo: dayGo, mthGo: mthGo, ORE_NAME: ORE_NAME, digTime: digTime };
 })();
 </script>

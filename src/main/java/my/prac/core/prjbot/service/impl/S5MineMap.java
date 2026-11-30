@@ -182,6 +182,12 @@ public final class S5MineMap {
     //  틈 -> 다람쥐 굴 입구(SQ_GATE, 쉼터 -- 몬스터 없음) -> 북쪽 -> 다람쥐 굴(SQ_DENS[0], 최강다람쥐 보스룸).
     public static final String[] SQ_DENS = { "sqden1" };
     public static final String SQ_GATE = "sqgate";
+    // [2026-11-30] "동쪽 성곽 북쪽에 호수 맵과 오른쪽에 미스릴 광산" -- 호수(LAKE, 아직은 낚시만 -- 평원 물고기), 미스릴 광산(MITHRIL, 광산지기 다람쥐에게 다람쥐메달 10개 · 하루 5번 · 1분,
+    //  맵 초기화까지 모두가 캔 자리를 함께 쓰는 공유 광산 -- S55MineServiceImpl.mineMithrilGate / mineDugUser). 성곽 쪽 문·입구·다람쥐는 buildWorld0 맨 뒤에서 붙인다.
+    public static final String LAKE = "lake", MITHRIL = "mithrilmine";
+    /** 동쪽 성곽 -- 호수로 가는 북쪽 문 x, 미스릴 광산 입구 줄 y(성곽 가운데 큰길과 같은 줄), 광산에서 나오면 서는 칸 x. */
+    public static final int CASTLE_LAKE_X = 64, CASTLE_MTH_Y = 55, CASTLE_MTH_OUT_X = 126;
+    static final int LAKE_W = 56, LAKE_H = 44, MTH_W = 44, MTH_H = 30;
     static final int[] SQ_DEN_FROM = { 3 };
     public static boolean isSqDen(String id) { return sqDenIndex(id) >= 0; }
     public static int sqDenIndex(String id) { for (int i = 0; i < SQ_DENS.length; i++) if (SQ_DENS[i].equals(id)) return i; return -1; }
@@ -303,7 +309,7 @@ public final class S5MineMap {
     /** 지금 있는 맵 ID. 포탈 대상이 여기 없으면 잠긴 입구로 본다. */
     private static final List<String> IDS = withForest(Arrays.asList(FIELD, CAVE1, DESERT, BEACH, DUNGEON, CASTLE, ISLAND, NORTH, STEPPE, CITY, CAVE2, SEAROAD, CAVE3, SNOW1, SNOW2, SNOW3, SNOWTOWN, ROYALROAD, RUINS,
             ARCHI, SHRINE, ARCHISEA, ISLE1, ISLE2, ISLE3, ISLE4, ISLE5, ISLE6, ISLE7, SNOWROAD, PEAK, SHRINE2, SHRINE3, SHRINE_BOSS,
-            ANTNEST, PYRAMID, SNOWCAVE, SNOWCAVE2, CAVE4, PYRAMID_UNDER, WESTROAD, FOREST, HARPY_NEST, WB_ARENA, TOWER_CITY, TOWER_GATE, DEMON_EAST, DEMON_WEST, DEMON_EAST2, DEMON_EAST3, DEMON_WEST2, DEMON_WEST3, LAST_LINE, ABYSS_GATE, CHAOS, DEMON_VILLAGE, SEA_CITY, OPEN_SEA, VAST_SEA)); // [2026-11-18] + 해상도시, 바다 위, 망망대해 // [2026-11-17] + 로드맵 // [2026-11-16] + 악마의 들판(동/서) // [2026-11-15] + 월드보스 전장, 탑의 도시(탑 층은 withForest에서) // [2026-11-11] + 미궁 방/끝방/나루터(withForest) // [2026-10-28] 여기 없으면 그 맵으로 가는 포탈이 잠긴 것으로 나온다(Portal.locked)
+            ANTNEST, PYRAMID, SNOWCAVE, SNOWCAVE2, CAVE4, PYRAMID_UNDER, WESTROAD, FOREST, HARPY_NEST, WB_ARENA, TOWER_CITY, TOWER_GATE, DEMON_EAST, DEMON_WEST, DEMON_EAST2, DEMON_EAST3, DEMON_WEST2, DEMON_WEST3, LAST_LINE, ABYSS_GATE, CHAOS, DEMON_VILLAGE, SEA_CITY, OPEN_SEA, VAST_SEA, LAKE, MITHRIL)); // [2026-11-30] + 호수, 미스릴 광산 // [2026-11-18] + 해상도시, 바다 위, 망망대해 // [2026-11-17] + 로드맵 // [2026-11-16] + 악마의 들판(동/서) // [2026-11-15] + 월드보스 전장, 탑의 도시(탑 층은 withForest에서) // [2026-11-11] + 미궁 방/끝방/나루터(withForest) // [2026-10-28] 여기 없으면 그 맵으로 가는 포탈이 잠긴 것으로 나온다(Portal.locked)
     /** [2026-10-28] 특수 재료 -- 빙석(설산에서 캘 때/설산 몬스터, 등급 값 19), 타락한 대주교 보상 인장(31). 같은 날 성유물 조각(30)은 없앴다. */
     public static final String ICE_STONE_CODE = "ICE_STONE";
     public static final String ICE_STONE_NAME = "빙석";
@@ -928,7 +934,7 @@ public final class S5MineMap {
     /** 지형/포탈/NPC 내용의 해시 -- 화면이 지형을 브라우저에 저장해 두고 바뀌었을 때(리셋 포함)만 다시 받는다. */
     /** [2026-10-28] 화면은 맵 정보(/api/tower-mine-map)를 버전으로 브라우저에 저장해 둔다. 지형/포탈이 그대로여도 맵 정보에 항목이 늘면
      *  (배 목적지 shipTo, 다도해, noDig/vein/noMap 등) 이 숫자를 올려야 옛 정보를 버린다 -- "운영자로 남쪽 섬에서 다도해 못 감"(배 목록에 다도해가 없는 옛 정보). */
-    static final int PAYLOAD_REV = 52; // [2026-11-24] 52: 탑 51층~ 몬스터 체력/공격 낮춤(화면이 옛 최대 체력을 버리게) // [2026-11-24] 51: 윤슬항 조선공(화포선) // [2026-11-23] 50: 윤슬항 낚시 용품 상인 // [2026-11-23] 49: 다람쥐 굴(미궁 숨은 통로) // [2026-11-23] 48: 탑 51층~ 체력/공격/원거리 // 47: 왕도 햇빛 대장장이 // 46: 탑 39/49층 수문장 속성(불/얼음) // [2026-11-20] 45: 왕도 미용실, 44: 워프 포인트 관리인 대사(거룡의 심장 조각), 43: 윤슬항 -> 바다마을 윤슬항(맵 이름), 42: 왕도·요새 도시 연금술사, 41: 최후의 방어선 태초의 보석 세공사, [2026-11-19] 40: 방어구 강화사 왕도로, 39: 등대 대사, [2026-11-18] 38: 다도해 본섬/일곱 섬 내 배로, 37: // [2026-11-18] 37: 남쪽 섬/북쪽 끝 설원/다도해 본섬 배로(sail) + 맵 끝 길, 36: // [2026-11-18] 36: 연안 뱃길 없앰, 35: 연안 뱃길, 34: // [2026-11-18] 34: 윤슬항 이름, 바다 위 몬스터 2.7배, 33: 바닷가 7시/5시 끝, 좌우로 긴 바다 위 + 등대, 32: // [2026-11-18] 32: 배 맵 boat를 모든 맵에, 바다 위 맨 아래 = 망망대해, 31: // [2026-11-18] 31: 남쪽 바닷가 물가 칸(o), 30: // [2026-11-18] 30: 바다 길(물가 판자/망망대해), 봉우리 길 워프 포인트 하나, 29: // [2026-11-18] 29: 바다 위 몬스터/크라켄/화약통/신호 부표, 낚시 // // [2026-11-18] 28: 다도해 뱃길 왼쪽 아래 남쪽 바닷가 부두, 바다 위, 해상도시 워프 포인트, 27: 다도해 뱃길 북쪽 끝 해상도시 부두, 26: 요새 도시 늘 밤(alwaysNight), 워프 포인트 // // [2026-11-17] 25: 보로네오(몬스터 번호가 뒤로 하나씩) // // [2026-11-17] 24: 왕도 하피 여왕 허수아비(몬스터 번호가 뒤로 하나씩) // // [2026-11-17] 23: 마계 입구(abyss), 혼돈 몬스터(chaos/src), 악마의 땅 광석 // // [2026-11-17] 탑 층마다 몬스터 종류가 바뀌어(층별 생성) 저장해 둔 맵 정보를 다시 받게 // [2026-11-16] 21: 탑 계단방에서 아래 계단 없앰
+    static final int PAYLOAD_REV = 53; // [2026-11-30] 53: 동쪽 성곽 북쪽 문 · 미스릴 광산 입구 · 광산지기 다람쥐 // [2026-11-24] 52: 탑 51층~ 몬스터 체력/공격 낮춤(화면이 옛 최대 체력을 버리게) // [2026-11-24] 51: 윤슬항 조선공(화포선) // [2026-11-23] 50: 윤슬항 낚시 용품 상인 // [2026-11-23] 49: 다람쥐 굴(미궁 숨은 통로) // [2026-11-23] 48: 탑 51층~ 체력/공격/원거리 // 47: 왕도 햇빛 대장장이 // 46: 탑 39/49층 수문장 속성(불/얼음) // [2026-11-20] 45: 왕도 미용실, 44: 워프 포인트 관리인 대사(거룡의 심장 조각), 43: 윤슬항 -> 바다마을 윤슬항(맵 이름), 42: 왕도·요새 도시 연금술사, 41: 최후의 방어선 태초의 보석 세공사, [2026-11-19] 40: 방어구 강화사 왕도로, 39: 등대 대사, [2026-11-18] 38: 다도해 본섬/일곱 섬 내 배로, 37: // [2026-11-18] 37: 남쪽 섬/북쪽 끝 설원/다도해 본섬 배로(sail) + 맵 끝 길, 36: // [2026-11-18] 36: 연안 뱃길 없앰, 35: 연안 뱃길, 34: // [2026-11-18] 34: 윤슬항 이름, 바다 위 몬스터 2.7배, 33: 바닷가 7시/5시 끝, 좌우로 긴 바다 위 + 등대, 32: // [2026-11-18] 32: 배 맵 boat를 모든 맵에, 바다 위 맨 아래 = 망망대해, 31: // [2026-11-18] 31: 남쪽 바닷가 물가 칸(o), 30: // [2026-11-18] 30: 바다 길(물가 판자/망망대해), 봉우리 길 워프 포인트 하나, 29: // [2026-11-18] 29: 바다 위 몬스터/크라켄/화약통/신호 부표, 낚시 // // [2026-11-18] 28: 다도해 뱃길 왼쪽 아래 남쪽 바닷가 부두, 바다 위, 해상도시 워프 포인트, 27: 다도해 뱃길 북쪽 끝 해상도시 부두, 26: 요새 도시 늘 밤(alwaysNight), 워프 포인트 // // [2026-11-17] 25: 보로네오(몬스터 번호가 뒤로 하나씩) // // [2026-11-17] 24: 왕도 하피 여왕 허수아비(몬스터 번호가 뒤로 하나씩) // // [2026-11-17] 23: 마계 입구(abyss), 혼돈 몬스터(chaos/src), 악마의 땅 광석 // // [2026-11-17] 탑 층마다 몬스터 종류가 바뀌어(층별 생성) 저장해 둔 맵 정보를 다시 받게 // [2026-11-16] 21: 탑 계단방에서 아래 계단 없앰
     //  20: // [2026-11-16] 20: 탑 마을에 아래 계단
     //  19: // [2026-11-16] 19: 요새 도시 + 악마의 들판(몬스터 종류 demon)
     //  18: // [2026-11-16] 18: 탑의 도시 이동 안내원 + 동굴 3층 챔피언(몬스터 종류 champ)
@@ -1482,6 +1488,24 @@ public final class S5MineMap {
             out.put(SQ_DENS[0], generateSqDen(0, SQ_GATE));
         }
         for (int f = 1; f <= TOWER_FLOORS; f++) if (towerBossFloor(f)) out.put(towerStairId(f), towerBossEntry(f)); // [2026-11-24] 수문장 층 입구 방(맨 뒤 -- 몬스터 없음)
+        { // [2026-11-30] 동쪽 성곽 북쪽 호수 + 동쪽 끝 미스릴 광산(맨 뒤 -- 앞 맵들의 몬스터 배치 시드가 안 바뀌게). 성곽에 북쪽 문, 동쪽 광산 입구(길), 광산지기 다람쥐를 붙인다.
+            S5MineMap c0 = out.get(CASTLE);
+            if (c0 != null) {
+                char[][] mct = c0.terrain;
+                for (int y = 1; y <= 4; y++) { mct[y][CASTLE_LAKE_X] = ','; c0.ore[y][CASTLE_LAKE_X] = 0; }
+                mct[0][CASTLE_LAKE_X] = 'G'; c0.ore[0][CASTLE_LAKE_X] = 0;
+                for (int x = CASTLE_MTH_OUT_X - 3; x < c0.w - 1; x++) { mct[CASTLE_MTH_Y][x] = ','; c0.ore[CASTLE_MTH_Y][x] = 0; }
+                mct[CASTLE_MTH_Y][c0.w - 1] = 'M'; c0.ore[CASTLE_MTH_Y][c0.w - 1] = 0;
+                List<Portal> mcp = new ArrayList<>(c0.portals);
+                mcp.add(new Portal(CASTLE_LAKE_X, 0, 'G', LAKE, LAKE_W / 2, LAKE_H - 3, "북쪽 호수로 가는 길"));
+                mcp.add(new Portal(c0.w - 1, CASTLE_MTH_Y, 'M', MITHRIL, 2, MTH_H / 2, "미스릴 광산 입구"));
+                S5MineMap c1 = relink(c0, mcp, c0.npcs);
+                placeNpcAt(c1, CASTLE_MTH_OUT_X - 1, CASTLE_MTH_Y - 2, "mithrilsq", "광산지기 다람쥐", "찍찍! 이 안은 미스릴이랑 보석이 가득한 광산이야. 다람쥐메달 10개면 1분 동안 들여보내 줄게. 남이 먼저 캔 자리는 비어 있으니 서둘러!");
+                out.put(CASTLE, c1);
+            }
+            out.put(LAKE, generateLake(seed + 9101));
+            out.put(MITHRIL, generateMithril(seed + 9102));
+        }
         placeWaypoints(out, seed); // [2026-11-18] 워프 포인트(몬스터 배치 전에 -- 그 칸엔 몬스터가 안 선다), 이동 안내원은 워프 포인트로 바뀐다
         { // [2026-11-24] "떠돌아다니는 NPC 많이 -- 왕도는 지금의 3배, 큰길가로만. 다른 데는 면적에 따라(시작 마을, 바다마을, 요새 도시)" (맵을 다 만든 뒤 -- 'N' 칸은 피해 간다)
             S5MineMap c0 = out.get(CITY), f0 = out.get(FIELD), s0 = out.get(SEA_CITY), t0 = out.get(TOWER_CITY);
@@ -2922,6 +2946,61 @@ public final class S5MineMap {
         S5MineMap m = new S5MineMap(SQ_DENS[i], "다람쥐 굴", false, w, h, cx, h - 3, t, new byte[h][w], ps);
         m.bossX = cx - 1; m.bossY = 3;
         return m;
+    }
+    /** [2026-11-30] 고요한 호수(56x44) -- 숲(F)으로 둘러싼 풀밭 가운데 큰 호수(~)와 물가 둘레길. 아래 문 = 동쪽 성곽 북쪽 문. 광석 · 몬스터 없음(낚시만). */
+    static S5MineMap generateLake(long seed) {
+        int w = LAKE_W, h = LAKE_H, cx = w / 2, lcy = 19;
+        Random r = new Random(seed);
+        Noise nz = new Noise(seed * 31 + 77);
+        char[][] t = new char[h][w];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            if (x < 2 || y < 2 || x >= w - 2 || y >= h - 2) { t[y][x] = 'F'; continue; }
+            double dx = (x - cx) / 19.0, dy = (y - lcy) / 12.0, d = Math.sqrt(dx * dx + dy * dy) + (nz.fbm(x / 6.0, y / 6.0) - 0.5) * 0.35;
+            t[y][x] = d < 1.0 ? '~' : d < 1.12 ? ',' : (r.nextDouble() < 0.06 ? 'T' : '.');
+        }
+        for (int y = lcy + 6; y < h - 1; y++) for (int x = cx - 1; x <= cx + 1; x++) if (t[y][x] != '~') t[y][x] = ','; // 문에서 물가까지 길
+        t[h - 1][cx] = 'G';
+        boolean[][] reach = reachable(t, cx, h - 3);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (walkable(t[y][x]) && !reach[y][x]) t[y][x] = 'F';
+        List<Portal> ps = new ArrayList<>();
+        ps.add(new Portal(cx, h - 1, 'G', CASTLE, CASTLE_LAKE_X, 2, "동쪽 성곽으로 돌아가는 길"));
+        return new S5MineMap(LAKE, "고요한 호수", false, w, h, cx, h - 3, t, new byte[h][w], ps);
+    }
+    /** [2026-11-30] 미스릴 광산(44x30) -- 동굴(벽 #, 바닥 c). 서쪽 끝 나가는 길(U) = 동쪽 성곽 동쪽 끝. 바닥 칸마다 광석이 묻혀 있다:
+     *  반은 미스릴 원석(5), 반은 보석 줄기(1 -- 캐면 보석 또는 바다 보석, S55MineServiceImpl.mineDigCell). 몬스터 없음. */
+    static S5MineMap generateMithril(long seed) {
+        int w = MTH_W, h = MTH_H, cy = h / 2;
+        Random r = new Random(seed);
+        boolean[][] wall = new boolean[h][w];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) wall[y][x] = x < 2 || y < 2 || x >= w - 2 || y >= h - 2 || r.nextDouble() < 0.42;
+        for (int it = 0; it < 5; it++) {
+            boolean[][] nw = new boolean[h][w];
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+                if (x < 2 || y < 2 || x >= w - 2 || y >= h - 2) { nw[y][x] = true; continue; }
+                int n = 0;
+                for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if ((dx != 0 || dy != 0) && wall[y + dy][x + dx]) n++;
+                nw[y][x] = n >= 5 || (it < 2 && n <= 1);
+            }
+            wall = nw;
+        }
+        for (int x = 1; x < w - 2; x++) { // 입구에서 동쪽으로 굴을 뚫어 본체와 잇는다
+            boolean hit = !wall[cy][x] && x > 6;
+            wall[cy][x] = false; wall[cy - 1][x] = false;
+            if (hit) break;
+        }
+        char[][] t = new char[h][w];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) t[y][x] = wall[y][x] ? '#' : 'c';
+        t[cy][0] = 'U';
+        boolean[][] reach = reachable(t, 2, cy);
+        byte[][] o = new byte[h][w];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            if (t[y][x] != 'c') continue;
+            if (!reach[y][x]) { t[y][x] = '#'; continue; }
+            if (Math.abs(x - 2) + Math.abs(y - cy) > 2) o[y][x] = (byte) (r.nextBoolean() ? 5 : 1);
+        }
+        List<Portal> ps = new ArrayList<>();
+        ps.add(new Portal(0, cy, 'U', CASTLE, CASTLE_MTH_OUT_X, CASTLE_MTH_Y, "동쪽 성곽으로 나가는 길"));
+        return new S5MineMap(MITHRIL, "미스릴 광산", false, w, h, 2, cy, t, o, ps);
     }
     static final int HARPY_NEST_W = 46, HARPY_NEST_H = 38, FERRY_W = 30, FERRY_H = 22;
     // [2026-11-08] 하피의 둥지(보스룸) -- 숲 벽으로 둘러싼 풀밭에 지나갈 수 없는 대형 나무(3x2칸 'E'), 가운데는 비워 둔다(숲이 다 타면 하피가 내려앉는 곳).

@@ -1403,6 +1403,17 @@ public class Season5ViewController {
         return ResponseEntity.ok(out);
     }
 
+    /** [2026-11-30] 웹 광산 미스릴 광산 광산지기 다람쥐 -- action info / enter. */
+    @GetMapping("/api/tower-mine-mithril")
+    @ResponseBody
+    public ResponseEntity<?> apiTowerMineMithril(@RequestParam(value = "userName", defaultValue = "") String userName,
+            @RequestParam(value = "action", defaultValue = "info") String action) {
+        if (userName.trim().isEmpty()) return ResponseEntity.ok(new HashMap<String, Object>());
+        HashMap<String, Object> out = s5Service.mineMithrilGate(userName, action);
+        if ("enter".equals(action)) mineLog(userName, "[웹] 광산 미스릴 광산 입장", String.valueOf(out.get("message")));
+        return ResponseEntity.ok(out);
+    }
+
     /** [2026-10-28] 웹 광산 진입 공지 확인. */
     @GetMapping("/api/tower-mine-notice-ack")
     @ResponseBody
