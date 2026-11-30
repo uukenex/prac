@@ -195,8 +195,8 @@ public final class S5MineMap {
     public static final int CASTLE_LAKE_X = 64, CASTLE_MTH_Y = 55, CASTLE_MTH_OUT_X = 126;
     static final int LAKE_W = 56, LAKE_H = 44, MTH_W = 44, MTH_H = 30;
     // [2026-11-30] "미스릴 광산은 진환생을 했더라도 어둡게 -- 어둠 단계가 많이 높아야" -- 시야(화면 sight = 투구 + 환생 밝기 - 필요 단계 - 어둠 단계)에서만 빼는 값.
-    //  투구 최고 단계 + 진환생(+6)으로도 0 아래라 투구/환생으로는 밝아지지 않는다. 같은 날 "가장 어둡게 말고 조금은 보이게, 장비 업그레이드로 밝게" --
-    //  화면은 어둠 단계가 있는 맵에서 광산 등불 단계(st.mthLamp, S55MineServiceImpl.MINE_ITEM_MTH_LAMP)만큼 밝은 원을 넓힌다. 움직임/입장 조건과는 상관없다.
+    //  투구 최고 단계 + 진환생(+6)으로도 0 아래라 투구/환생으로는 밝아지지 않는다. 같은 날 "가장 어둡게 말고 조금은 보이게" --
+    //  화면은 어둠 단계가 있는 맵에서 정해진 어둠(내 둘레 3.6칸쯤 보임)으로 그린다(광산 등불은 같은 날 없앴다). 움직임/입장 조건과는 상관없다.
     static final int MTH_DARK_LV = 30;
     /** 어둠 단계(시야에서만 뺀다, 0 = 보통). */
     int darkLv;

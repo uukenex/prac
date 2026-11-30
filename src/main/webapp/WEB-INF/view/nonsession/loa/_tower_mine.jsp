@@ -6440,31 +6440,18 @@ var TowerMine = (function () {
   function mthHtml(n) {
     var d = mthInfo, can = !!(d && d.ok && (d.admin || (d.left > 0 && d.medals >= d.cost))), can2 = can && !!(d.open2 || d.admin);
     var info = !d ? '불러오는 중...' : '진짜다람쥐메달 보유 <b>' + (d.medals | 0) + '</b>개 · 오늘 남은 입장 <b>' + (d.admin ? '∞' : (d.left | 0) + '/' + (d.daily | 0)) + '</b>'
-        + '<br>1층 채굴 <b>' + (d.pct | 0) + '%</b> ' + (d.open2 ? '· 🔓 2층 열림(맵 초기화 전까지)' : '· ' + (d.openPct | 0) + '%가 되면 2층이 열려요') + ' · 🏮 광산 등불 <b>' + (d.lamp | 0) + '/' + (d.lampMax | 0) + '</b>단계';
+        + '<br>1층 채굴 <b>' + (d.pct | 0) + '%</b> ' + (d.open2 ? '· 🔓 2층 열림(맵 초기화 전까지)' : '· ' + (d.openPct | 0) + '%가 되면 2층이 열려요');
     var why = !d || can ? '' : d.left <= 0 ? '오늘은 다 들어갔어요. 내일 다시!' : '진짜다람쥐메달이 ' + (d.cost - (d.medals | 0)) + '개 모자라요.';
-    var lampBtn = !d ? '' : (d.lamp | 0) >= (d.lampMax | 0) ? '<button type="button" disabled>🏮 광산 등불<small>가장 밝아요</small></button>'
-        : '<button type="button" onclick="TowerMine.mthLamp()">🏮 광산 등불 ' + ((d.lamp | 0) + 1) + '단계로<small>' + escAttr(d.lampCost || '') + ' · 광산 안이 더 멀리 보여요</small></button>';
     return npcHead('🐿️ ' + (n ? n.name : '광산지기 다람쥐'), false) + talkBlock(n, n ? n.line : '')
         + '<div class="mine-smith-dur">' + info + '</div>'
         + '<div class="mine-smith-menu" style="flex-wrap:wrap"><button type="button" ' + (can ? '' : 'disabled ') + 'onclick="TowerMine.mthGo(1)">⛏️ 미스릴 광산 1층<small>' + (why || ('진짜다람쥐메달 ' + (d ? d.cost : 10) + '개 · 1분')) + '</small></button>'
         + '<button type="button" ' + (can2 ? '' : 'disabled ') + 'onclick="TowerMine.mthGo(2)">⛏️ 2층으로 바로<small>' + (d && (d.open2 || d.admin) ? (why || '진짜다람쥐메달 ' + d.cost + '개 · 1분') : '1층 ' + (d ? d.openPct : 80) + '% 채굴 후') + '</small></button>'
-        + lampBtn + '</div>';
+        + '</div>';
   }
   function mthGo(f) {
     closeSmith();
     if (busy) return;
     travel('/api/tower-mine-mithril?action=' + (f === 2 ? 'enter2' : 'enter'), '들어가지 못했어요.');
-  }
-  function mthLamp() { // [2026-11-30] 광산 등불 강화
-    api('/api/tower-mine-mithril?action=lamp').then(function (d) {
-      if (!d) return;
-      if (d.message) msg(d.message, 3200);
-      if (d.ok && st) { st.mthLamp = d.lamp; flashT0 = performance.now(); }
-      mthInfo = Object.assign({}, mthInfo || {}, d, { ok: true });
-      if (!d.ok) mthInfo.ok = true;
-      if (smithOpen && smithView === 'mithril') renderSmith(smithNpc);
-      if (d.ok) api('/api/tower-mine-mithril?action=info').then(function (d2) { if (d2 && d2.ok) { mthInfo = d2; if (smithOpen && smithView === 'mithril') renderSmith(smithNpc); } }).catch(function () { });
-    }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); });
   }
   // [2026-10-25] "마을 이동을 누르면 브라우저 알림창이 뜬다" -- 게임 화면 안의 확인 창(NPC 창 모양)
   var askCfg = null;
@@ -10133,7 +10120,7 @@ var TowerMine = (function () {
     if (sv < 2) { // 2단계 이상이면 어둠 없음(전체가 보임)
       var lx = cx + TS / 2, ly = cy + TS / 2;
       var dim = sv <= 0 ? { r0: 0.45, r1: 2.3, mid: 0.8, edge: 0.99 } : { r0: 1.6, r1: 6.0, mid: 0.5, edge: 0.9 };
-      if (map.darkLv) { var mL = Math.max(0, Math.min(5, (st && st.mthLamp) | 0)); dim = { r0: 0.8 + 0.35 * mL, r1: 3.6 + 1.1 * mL, mid: 0.72 - 0.05 * mL, edge: 0.96 - 0.025 * mL }; } // [2026-11-30] 미스릴 광산 -- 조금은 보이게(둘레 3.6칸), 광산 등불 단계마다 1.1칸씩 넓게
+      if (map.darkLv) dim = { r0: 0.8, r1: 3.6, mid: 0.72, edge: 0.96 }; // [2026-11-30] 미스릴 광산 -- 어느 정도 어둡게(둘레 3.6칸쯤 보임, 투구/환생/등불과 상관없이 같게)
       var grd = ctx.createRadialGradient(lx, ly, TS * dim.r0, lx, ly, TS * dim.r1);
       grd.addColorStop(0, 'rgba(6,4,2,0)');
       grd.addColorStop(0.55, 'rgba(6,4,2,' + dim.mid + ')');
@@ -11189,6 +11176,6 @@ var TowerMine = (function () {
   }
 
   return { mercLvSet: mercLvSet, /* [2026-11-24] */ prefetch: prefetch, prefetchBind: prefetchBind, prefetchOk: function () { return preSt.ok; }, /* [2026-11-24] 앱을 켤 때 미리 받기 */ fishInfo: fishInfo, fishBuy: function (k, g) { fishShopGo('fishbuy:' + k + ':' + g); }, /* [2026-11-23] 낚시 용품 상인 */ primal: primalGo, alchemy: function (f, n) { alchemyGo('alchemy', f, n); }, alchemyBack: function (f, n) { alchemyGo('alchemyBack', f, n); }, barber: function (a, i) { tryLook = null; lookAct(a, String(i)); }, barberTry: barberTry, /* [2026-11-20] 미용실 */ dmgSum: function (on) { dmgSumGo(on); }, /* [2026-11-20] 데미지 합산 */ charRes: function (hd) { charResGo(hd); }, /* [2026-11-20] 캐릭터 그림 16/64 */ /* [2026-11-20] 연금술사 복원 */ /* [2026-11-20] 연금술사 */ /* [2026-11-20] 태초의 보석 */ krkRespawn: function () { api('/api/tower-mine-archi?action=krkrespawn').then(function (d) { msg((d && d.message) || '요청 실패', 3500); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, /* [2026-11-19] 관리자 */ wbTest: function (a) { api('/api/tower-mine-wb?action=' + a).then(function (d) { if (d && d.message) msg(d.message, 3000); if (a === 'stop') { wbInfo = null; wbRender(); } }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, tkGem: function (c, n) { tokenGo('gem', c, n); }, demonRefine: function (n) { refineGo('refine', n); }, /* [2026-11-18] 예전 이름 refine이 구리 정련(refine: refine)과 겹쳐 정제사 버튼이 구리 정련을 불렀다 */ manaSwap: function (n) { refineGo('mana', n); }, mailGet: function (id) { mailGo('mailGet', id); }, mailAll: function () { mailGo('mailAll', null); } /* [2026-11-27] */, tkTab: function (t) { tokenTab = t; if (smithOpen) renderSmith(smithNpc); }, mgPull: function (k, t, n) { tokenGo(n === 10 ? 'pull10' : 'pull', k, t); }, mgOn: function (c, m) { tokenGo('equip', c, m); }, mgOff: function (p, m) { tokenGo('unequip', p, m); }, mg7: function (c, m) { tokenGo('mg7', c, m); }, u3Open: function (s) { tokenGo('u3open', 'x', s | 0); } /* [2026-11-27] 3차 스킬 열기 */, sqGift: sqGiftGo, sqAppraise: sqAppraise, mgPop: mgPopGo, twRoll: twRoll, twFloors: twFloors, twGo: twGo, twExit: twExit, twFerry: twFerry, wbJoin: wbJoin, bossCall: bossCallGo, worldBoss: function () { worldBossOpen = !worldBossOpen; if (smithOpen && smithView === 'world') renderSmith(smithNpc); if (worldBossOpen) bossListRefresh(); }, hermitGo: hermitGo, open: open, close: close, eqPop: eqPopGo, archiBuy: archiBuy, cityBuy: cityBuy, mercHire: mercHire, wpTab: wpTabGo, mercHireGo: mercHireGo, mercUse: mercUse, mercSkill: mercSkill, mercMode: mercMode, mercView: mercViewGo, mercLv99: mercLv99, mercPay: mercPay, mercAuto: mercAuto, mercSel: mercSelGo, mercTab: mercTabGo, talkNext: talkNext, smelt: smelt, gemCut: gemCut, artisan: artisan, digBtn: digBtn, atkBtn: atkBtn, ult: ultBtn, ultReset: ultReset, ultLearn: ultLearn, ultGift: ultGift, whirlSet: whirlSet, whirlLearn: whirlLearn, toggleMenu: toggleMenu, menuGo: menuGo, zoom: zoomGo, openEquip: openEquip, eqInfo: eqInfo, equipTab: equipTabGo, auraSet: auraSet, auraLearn: auraLearn, auraGift: auraGift, archiAct: archiAct, sail: sailGo, wpFix: function (id, n) { wpKeepGo('wpfix:' + id + ':' + n); }, boatFix: function (code, n) { gearAct('/api/tower-mine-archi?action=' + encodeURIComponent('boatfix:' + (code || 'PEARL') + ':' + (n || 1))); }, dig: dig, goVillage: goVillage, toggleMini: toggleMini, toggleLog: toggleLog, oreIcon: oreIcon, pickUpgrade: pickUpgrade, helmetUpgrade: helmetUpgrade, closeSmith: closeSmith, smithGo: smithGo, craft: craft, equipRing: equipRing, enhance: enhance, enhanceArmor: enhanceArmor, synthGalaxy: synthGalaxy, synth: synth, captain: captain,
-           act: act, toggleAuto: toggleAuto, greet: greet, greetPick: greetPick, sail: sail, lookAct: lookAct, openWarp: openWarp, openWarpForm: openWarpForm, worldWarp: worldWarp, worldTab: worldTabGo, worldZoom: worldZoom, worldGo: worldGo, adminWarp: adminWarp, openWorld: openWorld, tryOn: tryOn, priestAct: priestAct, teleport: teleport, guideGo: guideGo, askYes: askYes, coatAct: coatAct, refine: refine, deliver: deliver, noticeOk: noticeOk, dayGo: dayGo, mthGo: mthGo, mthLamp: mthLamp, ORE_NAME: ORE_NAME, digTime: digTime };
+           act: act, toggleAuto: toggleAuto, greet: greet, greetPick: greetPick, sail: sail, lookAct: lookAct, openWarp: openWarp, openWarpForm: openWarpForm, worldWarp: worldWarp, worldTab: worldTabGo, worldZoom: worldZoom, worldGo: worldGo, adminWarp: adminWarp, openWorld: openWorld, tryOn: tryOn, priestAct: priestAct, teleport: teleport, guideGo: guideGo, askYes: askYes, coatAct: coatAct, refine: refine, deliver: deliver, noticeOk: noticeOk, dayGo: dayGo, mthGo: mthGo, ORE_NAME: ORE_NAME, digTime: digTime };
 })();
 </script>
