@@ -3023,7 +3023,7 @@ var TowerMine = (function () {
   // [2026-10-23] 광부 투구 시야 -- 어두운 맵(동굴)에서 투구 단계 - 필요 단계: 0 이하 아주 어둡게 / 1 잘 보임 / 2 이상 전체(서버 mineMapBlock과 같은 기준)
   function sight() {
     if (!map || !map.dark) return 9;
-    return (st && st.helmet || 0) + (st && st.combat ? RB_LIGHT[rbStageN(st.combat.rebirth | 0)] : 0) - (map.helmetNeed || 0); // [2026-11-27] 1환생 +2, 2환생 +4, 진환생 +6 // [2026-10-29] "환생 옵션에 동굴 밝기 +1씩" -- 시야만(들어가는 조건은 투구 그대로)
+    return (st && st.helmet || 0) + (st && st.combat ? RB_LIGHT[rbStageN(st.combat.rebirth | 0)] : 0) - (map.helmetNeed || 0) - (map.darkLv || 0); // [2026-11-30] 어둠 단계(미스릴 광산 -- 진환생해도 캄캄) // [2026-11-27] 1환생 +2, 2환생 +4, 진환생 +6 // [2026-10-29] "환생 옵션에 동굴 밝기 +1씩" -- 시야만(들어가는 조건은 투구 그대로)
   }
   function helmetBlocked() {
     return map && (st && st.helmet || 0) < (map.helmetNeed || 0);

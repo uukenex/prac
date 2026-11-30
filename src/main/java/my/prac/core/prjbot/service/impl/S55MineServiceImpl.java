@@ -720,6 +720,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("id", map.id);
         out.put("name", map.name);
         out.put("dark", map.dark);
+        if (map.darkLv() > 0) out.put("darkLv", map.darkLv()); // [2026-11-30] 미스릴 광산 -- 진환생해도 어둡게
         out.put("wind", map.wind()); // [2026-10-23] 모래바람(사막) -- 화면이 가만히 있어도 좌우로 민다
         out.put("underwater", map.underwater()); // [2026-10-24] 바닷길(화면이 푸르게 + 거품)
         List<HashMap<String, Object>> npcs = new ArrayList<>();
