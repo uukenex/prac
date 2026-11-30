@@ -1328,6 +1328,24 @@
          WHERE INSERT_DATE &lt; SYSDATE - #{keepDays, jdbcType=INTEGER}
            AND ROWNUM &lt;= #{batch, jdbcType=INTEGER}
     </delete>
+    <!-- [2026-12-01] 이번 맵 귀한 기록: 내가 캔 별빛석(6)/달빛석(20) 자리, 얻은 신화 장비(TBOT_S55_MYTH_LOG, 맵 리셋 때 비움) -->
+    <select id="selectMineDugRare" resultType="hashmap">
+        SELECT * FROM (
+            SELECT MAP_ID, CELL, ORE_GRADE, DUG_AT_MS FROM TBOT_S5_MINE_DUG WHERE USER_NAME = #{userName} AND ORE_GRADE IN (6, 20) ORDER BY DUG_AT_MS DESC
+        ) WHERE ROWNUM &lt;= 50
+    </select>
+    <insert id="insertS55MythLog">
+        INSERT INTO TBOT_S55_MYTH_LOG (USER_NAME, AT_MS, ITEM_NAME, SRC)
+        VALUES (#{userName}, #{atMs}, #{itemName, jdbcType=NVARCHAR}, #{src, jdbcType=NVARCHAR})
+    </insert>
+    <select id="selectS55MythLog" resultType="hashmap">
+        SELECT * FROM (
+            SELECT ITEM_NAME, SRC, AT_MS FROM TBOT_S55_MYTH_LOG WHERE USER_NAME = #{userName} ORDER BY AT_MS DESC
+        ) WHERE ROWNUM &lt;= 50
+    </select>
+    <delete id="deleteAllS55MythLog">
+        DELETE FROM TBOT_S55_MYTH_LOG
+    </delete>
     <insert id="insertS55FishLog">
         INSERT INTO TBOT_S55_FISH_LOG (USER_NAME, FISHING_DATE, FISH_ID, INSERT_DATE, MAP_ID)
         VALUES (#{userName}, TRUNC(SYSDATE), #{fishId}, SYSDATE, #{mapId})

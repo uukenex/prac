@@ -286,6 +286,8 @@ public interface BotS5Service {
 
     /** [2026-11-30] 미스릴 광산 광산지기 다람쥐 -- action "info"(남은 입장/다람쥐메달) 또는 "enter"(다람쥐메달 10개, 하루 5번, 1분). */
     HashMap<String, Object> mineMithrilGate(String userName, String action);
+    /** [2026-12-01] 📜 최근 기록 맨 아래 -- 이번 맵에서 캔 별빛석/달빛석 자리(stones), 얻은 신화 장비(myth). */
+    HashMap<String, Object> mineRareLog(String userName);
     /** [2026-10-23] 대장간 -- 광석(grade)으로 곡괭이 강화(최대/현재 내구도 함께 증가), times = 몇 번. */
     HashMap<String, Object> minePickUpgrade(String userName, int grade, int times);
     /** [2026-10-23] 매일 05:00 광산 맵 2일 주기 리셋 확인. @Scheduled 메서드라 인터페이스에도 반드시 선언(누락 시 컨텍스트 기동 실패). */

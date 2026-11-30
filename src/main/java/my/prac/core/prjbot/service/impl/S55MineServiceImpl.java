@@ -367,6 +367,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             long t0 = System.currentTimeMillis();
             try {
                 int dug = dao.deleteAllMineDug();
+                try { dao.deleteAllS55MythLog(); } catch (Exception ignore) { } // [2026-12-01] 이번 맵 신화 기록도 같이
                 int users = dao.resetAllMinePos();
                 S5MineMap.setActiveCycle(want);
                 MINE_MOB_STATE.clear(); // [2026-10-24] 새 맵 -- 몬스터 상태도 처음부터
@@ -3378,6 +3379,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if ((mask & (1 << g)) != 0) { dao.addUserOre(u, w.shard, g + 1); msg = "🧩 " + boss + "에게서 " + w.name + "이(가) 또 나와 분해했어요. " + mineCodeName(w.shard) + " +" + (g + 1); }
             else {
                 dao.upsertMineItem(u, w.code + "_M", mask | (1 << g));
+                mineMythLog(u, w.name, boss); // [2026-12-01]
                 if (cur < 0) dao.upsertMineItem(u, w.code, g + 1);
                 msg = (w.armor ? "🛡️ " : "🗡️ ") + boss + "에게서 신화 " + w.name + "을(를) 얻었어요!! " + w.effect(g) + (w.armor ? " (인벤토리 갑옷 칸에서 장착)" : " (인벤토리 무기 칸에서 장착)");
                 mineGossipAdd(mineNick(u) + " 님이 " + boss + "에게서 신화 " + w.name + "을(를) 손에 넣었대요!");
@@ -3714,6 +3716,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 if ((mask & (1 << g)) != 0) { dao.addUserOre(u, dw.shard, g + 1); msg.append(" 🧩 이미 있는 ").append(MINE_GRADE_KO[g]).append(" ").append(dw.name).append("이라 분해했어요. ").append(mineCodeName(dw.shard)).append(" +").append(g + 1); }
                 else {
                     dao.upsertMineItem(u, dw.code + "_M", mask | (1 << g));
+                    if (g == 7) mineMythLog(u, dw.name, mineHereName(u)); // [2026-12-01]
                     if (cur < 0) dao.upsertMineItem(u, dw.code, g + 1);
                     msg.append(dw.armor ? " 🛡️ " : " 🗡️ ").append(MINE_GRADE_KO[g]).append(" ").append(dw.name).append("을(를) 얻었어요! ").append(dw.effect(g));
                     mineGossipAdd(mineNick(u) + " 님이 " + MINE_GRADE_KO[g] + " " + dw.name + "을(를) 손에 넣었대요!"); // [2026-11-17] 혼돈스러운 마계 소문은 정제사만 -- 어디서 얻었는지는 말하지 않는다
@@ -6688,20 +6691,53 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** 최근 캔 곳(모든 맵, 최신 30개) -- 좌표 공유용 목록. */
     List<HashMap<String, Object>> mineRecent(String userName) {
         List<HashMap<String, Object>> out = new ArrayList<>();
-        for (HashMap<String, Object> d : dao.selectMineDugRecent(userName, 30)) {
-            String mid = strVal(d.get("MAP_ID"), S5MineMap.FIELD);
-            S5MineMap m = S5MineMap.get(mid.startsWith(S5MineMap.DUNGEON) ? S5MineMap.DUNGEON : mid); // 요일 던전 키는 dungeon-yyyyMMdd
-            int cell = intVal(d.get("CELL"), 0), g = intVal(d.get("ORE_GRADE"), 0);
-            HashMap<String, Object> r = new HashMap<>();
-            r.put("mapName", m.name);
-            r.put("x", cell % m.w);
-            r.put("y", cell / m.w);
-            r.put("grade", g);
-            r.put("name", mineGradeName(g));
-            r.put("at", longOf(d.get("DUG_AT_MS"), 0L));
-            out.add(r);
-        }
+        for (HashMap<String, Object> d : dao.selectMineDugRecent(userName, 30)) out.add(mineDugRow(d));
         return out;
+    }
+    /** 캔 칸 기록 한 줄 -> 화면 줄(맵 이름, x, y, 등급, 이름, 시각). */
+    HashMap<String, Object> mineDugRow(HashMap<String, Object> d) {
+        String mid = strVal(d.get("MAP_ID"), S5MineMap.FIELD);
+        S5MineMap m = S5MineMap.get(mid.startsWith(S5MineMap.DUNGEON) ? S5MineMap.DUNGEON : mid); // 요일 던전 키는 dungeon-yyyyMMdd
+        if (m == null) m = S5MineMap.get(S5MineMap.FIELD);
+        int cell = intVal(d.get("CELL"), 0), g = intVal(d.get("ORE_GRADE"), 0);
+        HashMap<String, Object> r = new HashMap<>();
+        r.put("mapName", m.name);
+        r.put("x", cell % m.w);
+        r.put("y", cell / m.w);
+        r.put("grade", g);
+        r.put("name", mineGradeName(g));
+        r.put("at", longOf(d.get("DUG_AT_MS"), 0L));
+        return r;
+    }
+    // [2026-12-01] "이번 맵에 본인이 캔 별빛석/달빛석 위치는 따로, 각종 신화 아이템도 거기에 -- 맵 초기화 때 같이 초기화" --
+    //  📜 최근 기록 창 맨 아래. 별빛석/달빛석은 캔 칸 기록(맵 리셋 때 지워짐)에서, 신화 장비는 TBOT_S55_MYTH_LOG(맵 리셋 때 지움, ddl/S55_MYTH_LOG.sql).
+    @Override
+    public HashMap<String, Object> mineRareLog(String userName) {
+        HashMap<String, Object> out = new HashMap<>();
+        List<HashMap<String, Object>> st = new ArrayList<>(), my = new ArrayList<>();
+        if (userName != null && !userName.trim().isEmpty()) {
+            try { for (HashMap<String, Object> d : dao.selectMineDugRare(userName)) st.add(mineDugRow(d)); } catch (Exception ignore) { }
+            try {
+                for (HashMap<String, Object> d : dao.selectS55MythLog(userName)) {
+                    HashMap<String, Object> r = new HashMap<>();
+                    r.put("name", strVal(d.get("ITEM_NAME"), ""));
+                    r.put("src", strVal(d.get("SRC"), ""));
+                    r.put("at", longOf(d.get("AT_MS"), 0L));
+                    my.add(r);
+                }
+            } catch (Exception ignore) { } // 표가 아직 없으면 빈 목록
+        }
+        out.put("stones", st);
+        out.put("myth", my);
+        return out;
+    }
+    /** [2026-12-01] 신화 장비를 얻었다 -- 이번 맵 귀한 기록에 한 줄(실패해도 지급은 그대로). src = 어디서(맵 이름/보스/등급업). */
+    void mineMythLog(String userName, String itemName, String src) {
+        try { dao.insertS55MythLog(userName, System.currentTimeMillis(), "신화 " + itemName, src); } catch (Exception ignore) { }
+    }
+    /** 지금 있는 맵 이름(신화 기록 출처). */
+    String mineHereName(String userName) {
+        try { HashMap<String, Object> row = dao.selectMineUser(userName); S5MineMap m = row == null ? null : mineMapOf(row); return m == null ? "" : m.name; } catch (Exception e) { return ""; }
     }
 
     // ---- [2026-11-18] 바다 낚시 -- "바다에선 채광 대신 낚시, 시즌4 성급별 물고기를 낚싯대 등급에 따라, 시즌4 장비를 유저 이름 그대로, 채광 내구도 10을 써서" ----
@@ -8198,6 +8234,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             int mask = (mineWeaponMask(items, w) & ~(1 << g)) | (1 << ng);
             dao.upsertMineItem(userName, w.code + "_M", mask);
             dao.upsertMineItem(userName, w.code, ng + 1);
+            if (ng == 7) mineMythLog(userName, w.name, "갑옷 등급업"); // [2026-12-01]
             HashMap<String, Object> res = mineGearResult(userName, true, "🛡️ ...쾅. 쾅. " + w.name + "이(가) " + MINE_GRADE_NAMES[ng] + " 등급이 되었다.");
             res.put("ores", mineOreList(userName));
             res.put("grade", ng);
@@ -8260,6 +8297,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             int mask = (mineWeaponMask(items, w) & ~(1 << g)) | (1 << ng); // 올리기 전 등급은 새 등급이 된다
             dao.upsertMineItem(userName, w.code + "_M", mask);
             dao.upsertMineItem(userName, w.code, ng + 1);
+            if (ng == 7) mineMythLog(userName, w.name, "무기 등급업"); // [2026-12-01]
             HashMap<String, Object> res = mineGearResult(userName, true, "🔨 ...됐군. " + w.name + "이(가) " + MINE_GRADE_NAMES[ng] + " 등급이 되었다.");
             res.put("ores", mineOreList(userName));
             res.put("grade", ng);
@@ -8937,6 +8975,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             out.put("dropShardName", mineCodeName(dw.shard));
         } else {
             dao.upsertMineItem(userName, dw.code + "_M", mask | (1 << g)); // [2026-10-30] 처음 나온 등급은 보관(등급별로 골라 든다)
+            if (g == 7) mineMythLog(userName, dw.name, mineHereName(userName)); // [2026-12-01] 이번 맵 귀한 기록
             items.put(dw.code + "_M", mask | (1 << g));
             if (cur < 0) { dao.upsertMineItem(userName, dw.code, g + 1); items.put(dw.code, g + 1); } // 처음 얻은 무기 -- 그 등급을 고른 등급으로(장착은 직접). [2026-10-30] "자동 교체 없애줘"
             if (g >= 4) mineGossipAdd(mineNick(userName) + " 님이 " + MINE_GRADE_KO[Math.min(g, MINE_GRADE_KO.length - 1)] + " " + dw.name + "을(를) 손에 넣었대요!"); // [2026-11-05] 왕도 소문

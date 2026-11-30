@@ -304,5 +304,10 @@ public interface BotS5DAO {
     int deleteS55Mail(@Param("mailId") String mailId, @Param("recipient") String recipient); // [2026-11-27] 받으면 지운다(한 번만)
     int mergeS55WpDur(@Param("wpId") String wpId, @Param("dur") int dur);
     int deleteOldS55FishLog(@Param("keepDays") int keepDays, @Param("batch") int batch); // [2026-11-18] DB 점검 5번
+    /** [2026-12-01] 이번 맵 귀한 기록 -- 내가 캔 별빛석/달빛석 자리, 얻은 신화 장비(맵 리셋 때 비움). */
+    List<HashMap<String, Object>> selectMineDugRare(@Param("userName") String userName);
+    int insertS55MythLog(@Param("userName") String userName, @Param("atMs") long atMs, @Param("itemName") String itemName, @Param("src") String src);
+    List<HashMap<String, Object>> selectS55MythLog(@Param("userName") String userName);
+    int deleteAllS55MythLog();
     int insertS55FishLog(@Param("userName") String userName, @Param("fishId") int fishId, @Param("mapId") String mapId);
 }

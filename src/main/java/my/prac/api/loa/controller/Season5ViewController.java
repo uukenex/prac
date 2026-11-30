@@ -1299,6 +1299,7 @@ public class Season5ViewController {
     public ResponseEntity<?> apiTowerMineRecentGet(@RequestParam(value = "userName", defaultValue = "") String userName) {
         HashMap<String, Object> out = new HashMap<>();
         out.put("list", userName.trim().isEmpty() ? new java.util.ArrayList<Object>() : my.prac.core.prjbot.service.impl.S5MineSessionLog.recent(userName));
+        try { out.put("rare", s5Service.mineRareLog(userName)); } catch (Exception ignore) { } // [2026-12-01] 이번 맵 별빛석/달빛석 자리 + 신화 장비
         return ResponseEntity.ok(out);
     }
 
