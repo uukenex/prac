@@ -161,6 +161,9 @@ public final class S5MineMap {
     public static final int PRIMAL_GEM_GRADE = 84;
     public static final String SQ_MEDAL_CODE = "SQ_MEDAL", SQ_MEDAL_NAME = "다람쥐메달"; // [2026-11-23] 최강다람쥐 보상(아직 쓸 곳 없음)
     public static final int SQ_MEDAL_GRADE = 86;
+    // [2026-11-30] "진짜다람쥐메달" -- 최강다람쥐 처치 보상(이제부터) / 다람쥐메달 진품감정(10%). 미스릴 광산 입장료(10개).
+    public static final String SQ_MEDAL_R_CODE = "SQ_MEDAL_R", SQ_MEDAL_R_NAME = "진짜다람쥐메달";
+    public static final int SQ_MEDAL_R_GRADE = 87;
     public static final String SUN_STONE_CODE = "SUNLIGHT", SUN_STONE_NAME = "햇빛석"; // [2026-11-23] 두 번째 월드보스 하늘고래 베히모스 보상
     public static final int SUN_STONE_GRADE = 85;
     public static String towerStairId(int f) { return "tw" + f + "s"; }

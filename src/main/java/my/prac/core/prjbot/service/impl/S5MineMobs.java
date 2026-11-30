@@ -97,6 +97,9 @@ public final class S5MineMobs {
         Type asChamp() { champ = true; return this; }
         Type strong(double hm, double am) { hpMul = hm; atkMul = am; return this; }
         Type showLv(int lv) { lvShow = lv; return this; }
+        /** [2026-11-30] 최강다람쥐 -- 레벨이 S5MineMobs.SQ_LV를 따라 오르내린다(능력치는 S55MineServiceImpl.mineSqMul). */
+        public boolean sqDyn;
+        Type sqDyn() { sqDyn = true; return this; }
         Type expx(double m) { expMul = m; return this; } // [2026-11-15]
         /** [2026-11-15] 탑 -- 단계 식 대신 체력/공격을 직접(레벨 90 + 용병 90 + ★2 장비 기준으로 맞춘 값). 경험치는 단계 식 x expMul 그대로. */
         int hpFix, atkFix;
@@ -117,7 +120,7 @@ public final class S5MineMobs {
         // [2026-11-05] 같은 날 "검기에 피해 3배로, 체력은 지금 대비 1.2배" -- 체력 x4.5 -> x5.4(경험치는 그대로 x0.6), 검기 피해 x3
         Type herd() { hpMul = 5.4; atkMul = 0.99; expMul = 0.6 / 5.4; auraTaken = 3.0; firstStrike = true; aggro = HERD_AGGRO; respawnOverride = HERD_RESPAWN_MS; return this; }
         /** 화면/안내에 보이는 레벨. */
-        public int lv() { return lvShow > 0 ? lvShow : 1 + 4 * (tier - 1); }
+        public int lv() { if (sqDyn) return SQ_LV; return lvShow > 0 ? lvShow : 1 + 4 * (tier - 1); }
         // [2026-10-28] "전체적 다운스케일링" -- 단계마다 체력 x2 -> x1.457, 공격 x1.94 -> x1.413, 경험치 x2.7 -> x1.40.
         //  플레이어(BotS5ServiceImpl: 레벨마다 체력/공격 x1.09, 필요 경험치 x1.12)와 같은 비율로 줄여 적정 레벨에서 3번쯤 때리면 쓰러지는 것과
         //  레벨당 처치 수 흐름은 그대로, 숫자만 작아졌다(예: 21단계 보스 체력 2억 -> 40만).
@@ -449,6 +452,10 @@ public final class S5MineMobs {
     public static final int THUNDER_BOSS_TYPE = indexOf("천둥 황소"); // [2026-11-05] 마물의 숲 입구
     public static final int PHARAOH_BOSS_TYPE = indexOf("파라오 미라"); // [2026-11-04] 피라미드 지하
     public static final int HARPY_BOSS_TYPE = indexOf("하피 여왕"); // [2026-11-08] 하피의 둥지
+    // [2026-11-30] "최강다람쥐 지금 대비 30레벨 올리고, 한 번 죽을 때마다 누가 소환하든 3레벨씩(능력치도), 맵 초기화 때 130레벨로" --
+    //  지금 레벨(SQ_LV, 서버가 설정 MINE_SQ_LV "주기:레벨"로 이어 간다). 능력치는 Lv.115(SQ_BASE_LV, 예전 고정 레벨)의 값에서 마계 규칙(10레벨 = 체력 x2.5 · 공격 x2 · 경험치 x1.5)으로.
+    public static volatile int SQ_LV = 145;
+    public static final int SQ_BASE_LV = 115;
     public static final int[] SQ_TYPES = sqTypes(); // [2026-11-23] 최강다람쥐(굴 번호 순)
     private static int[] sqTypes() { int[] r = new int[S5MineMap.SQ_DENS.length]; int n = 0; for (int i = 0; i < TYPES.size() && n < r.length; i++) if ("최강다람쥐".equals(TYPES.get(i).name)) r[n++] = i; return r; }
     public static int sqIndex(int type) { for (int i = 0; i < SQ_TYPES.length; i++) if (SQ_TYPES[i] == type) return i; return -1; }
@@ -537,7 +544,7 @@ public final class S5MineMobs {
         withDemonChaos(base, l);
         for (int f = TW_GEN_FLOORS + 1; f <= TW_GEN_TOP; f++) twGenFloor(l, f, mi, bi, TW_BLOCK_MOBS, TW_BLOCK_BOSS); // [2026-11-23] 51~100층(맨 끝)
         // [2026-11-23] 최강다람쥐(다람쥐 굴 셋 -- 굴마다 한 마리, 맨 끝) -- 이벤트 보스: 체력 하피 여왕 x3, 번개 속성, 원거리, 제자리(번개처럼 순간 이동은 S55MineServiceImpl.mineSqTurn)
-        for (int i = 0; i < 1; i++) l.add(new Type("최강다람쥐", 26, "quad", "#c8782a").asBoss().strong(9.0, 1.1).showLv(115) /* [2026-11-24] 원거리 기본 공격 없음, 제자리 대신 3배 빠르게 쫓아온다 */ .el(2));
+        for (int i = 0; i < 1; i++) l.add(new Type("최강다람쥐", 26, "quad", "#c8782a").asBoss().strong(9.0, 1.1).showLv(115).sqDyn() /* [2026-11-24] 원거리 기본 공격 없음, 제자리 대신 3배 빠르게 쫓아온다 */ .el(2));
         return l;
     }
     /** 탑 f층 몬스터(방 몬스터 셋 또는 수문장)를 l 끝에 붙이고 번호를 mi/bi에 적는다. */

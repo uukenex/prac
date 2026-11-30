@@ -531,7 +531,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         String[] sc = { S5MineMap.ICE_STONE_CODE, S5MineMap.MOON_STONE_CODE, S5MineMap.SEAL_CODE, S5MineMap.NINJA_BOOK_CODE, S5MineMap.ICE_HEART_CODE, S5MineMap.DESERT_HEART_CODE, S5MineMap.VOLCANO_HEART_CODE, S5MineMap.THUNDER_HEART_CODE, S5MineMap.WIND_HEART_CODE };
         sc = java.util.stream.Stream.concat(java.util.Arrays.stream(sc), java.util.Arrays.stream(S5MineMap.WEAPON_SHARD_CODES)).toArray(String[]::new); // [2026-10-29] 무기 조각
         sc = java.util.stream.Stream.concat(java.util.Arrays.stream(sc), java.util.Arrays.stream(S5MineMap.ARMOR_SHARD_CODES)).toArray(String[]::new); // [2026-11-06] 갑옷 조각
-        sc = java.util.stream.Stream.concat(java.util.Arrays.stream(sc), java.util.stream.Stream.of(S5MineMap.GALAXY_CODE, S5MineMap.TOWER_TOKEN_CODE, S5MineMap.DUSK_SEAL_CODE, S5MineMap.DAWN_SEAL_CODE, S5MineMap.DEMON_ORE_CODE, S5MineMap.DOOM_SHARD_CODE, S5MineMap.LIGHT_HEART_CODE, S5MineMap.DARK_HEART_CODE, S5MineMap.JUDGE_TOKEN_CODE, S5MineMap.MANA_STONE_CODE, S5MineMap.WATER_HEART_CODE, S5MineMap.WP_KIT_CODE, S5MineMap.WOOD_CODE, S5MineMap.PRIMAL_GEM_CODE, S5MineMap.SUN_STONE_CODE, S5MineMap.SQ_MEDAL_CODE)).toArray(String[]::new); // [2026-11-23] 햇빛석 // [2026-11-18] 어둠의 심장, 심판의 증표 // [2026-11-06] 은하수 조각, [2026-11-15] 탑의 증표, [2026-11-17] 인장 둘 / 악마의 광석 조각 / 종말의 파편
+        sc = java.util.stream.Stream.concat(java.util.Arrays.stream(sc), java.util.stream.Stream.of(S5MineMap.GALAXY_CODE, S5MineMap.TOWER_TOKEN_CODE, S5MineMap.DUSK_SEAL_CODE, S5MineMap.DAWN_SEAL_CODE, S5MineMap.DEMON_ORE_CODE, S5MineMap.DOOM_SHARD_CODE, S5MineMap.LIGHT_HEART_CODE, S5MineMap.DARK_HEART_CODE, S5MineMap.JUDGE_TOKEN_CODE, S5MineMap.MANA_STONE_CODE, S5MineMap.WATER_HEART_CODE, S5MineMap.WP_KIT_CODE, S5MineMap.WOOD_CODE, S5MineMap.PRIMAL_GEM_CODE, S5MineMap.SUN_STONE_CODE, S5MineMap.SQ_MEDAL_CODE, S5MineMap.SQ_MEDAL_R_CODE)).toArray(String[]::new); // [2026-11-23] 햇빛석 // [2026-11-18] 어둠의 심장, 심판의 증표 // [2026-11-06] 은하수 조각, [2026-11-15] 탑의 증표, [2026-11-17] 인장 둘 / 악마의 광석 조각 / 종말의 파편
         { // [2026-10-28] 괴 / 세공된 보석
             List<String> scl = new ArrayList<>(java.util.Arrays.asList(sc));
             scl.addAll(java.util.Arrays.asList(S5MineMap.BAR_CODES));
@@ -606,7 +606,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         Map<String, Integer> items = mineItems(userName);
         boolean adm = isMineAdmin(userName);
         int today = mineToday(), used = items.getOrDefault(MINE_ITEM_MTH_DAY, 0) == today ? items.getOrDefault(MINE_ITEM_MTH_CNT, 0) : 0;
-        int medals = mineOreHave(userName).getOrDefault(S5MineMap.SQ_MEDAL_CODE, 0);
+        int medals = mineOreHave(userName).getOrDefault(S5MineMap.SQ_MEDAL_R_CODE, 0);
         out.put("left", Math.max(0, MINE_MTH_DAILY - used));
         out.put("daily", MINE_MTH_DAILY);
         out.put("medals", medals);
@@ -616,7 +616,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (!S5MineMap.CASTLE.equals(strVal(row.get("MAP_ID"), ""))) { out.put("message", "🐿️ 광산지기 다람쥐는 동쪽 성곽 동쪽 끝, 미스릴 광산 입구 앞에 있어요."); return out; }
         if (mineEngaged(userName, now)) { out.put("message", MINE_FIGHT_BLOCK); return out; }
         if (used >= MINE_MTH_DAILY && !adm) { out.put("message", "🐿️ 오늘은 " + MINE_MTH_DAILY + "번 다 들어갔어! 내일 다시 와."); return out; }
-        if (!adm && dao.takeUserOre(userName, S5MineMap.SQ_MEDAL_CODE, MINE_MTH_COST) == 0) { out.put("message", "🐿️ " + S5MineMap.SQ_MEDAL_NAME + " " + MINE_MTH_COST + "개가 있어야 들여보내 줄 수 있어! (지금 " + medals + "개)"); return out; }
+        if (!adm && dao.takeUserOre(userName, S5MineMap.SQ_MEDAL_R_CODE, MINE_MTH_COST) == 0) { out.put("message", "🐿️ " + S5MineMap.SQ_MEDAL_R_NAME + " " + MINE_MTH_COST + "개가 있어야 들여보내 줄 수 있어! (지금 " + medals + "개)"); return out; }
         dao.upsertMineItem(userName, MINE_ITEM_MTH_DAY, today);
         dao.upsertMineItem(userName, MINE_ITEM_MTH_CNT, used + 1);
         dao.upsertMineItem(userName, MINE_ITEM_MTH_AT, (int) (now / 1000L));
@@ -625,7 +625,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         dao.updateMinePos(userName, mm.id, mm.spawnX, mm.spawnY, now);
         mineDisengageAll(userName);
         out.put("ok", true);
-        out.put("message", "⛏️ 미스릴 광산에 들어왔어요! 1분 동안 캘 수 있어요. 다른 사람이 먼저 캔 자리는 비어 있어요." + (adm ? " (관리자 -- 무료)" : " (" + S5MineMap.SQ_MEDAL_NAME + " " + MINE_MTH_COST + "개 · 오늘 남은 입장 " + Math.max(0, MINE_MTH_DAILY - used - 1) + "번)"));
+        out.put("message", "⛏️ 미스릴 광산에 들어왔어요! 1분 동안 캘 수 있어요. 다른 사람이 먼저 캔 자리는 비어 있어요." + (adm ? " (관리자 -- 무료)" : " (" + S5MineMap.SQ_MEDAL_R_NAME + " " + MINE_MTH_COST + "개 · 오늘 남은 입장 " + Math.max(0, MINE_MTH_DAILY - used - 1) + "번)"));
         out.put("state", mineState(userName));
         return out;
     }
@@ -863,7 +863,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (ty.chaos) { m.put("chaos", true); m.put("src", ty.src); if (ty.chaosBoss) m.put("cboss", true); } // [2026-11-17] 악마화된 몬스터(원래 그림)
             if (ty.demon) m.put("demon", true); // [2026-11-16] 악마(크게 그리고, 순간이동은 걷지 않고 번쩍)
             if (ty.minion) m.put("minion", true); // [2026-10-28] 레벨 차이 선공에서 뺀다(화면)
-            if (ty.lvShow > 0) m.put("lv", ty.lvShow); // [2026-10-28] 얼음 여왕 -- 화면 레벨 Lv.95
+            if (ty.lvShow > 0) m.put("lv", ty.sqDyn ? ty.lv() : ty.lvShow); // [2026-10-28] 얼음 여왕 -- 화면 레벨 Lv.95 // [2026-11-30] 최강다람쥐는 지금 레벨(1초 턴 sqLv로도)
             if (ty.foot() > 2) m.put("foot", ty.foot()); // [2026-11-15] 거룡 3x3(보스 기본 2x2)
             if (ty.boss) m.put("aggro", MINE_BOSS_AGGRO_RANGE); // [2026-10-28] 보스 선공 거리 12칸
             if (ty.ninja) m.put("ninja", true); // [2026-10-28] 은신(화면은 반투명)
@@ -3629,9 +3629,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static int mineChaosLvOf(String u) { Integer v = u == null ? null : MINE_CHAOS_LV.get(u); return v == null ? S5MineMobs.CHAOS_LV : v; }
     static double mineChaosMul(String u, double per10) { return Math.pow(per10, (mineChaosLvOf(u) - S5MineMobs.CHAOS_LV) / 10.0); }
     /** 받는 피해 배율(갑피) -- 혼돈 몬스터는 내 레벨에 맞춘 체력만큼 덜 깎인다. */
-    static double mineArmorFor(S5MineMobs.Type t, String u) { return t.chaos ? t.armor / mineChaosMul(u, 2.5) : t.armor; }
-    static double mineChaosAtk(S5MineMobs.Type t, String u) { return t.chaos ? mineChaosMul(u, 2.0) : 1.0; }
-    static long mineChaosExp(S5MineMobs.Type t, String u, long exp) { return t.chaos ? Math.round(exp * mineChaosMul(u, 1.5)) : exp; }
+    static double mineArmorFor(S5MineMobs.Type t, String u) { return t.chaos ? t.armor / mineChaosMul(u, 2.5) : t.sqDyn ? t.armor / mineSqMul(2.5) : t.armor; } // [2026-11-30] 최강다람쥐도 레벨만큼
+    static double mineChaosAtk(S5MineMobs.Type t, String u) { return t.chaos ? mineChaosMul(u, 2.0) : t.sqDyn ? mineSqMul(2.0) : 1.0; }
+    static long mineChaosExp(S5MineMobs.Type t, String u, long exp) { return t.chaos ? Math.round(exp * mineChaosMul(u, 1.5)) : t.sqDyn ? Math.round(exp * mineSqMul(1.5)) : exp; }
     static int mineFoeLv(S5MineMobs.Type t, String u) { return t.chaos ? mineChaosLvOf(u) : t.lv(); }
     /** 마계 입구 포털이 떨어뜨리는 곳(보통 지역 -- 탑/미궁 방/혼돈/잠긴 바다는 빼고). */
     static final String[] MINE_ABYSS_DESTS = { S5MineMap.FIELD, S5MineMap.CAVE1, S5MineMap.CAVE2, S5MineMap.CAVE3, S5MineMap.DESERT, S5MineMap.BEACH, S5MineMap.NORTH, S5MineMap.ISLAND, S5MineMap.SNOW1, S5MineMap.SNOW2, S5MineMap.SNOW3,
@@ -3937,10 +3937,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (k == 6) { // [2026-11-23] 물보라 분출 -- "베히모스 기준 왼쪽이면 왼쪽 맵으로, 오른쪽이면 오른쪽 벽으로, 아래면 아래쪽 벽 끝으로"(위도 위쪽 벽으로)
                 int[] bp = mineWbPos();
                 int dx = x - (bp[0] + 1), dy = y - (bp[1] + 1);
-                if (Math.abs(dx) >= Math.abs(dy) && dx < 0) { MINE_BH_KNOCK_LAKE.remove(userName); MINE_BH_KNOCK.put(userName, now); out.put("bhKnock", true); } // 다음 위치 알림에서 중앙 평원으로(minePresence)
+                if (Math.abs(dx) >= Math.abs(dy) && dx < 0) { MINE_BH_KNOCK_LAKE.remove(userName); MINE_BH_KNOCK.put(userName, now); out.put("bhKnock", true); out.put("fly", new int[] { 0, y }); } // [2026-11-30] 화면은 서쪽 끝까지 쭉 밀려가는 모습 // 다음 위치 알림에서 중앙 평원으로(minePresence)
                 // [2026-11-30] "베히모스 위쪽에 있을 때 맞으면 호수 맵까지 밀려나고, 동쪽에 있으면 광산으로 맵 이동은 안 되게" -- 위쪽은 성벽 너머 북쪽 호수로(서쪽과 같은 방식).
                 //  동쪽은 그대로 벽 앞까지만(밀려난 자리를 옮길 뿐 문을 타지 않는다 -- 미스릴 광산 입구는 걸을 수 없는 칸이라 그 앞에서 멈춘다).
-                else if (Math.abs(dy) > Math.abs(dx) && dy < 0) { MINE_BH_KNOCK_LAKE.add(userName); MINE_BH_KNOCK.put(userName, now); out.put("bhKnock", true); }
+                else if (Math.abs(dy) > Math.abs(dx) && dy < 0) { MINE_BH_KNOCK_LAKE.add(userName); MINE_BH_KNOCK.put(userName, now); out.put("bhKnock", true); out.put("fly", new int[] { x, 0 }); }
                 else {
                     int sx = Math.abs(dx) >= Math.abs(dy) ? 1 : 0, sy = sx == 1 ? 0 : dy > 0 ? 1 : -1, tx = x, ty = y;
                     S5MineMap ca = S5MineMap.get(S5MineMap.CASTLE);
@@ -4219,7 +4219,24 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("up", up);
         out.put("cdMin", MINE_CALL_CD_MS / 60_000L);
         boolean sqDen = S5MineMap.isSqDen(map.id);
-        if (sqDen) { out.put("sq", true); out.put("giftCost", mineCostText(MINE_SQ_GIFT_COST)); }
+        if (sqDen) { out.put("sq", true); out.put("giftCost", mineCostText(MINE_SQ_GIFT_COST)); Map<String, Integer> oh = mineOreHave(userName); out.put("medals", oh.getOrDefault(S5MineMap.SQ_MEDAL_CODE, 0)); out.put("rmedals", oh.getOrDefault(S5MineMap.SQ_MEDAL_R_CODE, 0)); mineSqLvSync(now); out.put("sqLv", S5MineMobs.SQ_LV); }
+        if (action != null && action.startsWith("sqappraise") && sqDen) { // [2026-11-30] "금괴 주기는 다람쥐메달 진품감정으로 -- 10% 확률로 진짜다람쥐메달, 여러 개 한꺼번에도"
+            int have = mineOreHave(userName).getOrDefault(S5MineMap.SQ_MEDAL_CODE, 0), n = 1;
+            try { if (action.indexOf(':') > 0) n = Integer.parseInt(action.substring(action.indexOf(':') + 1).trim()); } catch (Exception ignore) { }
+            n = Math.max(1, Math.min(n, have));
+            if (have < 1) { out.put("message", "🐿️ 최강다람쥐: 감정할 " + S5MineMap.SQ_MEDAL_NAME + "이 없잖아!"); return out; }
+            if (dao.takeUserOre(userName, S5MineMap.SQ_MEDAL_CODE, n) == 0) { out.put("message", "🐿️ 최강다람쥐: 어라, 메달이 모자라는데?"); return out; }
+            int real = 0;
+            for (int i = 0; i < n; i++) if (RND.nextInt(100) < MINE_SQ_APPRAISE_PCT) real++;
+            if (real > 0) dao.addUserOre(userName, S5MineMap.SQ_MEDAL_R_CODE, real);
+            Map<String, Integer> oh2 = mineOreHave(userName);
+            out.put("ok", true);
+            out.put("medals", oh2.getOrDefault(S5MineMap.SQ_MEDAL_CODE, 0));
+            out.put("rmedals", oh2.getOrDefault(S5MineMap.SQ_MEDAL_R_CODE, 0));
+            out.put("real", real);
+            out.put("message", "🔍 최강다람쥐: 흠흠... " + S5MineMap.SQ_MEDAL_NAME + " " + n + "개를 감정해 봤어! " + (real > 0 ? "진짜는 " + real + "개! 🏅 " + S5MineMap.SQ_MEDAL_R_NAME + " +" + real : "전부 가짜였어, 헤헤."));
+            return out;
+        }
         if (sqDen && mineSqGone(now)) { out.put("message", "🍂 최강다람쥐는 어디론가 사라졌어요... (맵이 초기화되면 돌아온대요)"); return out; } // [2026-11-23]
         if ("sqgift".equals(action) && sqDen) { // [2026-11-23] 최강다람쥐 -- 도토리(금괴)를 바친다. 같은 날 "금괴 주는 건 보상 없도록" -- 보상도 쿨타임도 없이 고마워만 한다
             if (up || mineCallPending(map.id, now) > 0) { out.put("message", "⚡ 지금은 싸우는 중이에요!"); return out; }
@@ -4261,6 +4278,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  전광석화 2.5 -> 1.5초, 벼락 몰아치기 9 -> 7초, 전기충격 10 -> 7초, 예고 0.7 -> MINE_SQ_WARN_MS(0.5초). 쫓는 칸 간격 = MINE_CHASE_STEP_MS / 3.
     static final long MINE_SQ_WARN_MS = 500L;
     static final long MINE_SQ_DASH_MS = 1_500L, MINE_SQ_BOLT_MS = 7_000L /* [2026-11-23] "벼락 몰아치기는 3.5초 동안 초당 10줄기" -- 9초마다 35줄기를 0.1초 간격으로(내 둘레 4칸 안) */, MINE_SQ_SHOCK_MS = 7_000L, MINE_SQ_SHOT_MS = 1_000L, MINE_SQ_SHOCK_STUN_MS = 1_500L;
+    static final int MINE_SQ_APPRAISE_PCT = 10; // [2026-11-30] 다람쥐메달 진품감정 -- 진짜다람쥐메달이 나올 확률(%)
     static final int MINE_SQ_MEDALS = 1 /* [2026-11-23] "다람쥐메달 보상은 1개만" */, MINE_ZK_SQ_BOLT = 25, MINE_ZK_SQ_SHOCK = 26, MINE_ZK_SQ_STORM = 27;
     // [2026-11-23] 같은 날 "맵 전체에 번개가 초당 10번, 3초 동안" -- ⛈️ 낙뢰 폭풍: MINE_SQ_STORM_MS마다 굴 전체 곳곳에 3x3 낙뢰 30줄기(0.1초 간격), 한 줄기 최대 체력 6%
     static final long MINE_SQ_STORM_MS = 15_000L, MINE_SQ_STORM_FIRST_MS = 10_000L;
@@ -4279,6 +4297,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_SQ_T = new java.util.concurrent.ConcurrentHashMap<>(); // 이름 -> {다음 전광석화, 다음 벼락, 다음 전기충격}
     void mineSqTurn(String userName, S5MineMap map, MineEngage e, int x, int y, long now, HashMap<String, Object> out) {
         if (e == null || e.mobs.isEmpty() || !S5MineMap.isSqDen(map.id)) return;
+        mineSqLvSync(now); // [2026-11-30]
         for (Integer id : e.mobs.keySet()) {
             if (id < 0 || id >= map.mobs().size() || S5MineMobs.sqIndex(map.mobs().get(id).type) < 0) continue;
             MobState s = MINE_MOB_STATE.get(mineMobKey(map, id));
@@ -4353,6 +4372,37 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         S5MineMap dm = S5MineMap.get(den);
         if (dm != null) mineCallReset(dm, now);
     }
+    // [2026-11-30] 최강다람쥐 레벨 -- 설정 MINE_SQ_LV = "맵 주기:레벨". 처음(이 기능을 배포한 주기)은 MINE_SQ_LV_FIRST(예전 Lv.115 + 30), 다음 주기부터는 맵 초기화 때 MINE_SQ_LV_START.
+    static final String MINE_SQ_LV_KEY = "MINE_SQ_LV";
+    static final int MINE_SQ_LV_START = 130, MINE_SQ_LV_STEP = 3, MINE_SQ_LV_FIRST = 145;
+    static volatile int MINE_SQ_LV_CYC = Integer.MIN_VALUE;
+    static final Object MINE_SQ_LV_LOCK = new Object();
+    void mineSqLvSync(long now) {
+        int cyc = S5MineMap.cycleAt(now);
+        if (MINE_SQ_LV_CYC == cyc) return;
+        synchronized (MINE_SQ_LV_LOCK) {
+            if (MINE_SQ_LV_CYC == cyc) return;
+            String v = null;
+            try { v = dao.selectConfigValue(MINE_SQ_LV_KEY); } catch (Exception ignore) { }
+            int lv = MINE_SQ_LV_FIRST;
+            if (v != null && v.trim().indexOf(':') > 0) {
+                String[] p = v.trim().split(":");
+                try { lv = Integer.parseInt(p[0].trim()) == cyc ? Integer.parseInt(p[1].trim()) : MINE_SQ_LV_START; } catch (Exception e) { lv = MINE_SQ_LV_START; }
+            }
+            S5MineMobs.SQ_LV = lv;
+            MINE_SQ_LV_CYC = cyc;
+            try { dao.upsertConfigValue(MINE_SQ_LV_KEY, cyc + ":" + lv, "web mine squirrel boss level (cycle:level, +3 per kill, 130 at map reset)"); } catch (Exception ignore) { }
+        }
+    }
+    void mineSqLvUp(long now) {
+        mineSqLvSync(now);
+        synchronized (MINE_SQ_LV_LOCK) {
+            S5MineMobs.SQ_LV += MINE_SQ_LV_STEP;
+            try { dao.upsertConfigValue(MINE_SQ_LV_KEY, MINE_SQ_LV_CYC + ":" + S5MineMobs.SQ_LV, "web mine squirrel boss level (cycle:level, +3 per kill, 130 at map reset)"); } catch (Exception ignore) { }
+        }
+    }
+    /** 최강다람쥐 능력치 배율 -- Lv.115 기준, 10레벨마다 per10배(혼돈 몬스터와 같은 규칙). */
+    static double mineSqMul(double per10) { return Math.pow(per10, (S5MineMobs.SQ_LV - S5MineMobs.SQ_BASE_LV) / 10.0); }
     static final String MINE_SQ_KILL_KEY = "MINE_SQ_KILL";
     static volatile int MINE_SQ_KILL_CYC = Integer.MIN_VALUE; // 읽기 전
     boolean mineSqGone(long now) {
@@ -4364,7 +4414,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         for (String d : S5MineMap.SQ_DENS) MINE_CALL_AT.remove(d);
         msg.append(" 🐿️ \"다음엔 안 진다!\""); // [2026-11-25] 설명은 짧게
         if (!rw) msg.append(MINE_SQ_NORW_MSG);
-        else { try { dao.addUserOre(userName, S5MineMap.SQ_MEDAL_CODE, MINE_SQ_MEDALS); msg.append(" 🏅 다람쥐메달 ").append(MINE_SQ_MEDALS).append("개"); } catch (Exception ignore) { } }
+        else { try { dao.addUserOre(userName, S5MineMap.SQ_MEDAL_R_CODE, MINE_SQ_MEDALS); msg.append(" 🏅 ").append(S5MineMap.SQ_MEDAL_R_NAME).append(' ').append(MINE_SQ_MEDALS).append("개"); } catch (Exception ignore) { } } // [2026-11-30] 이제 진짜다람쥐메달
+        mineSqLvUp(System.currentTimeMillis()); // [2026-11-30] 누가 불렀든 쓰러질 때마다 +MINE_SQ_LV_STEP
+        msg.append(" (최강다람쥐 Lv.").append(S5MineMobs.SQ_LV).append("로 강해졌다!)");
         mineGossipAdd(mineNick(userName) + " 님이 숲속 어딘가에서 최강다람쥐를 이겼대요!");
     }
     static String mineCallLeft(long ms) {
@@ -7387,7 +7439,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (S5MineMap.MITHRIL.equals(target.id)) { // [2026-11-30] 미스릴 광산은 광산지기 다람쥐에게 입장료를 내고(mineMithrilGate)
             dao.updateMinePos(userName, map.id, x, y, now);
             out.put("locked", true);
-            out.put("message", "🐿️ 광산지기 다람쥐에게 " + S5MineMap.SQ_MEDAL_NAME + " " + MINE_MTH_COST + "개를 내야 들어갈 수 있어요. (하루 " + MINE_MTH_DAILY + "번, 1분)");
+            out.put("message", "🐿️ 광산지기 다람쥐에게 " + S5MineMap.SQ_MEDAL_R_NAME + " " + MINE_MTH_COST + "개를 내야 들어갈 수 있어요. (하루 " + MINE_MTH_DAILY + "번, 1분)");
             return out;
         }
         if (S5MineMap.LAST_LINE.equals(target.id) && items.getOrDefault(MINE_ITEM_LL_PASS, 0) < 1 && !isMineAdmin(userName)) { // [2026-11-17] 두 인장을 맞대 방어선 통행(한 번)
@@ -10955,7 +11007,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 List<HashMap<String, Object>> kd = mineBossKillDrops(u, map, om, m);
                 mineBossShine(u, kd, m);
                 mineWeaponDrop(u, mineItems(u), ot, om.rank, m, new HashMap<String, Object>());
-                if (S5MineMobs.sqIndex(om.type) >= 0) { try { dao.addUserOre(u, S5MineMap.SQ_MEDAL_CODE, MINE_SQ_MEDALS); m.append(" 🏅 다람쥐메달 ").append(MINE_SQ_MEDALS).append("개"); } catch (Exception ignore) { } } // [2026-11-25] 부른 사람이 마지막 한 방이 아니어도
+                if (S5MineMobs.sqIndex(om.type) >= 0) { try { dao.addUserOre(u, S5MineMap.SQ_MEDAL_R_CODE, MINE_SQ_MEDALS); m.append(" 🏅 ").append(S5MineMap.SQ_MEDAL_R_NAME).append(' ').append(MINE_SQ_MEDALS).append("개"); } catch (Exception ignore) { } } // [2026-11-25] 부른 사람이 마지막 한 방이 아니어도
                 String got = m.toString().replace("👑 " + ot.name + "를 쓰러뜨렸어요!", "").replace("👑 " + ot.name + "을(를) 쓰러뜨렸어요!", "").trim(); // 천둥 황소 보상 문구의 처치 안내는 빼고
                 String line = "👑 " + ot.name + "이(가) 쓰러졌어요! 🤝 함께 싸운 보상" + (got.isEmpty() ? "을 받았어요!" : ": " + got);
                 MINE_SHRINE_REWARD_MSG.merge(u, line, (p, q) -> p + " / " + q);
@@ -12210,6 +12262,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (S5MineMap.PRIMAL_GEM_CODE.equals(code)) return S5MineMap.PRIMAL_GEM_GRADE; // [2026-11-20]
         if (S5MineMap.SUN_STONE_CODE.equals(code)) return S5MineMap.SUN_STONE_GRADE; // [2026-11-23]
         if (S5MineMap.SQ_MEDAL_CODE.equals(code)) return S5MineMap.SQ_MEDAL_GRADE; // [2026-11-23]
+        if (S5MineMap.SQ_MEDAL_R_CODE.equals(code)) return S5MineMap.SQ_MEDAL_R_GRADE; // [2026-11-30]
         for (int i = 0; i < S5MineMap.BAR_CODES.length; i++) if (S5MineMap.BAR_CODES[i].equals(code)) return S5MineMap.BAR_GRADE_BASE + i; // [2026-10-28] 괴
         for (int i = 0; i < S5MineMap.GEM_CODES.length; i++) if (S5MineMap.cutCode(i).equals(code)) return S5MineMap.CUT_GRADE_BASE + i; // [2026-10-28] 세공된 보석
         if (S5MineMap.CUT_ICE_CODE.equals(code)) return S5MineMap.CUT_ICE_GRADE; // [2026-10-28] 세공된 빙석
@@ -12247,6 +12300,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (g == S5MineMap.PRIMAL_GEM_GRADE) return S5MineMap.PRIMAL_GEM_NAME;
         if (g == S5MineMap.SUN_STONE_GRADE) return S5MineMap.SUN_STONE_NAME; // [2026-11-23]
         if (g == S5MineMap.SQ_MEDAL_GRADE) return S5MineMap.SQ_MEDAL_NAME;
+        if (g == S5MineMap.SQ_MEDAL_R_GRADE) return S5MineMap.SQ_MEDAL_R_NAME; // [2026-11-30]
         if (g >= S5MineMap.BAR_GRADE_BASE && g < S5MineMap.BAR_GRADE_BASE + S5MineMap.BAR_CODES.length) return S5MineMap.BAR_NAMES[g - S5MineMap.BAR_GRADE_BASE]; // [2026-10-28] 괴(보석 줄보다 먼저)
         if (g >= S5MineMap.CUT_GRADE_BASE && g < S5MineMap.CUT_GRADE_BASE + S5MineMap.GEM_CODES.length) return S5MineMap.cutName(g - S5MineMap.CUT_GRADE_BASE); // 세공된 보석
         if (g == S5MineMap.CUT_ICE_GRADE) return S5MineMap.CUT_ICE_NAME;
@@ -13430,6 +13484,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 return out;
             }
         }
+        if (S5MineMap.isSqDen(mapId)) { mineSqLvSync(now); out.put("sqLv", S5MineMobs.SQ_LV); } // [2026-11-30] 최강다람쥐 지금 레벨(화면 이름표)
         if (S5MineMap.MITHRIL.equals(mapId)) { // [2026-11-30] 미스릴 광산
             long ma = mineMthAt(userName);
             if (now - ma >= MINE_MTH_MS) {
