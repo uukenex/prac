@@ -503,6 +503,7 @@ public class BotS5ServiceImpl extends S55MineServiceImpl implements BotS5Service
     @Override
     public String refreshConfig() {
         my.prac.core.prjbot.dao.S5RequestCache.clearShared(); // [2026-10-22] 요청 간 공유 캐시(기준 데이터/장비 목록)도 즉시 비움
+        MINE_SQ_LV_CYC = Integer.MIN_VALUE; // [2026-11-30] 최강다람쥐 레벨도 설정(MINE_SQ_LV)에서 다시 읽게 -- DB로 레벨을 고친 뒤 /갱신
         loadConfig();
         loadBalanceV2();
         return "🗼 시즌5 설정 갱신 완료 (칸이동 " + MOVE_COOLDOWN_SEC + "초 / 전투중 " + COMBAT_COOLDOWN_SEC
