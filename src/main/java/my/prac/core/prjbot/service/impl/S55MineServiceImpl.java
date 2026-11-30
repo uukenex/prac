@@ -634,7 +634,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("openPct", MINE_MTH2_OPEN_PCT);
         if (!"enter".equals(action) && !to2) { out.put("ok", true); return out; }
         if (!S5MineMap.CASTLE.equals(strVal(row.get("MAP_ID"), ""))) { out.put("message", "🐿️ 광산지기 다람쥐는 동쪽 성곽 동쪽 끝, 미스릴 광산 입구 앞에 있어요."); return out; }
-        if (to2 && !open2 && !adm) { out.put("message", "🐿️ 1층을 다 함께 " + MINE_MTH2_OPEN_PCT + "% 넘게 캐야 2층 길이 열려! (지금 " + pct + "%)"); return out; }
+        if (to2 && !open2 && !adm) { out.put("message", "🐿️ 2층 길은 아직 막혀 있어!"); return out; } // [2026-11-30] 열리는 조건은 말하지 않는다
         if (mineEngaged(userName, now)) { out.put("message", MINE_FIGHT_BLOCK); return out; }
         if (used >= MINE_MTH_DAILY && !adm) { out.put("message", "🐿️ 오늘은 " + MINE_MTH_DAILY + "번 다 들어갔어! 내일 다시 와."); return out; }
         if (!adm && dao.takeUserOre(userName, S5MineMap.SQ_MEDAL_R_CODE, MINE_MTH_COST) == 0) { out.put("message", "🐿️ " + S5MineMap.SQ_MEDAL_R_NAME + " " + MINE_MTH_COST + "개가 있어야 들여보내 줄 수 있어! (지금 " + medals + "개)"); return out; }
@@ -7465,7 +7465,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (pc < MINE_MTH2_OPEN_PCT) {
                 dao.updateMinePos(userName, map.id, x, y, now);
                 out.put("locked", true);
-                out.put("message", "🔒 계단이 무너진 돌에 막혀 있어요. 1층을 다 함께 " + MINE_MTH2_OPEN_PCT + "% 넘게 캐면 열려요. (지금 " + pc + "%)");
+                out.put("message", "🔒 계단이 무너진 돌에 막혀 있어요."); // [2026-11-30] "다른 설명은 없게" -- 열리는 조건(1층 80%)은 말하지 않는다
                 return out;
             }
         }
