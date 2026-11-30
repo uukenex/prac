@@ -570,6 +570,23 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final long MINE_MTH_MS = 60_000L;
     static final String MINE_ITEM_MTH_DAY = "MTH_DAY", MINE_ITEM_MTH_CNT = "MTH_CNT", MINE_ITEM_MTH_AT = "MTH_AT"; // 오늘 날짜 / 오늘 들어간 수 / 마지막으로 들어간 시각(초)
     static final String MINE_SHARED_DUG_USER = "#MITHRIL";
+    // [2026-11-30] "80% 이상 맵을 채굴하면 2층 갈 수 있게, 2층이 열렸다면 맵 초기화 전까지 입구 다람쥐가 2층으로 바로" -- 1층 광석 칸 중 모두가 함께 캔 비율(공유 캔 자리).
+    //  캔 자리는 맵 초기화 때만 지워지니 한 번 넘으면 그 주기 동안 열려 있다. 관리자는 계단을 언제나 지난다.
+    static final int MINE_MTH2_OPEN_PCT = 80;
+    // [2026-11-30] "장비 업그레이드로 밝게" -- 광산 등불(아이템 MTH_LAMP = 단계 0~5, 광산지기 다람쥐). 미스릴 광산에서만 밝은 원이 넓어진다(화면).
+    static final String MINE_ITEM_MTH_LAMP = "MTH_LAMP";
+    static final String[][][] MINE_MTH_LAMP_COST = { { { S5MineMap.ORE_CODES[4], "30" } }, { { S5MineMap.ORE_CODES[4], "60" } }, { { S5MineMap.ORE_CODES[4], "100" } }, { { S5MineMap.ORE_CODES[4], "150" } }, { { S5MineMap.ORE_CODES[4], "200" } } };
+    /** 미스릴 광산 1층을 모두가 함께 캔 비율(%). */
+    int mineMth1Pct() {
+        S5MineMap m = S5MineMap.get(S5MineMap.MITHRIL);
+        if (m == null) return 0;
+        int total = 0;
+        for (int y = 0; y < m.h; y++) for (int x = 0; x < m.w; x++) if (m.oreAt(x, y) > 0) total++;
+        if (total == 0) return 0;
+        int dug = 0;
+        try { dug = dao.selectMineDugCells(MINE_SHARED_DUG_USER, m.id).size(); } catch (Exception ignore) { }
+        return Math.min(100, dug * 100 / total);
+    }
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_MTH_AT = new java.util.concurrent.ConcurrentHashMap<>();
     static final java.util.concurrent.ConcurrentLinkedDeque<long[]> MINE_MTH_RECENT = new java.util.concurrent.ConcurrentLinkedDeque<>(); // {x, y, 등급, 캔 시각}
     static final int[] MINE_MTH_GEM_W = { 12, 12, 12, 12, 12, 12, 12, 12, 4 }; // 보석 9종(다이아몬드는 드물게)
@@ -613,8 +630,29 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("medals", medals);
         out.put("cost", MINE_MTH_COST);
         out.put("admin", adm);
-        if (!"enter".equals(action)) { out.put("ok", true); return out; }
+        int pct = mineMth1Pct(), lamp = items.getOrDefault(MINE_ITEM_MTH_LAMP, 0); // [2026-11-30] 2층 열림 / 광산 등불
+        boolean open2 = pct >= MINE_MTH2_OPEN_PCT, to2 = "enter2".equals(action);
+        out.put("pct", pct);
+        out.put("open2", open2);
+        out.put("openPct", MINE_MTH2_OPEN_PCT);
+        out.put("lamp", lamp);
+        out.put("lampMax", MINE_MTH_LAMP_COST.length);
+        if (lamp < MINE_MTH_LAMP_COST.length) out.put("lampCost", mineCostText(MINE_MTH_LAMP_COST[lamp]));
+        if (!"enter".equals(action) && !to2 && !"lamp".equals(action)) { out.put("ok", true); return out; }
         if (!S5MineMap.CASTLE.equals(strVal(row.get("MAP_ID"), ""))) { out.put("message", "🐿️ 광산지기 다람쥐는 동쪽 성곽 동쪽 끝, 미스릴 광산 입구 앞에 있어요."); return out; }
+        if ("lamp".equals(action)) { // [2026-11-30] 광산 등불 강화
+            if (lamp >= MINE_MTH_LAMP_COST.length) { out.put("message", "🏮 광산 등불은 이미 가장 밝아!"); return out; }
+            String[][] lc = MINE_MTH_LAMP_COST[lamp];
+            if (!mineCostOk(lc, mineOreHave(userName))) { out.put("message", "🐿️ 등불을 더 밝히려면 " + mineCostText(lc) + "이(가) 있어야 해!"); return out; }
+            mineTakeCost(userName, lc, 1);
+            dao.upsertMineItem(userName, MINE_ITEM_MTH_LAMP, lamp + 1);
+            out.put("ok", true);
+            out.put("lamp", lamp + 1);
+            if (lamp + 1 < MINE_MTH_LAMP_COST.length) out.put("lampCost", mineCostText(MINE_MTH_LAMP_COST[lamp + 1])); else out.remove("lampCost");
+            out.put("message", "🏮 광산 등불이 " + (lamp + 1) + "단계로 밝아졌어요! 미스릴 광산에서 더 멀리 보여요.");
+            return out;
+        }
+        if (to2 && !open2 && !adm) { out.put("message", "🐿️ 1층을 다 함께 " + MINE_MTH2_OPEN_PCT + "% 넘게 캐야 2층 길이 열려! (지금 " + pct + "%)"); return out; }
         if (mineEngaged(userName, now)) { out.put("message", MINE_FIGHT_BLOCK); return out; }
         if (used >= MINE_MTH_DAILY && !adm) { out.put("message", "🐿️ 오늘은 " + MINE_MTH_DAILY + "번 다 들어갔어! 내일 다시 와."); return out; }
         if (!adm && dao.takeUserOre(userName, S5MineMap.SQ_MEDAL_R_CODE, MINE_MTH_COST) == 0) { out.put("message", "🐿️ " + S5MineMap.SQ_MEDAL_R_NAME + " " + MINE_MTH_COST + "개가 있어야 들여보내 줄 수 있어! (지금 " + medals + "개)"); return out; }
@@ -622,11 +660,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         dao.upsertMineItem(userName, MINE_ITEM_MTH_CNT, used + 1);
         dao.upsertMineItem(userName, MINE_ITEM_MTH_AT, (int) (now / 1000L));
         MINE_MTH_AT.put(userName, now);
-        S5MineMap mm = S5MineMap.get(S5MineMap.MITHRIL);
+        S5MineMap mm = S5MineMap.get(to2 ? S5MineMap.MITHRIL2 : S5MineMap.MITHRIL); // [2026-11-30] 2층이 열렸으면 바로
         dao.updateMinePos(userName, mm.id, mm.spawnX, mm.spawnY, now);
         mineDisengageAll(userName);
         out.put("ok", true);
-        out.put("message", "⛏️ 미스릴 광산에 들어왔어요! 1분 동안 캘 수 있어요. 다른 사람이 먼저 캔 자리는 비어 있어요." + (adm ? " (관리자 -- 무료)" : " (" + S5MineMap.SQ_MEDAL_R_NAME + " " + MINE_MTH_COST + "개 · 오늘 남은 입장 " + Math.max(0, MINE_MTH_DAILY - used - 1) + "번)"));
+        out.put("message", "⛏️ 미스릴 광산" + (to2 ? " 2층" : "") + "에 들어왔어요! 1분 동안 캘 수 있어요. 다른 사람이 먼저 캔 자리는 비어 있어요." + (adm ? " (관리자 -- 무료)" : " (" + S5MineMap.SQ_MEDAL_R_NAME + " " + MINE_MTH_COST + "개 · 오늘 남은 입장 " + Math.max(0, MINE_MTH_DAILY - used - 1) + "번)"));
         out.put("state", mineState(userName));
         return out;
     }
@@ -6557,6 +6595,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         out.put("todayDay", S5MineMap.dayIndex(now)); // [2026-10-28] 요일 동굴 문지기 창
         out.put("dungeonDay", mineDungeonDay(items, now));
+        out.put("mthLamp", items.getOrDefault(MINE_ITEM_MTH_LAMP, 0)); // [2026-11-30] 광산 등불 단계(화면 밝기)
         if (S5MineMap.isMithril(map.id)) out.put("mthUntil", mineMthAt(userName) + MINE_MTH_MS); // [2026-11-30] 미스릴 광산 남은 시간
         for (HashMap<String, Object> d : dao.selectMineDugCells(mineDugUser(userName, map), mineDugKey(map, now, items))) { // [2026-11-30] 공유 광산이면 모두가 캔 자리
             int cell = intVal(d.get("CELL"), 0);
@@ -7440,6 +7479,15 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             return out;
         }
         String llMsg = "";
+        if (S5MineMap.MITHRIL2.equals(target.id) && !isMineAdmin(userName)) { // [2026-11-30] 1층을 모두가 함께 80% 넘게 캐야 2층 계단이 열린다
+            int pc = mineMth1Pct();
+            if (pc < MINE_MTH2_OPEN_PCT) {
+                dao.updateMinePos(userName, map.id, x, y, now);
+                out.put("locked", true);
+                out.put("message", "🔒 계단이 무너진 돌에 막혀 있어요. 1층을 다 함께 " + MINE_MTH2_OPEN_PCT + "% 넘게 캐면 열려요. (지금 " + pc + "%)");
+                return out;
+            }
+        }
         if (S5MineMap.MITHRIL.equals(target.id) && !S5MineMap.isMithril(map.id)) { // [2026-11-30] 미스릴 광산은(2층에서 올라오는 건 그대로) 광산지기 다람쥐에게 입장료를 내고(mineMithrilGate)
             dao.updateMinePos(userName, map.id, x, y, now);
             out.put("locked", true);
