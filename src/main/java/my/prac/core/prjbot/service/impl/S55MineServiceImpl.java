@@ -2604,12 +2604,14 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** 게시판 -- 용병 장비 기록(WBM_/BHM_)을 이름 목록으로. */
     static List<String> mineWbMercNames(int mask) { List<String> l = new ArrayList<>(); for (int g = 7; g >= 6; g--) for (int i = 0; i < MG_PARTS.length; i++) if ((mask & (1 << (i + 6 * (g - 6)))) != 0) l.add(mgName(MG_PARTS[i], 9, g)); return l; }
     /** [2026-11-26] 월드보스 처치 -- 함께 싸운 사람마다 용병 장비 ★6 MINE_WB_MG6_PCT% / ★7 MINE_WB_MG7_PCT%(따로 굴림, 관리자는 x10 -- 월드보스 장비와 같게). 부위는 무작위. */
-    void mineWbMercRoll(String u, boolean bh) {
+    void mineWbMercRoll(String u, boolean bh) { mineWbMercRoll(u, bh, false); }
+    /** [2026-11-30] half = 싸우지 않은 사람 몫(확률 절반 -- mineWbHalf). */
+    void mineWbMercRoll(String u, boolean bh, boolean half) {
         if (MINE_WB_POOL.test) return;
         int mul = isMineAdmin(u) ? 10 : 1;
         String boss = bh ? MINE_BH_NAME : MINE_WB_NAME;
         for (int g = 6; g <= 7; g++) {
-            if (RND.nextInt(100) >= (g == 6 ? MINE_WB_MG6_PCT : MINE_WB_MG7_PCT) * mul) continue;
+            if (RND.nextInt(half ? 200 : 100) >= (g == 6 ? MINE_WB_MG6_PCT : MINE_WB_MG7_PCT) * mul) continue; // [2026-11-30] half = 확률 절반
             try {
                 int pi = RND.nextInt(MG_PARTS.length);
                 String mp = MG_PARTS[pi], mc = mgCode(mp, mgAcc(mp) ? 9 : RND.nextInt(3), g), rk = (bh ? MINE_ITEM_BHM : MINE_ITEM_WBM) + MINE_WB_POOL.cycle;
@@ -3029,7 +3031,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         } catch (Exception e) { /* 한 사람 실패해도 나머지는 */ }
     }
     /** [2026-11-22] 공통 보상 -- 거룡이 쓰러진 이번 맵 주기에 광산에 들어온 사람이면 싸우지 않았어도 한 번. */
-    void mineWbCommon(String u, long now) { boolean own = mineWbBagOpen(); try { mineWbCommon0(u, now); } finally { mineWbBagSend(own, "🎁 " + MINE_WB_NAME + " 공통 보상", "거룡이 쓰러진 이번 맵 주기에 광산에 온 모두에게 주는 보상이에요."); } } // [2026-11-27] 우편으로
+    void mineWbCommon(String u, long now) { boolean own = mineWbBagOpen(); try { mineWbCommon0(u, now); } finally { mineWbBagSend(own, "🎁 " + MINE_WB_NAME + " 공통 보상", "거룡이 쓰러진 이번 맵 주기에 광산에 온 모두에게 주는 보상이에요. 함께 싸우지 못했다면 싸운 용사 몫의 절반도 들어 있어요."); } } // [2026-11-27] 우편으로
     void mineWbCommon0(String u, long now) {
         WbPool p = MINE_WB_POOL;
         if (u == null || !mineWbDragonDead() || p.cycle != S5MineMap.cycleAt(now)) return; // [2026-11-23] 베히모스로 넘어가도 거룡 공통 보상은 그대로
@@ -3043,7 +3045,59 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             mineWbOre(u, S5MineMap.ORE_CODES[5], MINE_WB_COM_STAR); // [2026-11-27] 우편으로
             mineWbOre(u, S5MineMap.SEVEN_STONE_CODE, MINE_WB_COM_SEVEN);
             MINE_SHRINE_REWARD_MSG.merge(u, "🎁 " + MINE_WB_NAME + "이(가) 쓰러졌어요! 공통 보상 -- ⭐ 별빛석 " + MINE_WB_COM_STAR + " · 칠요석 " + MINE_WB_COM_SEVEN, (a, b) -> b + " / " + a);
+            // [2026-11-30] 싸우지 않았으면(토벌 참여 보상을 못 받았으면) 싸운 사람 몫의 절반도 함께 -- mineWbFinish0/mineWbClaim0이 참여 보상을 먼저 준 뒤라 여기서 가를 수 있다
+            if (!(MINE_WB_SHARE.getOrDefault(u, 0.0) >= mineWbMinShare() || mineItems(u).getOrDefault(MINE_ITEM_WB_CYCLE, 0) >= cyc)) mineWbHalf(u, false);
         } catch (Exception e) { MINE_WB_COM_GIVEN.remove(u + "|" + cyc); }
+    }
+    // ---- [2026-11-30] "거룡과 베히모스 치지 않아도 전체 보상으로 친 사람의 절반(장비류도 50% 확률로)" -- 쓰러진 맵 주기에 광산에 들어왔지만 싸우지 않은 사람에게
+    //  끝까지 싸운 사람이 받는 것의 절반을 한 번에(공통 보상과 같은 우편). 순위 보상(거룡의 심장 조각)은 없다.
+    //  거룡: 구간 3번 + 처치 1번 = 4번 몫 -- 별빛석·칠요석은 절반(4 x 3 / 2 = 6개씩), 은하수 조각 · 용의 반지 · 거룡 장비 · 용병 장비는 같은 횟수를 확률 절반으로.
+    //  베히모스: 10%마다 10번 몫 -- 햇빛석은 10번을 25%(싸운 사람 50%의 절반), 베히모스 장비 · 용병 장비는 10번을 확률 절반으로. 모두에게 주는 햇빛석 1개는 그대로.
+    static final int MINE_WB_HALF_ROLLS = 4, MINE_BH_HALF_ROLLS = 10;
+    static final String MINE_ITEM_BH_COM = "BH_COM"; // 베히모스 공통 보상 받은 주기 + 1
+    static final java.util.Set<String> MINE_BH_COM_GIVEN = java.util.concurrent.ConcurrentHashMap.newKeySet(); // "이름|주기"
+    void mineWbHalf(String u, boolean bh) {
+        WbPool p = MINE_WB_POOL;
+        StringBuilder m = new StringBuilder("🎁 ").append(bh ? MINE_BH_NAME : MINE_WB_NAME).append(" -- 함께 싸우지 못한 용사 몫(싸운 용사의 절반): ");
+        if (bh) {
+            int q = 0;
+            for (int i = 0; i < MINE_BH_HALF_ROLLS; i++) if (RND.nextInt(4) == 0) q++;
+            if (q > 0) mineWbOre(u, S5MineMap.SUN_STONE_CODE, q);
+            m.append(q > 0 ? "☀️ " + S5MineMap.SUN_STONE_NAME + " " + q + "개" : "이번엔 햇빛석이 나오지 않았어요");
+        } else {
+            int st = MINE_WB_STAR * MINE_WB_HALF_ROLLS / 2, sv = MINE_WB_SEVEN * MINE_WB_HALF_ROLLS / 2;
+            mineWbOre(u, S5MineMap.ORE_CODES[5], st);
+            mineWbOre(u, S5MineMap.SEVEN_STONE_CODE, sv);
+            m.append("⭐ 별빛석 ").append(st).append(" · 칠요석 ").append(sv);
+            boolean ring = false;
+            if (mineItems(u).getOrDefault(MINE_ITEM_WYRM_RING, 0) < 1) for (int i = 0; i < MINE_WB_HALF_ROLLS && !ring; i++) ring = RND.nextInt(200) < MINE_WB_RING_PCT;
+            if (ring) {
+                mineWbItem(u, MINE_ITEM_WYRM_RING, 1);
+                m.append(" · 💍 용의 반지 Lv.1 획득!! (인벤토리에서 끼면 전체 지도에서 가고 싶은 곳으로 한 시간에 한 번)");
+                mineGossipAdd(mineNick(u) + " 님이 " + MINE_WB_NAME + "에게서 용의 반지를 얻었대요!");
+                MINE_REWARD_FX.add(u);
+            }
+            if (RND.nextInt(200) < MINE_WB_GALAXY_PCT) { mineWbOre(u, S5MineMap.GALAXY_CODE, 1); m.append(" · 🌌 ").append(S5MineMap.GALAXY_NAME).append(" 1"); }
+        }
+        MINE_SHRINE_REWARD_MSG.merge(u, m.toString(), (a, b) -> a + " / " + b);
+        if (!p.test) for (int i = 0; i < (bh ? MINE_BH_HALF_ROLLS : MINE_WB_HALF_ROLLS); i++) { mineWbGearRoll(u, bh, true); mineWbMercRoll(u, bh, true); }
+    }
+    static boolean mineBhDead() { WbPool p = MINE_WB_POOL; return p.stage >= 1 && p.killed; }
+    /** [2026-11-30] 베히모스 공통 보상 -- 쓰러진 이번 맵 주기에 광산에 들어왔는데 베히모스를 한 대도 안 때린 사람에게 절반 몫(한 번). 쓰러질 때 접속해 있던 사람은 그 자리에서, 아니면 다음에 들어올 때. */
+    void mineBhCommon(String u, long now) { boolean own = mineWbBagOpen(); try { mineBhCommon0(u, now); } finally { mineWbBagSend(own, "🎁 " + MINE_BH_NAME + " 공통 보상", "하늘고래가 쓰러진 이번 맵 주기에 광산에 왔지만 함께 싸우지 못한 용사 몫이에요(싸운 용사의 절반)."); } }
+    void mineBhCommon0(String u, long now) {
+        WbPool p = MINE_WB_POOL;
+        if (u == null || !mineBhDead() || p.cycle != S5MineMap.cycleAt(now)) return;
+        if (p.test && !isMineAdmin(u)) return; // 관리자 시험 회차는 관리자만
+        int cyc = p.cycle + 1;
+        if (!MINE_BH_COM_GIVEN.add(u + "|" + cyc)) return;
+        try {
+            Map<String, Integer> it = mineItems(u);
+            if (it.getOrDefault(MINE_ITEM_BH_COM, 0) >= cyc && !p.test) return;
+            dao.upsertMineItem(u, MINE_ITEM_BH_COM, cyc);
+            if (MINE_BH_SHARE.getOrDefault(u, 0.0) > 0 || it.getOrDefault(MINE_ITEM_BHS + p.cycle, 0) > 0) return; // 싸운 사람은 10%마다 제 몫을 이미 받았다
+            mineWbHalf(u, true);
+        } catch (Exception e) { MINE_BH_COM_GIVEN.remove(u + "|" + cyc); }
     }
     /** 처치 -- 이번 주기에 싸운 모두(지금 메모리에 있는 사람)에게 보상. 서버를 다시 켜기 전에 싸우고 지금 없는 사람은 다음에 들어올 때(mineWbClaim). */
     void mineWbFinish(long now) { boolean own = mineWbBagOpen(); try { mineWbFinish0(now); } finally { mineWbBagSend(own, "🐉 " + MINE_WB_NAME + " 토벌 보상", "심연의 거룡을 함께 쓰러뜨린 보상이에요."); } } // [2026-11-27] 우편으로
@@ -3199,11 +3253,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     /** [2026-11-23] "거룡과 베히모스를 잡으면 각각 1% 확률로 장비" -- 함께 싸운 사람마다 장비마다 MINE_WB_GEAR_PCT%(관리자는 x10).
      *  거룡: 거룡의 이빨(검) / 거룡의 피부조각(갑옷). 베히모스: 베히모스의 전율(검) / 진주목걸이 / 수정구슬(장갑). 무기·갑옷은 신화 단일 등급(이미 있으면 조각으로). */
-    void mineWbGearRoll(String u, boolean bh) {
+    void mineWbGearRoll(String u, boolean bh) { mineWbGearRoll(u, bh, false); }
+    /** [2026-11-30] half = 싸우지 않은 사람 몫(확률 절반 -- mineWbHalf). */
+    void mineWbGearRoll(String u, boolean bh, boolean half) {
         String[] codes = bh ? new String[] { MINE_ITEM_BH_TREMOR, MINE_ITEM_BH_PEARL, MINE_ITEM_BH_ORB, MINE_ITEM_BH_ARMOR } : new String[] { MINE_ITEM_WYRM_TOOTH, MINE_ITEM_WYRM_SKIN };
         int pct = MINE_WB_GEAR_PCT * (isMineAdmin(u) ? 10 : 1);
         for (String code : codes) {
-            if (RND.nextInt(100) >= pct) continue;
+            if (RND.nextInt(half ? 200 : 100) >= pct) continue; // [2026-11-30] half = 확률 절반
             try { mineWbGearGive(u, code, bh ? MINE_BH_NAME : MINE_WB_NAME); } catch (Exception e) { System.out.println("[광산] 월드보스 장비 지급 실패 " + code + ": " + e.getMessage()); }
         }
     }
@@ -3277,6 +3333,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
             MINE_WB_BOARD_AT = 0;
         }
+        // [2026-11-30] 지금 광산에 접속해 있는 사람 중 안 싸운 사람에게 절반 몫(나머지는 이번 주기 안에 들어올 때 -- mineBhCommon)
+        for (java.util.Map.Entry<String, MinePresence> en : MINE_PRESENCE.entrySet()) if (en.getValue() != null && now - en.getValue().at < MINE_PRESENCE_TTL_MS) mineBhCommon(en.getKey(), now);
         mineGossipAdd("용사들이 동쪽 성곽 하늘에서 " + MINE_BH_NAME + "을(를) 쓰러뜨렸대요! 햇빛석이 비처럼 쏟아졌다나요?");
     }
     /** 패턴 예고 -- 종류마다 제 주기로(체력이 줄수록 잦게): 화염 장판 / 심연의 비 / 꼬리 휩쓸기 / 멸망의 숨결, 그리고 포효. 전투 턴마다 불린다. */
@@ -6416,6 +6474,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         mineWbClaim(userName, items, now); // [2026-11-16] 내가 없는 사이 거룡이 쓰러졌으면 이번 주기에 싸운 몫의 보상을 지금
         if (items.getOrDefault(MINE_ITEM_WB_COM, 0) < MINE_WB_POOL.cycle + 1) mineWbCommon(userName, now); // [2026-11-22] 거룡이 쓰러진 주기에 들어오면 공통 보상(안 싸웠어도)
+        if (items.getOrDefault(MINE_ITEM_BH_COM, 0) < MINE_WB_POOL.cycle + 1) mineBhCommon(userName, now); // [2026-11-30] 베히모스가 쓰러진 주기에 들어오면(안 싸웠으면 절반 몫)
         int twF = S5MineMap.towerFloor(map.id); // [2026-11-15] 탑 -- 지금 층에서 몇 번째 방 / 계단방까지 몇 개 / 무슨 방(C 전투 T 보물 P 증표 X 함정 L 행운 E 빈 방 U 계단방)
         if (twF > 0) {
             HashMap<String, Object> tr = new HashMap<>();
