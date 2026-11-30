@@ -452,7 +452,7 @@ public final class S5MineMobs {
     public static final int THUNDER_BOSS_TYPE = indexOf("천둥 황소"); // [2026-11-05] 마물의 숲 입구
     public static final int PHARAOH_BOSS_TYPE = indexOf("파라오 미라"); // [2026-11-04] 피라미드 지하
     public static final int HARPY_BOSS_TYPE = indexOf("하피 여왕"); // [2026-11-08] 하피의 둥지
-    // [2026-11-30] "최강다람쥐 지금 대비 30레벨 올리고, 한 번 죽을 때마다 누가 소환하든 3레벨씩(능력치도), 맵 초기화 때 130레벨로" --
+    // [2026-11-30] "최강다람쥐 지금 대비 30레벨 올리고, 한 번 죽을 때마다 누가 소환하든 3레벨씩(능력치도), 맵 초기화 때 130레벨로" (같은 날 "죽이면 1씩"으로 바꿈) --
     //  지금 레벨(SQ_LV, 서버가 설정 MINE_SQ_LV "주기:레벨"로 이어 간다). 능력치는 Lv.115(SQ_BASE_LV, 예전 고정 레벨)의 값에서 마계 규칙(10레벨 = 체력 x2.5 · 공격 x2 · 경험치 x1.5)으로.
     public static volatile int SQ_LV = 145;
     public static final int SQ_BASE_LV = 115;

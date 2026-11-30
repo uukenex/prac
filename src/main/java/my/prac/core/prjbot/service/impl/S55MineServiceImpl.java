@@ -4396,7 +4396,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     // [2026-11-30] 최강다람쥐 레벨 -- 설정 MINE_SQ_LV = "맵 주기:레벨". 처음(이 기능을 배포한 주기)은 MINE_SQ_LV_FIRST(예전 Lv.115 + 30), 다음 주기부터는 맵 초기화 때 MINE_SQ_LV_START.
     static final String MINE_SQ_LV_KEY = "MINE_SQ_LV";
-    static final int MINE_SQ_LV_START = 130, MINE_SQ_LV_STEP = 3, MINE_SQ_LV_FIRST = 145;
+    static final int MINE_SQ_LV_START = 130, MINE_SQ_LV_STEP = 1, MINE_SQ_LV_FIRST = 145; // [2026-11-30] "죽이면 레벨업을 1씩" (처음엔 3)
     static volatile int MINE_SQ_LV_CYC = Integer.MIN_VALUE;
     static final Object MINE_SQ_LV_LOCK = new Object();
     void mineSqLvSync(long now) {
@@ -4413,14 +4413,14 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
             S5MineMobs.SQ_LV = lv;
             MINE_SQ_LV_CYC = cyc;
-            try { dao.upsertConfigValue(MINE_SQ_LV_KEY, cyc + ":" + lv, "web mine squirrel boss level (cycle:level, +3 per kill, 130 at map reset)"); } catch (Exception ignore) { }
+            try { dao.upsertConfigValue(MINE_SQ_LV_KEY, cyc + ":" + lv, "web mine squirrel boss level (cycle:level, +1 per kill, 130 at map reset)"); } catch (Exception ignore) { }
         }
     }
     void mineSqLvUp(long now) {
         mineSqLvSync(now);
         synchronized (MINE_SQ_LV_LOCK) {
             S5MineMobs.SQ_LV += MINE_SQ_LV_STEP;
-            try { dao.upsertConfigValue(MINE_SQ_LV_KEY, MINE_SQ_LV_CYC + ":" + S5MineMobs.SQ_LV, "web mine squirrel boss level (cycle:level, +3 per kill, 130 at map reset)"); } catch (Exception ignore) { }
+            try { dao.upsertConfigValue(MINE_SQ_LV_KEY, MINE_SQ_LV_CYC + ":" + S5MineMobs.SQ_LV, "web mine squirrel boss level (cycle:level, +1 per kill, 130 at map reset)"); } catch (Exception ignore) { }
         }
     }
     /** 최강다람쥐 능력치 배율 -- Lv.115 기준, 10레벨마다 per10배(혼돈 몬스터와 같은 규칙). */
