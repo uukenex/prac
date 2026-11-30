@@ -4949,6 +4949,8 @@ var TowerMine = (function () {
     { id: 'dungeon', name: '요일 던전', x: 52, y: 252, fill: '#5b4d40', ink: '#fff' },
     { id: 'field', name: '중앙 평원 🏠', x: 160, y: 252, fill: '#5fae45', ink: '#10300a' },
     { id: 'castle', name: '동쪽 성곽', x: 258, y: 252, fill: '#8a857c', ink: '#fff' },
+    { id: 'lake', name: '고요한 호수 🎣', x: 258, y: 182, fill: '#5a9ab8', ink: '#fff' }, // [2026-11-30] 동쪽 성곽 북쪽
+    { id: 'mithrilmine', name: '미스릴 광산 ⛏️', x: 356, y: 252, fill: '#5a6470', ink: '#e8f6ff' }, // [2026-11-30] 동쪽 성곽 동쪽(공유 광산)
     { id: 'beach', name: '남쪽 바닷가', x: 160, y: 344, fill: '#ecd9a0', ink: '#3b2a10' },
     { id: 'island', name: '남쪽 섬', x: 60, y: 422, fill: '#3fa36b', ink: '#fff' },
     { id: 'archi', name: '다도해 🏯', x: 252, y: 422, fill: '#2f8a8a', ink: '#fff' }, 
@@ -4978,9 +4980,9 @@ var TowerMine = (function () {
       links: [['towercity', 'towergate'], ['towercity', 'demonwest'], ['towercity', 'demoneast'], ['demonwest', 'demonwest2'], ['demoneast', 'demoneast2'], ['demonwest2', 'demonwest3'], ['demoneast2', 'demoneast3'],
         ['demonwest3', 'lastline'], ['demoneast3', 'lastline'], ['lastline', 'abyssgate'], ['towercity', '@ferry', 'sea']] }, // [2026-11-17] 혼돈스러운 마계는 지도에 없다(정제사 소문으로만)
     { id: 'plain', name: '🌾 평원', vh: 390,
-      nodes: [['@desert', 160, 30, 'desert', '🏜️ 사막·왕도 ▲'], ['cave1', -58, 115], ['cave2', -58, 165], ['cave3', -58, 215], ['cave4', -58, 265], ['field', 160, 180], ['castle', 268, 180], // [2026-11-20] 동굴 단면 그림(위에서부터 B1~B4)
+      nodes: [['@desert', 160, 30, 'desert', '🏜️ 사막·왕도 ▲'], ['cave1', -58, 115], ['cave2', -58, 165], ['cave3', -58, 215], ['cave4', -58, 265], ['field', 160, 180], ['castle', 268, 180], ['lake', 268, 100], ['mithrilmine', 372, 180], /* [2026-11-30] */ // [2026-11-20] 동굴 단면 그림(위에서부터 B1~B4)
         ['dungeon', 52, 240], ['beach', 160, 270], ['@sea', 92, 350, 'sea', '🏝️ 남쪽 바다 ⛵'], ['@snow', 240, 350, 'snow', '❄️ 설원 ⛵']],
-      links: [['field', '@desert'], ['field', 'cave1'], ['cave1', 'cave2'], ['cave2', 'cave3'], ['cave3', 'cave4'], ['field', 'dungeon'], ['field', 'castle'], ['field', 'beach'], ['beach', '@sea', 'sea'], ['beach', '@snow', 'sea']] },
+      links: [['field', '@desert'], ['field', 'cave1'], ['cave1', 'cave2'], ['cave2', 'cave3'], ['cave3', 'cave4'], ['field', 'dungeon'], ['field', 'castle'], ['castle', 'lake'], ['castle', 'mithrilmine'], ['field', 'beach'], ['beach', '@sea', 'sea'], ['beach', '@snow', 'sea']] },
     { id: 'desert', name: '🏜️ 사막·왕도', vh: 460, tx: 226, // [2026-11-20] 왕도 축소도(실제 맵 그림)가 들어가게 왕도 둘레를 넓혔다
       nodes: [['ruins', 160, 30], ['royalroad', 160, 100], ['@snowtown', 268, 100, 'snow', '❄️ 설산 마을 ▶'], ['city', 160, 195], ['westroad', 44, 195], ['forestmaze', 44, 120], ['harpynest', 44, 50], ['harpyferry', -64, 50], ['steppe', 160, 295], ['desert', 160, 365],
         ['antnest', 44, 365], ['pyramid', 44, 435], ['@plain', 172, 435, 'plain', '🌾 평원 ▼']],
@@ -5403,6 +5405,46 @@ var TowerMine = (function () {
     return s;
   }
   /** 바다마을 윤슬항 -- 땅이 아니라 물 위에 기둥을 박은 나무 부두와 수상 가옥, 등대. */
+  /** [2026-11-30] 전체 지도 -- 고요한 호수(동쪽 성곽 북쪽): 일그러진 호수, 갈대, 잔교와 낚싯배. 칸 위쪽에. */
+  function worldLakeSvg(P) {
+    if (!P.lake) return '';
+    var x = P.lake.x, y = P.lake.y - 30, s = '';
+    s += '<path d="' + worldBlob(x, y, 44, 16, 31) + '" fill="#a9c6c1" stroke="#5a3e22" stroke-width="1.2"/>';
+    s += '<path d="' + worldBlob(x - 6, y - 3, 30, 8, 33) + '" fill="#c4dcd6" opacity=".8"/>';
+    [[-14, -2, 7], [10, 4, 6], [24, -5, 5]].forEach(function (r) { s += '<path d="M' + (x + r[0] - r[2]) + ',' + (y + r[1]) + 'q' + r[2] + ',-3 ' + (r[2] * 2) + ',0" fill="none" stroke="#6f8f8a" stroke-width=".8"/>'; }); // 잔물결
+    [[-40, 6], [-36, 9], [-43, 2], [38, 8], [42, 4], [34, 11]].forEach(function (g) { // 갈대
+      var gx = x + g[0], gy = y + g[1];
+      s += '<path d="M' + gx + ',' + gy + 'q-1,-6 1,-11M' + (gx + 2) + ',' + gy + 'q1,-5 3,-8" fill="none" stroke="#4a6a2a" stroke-width="1"/><ellipse cx="' + (gx + 1) + '" cy="' + (gy - 11) + '" rx="1.2" ry="2.4" fill="#7a5432"/>';
+    });
+    s += '<rect x="' + (x + 12) + '" y="' + (y + 9) + '" width="5" height="12" fill="#a8784a" stroke="#4a3020" stroke-width=".7"/>'; // 잔교
+    var bx = x - 8, by = y + 2; // 낚싯배 + 낚싯대
+    s += '<path d="M' + (bx - 9) + ',' + by + 'Q' + bx + ',' + (by + 6) + ' ' + (bx + 9) + ',' + by + 'Z" fill="#6a4426" stroke="#3a2614" stroke-width=".7"/>'
+        + '<circle cx="' + (bx + 1) + '" cy="' + (by - 3) + '" r="2" fill="#f0c8a0" stroke="#3a2614" stroke-width=".5"/>'
+        + '<path d="M' + (bx + 2) + ',' + (by - 2) + 'L' + (bx + 14) + ',' + (by - 12) + '" stroke="#3a2614" stroke-width=".8"/><path d="M' + (bx + 14) + ',' + (by - 12) + 'L' + (bx + 15) + ',' + (by + 3) + '" stroke="#3a2614" stroke-width=".4"/>'
+        + '<circle cx="' + (bx + 15) + '" cy="' + (by + 3) + '" r="1.2" fill="#c0281e"/>';
+    return s;
+  }
+  /** [2026-11-30] 전체 지도 -- 미스릴 광산(동쪽 성곽 동쪽): 바위 언덕에 버팀목을 댄 갱도 입구, 푸른 미스릴 결정, 광차. 칸 위쪽에. */
+  function worldMithrilSvg(P) {
+    if (!P.mithrilmine) return '';
+    var x = P.mithrilmine.x, y = P.mithrilmine.y - 32, s = '';
+    s += '<path d="M' + (x - 46) + ',' + (y + 16) + 'Q' + (x - 36) + ',' + (y - 10) + ' ' + (x - 16) + ',' + (y - 18) + 'Q' + (x + 2) + ',' + (y - 30) + ' ' + (x + 22) + ',' + (y - 14) + 'Q' + (x + 40) + ',' + (y - 4) + ' ' + (x + 48) + ',' + (y + 16) + 'Z" fill="#9a9080" stroke="#5a3e22" stroke-width="1.3"/>'; // 바위 언덕
+    s += '<path d="M' + (x - 30) + ',' + (y + 2) + 'l6,-5M' + (x + 26) + ',' + (y - 4) + 'l7,4M' + (x - 8) + ',' + (y - 16) + 'l5,-3M' + (x + 36) + ',' + (y + 8) + 'l5,-3" stroke="#6a5e50" stroke-width="1"/>'; // 바위 결
+    s += '<path d="M' + (x - 11) + ',' + (y + 16) + 'V' + (y + 1) + 'Q' + x + ',' + (y - 9) + ' ' + (x + 11) + ',' + (y + 1) + 'V' + (y + 16) + 'Z" fill="#1e1a16"/>'; // 갱도
+    s += '<rect x="' + (x - 13) + '" y="' + (y - 1) + '" width="3.5" height="17" fill="#7a5432" stroke="#3a2614" stroke-width=".6"/><rect x="' + (x + 9.5) + '" y="' + (y - 1) + '" width="3.5" height="17" fill="#7a5432" stroke="#3a2614" stroke-width=".6"/>'
+        + '<rect x="' + (x - 15) + '" y="' + (y - 4) + '" width="30" height="4" fill="#8a6038" stroke="#3a2614" stroke-width=".6"/>'; // 버팀목
+    s += '<path d="M' + (x - 8) + ',' + (y + 16) + 'L' + (x - 16) + ',' + (y + 24) + 'M' + (x + 8) + ',' + (y + 16) + 'L' + (x + 16) + ',' + (y + 24) + '" stroke="#4a3a2a" stroke-width="1"/>'; // 선로
+    [[-30, 6, 5], [-22, -6, 4], [24, -2, 5], [34, 8, 4], [4, -20, 3.5]].forEach(function (c) { // 미스릴 결정
+      var cx = x + c[0], cy = y + c[1], r = c[2];
+      s += '<path d="M' + cx + ',' + (cy - r * 1.6) + 'L' + (cx + r) + ',' + cy + 'L' + cx + ',' + (cy + r * 0.8) + 'L' + (cx - r) + ',' + cy + 'Z" fill="#9fe6ff" stroke="#2a5a7a" stroke-width=".8"/><path d="M' + cx + ',' + (cy - r * 1.6) + 'L' + cx + ',' + (cy + r * 0.8) + '" stroke="#e8fbff" stroke-width=".6"/>';
+    });
+    s += '<path d="M' + (x + 22) + ',' + (y - 22) + 'l1.5,3.5l3.5,1.5l-3.5,1.5l-1.5,3.5l-1.5,-3.5l-3.5,-1.5l3.5,-1.5Z" fill="#ffffff" stroke="#9fe6ff" stroke-width=".5"/>'; // 반짝
+    var kx = x + 20, ky = y + 14; // 광차
+    s += '<path d="M' + (kx - 7) + ',' + (ky - 6) + 'H' + (kx + 7) + 'L' + (kx + 5) + ',' + (ky + 1) + 'H' + (kx - 5) + 'Z" fill="#6a5a4a" stroke="#2a1d10" stroke-width=".7"/>'
+        + '<path d="M' + (kx - 5) + ',' + (ky - 6) + 'l3,-3l3,2l3,-3l2,4Z" fill="#9fe6ff" stroke="#2a5a7a" stroke-width=".5"/>'
+        + '<circle cx="' + (kx - 3.5) + '" cy="' + (ky + 2) + '" r="1.6" fill="#2a1d10"/><circle cx="' + (kx + 3.5) + '" cy="' + (ky + 2) + '" r="1.6" fill="#2a1d10"/>';
+    return s;
+  }
   function worldHarborSvg(P) {
     if (!P.seacity) return '';
     var x = P.seacity.x, y = P.seacity.y, s = '';
@@ -5473,7 +5515,7 @@ var TowerMine = (function () {
     v += '<path d="M' + worldCr(WORLD_RIVER, 0.25).map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join('L') + '" fill="none" stroke="#d4e4df" stroke-width=".9" stroke-dasharray="5 9"/>';
     WORLD_LAKES.forEach(function (l, i) { v += '<path d="' + worldBlob(l[0], l[1], l[2], l[3], 5 + i) + '" fill="#a9c6c1" stroke="#6f8f8a" stroke-width="1"/>'; });
     v += worldMountSvg(); // [2026-11-20] '전체 지도 음영이 이상해' -- 그림(설산/탑/신궁/항구/동굴)은 구름 위에 그린다(top) -- 가장자리 그림에 구름 막이 덮이지 않게
-    var top = worldSnowMtnSvg(P) + worldTowerSvg(P) + worldShrineSvg(P, entry) + worldHarborSvg(P)
+    var top = worldSnowMtnSvg(P) + worldTowerSvg(P) + worldShrineSvg(P, entry) + worldHarborSvg(P) + worldLakeSvg(P) + worldMithrilSvg(P) // [2026-11-30] 고요한 호수 · 미스릴 광산 그림
         + worldCaveSvg(P, ['cave1', 'cave2', 'cave3', 'cave4'], false, '⛏️ 광산 동굴', 'cave', entry) + worldCaveSvg(P, ['snowcave', 'snowcave2'], true, '🧊 설산 동굴', 'icecave', entry);
     var ill = {}; // 왕도/요새 도시 그림 -- 길이 그림 밑으로 들어가게 칸 자리에서(worldHtml) 그린다
     if (P.city) ill.city = worldCitySvg(P.city.x, P.city.y);
