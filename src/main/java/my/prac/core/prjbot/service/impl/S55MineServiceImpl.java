@@ -2974,7 +2974,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     int nm = ml - p.mile; p.mile = ml; mineWbPoolSave(now);
                     List<String> seg = new ArrayList<>(MINE_WB_SEG); MINE_WB_SEG.clear(); MINE_WB_SEG.add(userName);
                     mineWbMile(seg, nm, ml, now);
-                    st.leaveReq = true; // [2026-11-27] 이번 회차는 여기까지
+                    // [2026-11-30] "구간이 지나도 보상은 주되 전투 종료 없이 -- 시간이 지나야 날아가게" -- 예전(11-27)엔 여기서 st.leaveReq = true(이번 회차 끝)
                 }
             }
             if (bh && after > 0) { // [2026-11-23] 베히모스 -- 체력 10%가 깎일 때마다 그 구간에 때린 사람에게 햇빛석 0~1개
@@ -2983,7 +2983,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     int nm = ml - p.mile; p.mile = ml; mineWbPoolSave(now);
                     List<String> seg = new ArrayList<>(MINE_BH_SEG); MINE_BH_SEG.clear(); MINE_BH_SEG.add(userName); // 구간을 넘긴 한 방은 다음 구간에도
                     mineBhMile(seg, nm, ml, now);
-                    st.leaveReq = true; // [2026-11-27] 이번 회차는 여기까지
+                    // [2026-11-30] "구간이 지나도 보상은 주되 전투 종료 없이 -- 시간이 지나야 날아가게" -- 예전(11-27)엔 여기서 st.leaveReq = true(이번 회차 끝)
                 }
             }
             if (after <= 0 && !p.killed) {
