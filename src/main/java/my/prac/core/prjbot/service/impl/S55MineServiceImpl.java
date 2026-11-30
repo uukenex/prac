@@ -3874,7 +3874,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     int sx = Math.abs(dx) >= Math.abs(dy) ? 1 : 0, sy = sx == 1 ? 0 : dy > 0 ? 1 : -1, tx = x, ty = y;
                     S5MineMap ca = S5MineMap.get(S5MineMap.CASTLE);
                     while (ca != null && ca.walkable(tx + sx, ty + sy) && Math.abs(tx - x) + Math.abs(ty - y) < 80) { tx += sx; ty += sy; } // 벽(못 지나가는 칸) 앞까지
-                    if (tx != x || ty != y) { out.put("push", new int[] { tx, ty }); out.put("bhKnock", true); }
+                    // [2026-11-30] "밀어내기에 맞으면 '갑작스러운 위치 변화'로 원래 자리로 돌아온다" -- 화면만 벽 앞으로 옮기고 서버 위치는 그대로라 다음 위치 저장이 순간이동(mineMoveOk)으로 거절됐다.
+                    //  천둥 황소 밀쳐내기(mineThunderSkills)처럼 밀려난 자리를 바로 저장한다.
+                    if (tx != x || ty != y) { try { dao.updateMinePos(userName, S5MineMap.CASTLE, tx, ty, now); } catch (Exception ignore) { } out.put("push", new int[] { tx, ty }); out.put("bhKnock", true); }
                 }
             }
         }
