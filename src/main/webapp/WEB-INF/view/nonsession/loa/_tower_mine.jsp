@@ -2385,7 +2385,7 @@ var TowerMine = (function () {
       ctx.fillStyle = col; ctx.fillText(text, W / 2, y); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     }
     if (nbDk && nbDk.on && map && map.id === nbDk.host) band('💀 몰락한 용병왕' + (nbDk.mounted ? ' 🐎 기마' : '') + (nbDk.shield > 0 ? ' · 🛡️ 보호막 ' + nbDk.shield + '% -- 피해 무효! (언데드 용병 15마리마다 -20%)' : nbDk.shieldBack ? ' · 💥 보호막이 깨졌다! ' + Math.max(0, Math.ceil((nbDk.shieldBack - nowSrv()) / 1000)) + '초 뒤 다시' : '') + ' · 남은 ' + nbClock((nbDk.move || nbDk.end) - tn), '#d8c8ff', top);
-    else if (nbGroundHere()) band('💀 언데드 땅 -- 초당 체력 2% · 용병 공격 속도 -50% · 스킬 쿨 2배 · ' + nbClock(nbGround()[3] - tn) + ' 뒤 사라져요', '#b8ffe8', top); // [2026-12-02]
+    else if (nbGroundHere()) band('💀 언데드 땅 -- 초당 체력 1% + 2만 · 용병 공격 속도 -50% · 스킬 쿨 2배 · ' + nbClock(nbGround()[3] - tn) + ' 뒤 사라져요', '#b8ffe8', top); // [2026-12-02]
     if (!lakeOn()) return;
     var L = lakeSt;
     band('🐟 호수 대왕 메기 · ' + (L.ph === 0 ? '물속' : L.ph === 1 ? '줄다리기!' : L.ph === 2 ? '뭍에서 기절 · 받는 피해 2배' : '떠오름') + ' · 남은 ' + nbClock(L.until - tn), '#bfe8ff', top);

@@ -5787,7 +5787,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     static final long MINE_HOUR_MS = 3_600_000L, MINE_DK_HALF_MS = 1_800_000L, MINE_DK_GROUND_MS = 3_600_000L, MINE_DK_SHIELD_MS = 180_000L, MINE_DK_SUMMON_MS = 3_000L;
     static final int MINE_DK_GROUND_R = 25, MINE_DK_KILL_STEP = 15, MINE_DK_SHIELD_STEP = 20, MINE_DK_SUMMON_N = 8;
-    static final double MINE_DK_GROUND_PCT = 2.0;
+    static final double MINE_DK_GROUND_PCT = 1.0; // [2026-12-02] "언데드 땅은 초당 1% + 2만(2만은 용병왕과의 레벨 차 피해 감소 적용)" -- 예전 2%
+    static final int MINE_DK_GROUND_FLAT = 20_000;
     static final String MINE_DK_NAME = "몰락한 용병왕", MINE_CAT_NAME = "호수 대왕 메기";
     static final class DkState {
         long hour = Long.MIN_VALUE, forcedUntil, shieldAt, nextSummon, retarget, chargeAt, sayAt;
@@ -12565,7 +12566,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         int gustDmg = harpyMap ? mineHarpyGust(userName, map, items, x, y, now, out) : 0; // [2026-11-11]
         int undeadDmg = 0;
-        if (undead) { long uel = Math.min(2_000L, Math.max(0, now - from)); if (uel > 0) undeadDmg = Math.max(1, (int) (cap * MINE_DK_GROUND_PCT / 100 * uel / 1000.0)); } // [2026-12-01]
+        if (undead) { long uel = Math.min(2_000L, Math.max(0, now - from)); if (uel > 0) undeadDmg = Math.max(1, (int) (cap * MINE_DK_GROUND_PCT / 100 * uel / 1000.0)) + mineLvTake((int) (MINE_DK_GROUND_FLAT * uel / 1000), lv, S5MineMobs.TYPES.get(S5MineMobs.DK_TYPES[0]).lv()); } // [2026-12-02] + 초당 2만(레벨 차 감소) // [2026-12-01]
         { // [2026-11-24] 레벨 차이 받는 피해 감소 -- 보스가 내는 마법/장판/용암/돌풍만(한기·더위·눈보라는 그대로)
             int rl = S5MineMobs.TYPES.get(S5MineMobs.RAID_BOSS_TYPE).lv(), tl = S5MineMobs.TYPES.get(S5MineMobs.THUNDER_BOSS_TYPE).lv();
             fireDmg = mineLvTake(fireDmg, lv, rl); gasDmg = mineLvTake(gasDmg, lv, rl);
