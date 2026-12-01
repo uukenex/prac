@@ -479,6 +479,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
 
     static boolean mineWalk(S5MineMap map, int x, int y, int water) {
+        if (map.inside(x, y) && map.terrainAt(x, y) == 'N' && mineNpcEvac(map.id)) return true; // [2026-12-02] "NPC 자체가 전부 사라지게" -- 대피한 NPC 자리는 빈 땅
         if (water >= 2) return map.inside(x, y); // 바람의 신 -- 맵 안이면 어디든
         return map.walkable(x, y) || ((water >= 1 || map.boat() || map.sail()) && map.inside(x, y) && map.terrainAt(x, y) == '~'); // [2026-10-28] 다도해 뱃길(boat)은 배로 물 위를 다닌다, [2026-11-18] 남쪽 바닷가(sail)는 배가 있으면(화면이 막는다)
     }
