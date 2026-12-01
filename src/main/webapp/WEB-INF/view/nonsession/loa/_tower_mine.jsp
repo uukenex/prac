@@ -2384,8 +2384,8 @@ var TowerMine = (function () {
       ctx.fillStyle = 'rgba(16,10,20,.72)'; ctx.fillRect(W / 2 - tw / 2, y - 11 * dpr, tw, 22 * dpr);
       ctx.fillStyle = col; ctx.fillText(text, W / 2, y); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     }
-    if (nbDk && nbDk.on && map && map.id === nbDk.host) band('💀 몰락한 용병왕' + (nbDk.mounted ? ' 🐎 기마' : '') + (nbDk.shield > 0 ? ' · 🛡️ 보호막 ' + nbDk.shield + '% (언데드 용병 15마리마다 -20%)' : '') + ' · 남은 ' + nbClock((nbDk.move || nbDk.end) - tn), '#d8c8ff', top);
-    else if (nbGroundHere()) band('💀 언데드 땅 -- 초당 체력 2% · ' + nbClock(nbGround()[3] - tn) + ' 뒤 사라져요', '#b8ffe8', top);
+    if (nbDk && nbDk.on && map && map.id === nbDk.host) band('💀 몰락한 용병왕' + (nbDk.mounted ? ' 🐎 기마' : '') + (nbDk.shield > 0 ? ' · 🛡️ 보호막 ' + nbDk.shield + '% -- 피해 무효! (언데드 용병 15마리마다 -20%)' : nbDk.shieldBack ? ' · 💥 보호막이 깨졌다! ' + Math.max(0, Math.ceil((nbDk.shieldBack - nowSrv()) / 1000)) + '초 뒤 다시' : '') + ' · 남은 ' + nbClock((nbDk.move || nbDk.end) - tn), '#d8c8ff', top);
+    else if (nbGroundHere()) band('💀 언데드 땅 -- 초당 체력 2% · 용병 공격 속도 -50% · 스킬 쿨 2배 · ' + nbClock(nbGround()[3] - tn) + ' 뒤 사라져요', '#b8ffe8', top); // [2026-12-02]
     if (!lakeOn()) return;
     var L = lakeSt;
     band('🐟 호수 대왕 메기 · ' + (L.ph === 0 ? '물속' : L.ph === 1 ? '줄다리기!' : L.ph === 2 ? '뭍에서 기절 · 받는 피해 2배' : '떠오름') + ' · 남은 ' + nbClock(L.until - tn), '#bfe8ff', top);
@@ -4436,6 +4436,141 @@ var TowerMine = (function () {
       var sx = (s.x + 0.5) * TS - camX, sy = (s.y + 0.5) * TS - camY;
       if (s.ang != null) { sx += Math.cos(s.ang) * TS * 0.6; sy += Math.sin(s.ang) * TS * 0.6; } // 벽 쪽 가장자리에서
       surfSplashDraw(sx, sy, s.ang, Math.max(0, (now - s.t0) / SURF_SPLASH_MS), TS, dpr);
+    });
+  }
+  // [2026-12-02] "보스 공격 시 이펙트 화려하게 -- 휘두르는 모션 등" -- 몰락한 용병왕 공격(장판 28 내려찍기 / 29 반달 베기 / 30 돌진 찌르기 / 31 죽음의 휩쓸기 / 38 후려치기)마다
+  //  예고 동안: 몸을 뒤로 젖히며 할버드를 치켜들고(기울기 + 살짝 뜸), 할버드 끝에 보랏빛 기운이 모이고 별처럼 번쩍인다. 터질 때: 앞으로 크게 휘두르며 튀어 나가고(기울기 + 앞으로),
+  //  종류마다 큰 할버드 궤적 -- 내려찍기 = 위에서 내리꽂는 할버드 + 충격파·금·파편 / 반달 = 앞쪽 큰 초승달 / 돌진 = 창끝 빛줄기 + 잔상 / 휩쓸기 = 한 바퀴 도는 원형 베기 + 해골 불씨 / 후려치기 = 옆으로 크게 후려치는 궤적 + 번쩍.
+  //  장판(mapZones = [x, y, 터지는 시각, 반경, 종류, 예고])으로 알아서 -- 서버는 그대로. 보스 그림 자리(dkBossScr)는 몬스터 그릴 때 적어 둔다.
+  var dkBossScr = null, dkPz = null, DK_ATK_KINDS = { 28: 1, 29: 1, 30: 1, 31: 1, 38: 1 }, DK_STRIKE_MS = 260, DK_AFTER_MS = 650;
+  /** 지금 화면에 있는 용병왕 공격들 {k, at, warn, zs(장판들)} -- 같은 종류·같은 시각은 한 번. */
+  function dkAtkEvents(tn) {
+    var ev = {}, out = [];
+    (mapZones || []).forEach(function (z) {
+      var k = z[4] | 0; if (!DK_ATK_KINDS[k]) return;
+      var w = z[5] || 1500; if (tn < z[2] - w || tn > z[2] + DK_AFTER_MS) return;
+      var key = k + '@' + z[2];
+      if (!ev[key]) { ev[key] = { k: k, at: z[2], warn: w, zs: [] }; out.push(ev[key]); }
+      ev[key].zs.push(z);
+    });
+    return out;
+  }
+  function dkEaseIn(q) { return q * q; }
+  function dkEaseOut(q) { return 1 - (1 - q) * (1 - q); }
+  /** 공격 대상 쪽(칸) -- 반달/돌진은 장판들 가운데·끝, 나머지는 장판 가운데. */
+  function dkAtkTarget(e, bc) {
+    if (e.k === 30) { var far = e.zs[0], fd = -1; e.zs.forEach(function (z) { var d = Math.hypot(z[0] - bc.x, z[1] - bc.y); if (d > fd) { fd = d; far = z; } }); return { x: far[0] + 0.5, y: far[1] + 0.5 }; }
+    var sx = 0, sy = 0; e.zs.forEach(function (z) { sx += z[0] + 0.5; sy += z[1] + 0.5; }); return { x: sx / e.zs.length, y: sy / e.zs.length };
+  }
+  /** 용병왕 몸 자세 {rot, dx, dy(칸), sc, glow} -- 공격이 없으면 null. bc = 보스 가운데(칸). */
+  function dkPoseNow(now) {
+    if (!dkBossScr) return null;
+    var tn = nowSrv(), evs = dkAtkEvents(tn), best = null;
+    evs.forEach(function (e) { if (!best || Math.abs(tn - e.at) < Math.abs(tn - best.at)) best = e; });
+    if (!best) return null;
+    var bc = dkBossScr.c, tg = dkAtkTarget(best, bc), sg = tg.x < bc.x - 0.2 ? -1 : 1, t = tn - best.at;
+    if (best.k === 31 && t >= 0 && t < DK_STRIKE_MS + 200) { var sp = Math.cos(Math.PI * 2 * dkEaseOut(Math.min(1, t / (DK_STRIKE_MS + 200)))); return { rot: 0, dx: 0, dy: -0.15, sc: 1.08, glow: 1, sx: sp >= 0 ? Math.max(0.18, sp) : Math.min(-0.18, sp) }; } // 휩쓸기 = 제자리에서 한 바퀴(좌우로 돌아서는 모습)
+    if (t < 0) { var q = Math.max(0, Math.min(1, 1 + t / best.warn)), qi = dkEaseIn(q); return { rot: -sg * 0.2 * qi, dx: -sg * 0.12 * qi, dy: -0.12 * qi, sc: 1 + 0.05 * qi, glow: q }; } // 젖히며 치켜든다
+    if (t < DK_STRIKE_MS) { var s = t / DK_STRIKE_MS, so = dkEaseOut(s), lu = best.k === 30 ? 0.9 : 0.4; return { rot: sg * (0.28 * so - 0.2 * (1 - so)), dx: sg * lu * Math.sin(s * Math.PI * 0.5), dy: -0.12 * (1 - so), sc: 1.05 + 0.05 * Math.sin(s * Math.PI), glow: 1 }; } // 휘두르며 튀어 나간다
+    var r = Math.min(1, (t - DK_STRIKE_MS) / (DK_AFTER_MS - DK_STRIKE_MS)), ro = 1 - dkEaseOut(r);
+    return { rot: sg * 0.28 * ro, dx: sg * (best.k === 30 ? 0.9 : 0.4) * ro, dy: 0, sc: 1 + 0.05 * ro, glow: ro };
+  }
+  function dkRnd2(s) { s = Math.sin(s * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
+  /** 큰 할버드 한 자루(그림) -- (0,0) = 손잡이 끝, +x 방향으로 L 길이. al = 진하기. */
+  function dkHalberd(L, TS, al, dpr) {
+    ctx.save(); ctx.globalAlpha *= al;
+    ctx.fillStyle = '#2a2234'; ctx.fillRect(0, -TS * 0.07, L, TS * 0.14); // 자루
+    ctx.fillStyle = '#6a5a7a'; ctx.fillRect(0, -TS * 0.03, L, TS * 0.05);
+    ctx.fillStyle = '#c8c0d8'; ctx.beginPath(); ctx.moveTo(L - TS * 0.1, -TS * 0.06); ctx.lineTo(L + TS * 0.5, 0); ctx.lineTo(L - TS * 0.1, TS * 0.06); ctx.fill(); // 창끝
+    ctx.fillStyle = '#d8d0e8'; ctx.beginPath(); ctx.moveTo(L - TS * 0.55, -TS * 0.05); ctx.quadraticCurveTo(L - TS * 0.25, -TS * 0.9, L + TS * 0.05, -TS * 0.75); ctx.lineTo(L - TS * 0.05, -TS * 0.05); ctx.fill(); // 도끼날
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5 * dpr; ctx.beginPath(); ctx.moveTo(L - TS * 0.48, -TS * 0.2); ctx.quadraticCurveTo(L - TS * 0.25, -TS * 0.82, L + TS * 0.02, -TS * 0.7); ctx.stroke();
+    ctx.fillStyle = '#8a7a9a'; ctx.beginPath(); ctx.moveTo(L - TS * 0.4, TS * 0.05); ctx.lineTo(L - TS * 0.25, TS * 0.38); ctx.lineTo(L - TS * 0.15, TS * 0.05); ctx.fill(); // 뒤 갈고리
+    ctx.restore();
+  }
+  /** 굵은 베기 궤적 -- (cx, cy) 가운데, 반지름 r, a0 -> a1을 p만큼, 두께 w. */
+  function dkSlashArc(cx, cy, r, a0, a1, p, w, al, dpr) {
+    var a = a0 + (a1 - a0) * p, n = 24;
+    for (var i = 0; i < n; i++) {
+      var f0 = i / n, f1 = (i + 1) / n, aa = a0 + (a - a0) * f0, ab = a0 + (a - a0) * f1, tail = Math.pow(f1, 1.6);
+      ctx.strokeStyle = 'rgba(150,60,235,' + (al * 0.85 * tail) + ')'; ctx.lineWidth = w * (0.3 + 0.7 * tail); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(cx, cy, r, Math.min(aa, ab), Math.max(aa, ab)); ctx.stroke();
+      ctx.strokeStyle = 'rgba(245,230,255,' + (al * tail) + ')'; ctx.lineWidth = w * 0.35 * (0.3 + 0.7 * tail);
+      ctx.beginPath(); ctx.arc(cx, cy, r, Math.min(aa, ab), Math.max(aa, ab)); ctx.stroke();
+    }
+    for (var s = 0; s < 6; s++) { // 끝에서 튀는 불티
+      var sa = a - (a1 > a0 ? 1 : -1) * dkRnd2(s) * 0.25, sr = r + (dkRnd2(s + 9) - 0.5) * w * 1.6;
+      ctx.fillStyle = 'rgba(255,240,255,' + (al * (0.5 + 0.5 * dkRnd2(s + 3))) + ')'; ctx.beginPath(); ctx.arc(cx + Math.cos(sa) * sr, cy + Math.sin(sa) * sr, 1.6 * dpr + dkRnd2(s + 5) * 2 * dpr, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  /** 땅을 내리친 자리 -- 충격파 고리 + 금 + 파편 + 번쩍. q = 0 -> 1. */
+  function dkImpact(x, y, TS, q, big, dpr) {
+    var a = 1 - q, R = TS * (big ? 2.2 : 1.6);
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(255,245,255,' + (0.7 * Math.max(0, 1 - q * 3)) + ')'; ctx.beginPath(); ctx.ellipse(0, 0, R * 0.9, R * 0.45, 0, 0, Math.PI * 2); ctx.fill(); // 번쩍
+    for (var i = 0; i < 2; i++) { ctx.strokeStyle = i ? 'rgba(255,255,255,' + a + ')' : 'rgba(170,80,255,' + a + ')'; ctx.lineWidth = (i ? 2 : 5) * dpr; ctx.beginPath(); ctx.ellipse(0, 0, R * (0.3 + q * 1.1), R * (0.15 + q * 0.55), 0, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(40,10,60,' + (0.8 * a) + ')'; ctx.lineWidth = 2.2 * dpr; // 금
+    for (var c = 0; c < 7; c++) { var ca = dkRnd2(c + 20) * Math.PI * 2, cl = R * (0.6 + dkRnd2(c + 30) * 0.5); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ca) * cl * 0.5, Math.sin(ca) * cl * 0.25 + 2 * dpr); ctx.lineTo(Math.cos(ca + 0.25) * cl, Math.sin(ca + 0.25) * cl * 0.5); ctx.stroke(); }
+    for (var p = 0; p < 14; p++) { // 파편 -- 튀어 올랐다 떨어진다
+      var pa = dkRnd2(p + 40) * Math.PI * 2, pd = R * (0.2 + q * (0.8 + dkRnd2(p + 50))), lift = TS * (0.6 + dkRnd2(p + 60)) * Math.sin(q * Math.PI);
+      ctx.fillStyle = p % 3 ? 'rgba(80,50,90,' + a + ')' : 'rgba(220,200,255,' + a + ')';
+      ctx.fillRect(Math.cos(pa) * pd - 2 * dpr, Math.sin(pa) * pd * 0.5 - lift - 2 * dpr, 4 * dpr, 4 * dpr);
+    }
+    ctx.restore();
+  }
+  /** 몬스터를 그린 뒤 -- 예고(기운 모임, 할버드 끝 번쩍) + 공격 궤적 + 맞은 자리. */
+  function dkAtkFxDraw(TS, camX, camY, dpr) {
+    if (!dkBossScr || !mapZones || !mapZones.length) return;
+    var tn = nowSrv(), now = performance.now(), evs = dkAtkEvents(tn);
+    if (!evs.length) return;
+    var b = dkBossScr, bx = b.x, by = b.y, bc = b.c, tip = { x: bx + b.bw * 0.42, y: by - b.bw * 0.5 };
+    evs.forEach(function (e) {
+      var t = tn - e.at, tg = dkAtkTarget(e, bc), tx = (tg.x) * TS - camX, ty = (tg.y) * TS - camY, ang = Math.atan2(ty - by, tx - bx);
+      if (t < 0) { // 예고 -- 보랏빛 기운이 할버드 끝으로 모이고, 끝이 별처럼 번쩍
+        var q = Math.max(0, Math.min(1, 1 + t / e.warn));
+        for (var i = 0; i < 10; i++) {
+          var ph = (dkRnd2(i + e.at % 97) + q * 1.6) % 1, pr = b.bw * (0.9 - 0.85 * ph), pa = dkRnd2(i + 7) * Math.PI * 2 + now / 600;
+          ctx.fillStyle = 'rgba(' + (i % 2 ? '180,90,255' : '120,240,200') + ',' + (0.3 + 0.6 * ph) + ')'; ctx.beginPath(); ctx.arc(tip.x + Math.cos(pa) * pr, tip.y + Math.sin(pa) * pr, (1.5 + 2 * ph) * dpr, 0, Math.PI * 2); ctx.fill();
+        }
+        var gs = TS * (0.25 + 0.45 * q) * (0.85 + 0.15 * Math.sin(now / 50));
+        ctx.save(); ctx.translate(tip.x, tip.y); ctx.rotate(now / 300);
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.5 + 0.5 * q) + ')';
+        ctx.beginPath(); for (var k = 0; k < 8; k++) { var r = k % 2 ? gs * 0.22 : gs; ctx.lineTo(Math.cos(k * Math.PI / 4) * r, Math.sin(k * Math.PI / 4) * r); } ctx.closePath(); ctx.fill();
+        ctx.restore();
+        var gr = ctx.createRadialGradient(bx, by + b.bw * 0.4, 0, bx, by + b.bw * 0.4, b.bw * (0.6 + 0.3 * q)); gr.addColorStop(0, 'rgba(150,60,235,' + (0.35 * q) + ')'); gr.addColorStop(1, 'rgba(150,60,235,0)');
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(bx, by + b.bw * 0.4, b.bw * (0.6 + 0.3 * q), b.bw * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+        return;
+      }
+      var s = Math.min(1, t / DK_STRIKE_MS), fade = t < DK_STRIKE_MS ? 1 : Math.max(0, 1 - (t - DK_STRIKE_MS) / (DK_AFTER_MS - DK_STRIKE_MS));
+      if (e.k === 28) { // 내려찍기 -- 하늘에서 영혼의 큰 할버드가 내 자리로 내리꽂힌다(어디에 있든) + 충격파
+        var dropY = ty - TS * 5.5 * (1 - dkEaseIn(s)), HL = TS * 3;
+        if (t < DK_STRIKE_MS) { var sg2 = ctx.createLinearGradient(tx, dropY - TS * 4, tx, dropY - HL); sg2.addColorStop(0, 'rgba(150,60,235,0)'); sg2.addColorStop(1, 'rgba(220,180,255,0.7)'); ctx.fillStyle = sg2; ctx.fillRect(tx - TS * 0.25, dropY - TS * 4, TS * 0.5, TS * 4 - HL); } // 떨어지는 빛줄기
+        ctx.save(); ctx.translate(tx, dropY - HL - TS * 0.4); ctx.rotate(Math.PI / 2 + (t < DK_STRIKE_MS ? 0.15 * (1 - s) : 0)); dkHalberd(HL, TS, fade, dpr); ctx.restore();
+        if (t >= DK_STRIKE_MS * 0.85) dkImpact(tx, ty, TS, Math.min(1, (t - DK_STRIKE_MS * 0.85) / (DK_AFTER_MS - DK_STRIKE_MS * 0.85)), true, dpr);
+      } else if (e.k === 29) { // 반달 베기 -- 앞쪽 큰 초승달
+        var r29 = TS * 2.7, sw = tx < bx ? -1 : 1;
+        dkSlashArc(bx, by + TS * 0.2, r29, ang - 1.25 * sw, ang + 1.25 * sw, dkEaseOut(s), TS * 0.75, fade, dpr);
+        ctx.save(); ctx.translate(bx, by + TS * 0.2); ctx.rotate(ang - 1.25 * sw + 2.5 * sw * dkEaseOut(s)); dkHalberd(r29, TS, fade * 0.9, dpr); ctx.restore();
+      } else if (e.k === 30) { // 돌진 찌르기 -- 창끝 빛줄기 + 속도선 + 잔상
+        var len = Math.hypot(tx - bx, ty - by) * dkEaseOut(s);
+        ctx.save(); ctx.translate(bx, by); ctx.rotate(ang);
+        var lg = ctx.createLinearGradient(0, 0, len, 0); lg.addColorStop(0, 'rgba(150,60,235,0)'); lg.addColorStop(0.7, 'rgba(190,120,255,' + (0.8 * fade) + ')'); lg.addColorStop(1, 'rgba(255,255,255,' + fade + ')');
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(0, -TS * 0.5); ctx.lineTo(len, -TS * 0.12); ctx.lineTo(len + TS * 0.8, 0); ctx.lineTo(len, TS * 0.12); ctx.lineTo(0, TS * 0.5); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.7 * fade) + ')'; ctx.lineWidth = 2 * dpr;
+        for (var sl = 0; sl < 6; sl++) { var sy = (dkRnd2(sl) - 0.5) * TS * 1.6, sx = len * (0.2 + 0.6 * dkRnd2(sl + 4)); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - TS * 1.2, sy); ctx.stroke(); }
+        dkHalberd(Math.max(TS, len), TS, fade, dpr);
+        ctx.restore();
+        if (t >= DK_STRIKE_MS) dkImpact(tx, ty, TS, Math.min(1, (t - DK_STRIKE_MS) / (DK_AFTER_MS - DK_STRIKE_MS)), false, dpr);
+      } else if (e.k === 31) { // 죽음의 휩쓸기 -- 한 바퀴 도는 원형 베기 + 해골 불씨
+        var r31 = TS * 3.4, st = -Math.PI / 2;
+        dkSlashArc(bx, by + TS * 0.3, r31, st, st + Math.PI * 2, dkEaseOut(s), TS * 0.8, fade, dpr);
+        ctx.save(); ctx.translate(bx, by + TS * 0.3); ctx.rotate(st + Math.PI * 2 * dkEaseOut(s)); dkHalberd(r31, TS, fade, dpr); ctx.restore();
+        for (var w = 0; w < 10; w++) { var wa = w / 10 * Math.PI * 2, wr = r31 * (0.8 + 0.7 * s); ctx.fillStyle = 'rgba(150,255,210,' + (0.6 * fade) + ')'; ctx.beginPath(); ctx.arc(bx + Math.cos(wa) * wr, by + TS * 0.3 + Math.sin(wa) * wr * 0.6 - s * TS * 0.6, (2 + 2 * dkRnd2(w)) * dpr, 0, Math.PI * 2); ctx.fill(); }
+      } else if (e.k === 38) { // 후려치기 -- 옆으로 크게 후려치는 궤적 + 번쩍
+        var r38 = Math.max(TS * 2.2, Math.min(TS * 3.6, Math.hypot(tx - bx, ty - by))), s38 = tx < bx ? 1 : -1;
+        dkSlashArc(bx, by, r38, ang + 1.35 * s38, ang - 0.3 * s38, dkEaseOut(s), TS * 1.0, fade, dpr);
+        ctx.save(); ctx.translate(bx, by); ctx.rotate(ang + 1.35 * s38 - 1.65 * s38 * dkEaseOut(s)); dkHalberd(r38, TS, fade, dpr); ctx.restore();
+        if (t >= DK_STRIKE_MS * 0.7) dkImpact(tx, ty, TS, Math.min(1, (t - DK_STRIKE_MS * 0.7) / (DK_AFTER_MS - DK_STRIKE_MS * 0.7)), true, dpr);
+      }
     });
   }
   // [2026-12-01] 몰락한 용병왕 할버드 후려치기 -- "날아가는 이펙트 필수(천천히 넉백되는 것)". 맞은 자리에서 보랏빛 반달 베기 + 충격파, 나는 포물선을 그리며
@@ -10196,6 +10331,7 @@ var TowerMine = (function () {
     travel('/api/tower-mine-warp?mapId=' + encodeURIComponent(map.id) + '&x=' + P.x + '&y=' + P.y + '&px=' + px2 + '&py=' + py2 + verQ(), '들어갈 수 없어요.');
   }
   function draw(now) {
+    dkBossScr = null; // [2026-12-02] 용병왕 그림 자리(몬스터를 그릴 때 다시 적는다)
     var W = el.cv.width, H = el.cv.height, pos = curPos(now), cam = krkView(now, W, H, pos), TS = T * scale;
     var camX = Math.round(cam.x * TS + TS / 2 - W / 2), camY = Math.round(cam.y * TS + TS / 2 - H / 2);
     ctx.fillStyle = '#0b0b10';
@@ -10382,6 +10518,7 @@ var TowerMine = (function () {
           else { var shq = fo || Math.max(hopL * 0.55, flyL * 0.6); ctx.fillStyle = 'rgba(0,0,0,' + (0.32 * (1 - shq)) + ')'; ctx.beginPath(); ctx.ellipse(mx + TS * bf / 2, my + TS * bf - TS * 0.2, TS * bf * 0.5 * (1 - 0.6 * shq), TS * 0.36 * (1 - 0.6 * shq), 0, 0, Math.PI * 2); ctx.fill(); } // 내려앉을 자리의 그림자가 점점 커진다
           var bw = TS * (ty.name === '최강다람쥐' ? 1.5 : 1.2) * bf; // [2026-10-29] 보스 2x2칸 -- [2026-11-23] 최강다람쥐는 변신해서 더 크게 -- 그림은 칸들 가운데, 발은 맨 아래 칸
           var bdx = Math.round(mx + TS * bf / 2 - bw / 2 + fo * TS * 8), bdy = Math.round(my + bf * TS - bw - bob - fo * TS * 14 - hopL * TS * 2.6 - flyL * TS * (2.6 + 0.3 * Math.sin(now / 260)));
+          if (ty.name === '몰락한 용병왕') dkBossScr = { x: bdx + bw / 2, y: bdy + bw * 0.5, bw: bw, c: { x: (mx + camX) / TS + bf / 2, y: (my + camY) / TS + bf / 2 } }; // [2026-12-02] 공격 이펙트 기준
           if (ty.name === '최강다람쥐' && !sqCast()) { // [2026-11-23] "연타 모션 + 스웨이(복싱)" -- 때릴 땐 좌우 주먹을 0.07초마다 번갈아 내지르며 몸을 좌우로 흔들고(기울기 + 앞으로 살짝),
             //  연타 사이 2.5초는 가드 자세로 리듬을 탄다(느린 스웨이). 그 밖엔 평소 그림. 발 가운데를 축으로 기울인다.
             var pn = performance.now(), pmode = sqPunchUntil > pn ? 2 : sqPunchUntil + 2500 > pn ? 1 : 0;
@@ -10391,6 +10528,9 @@ var TowerMine = (function () {
               ctx.drawImage(pmode === 2 ? sqArt('squirrel', Math.floor(now / 70) % 2, 'punch') : sqArt('squirrel', Math.floor(now / 300) % 2, 'guard'), -bw2 / 2, -bw2, bw2, bw2);
               ctx.restore();
             } else ctx.drawImage(mobSprite(sk, false, Math.floor(now / 480 + bid)), bdx, bdy, bw, bw);
+          } else if (ty.name === '몰락한 용병왕' && (dkPz = dkPoseNow(now))) { // [2026-12-02] 공격 자세 -- 젖혔다가 휘두르며 튀어 나간다(휩쓸기는 한 바퀴)
+            var dkW = bw * dkPz.sc; ctx.save(); ctx.translate(bdx + bw / 2 + dkPz.dx * TS, (dkPz.spin ? bdy + bw / 2 : bdy + bw) + dkPz.dy * TS); ctx.rotate(dkPz.rot); if (dkPz.sx) ctx.scale(dkPz.sx, 1);
+            ctx.drawImage(mobSprite(sk, pose, Math.floor(now / 150 + bid)), -dkW / 2, dkPz.spin ? -dkW / 2 : -dkW, dkW, dkW); ctx.restore();
           } else ctx.drawImage(mobSprite(sk, ty.name === '최강다람쥐' ? sqCast() : pose, Math.floor(now / (fo || hopL ? 150 : 480) + bid)), bdx, bdy, bw, bw); /* [2026-11-23] 최강다람쥐는 번개 부를 때만 팔 들기 */
         } else if (ty.sea) { var sw3 = ty.kind === 'whale' ? TS * 2 : TS; ctx.drawImage(mobSprite(sk, false, Math.floor(now / 420 + bid)), Math.round(mx + TS / 2 - sw3 / 2), Math.round(my + TS - sw3 - bob * 0.5), sw3, sw3); if (ty.kind === 'whale') my -= Math.round(TS * 0.7); } // [2026-11-18] 바다 몬스터
         else if (BOSS_ART[ty.name]) { var qw = TS * 1.5; ctx.drawImage(mobSprite(sk, false, Math.floor(now / 480 + bid)), Math.round(mx + TS / 2 - qw / 2), Math.round(my + TS - qw - bob), qw, qw); } // 여왕개미(보스급)
@@ -10553,6 +10693,7 @@ var TowerMine = (function () {
         if (cdn < 120 && !bossNpc.flashed) { bossNpc.flashed = true; flashT0 = performance.now(); }
       }
     }
+    try { dkAtkFxDraw(TS, camX, camY, dpr); } catch (e) { } // [2026-12-02] 용병왕 공격 이펙트(몬스터 위)
     mercDrawMine(now, { TS: TS, camX: camX, camY: camY, scale: scale, W: W, H: H }); // [2026-11-05] 내 용병
     // 캐릭터
     var cx = Math.round(pos.x * TS - camX), cy = Math.round(pos.y * TS - camY);
