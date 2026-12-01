@@ -2245,7 +2245,7 @@ var TowerMine = (function () {
   var nbDk = null, lakeSt = null, nbDkSeen = '', lakeMsgSeen = 0, lakeOnWas = false, lakeRockFx = null;
   /** [2026-12-01] 줄다리기 빨간 줄 -- 지금 당기기(yk) 또는 서버가 미리 알려 준 다음 당기기(yn) 안이면. */
   function lakeYank(L, t) { return !!((L.yk && t >= L.yk[0] && t < L.yk[1]) || (L.yn && t >= L.yn[0] && t < L.yn[1])); }
-  var NB_ZC = { 28: [200, 60, 255], 29: [255, 70, 120], 30: [255, 40, 40], 31: [150, 60, 200], 32: [200, 140, 80], 33: [70, 160, 255], 34: [120, 200, 255], 35: [255, 230, 90], 36: [255, 120, 150], 37: [170, 220, 90], 38: [190, 90, 255] };
+  var NB_ZC = { 28: [255, 120, 40], 29: [255, 120, 40], 30: [255, 120, 40], 31: [255, 120, 40], /* [2026-12-02] 어두운 불꽃 */ 32: [200, 140, 80], 33: [70, 160, 255], 34: [120, 200, 255], 35: [255, 230, 90], 36: [255, 120, 150], 37: [170, 220, 90], 38: [255, 120, 40] };
   var NB_ZN = { 28: '🔱 할버드 내려찍기', 29: '🌙 반달 베기', 30: '🐎 돌진 찌르기', 31: '💀 죽음의 휩쓸기', 32: '🌋 지진 💫', 33: '💦 물대포', 34: '🌊 꼬리 물벼락', 35: '〰️ 수염 휘두르기', 36: '👄 통째로 삼키기', 37: '🫧 소화액', 38: '🔱 할버드 후려치기' };
   function lakeOn() { return !!(map && map.id === 'lake' && lakeSt && lakeSt.on); }
   function lakeUnder() { return lakeOn() && (lakeSt.ph === 0 || lakeSt.ph === 1); }
@@ -4442,6 +4442,32 @@ var TowerMine = (function () {
   //  예고 동안: 몸을 뒤로 젖히며 할버드를 치켜들고(기울기 + 살짝 뜸), 할버드 끝에 보랏빛 기운이 모이고 별처럼 번쩍인다. 터질 때: 앞으로 크게 휘두르며 튀어 나가고(기울기 + 앞으로),
   //  종류마다 큰 할버드 궤적 -- 내려찍기 = 위에서 내리꽂는 할버드 + 충격파·금·파편 / 반달 = 앞쪽 큰 초승달 / 돌진 = 창끝 빛줄기 + 잔상 / 휩쓸기 = 한 바퀴 도는 원형 베기 + 해골 불씨 / 후려치기 = 옆으로 크게 후려치는 궤적 + 번쩍.
   //  장판(mapZones = [x, y, 터지는 시각, 반경, 종류, 예고])으로 알아서 -- 서버는 그대로. 보스 그림 자리(dkBossScr)는 몬스터 그릴 때 적어 둔다.
+  // [2026-12-02] "바닥 장판 안 보임 -- 더 잘 보이는 어두운 불꽃색"(컨펌 없이): 용병왕 장판(28~31, 38)은 검붉은 바닥 + 안에서 차오르는 불 + 테두리를 따라 일렁이는 불꽃 혀 + 밝은 주황 테두리,
+  //  터질 땐 주황빛으로 번쩍이며 불티가 솟는다.
+  var DK_FLAME_ZK = { 28: 1, 29: 1, 30: 1, 31: 1, 38: 1 };
+  function dkFlameZone(x, y, s, left, warn, TS, now, dpr) {
+    if (left > 0) {
+      var p = Math.max(0, Math.min(1, 1 - left / warn)), g = s * p;
+      ctx.fillStyle = 'rgba(25,0,6,' + (0.5 + 0.15 * p) + ')'; ctx.fillRect(x, y, s, s);
+      var rg = ctx.createRadialGradient(x + s / 2, y + s / 2, 0, x + s / 2, y + s / 2, Math.max(1, g * 0.72));
+      rg.addColorStop(0, 'rgba(255,190,60,' + (0.55 + 0.3 * p) + ')'); rg.addColorStop(0.55, 'rgba(220,60,20,' + (0.5 + 0.3 * p) + ')'); rg.addColorStop(1, 'rgba(120,10,10,0.35)');
+      ctx.fillStyle = rg; ctx.fillRect(x + (s - g) / 2, y + (s - g) / 2, g, g);
+      var n = Math.max(3, Math.round(s / TS * 3)), fl = TS * (0.22 + 0.18 * p);
+      for (var e = 0; e < 4; e++) for (var i = 0; i < n; i++) { // 테두리를 따라 안쪽으로 혀를 내미는 불꽃
+        var t = (i + 0.5) / n, h = fl * (0.6 + 0.4 * Math.sin(now / 90 + i * 1.7 + e * 2.3)), w = s / n * 0.55, bx, by, ang = [0, Math.PI / 2, Math.PI, -Math.PI / 2][e];
+        bx = e === 0 ? x + s * t : e === 1 ? x + s : e === 2 ? x + s * (1 - t) : x; by = e === 0 ? y : e === 1 ? y + s * t : e === 2 ? y + s : y + s * (1 - t);
+        ctx.save(); ctx.translate(bx, by); ctx.rotate(ang);
+        ctx.fillStyle = (i + e) % 2 ? 'rgba(255,110,25,0.85)' : 'rgba(255,190,60,0.85)'; ctx.beginPath(); ctx.moveTo(-w / 2, 0); ctx.quadraticCurveTo(0, h * 0.2, 0, h); ctx.quadraticCurveTo(0, h * 0.2, w / 2, 0); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      ctx.strokeStyle = 'rgba(255,140,40,' + (0.75 + 0.25 * Math.sin(now / 70)) + ')'; ctx.lineWidth = 3 * dpr; ctx.strokeRect(x + 1.5 * dpr, y + 1.5 * dpr, s - 3 * dpr, s - 3 * dpr);
+      ctx.strokeStyle = 'rgba(60,0,0,0.9)'; ctx.lineWidth = 1 * dpr; ctx.strokeRect(x + 4 * dpr, y + 4 * dpr, s - 8 * dpr, s - 8 * dpr);
+    } else if (left > -650) {
+      var q = -left / 650;
+      ctx.fillStyle = 'rgba(255,' + Math.round(170 - 90 * q) + ',40,' + (0.85 * (1 - q)) + ')'; ctx.fillRect(x, y, s, s);
+      for (var k = 0; k < 12; k++) { var r1 = Math.sin(k * 91.7 + x) * 43758.5453; r1 -= Math.floor(r1); ctx.fillStyle = 'rgba(255,' + (k % 2 ? 200 : 120) + ',40,' + (1 - q) + ')'; ctx.fillRect(x + s * r1, y + s * (1 - q) - TS * 0.8 * q * ((k % 3) + 1) / 3, 3 * dpr, 3 * dpr); }
+    }
+  }
   var dkBossScr = null, dkPz = null, DK_ATK_KINDS = { 28: 1, 29: 1, 30: 1, 31: 1, 38: 1 }, DK_STRIKE_MS = 260, DK_AFTER_MS = 650;
   /** 지금 화면에 있는 용병왕 공격들 {k, at, warn, zs(장판들)} -- 같은 종류·같은 시각은 한 번. */
   function dkAtkEvents(tn) {
@@ -5180,8 +5206,11 @@ var TowerMine = (function () {
     }).catch(function () { hermitBusy = false; msg('요청 실패 -- 다시 시도해주세요.'); });
   }
   /** NPC에게 말 걸기 -- 머리 위 말풍선 + 대장장이면 강화 창. */
+  /** [2026-12-02] 몰락한 용병왕이 지금 이 맵에 있으면 NPC들이 대피(대화/거래 멈춤). */
+  function nbEvac() { return !!(typeof nbDk !== 'undefined' && nbDk && nbDk.on && map && map.id === nbDk.host); }
   function talk(n, now) {
     if (!n) return;
+    if (nbEvac()) { if (lastBump !== 'evac' || now - lastBumpT > 2500) msg('🏃 몰락한 용병왕이 나타나 사람들이 모두 대피했어요! 보스가 떠나면 돌아와요.', 2600); lastBump = 'evac'; lastBumpT = now; return; }
     var key = 'npc' + n.x + ',' + n.y;
     if (lastBump === key && now - lastBumpT < 1200) return;
     lastBump = key; lastBumpT = now;
@@ -7673,6 +7702,7 @@ var TowerMine = (function () {
       cold = { eff: d.coldEff, lv: d.cold, def: d.coatDef, nextBz: d.nextBlizzardAt, heat: d.heat || 0, heatRate: d.heatRate, coldRate: d.coldRate, rb: d.rebirth || 0 };
       var t = performance.now();
       if (d.coldDmg) floats.push({ x: P.x + 0.3, y: P.y - 0.2, text: '-' + d.coldDmg + '❄', color: '#9fd8ff', t0: t });
+      if (d.healUntil != null) healUntil = d.healUntil; // [2026-12-02] 재생의 장갑(떨어진 피해)
       if (d.landDmg) { dkLandUntil = 0; flashT0 = t; floats.push({ x: P.x, y: P.y - 0.6, text: '💀 할버드 후려치기 -' + d.landDmg, color: '#d8a8ff', big: true, t0: t }); } // [2026-12-02] 날아가 떨어진 뒤
       if (d.heatDmg) { floats.push({ x: P.x + 0.3, y: P.y - 0.2, text: '-' + d.heatDmg + '☀', color: '#ffb347', t0: t }); if (!heatWarned) { heatWarned = true; msg(map.archi ? '☀️ 한낮의 햇볕이 뜨거워요! 🌴 야자수 그늘에서는 괜찮아요.' : '🥵 방한 장비를 낀 채로는 너무 더워요! 🎒 장비에서 벗으면 괜찮아요.', 3600); } }
       if (d.blizzardDmg) { flashT0 = t; floats.push({ x: P.x, y: P.y - 0.7, text: '🌨️ -' + d.blizzardDmg, color: '#ffffff', big: true, t0: t }); msg('🌨️ 눈바람에 휩쓸렸어요! 최대 체력의 10%를 잃었어요.', 2800); }
@@ -10348,6 +10378,7 @@ var TowerMine = (function () {
         ctx.drawImage(tileFor(ch, x, y, wf), sx, sy, TS, TS);
         if (dug[x + ',' + y] && ch !== 'I') ctx.drawImage(hole, sx, sy, TS, TS); // [2026-10-29] 광맥은 구멍 대신 veinDone 타일
         if (ch === 'q' && ship) ctx.drawImage(ship.img, (x - ship.x) * T, (y - ship.y) * T, T, T, sx, sy, TS, TS);
+        else if (ch === 'N' && nbEvac()) { /* [2026-12-02] 보스가 나타나 대피 -- 빈 자리 */ }
         else if (ch === 'N') {
           var np = npcAt[x + ',' + y];
           var nk = np && np.kind === 'blackmarket' && !blackOpen() ? 'stall' : np && np.kind; // [2026-10-26] 암상인이 없을 땐 빈 노점
@@ -10431,6 +10462,7 @@ var TowerMine = (function () {
     try { surfFxDraw(TS, camX, camY, dpr); } catch (e) { }
     try { dkFlyFxDraw(TS, camX, camY, dpr, sprites[P.dir], scale); } catch (e) { } // [2026-12-01] 할버드 후려치기 -- 예고 화살표, 바람 띠, 잔상
     // [2026-11-15] 거룡 패턴 장판 -- 예고(칸이 안에서부터 차오름) -> 터짐(밝게 번쩍). zones = [x, y, 터지는 시각, 반경, 종류(0 화염 / 1 심연의 비 / 2 꼬리 휩쓸기 / 3 멸망의 숨결), 예고 길이]
+    try { nbFloorDraw(now, TS, camX, camY); } catch (e) { } // [2026-12-01] 언데드 땅 / 호수 대왕 메기(몬스터보다 먼저) -- [2026-12-02] 장판보다 먼저(언데드 땅이 장판을 덮어 "바닥 장판이 안 보였다")
     var wzAll = (wbInfo && wbInfo.zones && map.id === (wbInfo.map || 'castle') ? wbInfo.zones : []).concat(mapZones || []); // [2026-11-16] 탑 수문장 / 악마의 장판(위치 알림 zones)도 같은 그림
     if (wzAll.length) {
       var wtn = nowSrv(), WZC = [[255, 70, 20], [170, 80, 255], [255, 230, 120], [255, 30, 60], [90, 220, 90], [200, 160, 110], [255, 230, 120], [120, 230, 80], [255, 90, 20], [255, 240, 170], [200, 225, 255], [150, 40, 90], [150, 210, 255], [150, 220, 255], [220, 240, 255], [120, 200, 255], [110, 50, 160], [60, 140, 255], [255, 110, 30], [190, 245, 225], [140, 230, 200], [70, 170, 255], [255, 240, 140], [120, 215, 255], [255, 80, 80], [255, 232, 74], [180, 220, 255], [255, 250, 160]]; // [2026-11-23] 19~23 베히모스, 24 원거리 일격, 25~27 최강다람쥐 // [2026-11-23] 13~18 탑 수문장 속성 장판 // [2026-11-18] 11 촉수 내려찍기 / 12 물보라
@@ -10439,6 +10471,7 @@ var TowerMine = (function () {
         var wzx = (wz[0] - wzr) * TS - camX, wzy = (wz[1] - wzr) * TS - camY, wzs = (wzr * 2 + 1) * TS, wleft = wz[2] - wtn;
         if (wzx > W || wzy > H || wzx + wzs < 0 || wzy + wzs < 0) continue;
         if (wzk === 21 && wleft <= 0 && wleft > -1500 && keepWaveSeenAt !== wz[2]) { keepWaveSeenAt = wz[2]; var kwc = wbBossCenter() || { x: wz[0] + 0.5, y: wz[1] + 0.5 }; keepWaveStart(kwc.x, kwc.y, performance.now() + wleft); } // [2026-11-24] 물보라 분출 -- 네 방향 물결
+        if (DK_FLAME_ZK[wzk]) { dkFlameZone(wzx, wzy, wzs, wleft, wzw, TS, now, dpr); continue; } // [2026-12-02] 용병왕 장판 -- 어두운 불꽃
         if (wzk === 25 || wzk === 26 || wzk === 27) { zoneBoltDraw(wzk, wzx, wzy, wzs, wleft, wzw, TS, now); continue; } // [2026-11-23] 최강다람쥐 번개는 그림으로
         if (wleft > 0) {
           var wp = Math.max(0, Math.min(1, 1 - wleft / wzw)), wg = wzs * wp, big3 = !!ZONE_BIG[wzk];
@@ -10470,7 +10503,6 @@ var TowerMine = (function () {
     }
     try { seaDrawBack(now, camX, camY); } catch (e) { } // [2026-11-18] 화약통
     try { twRoomDraw(now, TS, camX, camY); } catch (e) { } // [2026-11-16] 탑 방 -- 가시 띠 / 상자 / 제단 / 샘
-    try { nbFloorDraw(now, TS, camX, camY); } catch (e) { } // [2026-12-01] 언데드 땅 / 호수 대왕 메기(몬스터보다 먼저)
     if (ultFx.length) ultFloorDraw(now, TS, camX, camY); // [2026-11-07] 만검진 바닥 장판(몬스터보다 먼저)
     // [2026-10-24] 몬스터(그림 + 맞은 몬스터 체력 막대 + 가까우면 이름)
     // [2026-11-05] 마물의 숲 입구 밤 -- 몬스터 눈이 빨갛게 빛난다(밤 어둠 위에 덧그리려고 자리만 모아 둔다). EYE_PX = 16칸 그림의 눈 자리.

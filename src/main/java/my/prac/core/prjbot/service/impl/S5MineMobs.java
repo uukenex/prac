@@ -561,12 +561,12 @@ public final class S5MineMobs {
         // [2026-12-01] 신규 보스(맨 끝 -- 앞 번호가 바뀌지 않게, 보스 보상 기록 BRW<번호>도 그대로): "보로네오(Lv.125, 체력 3억/공격 38만)보다 강하게, Lv.145"
         //  몰락한 용병왕 -- 들판(S5MineMap.DK_HOSTS)마다 하나(옮겨 다닐 때 그 들판 것이 나온다), 언데드 용병 -- 언데드 땅에서 깨어나는 Lv.145 졸개(겹쳐 덤빈다, 검기 3배),
         //  호수 대왕 메기 -- 고요한 호수, 새끼 메기 -- 흙탕물의 가짜 거품에 걸리면.
-        for (int i = 0; i < DK_N; i++) l.add(new Type("몰락한 용병왕", 26, "human", "#3a2a30").asBoss().asStay().fix(1_200_000_000 /* [2026-12-02] 체력 2배 */, 450_000).expx(150).showLv(145).el(7).respawn(60 * 60_000L).nb(1));
+        for (int i = 0; i < DK_N; i++) l.add(new Type("몰락한 용병왕", 26, "human", "#3a2a30").asBoss().asStay().fix(840_000_000 /* [2026-12-02] 체력 2배(12억) 뒤 30% 너프 */, 450_000).expx(150).showLv(145).el(7).respawn(60 * 60_000L).nb(1));
         { Type u = new Type("언데드 용병", 26, "human", "#d8d0b8").fix(12_000_000, 45_000) /* [2026-12-02] 체력 10배 */.expx(1).showLv(145).el(7).asMinion().asFirstStrike().nb(2); u.auraTaken = 3.0; l.add(u); }
         l.add(new Type("호수 대왕 메기", 26, "human", "#4e6040").asBoss().asStay().fix(800_000_000 /* [2026-12-02] 체력 2배 */, 420_000).expx(100).showLv(145).el(3).respawn(60 * 60_000L).nb(3));
         l.add(new Type("새끼 메기", 26, "blob", "#5a6a40").fix(3_000_000, 60_000).expx(3).showLv(140).el(3).asMinion().asFirstStrike().nb(4));
         // [2026-12-02] 몰락한 용병왕이 바깥 사냥터도 떠돈다 -- 맵마다 하나 더(맨 끝, 앞 번호 그대로). 순서 = S5MineMap.DK_HOSTS 7번째부터.
-        for (int i = DK_N; i < DK_N_ALL; i++) l.add(new Type("몰락한 용병왕", 26, "human", "#3a2a30").asBoss().asStay().fix(1_200_000_000, 450_000).expx(150).showLv(145).el(7).respawn(60 * 60_000L).nb(1));
+        for (int i = DK_N; i < DK_N_ALL; i++) l.add(new Type("몰락한 용병왕", 26, "human", "#3a2a30").asBoss().asStay().fix(840_000_000, 450_000).expx(150).showLv(145).el(7).respawn(60 * 60_000L).nb(1));
         return l;
     }
     /** 탑 f층 몬스터(방 몬스터 셋 또는 수문장)를 l 끝에 붙이고 번호를 mi/bi에 적는다. */
