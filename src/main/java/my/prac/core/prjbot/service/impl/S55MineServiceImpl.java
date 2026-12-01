@@ -3817,7 +3817,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  종류(화면 색/이름): 4 독 웅덩이 / 5 낙석 / 6 지면 강타(기절) / 7 맹독 숨결(큰 것 -- 테두리 밖으로) / 8 지옥불. 위치 알림(zones)으로 화면에 보내고, 전투 턴(mineZoneHit)에서 맞는다.
     static final java.util.concurrent.ConcurrentHashMap<String, List<long[]>> MINE_ZONES = new java.util.concurrent.ConcurrentHashMap<>();
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_ZONE_SEEN = new java.util.concurrent.ConcurrentHashMap<>();
-    static final String[] MINE_ZONE_NAME = { "화염", "심연의 비", "꼬리 휩쓸기", "멸망의 숨결", "독 웅덩이", "낙석", "지면 강타", "맹독 숨결", "지옥불", "심판의 빛", "천사의 일격", "촉수 내려찍기", "물보라", "서리 폭발", "눈보라", "빙하 숨결", "어둠 웅덩이", "해일", "화염 숨결", "돌풍", "회오리", "물보라 분출", "폭풍 낙하", "폭풍 숨결", "원거리 일격", "벼락 몰아치기", "전기충격", "낙뢰 폭풍", "할버드 내려찍기", "반달 베기", "돌진 찌르기", "죽음의 휩쓸기", "지진", "물대포", "꼬리 물벼락", "수염 휘두르기", "통째로 삼키기", "소화액" }; // [2026-12-01] 28~37 신규 보스 // [2026-11-23] 25·26·27 최강다람쥐 // [2026-11-23] 13~18 = 탑 수문장 속성 장판, 19~23 베히모스(화면 번호), 24 원거리 일격 // [2026-11-17] 9/10 = 보로네오, [2026-11-18] 11/12 = 크라켄
+    static final String[] MINE_ZONE_NAME = { "화염", "심연의 비", "꼬리 휩쓸기", "멸망의 숨결", "독 웅덩이", "낙석", "지면 강타", "맹독 숨결", "지옥불", "심판의 빛", "천사의 일격", "촉수 내려찍기", "물보라", "서리 폭발", "눈보라", "빙하 숨결", "어둠 웅덩이", "해일", "화염 숨결", "돌풍", "회오리", "물보라 분출", "폭풍 낙하", "폭풍 숨결", "원거리 일격", "벼락 몰아치기", "전기충격", "낙뢰 폭풍", "할버드 내려찍기", "반달 베기", "돌진 찌르기", "죽음의 휩쓸기", "지진", "물대포", "꼬리 물벼락", "수염 휘두르기", "통째로 삼키기", "소화액", "할버드 후려치기" }; // [2026-12-01] 28~37 신규 보스 // [2026-11-23] 25·26·27 최강다람쥐 // [2026-11-23] 13~18 = 탑 수문장 속성 장판, 19~23 베히모스(화면 번호), 24 원거리 일격 // [2026-11-17] 9/10 = 보로네오, [2026-11-18] 11/12 = 크라켄
     static void mineZoneAdd(S5MineMap map, int x, int y, long at, int r, int kind, long warn, int permil, long stunMs) {
         List<long[]> l = MINE_ZONES.computeIfAbsent(mineMobPrefix(map), k -> new ArrayList<>());
         synchronized (l) { l.removeIf(z -> at > z[2] + 4_000L); if (l.size() < 100) /* [2026-11-23] 60 -> 100(최강다람쥐 벼락 몰아치기 35 + 낙뢰 폭풍 30) */ l.add(new long[] { x, y, at, r, kind, warn, permil, stunMs }); }
@@ -3923,6 +3923,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             h.put("zk", k);
             hits.add(h);
             if (stun[k] > 0) { MINE_STUN.put(userName, Math.max(MINE_STUN.getOrDefault(userName, 0L), now + stun[k])); out.put("stunUntil", MINE_STUN.get(userName)); }
+            if (k == MINE_DK_PUSH_KIND) out.put("dkKnockPend", true); // [2026-12-01] 할버드 후려치기 -- 살아 있으면 날려 보낸다(전투 턴이 피해를 더한 뒤)
         }
         return sum;
     }
@@ -4929,6 +4930,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             int zd = mineZoneHit(userName, map, x, y, lv, rb, now, hits, out);
             if (zd > 0) { dmgSum += zd; if (killerName == null) killerName = "장판"; S5MineMap.Mob zb = mineBossOf(map); if (zb != null) foeLv = Math.max(foeLv, S5MineMobs.TYPES.get(zb.type).lv()); }
         }
+        if (out.remove("dkKnockPend") != null && hp - dmgSum > 0) mineDkKnock(userName, map, x, y, now, out); // [2026-12-01] 할버드 후려치기
         if (map.boat() && map.terrainAt(x, y) == '~') { // [2026-11-18] 바다 위 -- 몬스터 한 대 1%(고래 2%, 크라켄 3%), 촉수 내려찍기 25%, 물보라 5%. 0이 되면 배가 부서져 마을로(mineBoatHit). 등대 섬 위(배에서 내림)는 배가 안 맞는다
             for (HashMap<String, Object> h : hits) if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); if (zk == 11) boatPct += MINE_BOAT_SMASH_PCT; else if (zk == 12) boatPct += MINE_BOAT_SPLASH_PCT; }
             if (boatPct > 0 && items.getOrDefault(S5MineMap.BOAT_ITEM, 0) > 0) {
@@ -5787,7 +5789,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         long hour = Long.MIN_VALUE, forcedUntil, shieldAt, nextSummon, retarget, chargeAt, sayAt;
         boolean on, killed, half, shieldOn, mounted;
         int host = -1, shield, kills, tx = -1, ty = -1, cgx, cgy;
-        final long[] pat = new long[5];
+        final long[] pat = new long[6]; // [2026-12-01] 5 = 할버드 후려치기
     }
     static final DkState MINE_DK = new DkState();
     static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_DK_GROUND = new java.util.concurrent.ConcurrentHashMap<>(); // 맵 -> {가운데 x, y, 끝 시각}
@@ -5945,6 +5947,16 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     mineZoneAdd(map, s.fx + 1, s.fy + 1, now + 1_800L, 3, 31, 1_800L, 240, 600L);
                 }
             }
+            if (d.pat[5] == 0) d.pat[5] = now + 8_000L;
+            if (now >= d.pat[5] && dist <= 3 && !MINE_DK_KNOCK.containsKey(userName)) { // [2026-12-01] 할버드 후려치기 -- 최대 체력 60% + 바라보는 쪽 맵 끝까지 날려 보낸다(그쪽에 다른 맵이 있으면 그 맵으로)
+                d.pat[5] = now + (rage ? 12_000L : 16_000L);
+                double ddx = x + 0.5 - (s.fx + 1), ddy = y + 0.5 - (s.fy + 1);
+                int pdx = Math.abs(ddx) >= Math.abs(ddy) ? (ddx >= 0 ? 1 : -1) : 0, pdy = pdx != 0 ? 0 : (ddy >= 0 ? 1 : -1); // 용병왕이 나를 보고 있다 -- 보스에서 나 쪽(네 방향)
+                MINE_DK_PUSH.put(userName, new long[] { pdx, pdy, now + MINE_DK_PUSH_WARN_MS });
+                mineZoneAdd(map, x, y, now + MINE_DK_PUSH_WARN_MS, 1, MINE_DK_PUSH_KIND, MINE_DK_PUSH_WARN_MS, MINE_DK_PUSH_PERMIL, 0);
+                out.put("dkPushWarn", new long[] { pdx, pdy, now + MINE_DK_PUSH_WARN_MS });
+                if (say == null) say = "날아가라, 하찮은 것!";
+            }
             if (say == null && now - d.sayAt >= 14_000L) say = MINE_DK_LINES[RND.nextInt(MINE_DK_LINES.length)];
             if (say != null && now - d.sayAt >= 3_000L) { d.sayAt = now; out.put("bossSay", say); out.put("bossSayName", MINE_DK_NAME); }
         }
@@ -5992,6 +6004,44 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         synchronized (d) {
             d.kills++;
             if (d.kills % MINE_DK_KILL_STEP == 0 && d.shield > 0) d.shield = Math.max(0, d.shield - MINE_DK_SHIELD_STEP);
+        }
+    }
+    // [2026-12-01] "용병왕 밀어내기 스킬 -- 최대 체력의 60% 데미지를 주면서 바라보는 방향 맵 끝으로 밀어내도록(끝 방향에 다른 맵이 있다면 다른 맵으로 날려 버림),
+    //  날아가는 이펙트 필수(천천히 넉백되는 것)". 3칸 안에 있으면 MINE_DK_PUSH_WARN_MS 예고(내 발밑 3x3) 뒤 터진다. 맞고 살아 있으면 보스에서 나 쪽(네 방향)으로
+    //  맵 끝까지 날아간다(장애물은 넘어서, 그 줄의 가장 먼 걸을 수 있는 칸) -- 그쪽 끝에 문이 있으면 그 문 너머 맵으로(다음 위치 알림에서, 베히모스 물보라 분출과 같은 방식).
+    //  날아가는 동안(화면 dkFly, 거리에 따라 1.8~3.4초) 움직일 수 없다.
+    static final long MINE_DK_PUSH_WARN_MS = 1_600L, MINE_DK_KNOCK_MS = 8_000L;
+    static final int MINE_DK_PUSH_PERMIL = 600, MINE_DK_PUSH_KIND = 38;
+    static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_DK_PUSH = new java.util.concurrent.ConcurrentHashMap<>(); // 이름 -> {dx, dy, 터지는 시각}
+    static final java.util.concurrent.ConcurrentHashMap<String, Object[]> MINE_DK_KNOCK = new java.util.concurrent.ConcurrentHashMap<>(); // 이름 -> {떠난 맵, 갈 맵, x, y, 시각}
+    /** 할버드 후려치기에 맞고 살아 있다 -- 날려 보낸다(같은 맵이면 바로 자리 저장, 끝에 문이 있으면 다음 위치 알림에서 그 맵으로). */
+    void mineDkKnock(String userName, S5MineMap map, int x, int y, long now, HashMap<String, Object> out) {
+        long[] pd = MINE_DK_PUSH.remove(userName);
+        int dx, dy;
+        if (pd != null && Math.abs(now - pd[2]) <= 3_000L) { dx = (int) pd[0]; dy = (int) pd[1]; }
+        else { // 예고 때 방향이 없다(옆에 서 있다 같이 맞음) -- 지금 보스 자리에서
+            S5MineMap.Mob b = mineDkMob(map);
+            MobState s = b == null ? null : MINE_MOB_STATE.get(mineMobKey(map, b.id));
+            double ddx = s == null ? 1 : x + 0.5 - (s.fx + 1), ddy = s == null ? 0 : y + 0.5 - (s.fy + 1);
+            dx = Math.abs(ddx) >= Math.abs(ddy) ? (ddx >= 0 ? 1 : -1) : 0; dy = dx != 0 ? 0 : (ddy >= 0 ? 1 : -1);
+        }
+        S5MineMap.Portal gate = null;
+        for (S5MineMap.Portal pt : map.portals) {
+            if (pt.locked() || S5MineMap.get(pt.target) == null) continue;
+            if (dx < 0 ? pt.x == 0 : dx > 0 ? pt.x == map.w - 1 : dy < 0 ? pt.y == 0 : pt.y == map.h - 1) gate = pt;
+        }
+        int ex = x, ey = y, lx = x, ly = y;
+        while (map.inside(ex + dx, ey + dy)) { ex += dx; ey += dy; if (map.walkable(ex, ey) && map.portalAt(ex, ey) == null) { lx = ex; ly = ey; } } // 맵 끝 칸 / 그 줄의 가장 먼 걸을 수 있는 칸
+        int fx = gate != null ? ex : lx, fy = gate != null ? ey : ly;
+        long dur = Math.max(1_800L, Math.min(3_400L, 1_800L + (Math.abs(fx - x) + Math.abs(fy - y)) * 25L)); // 30칸이면 2.55초
+        MINE_STUN.put(userName, Math.max(MINE_STUN.getOrDefault(userName, 0L), now + dur + 200L));
+        out.put("stunUntil", MINE_STUN.get(userName));
+        if (gate != null) {
+            MINE_DK_KNOCK.put(userName, new Object[] { map.id, gate.target, gate.tx, gate.ty, now });
+            out.put("dkFly", new long[] { x, y, fx, fy, dur, 1 });
+        } else {
+            if (lx != x || ly != y) { try { dao.updateMinePos(userName, map.id, lx, ly, now); } catch (Exception ignore) { } } // 순간 이동 판정(mineMoveOk)에 걸리지 않게 바로 저장
+            out.put("dkFly", new long[] { x, y, lx, ly, dur, 0 });
         }
     }
     /** 위치 알림 -- 용병왕 소식(어디에, 언제까지, 보호막, 기마) + 이 맵의 언데드 땅. 아무것도 없으면 null. */
@@ -14340,6 +14390,16 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             out.put("sdug", mineMthRecent(now, mapId));
         }
         if (S5MineMap.VAST_SEA.equals(mapId)) { HashMap<String, Object> vo = mineVastTick(userName, now, out); if (vo != null) return vo; } // [2026-11-18] 망망대해
+        if (!MINE_DK_KNOCK.isEmpty()) { // [2026-12-01] 할버드 후려치기 -- 맵 끝 문 너머로 날아갔다(화면은 끝까지 날아간 뒤 villageOut으로 새 맵)
+            Object[] kn = MINE_DK_KNOCK.remove(userName);
+            S5MineMap tm = kn == null ? null : S5MineMap.get((String) kn[1]);
+            if (tm != null && now - (Long) kn[4] <= MINE_DK_KNOCK_MS && kn[0].equals(mapId)) {
+                dao.updateMinePos(userName, tm.id, (Integer) kn[2], (Integer) kn[3], now);
+                mineDisengageAll(userName);
+                out.put("villageOut", "💀 " + MINE_DK_NAME + "의 할버드에 맞아 " + S5MineMap.nameOf(tm.id) + "까지 날아갔어요!");
+                return out;
+            }
+        }
         if (!MINE_BH_KNOCK.isEmpty()) { // [2026-11-23] "물보라를 내뿜어 벽 쪽으로 넉백시켜 왼쪽 맵으로 날려 버리면" -- 베히모스 물보라 분출에 맞으면 성벽 너머 중앙 평원(성곽 서쪽 입구 앞)으로
             Long kn = MINE_BH_KNOCK.remove(userName);
             boolean toLake = MINE_BH_KNOCK_LAKE.remove(userName); // [2026-11-30] 위쪽에서 맞음 -- 북쪽 호수로
