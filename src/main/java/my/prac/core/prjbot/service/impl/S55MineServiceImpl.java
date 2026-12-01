@@ -1232,6 +1232,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         long el = Math.max(0, now - hpAt), fightSpan = fight ? Math.min(el, MINE_ENGAGE_TTL_MS) : 0, calm = el - fightSpan;
         double floor = Math.min(hp, 1), v = hp;
         double arg = gi == null ? 0 : mineArmorRegen(gi); // [2026-11-06] 전설 이상 갑옷 -- 초당 최대 체력 %(싸울 때도, 대기 없이)
+        { double dhm = mineDkHealMul(un, now); mul *= dhm; arg *= dhm; } // [2026-12-02] 언데드 땅 -- 자연 회복/갑옷 회복 절반
         if (arg > 0) { double p0 = v; v = Math.min(Math.max(nmax, p0), v + el * (double) nmax * arg / 100 / 1000); }
         if (calm > 0) {
             double p0 = v;
@@ -5791,10 +5792,17 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (now - mineNbOpenAt > 60_000L) { mineNbOpenAt = now; try { String v = dao.selectConfigValue(MINE_NB_OPEN_CFG); mineNbOpenV = v != null && "Y".equalsIgnoreCase(v.trim()); } catch (Exception e) { /* 다음에 */ } }
         return mineNbOpenV;
     }
-    static final long MINE_HOUR_MS = 3_600_000L, MINE_DK_HALF_MS = 1_800_000L, MINE_DK_GROUND_MS = 3_600_000L, MINE_DK_SHIELD_MS = 180_000L, MINE_DK_SUMMON_MS = 3_000L;
+    static final long MINE_HOUR_MS = 3_600_000L, MINE_DK_HALF_MS = 1_800_000L, MINE_DK_GROUND_MS = 3_600_000L, MINE_DK_SHIELD_MS = 180_000L, MINE_DK_SUMMON_MS = 15_000L; // [2026-12-02] 소환 3초 -> 15초
     static final int MINE_DK_GROUND_R = 25, MINE_DK_KILL_STEP = 15, MINE_DK_SHIELD_STEP = 20, MINE_DK_SUMMON_N = 8;
     static final double MINE_DK_GROUND_PCT = 1.0; // [2026-12-02] "언데드 땅은 초당 1% + 2만(2만은 용병왕과의 레벨 차 피해 감소 적용)" -- 예전 2%
-    static final int MINE_DK_GROUND_FLAT = 20_000;
+    static final int MINE_DK_GROUND_FLAT = 30_000; // [2026-12-02] 2만 -> 3만
+    static final double MINE_DK_HEAL_MUL = 0.5; // [2026-12-02] "언데드 땅에선 모든 회복 절반(재생의 장갑, 자연 회복 포함)"
+    /** 언데드 땅 위면 회복 배율 MINE_DK_HEAL_MUL(위치 알림 기준). */
+    static double mineDkHealMul(String userName, long now) {
+        MinePresence p = userName == null ? null : MINE_PRESENCE.get(userName);
+        if (p == null || p.mapId == null || MINE_DK_GROUND.isEmpty()) return 1;
+        return mineDkUndeadAt(S5MineMap.get(p.mapId), p.x, p.y, now) ? MINE_DK_HEAL_MUL : 1;
+    }
     static final String MINE_DK_NAME = "몰락한 용병왕", MINE_CAT_NAME = "호수 대왕 메기";
     static final class DkState {
         long hour = Long.MIN_VALUE, forcedUntil, shieldAt, nextSummon, retarget, chargeAt, sayAt;
@@ -5993,7 +6001,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         long[] g = MINE_DK_GROUND.get(map.id);
         if (g == null || g[2] <= now) return;
         DkState d = MINE_DK;
-        synchronized (d) { if (now < d.nextSummon) return; d.nextSummon = now + MINE_DK_SUMMON_MS; }
+        synchronized (d) { if (d.mounted || now < d.nextSummon) return; d.nextSummon = now + MINE_DK_SUMMON_MS; } // [2026-12-02] "말 타면 언데드 용병 소환 안 함"
         int alive = 0;
         List<S5MineMap.Mob> free = new ArrayList<>();
         for (S5MineMap.Mob mb : map.mobs()) {
@@ -7241,7 +7249,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
             if (am.length() > 0) msg.append(msg.length() > 0 ? " " : "").append(am);
         }
-        if (!died) { int kh = mineRegenKillHeal(items, kills, mineHpMax(lv, rb)); if (kh > 0) { hp = mineHealTo(hp, kh, lv, lock, rb); out.put("killHeal", kh); } } // [2026-11-04] 재생의 장갑 2단계
+        if (!died) { int kh = (int) (mineRegenKillHeal(items, kills, mineHpMax(lv, rb)) * mineDkHealMul(userName, now)); if (kh > 0) { hp = mineHealTo(hp, kh, lv, lock, rb); out.put("killHeal", kh); } } // [2026-11-04] 재생의 장갑 2단계
         if (!died && !mineJustDied(userName)) dao.updateMinePos(userName, map.id, x, y, now); // [2026-11-17] 다른 요청(전투 턴)에서 방금 쓰러졌으면 위치를 되돌리지 않는다
         else if (!died) hp = mineHpCapN(lv, lock, rb); // 체력도 부활 체력 그대로
         dao.updateMineCombat(userName, lv, exp, hp, now, kills);
@@ -10776,7 +10784,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         r = new long[] { r[0] + wr[0], r[1] + wr[1] };
         mineMercShare(userName, items, r[1], lv, r[0], out); // [2026-11-06] 용병 경험치(검기만)
         long[] g = mineAuraExp(userName, lv, exp, hp, lock, rb, r[1], false, out);
-        int kh = mineRegenKillHeal(items, (int) r[0], mineHpMax((int) g[0], rb)); // [2026-11-04] 재생의 장갑 2단계
+        int kh = (int) (mineRegenKillHeal(items, (int) r[0], mineHpMax((int) g[0], rb)) * mineDkHealMul(userName, now)); // [2026-11-04] 재생의 장갑 2단계 // [2026-12-02] 언데드 땅 절반
         if (kh > 0) { g[2] = mineHealTo((int) g[2], kh, (int) g[0], (int) g[3], rb); out.put("killHeal", kh); }
         if (mineJustDied(userName)) g[2] = mineHpCapN((int) g[0], (int) g[3], rb); // [2026-11-17] 다른 요청에서 방금 쓰러졌으면 -- 위치는 그대로(부활한 곳), 체력은 부활 체력
         else dao.updateMinePos(userName, map.id, x, y, now);
@@ -13090,6 +13098,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final java.util.concurrent.ConcurrentHashMap<String, List<HealChunk>> MINE_HEAL = new java.util.concurrent.ConcurrentHashMap<>();
 
     static void mineHealAdd(String userName, int amt, long now) {
+        amt = (int) Math.round(amt * mineDkHealMul(userName, now)); // [2026-12-02] 언데드 땅 -- 재생의 장갑 절반
         if (amt <= 0) return;
         List<HealChunk> l = MINE_HEAL.computeIfAbsent(userName, u -> new ArrayList<>());
         synchronized (l) { l.add(new HealChunk(amt, now)); }

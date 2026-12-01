@@ -2291,7 +2291,7 @@ var TowerMine = (function () {
   // ---- 바닥(몬스터보다 먼저) -- 언데드 땅, 호수(흙탕물, 거품, 흔들바위, 줄, 수염 끝)
   function nbHash(x, y) { var h = Math.imul(x * 73856093 ^ y * 19349663, 0x45d9f3b); h ^= h >>> 13; return (h >>> 0) % 1000; }
   function nbFloorDraw(now, TS, camX, camY) {
-    var g = nbGround(), u = TS / 16;
+    var g = nbGround(), u = TS / 16, W = el.cv.width, H = el.cv.height; // [2026-12-02] "바닥 장판이 안 보여" -- W/H가 draw() 안 변수라 여기선 오류(try가 삼켜 언데드 땅/호수 흙탕물이 아예 안 그려졌다)
     if (g) {
       var x0 = Math.max(g[0] - g[2], Math.floor(camX / TS)), x1 = Math.min(g[0] + g[2], Math.ceil((camX + W) / TS)), y0 = Math.max(g[1] - g[2], Math.floor(camY / TS)), y1 = Math.min(g[1] + g[2], Math.ceil((camY + H) / TS));
       var pulse = 0.5 + 0.5 * Math.sin(now / 700);
@@ -2385,7 +2385,7 @@ var TowerMine = (function () {
       ctx.fillStyle = col; ctx.fillText(text, W / 2, y); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     }
     if (nbDk && nbDk.on && map && map.id === nbDk.host) band('💀 몰락한 용병왕' + (nbDk.mounted ? ' 🐎 기마' : '') + (nbDk.shield > 0 ? ' · 🛡️ 보호막 ' + nbDk.shield + '% -- 피해 무효! (언데드 용병 15마리마다 -20%)' : nbDk.shieldBack ? ' · 💥 보호막이 깨졌다! ' + Math.max(0, Math.ceil((nbDk.shieldBack - nowSrv()) / 1000)) + '초 뒤 다시' : '') + ' · 남은 ' + nbClock((nbDk.move || nbDk.end) - tn), '#d8c8ff', top);
-    else if (nbGroundHere()) band('💀 언데드 땅 -- 초당 체력 1% + 2만 · 용병 공격 속도 -50% · 스킬 쿨 2배 · ' + nbClock(nbGround()[3] - tn) + ' 뒤 사라져요', '#b8ffe8', top); // [2026-12-02]
+    else if (nbGroundHere()) band('💀 언데드 땅 -- 초당 체력 1% + 3만 · 모든 회복 -50% · 용병 공격 속도 -50% · ' + nbClock(nbGround()[3] - tn) + ' 뒤 사라져요', '#b8ffe8', top); // [2026-12-02]
     if (!lakeOn()) return;
     var L = lakeSt;
     band('🐟 호수 대왕 메기 · ' + (L.ph === 0 ? '물속' : L.ph === 1 ? '줄다리기!' : L.ph === 2 ? '뭍에서 기절 · 받는 피해 2배' : '떠오름') + ' · 남은 ' + nbClock(L.until - tn), '#bfe8ff', top);
@@ -3225,10 +3225,11 @@ var TowerMine = (function () {
     // [2026-10-28] 전투 중에도 1/4 속도로(대기 없이), 그늘/모닥불 등 안전지대에선 x1.5(서버 mineHpNow와 같은 식)
     var tSrv = c.at + (Date.now() - combatT0), from = c.fight ? c.at : Math.max(c.at, c.regenFrom || 0);
     var mul = (c.fight ? (c.regenFight != null ? c.regenFight : 0) : 1) * (inSafe() ? (c.regenSafe || 1) : 1);
+    var dkHm = nbGroundHere() ? 0.5 : 1; mul *= dkHm; // [2026-12-02] 언데드 땅 -- 회복 절반(서버 MINE_DK_HEAL_MUL)
     if (st && st.gloveCode === 'BERSERK_GLOVES') mul *= 0.8; // [2026-10-29] 광전사의 장갑 -- 회복 속도 -20%(서버 MINE_BERSERK_REGEN_MUL)
     var kk = c.kakUntil > nowSrv(), nm = c.hpMaxN && c.kakUntil ? c.hpMaxN : c.hpMax, rcap = Math.max(nm, c.hp); // [2026-11-21] 각성 -- 넘친 체력은 그대로, 회복은 원래 최대(nm)까지
     var h = c.hp + Math.max(0, tSrv - from) * nm * mul / (c.fullMs || 60000);
-    if (st && st.armorRegen > 0) h = h + Math.max(0, tSrv - c.at) * nm * st.armorRegen / 100 / 1000; // [2026-11-06] 전설 이상 갑옷(서버 mineHpNow와 같은 식)
+    if (st && st.armorRegen > 0) h = h + Math.max(0, tSrv - c.at) * nm * st.armorRegen * dkHm / 100 / 1000; // [2026-11-06] 전설 이상 갑옷(서버 mineHpNow와 같은 식)
     h = Math.min(c.hp > nm ? c.hp : nm, h);
     if (st && st.gloveCode === 'TWIN_GLOVES') h = Math.max(Math.min(c.hp, 1), h - Math.max(0, tSrv - c.at) * nm * 0.01 / 1000); // [2026-10-30] 쌍격의 장갑 -- 초당 -1%(서버 mineHpNow와 같은 식)
     return Math.min(kk ? rcap : nm, Math.floor(h));
