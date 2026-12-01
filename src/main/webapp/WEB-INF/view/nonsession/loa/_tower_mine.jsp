@@ -2243,6 +2243,8 @@ var TowerMine = (function () {
   }
 // [2026-12-01] 신규 보스 -- 몰락한 용병왕(언데드 땅, 보호막, 기마) · 호수 대왕 메기(거품, 줄다리기, 흔들바위, 수염, 뱃속, 흙탕물). 상태는 위치 알림 dk / lake.
   var nbDk = null, lakeSt = null, nbDkSeen = '', lakeMsgSeen = 0, lakeOnWas = false, lakeRockFx = null;
+  /** [2026-12-01] 줄다리기 빨간 줄 -- 지금 당기기(yk) 또는 서버가 미리 알려 준 다음 당기기(yn) 안이면. */
+  function lakeYank(L, t) { return !!((L.yk && t >= L.yk[0] && t < L.yk[1]) || (L.yn && t >= L.yn[0] && t < L.yn[1])); }
   var NB_ZC = { 28: [200, 60, 255], 29: [255, 70, 120], 30: [255, 40, 40], 31: [150, 60, 200], 32: [200, 140, 80], 33: [70, 160, 255], 34: [120, 200, 255], 35: [255, 230, 90], 36: [255, 120, 150], 37: [170, 220, 90], 38: [190, 90, 255] };
   var NB_ZN = { 28: '🔱 할버드 내려찍기', 29: '🌙 반달 베기', 30: '🐎 돌진 찌르기', 31: '💀 죽음의 휩쓸기', 32: '🌋 지진 💫', 33: '💦 물대포', 34: '🌊 꼬리 물벼락', 35: '〰️ 수염 휘두르기', 36: '👄 통째로 삼키기', 37: '🫧 소화액', 38: '🔱 할버드 후려치기' };
   function lakeOn() { return !!(map && map.id === 'lake' && lakeSt && lakeSt.on); }
@@ -2326,7 +2328,7 @@ var TowerMine = (function () {
     if (L.ph === 0) { ctx.fillStyle = 'rgba(8,18,30,.28)'; ctx.beginPath(); ctx.ellipse(ccx, ccy, TS * 1.4, TS * 0.5, 0, 0, Math.PI * 2); ctx.fill(); bubbles(ccx, ccy, 0.3, true); }
     (L.fakes || []).forEach(function (f, i) { bubbles((f[0] + 1) * TS - camX, (f[1] + 1) * TS - camY, 1.7 + i, false); });
     if (L.ph === 1) { // 줄다리기 -- 물보라 + 감는 사람들의 줄
-      var yk = L.yk && nowSrv() >= L.yk[0] && nowSrv() < L.yk[1];
+      var yk = lakeYank(L, nowSrv());
       ctx.fillStyle = 'rgba(232,248,255,.9)';
       for (var sp = 0; sp < 8; sp++) { var an = sp / 8 * Math.PI * 2 + now / 400; ctx.fillRect(ccx + Math.cos(an) * TS * 0.9 - u, ccy + Math.sin(an) * TS * 0.35 - u - Math.abs(Math.sin(now / 150 + sp)) * 3 * u, 2 * u, 2 * u); }
       (L.rl || []).forEach(function (r) {
@@ -2388,7 +2390,7 @@ var TowerMine = (function () {
     var L = lakeSt;
     band('🐟 호수 대왕 메기 · ' + (L.ph === 0 ? '물속' : L.ph === 1 ? '줄다리기!' : L.ph === 2 ? '뭍에서 기절 · 받는 피해 2배' : '떠오름') + ' · 남은 ' + nbClock(L.until - tn), '#bfe8ff', top);
     if (L.ph === 1) { // 줄다리기 게이지
-      var yk = L.yk && tn >= L.yk[0] && tn < L.yk[1], gw = Math.min(W * 0.7, 360 * dpr), gx = (W - gw) / 2, gy = top + 20 * dpr, gp = Math.max(0, Math.min(1, (L.g | 0) / 100));
+      var yk = lakeYank(L, tn), gw = Math.min(W * 0.7, 360 * dpr), gx = (W - gw) / 2, gy = top + 20 * dpr, gp = Math.max(0, Math.min(1, (L.g | 0) / 100));
       ctx.fillStyle = 'rgba(16,10,20,.8)'; ctx.fillRect(gx - 4 * dpr, gy - 4 * dpr, gw + 8 * dpr, 30 * dpr);
       ctx.fillStyle = '#2a2430'; ctx.fillRect(gx, gy + 12 * dpr, gw, 10 * dpr);
       ctx.fillStyle = yk ? (Math.floor(now / 120) % 2 ? '#ff3a2a' : '#ff8a6a') : '#ffd23f'; ctx.fillRect(gx, gy + 12 * dpr, gw * gp, 10 * dpr);

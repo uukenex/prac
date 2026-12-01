@@ -3867,7 +3867,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (!t.boss || t.dummy || t.sim) continue;
             boolean wb = mb.type == S5MineMobs.WB_BOSS_TYPE, bh = wb && mineWbBh();
             if (wb && !bh) continue;
-            if (!bh && (mb.type == S5MineMobs.KRAKEN_TYPE || (t.elem() != S5MineMobs.EL_WATER && t.elem() != S5MineMobs.EL_LIGHT))) continue;
+            if (!bh && (mb.type == S5MineMobs.KRAKEN_TYPE || mb.type == S5MineMobs.CAT_TYPE /* [2026-12-01] 메기는 자기 기믹만(라이브 시험에서 원거리 일격 8번) */ || (t.elem() != S5MineMobs.EL_WATER && t.elem() != S5MineMobs.EL_LIGHT))) continue;
             MobState s = MINE_MOB_STATE.get(mineMobKey(map, id));
             if (s == null || s.deadUntil > now) continue;
             if (!bh && (long) s.hp * 2 >= S5MineMobs.hp(t, mb.rank)) continue; // 체력 50% 이하부터
@@ -6192,7 +6192,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     say = "🌊 메기가 꼬리로 물을 내리치며 줄을 끊고 달아났어요!";
                 }
                 if ((c.phase == 2 || c.phase == 3) && now >= c.phaseUntil) { c.phase = 0; c.gape = false; c.whiskerAt = 0; c.tips = null; c.nextHook = Math.max(c.nextHook, now + 2_000L); }
-                if (c.phase == 1 && now >= c.nextYank) { c.yankFrom = now; c.yankTo = now + MINE_CAT_YANK_MS; c.nextYank = now + 4_500L + RND.nextInt(2_000); }
+                if (c.phase == 1) mineCatYankRoll(c, now);
                 if (c.swallowHit > 0 && now >= c.swallowHit) { // 통째로 삼키기 -- 3x3 안에 있던 사람은 뱃속으로
                     c.swallowHit = 0; c.gape = false;
                     StringBuilder who = new StringBuilder();
@@ -6318,6 +6318,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         s.fx = c.lx; s.fy = c.ly;
         S5MineMobs.CAT_UNDER = false;
     }
+    /** [2026-12-01] 줄다리기 "확 당기기" 시각표 -- 정해 둔 시각(nextYank)에 정확히 시작한다(1초 위치 알림을 기다리지 않게). 라이브 시험: 위치 알림에 실려 늦게 보여
+     *  빨간 줄이 화면에 뜨기 전에 감아 -20%를 먹었다 -- 다음 당기기 시각(yn)도 미리 보내 화면이 제때 빨갛게 한다. (c 잠금 안) */
+    static void mineCatYankRoll(CatState c, long now) {
+        for (int k = 0; k < 20 && c.nextYank > 0 && now >= c.nextYank; k++) { c.yankFrom = c.nextYank; c.yankTo = c.nextYank + MINE_CAT_YANK_MS; c.nextYank = c.yankTo + 2_500L + RND.nextInt(2_000); }
+    }
     static void mineZoneDrop(S5MineMap map, int kind, long at) {
         List<long[]> l = MINE_ZONES.get(mineMobPrefix(map));
         if (l != null) synchronized (l) { l.removeIf(z -> z[4] == kind && z[2] == at); }
@@ -6383,6 +6388,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 }
                 if (res == null && (dx != 0 || dy != 0) && map.inside(x + dx, y + dy) && map.terrainAt(x + dx, y + dy) == '~') { // 낚싯대
                     if (c.phase == 1) { // 감아올리기
+                        mineCatYankRoll(c, now);
                         Long la = MINE_CAT_REEL_AT.get(userName);
                         if (la != null && now - la < MINE_CAT_REEL_GAP_MS) res = "wait";
                         else {
@@ -6443,6 +6449,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 if (c.phase == 1) {
                     o.put("g", Math.min(100, c.gauge));
                     o.put("yk", new long[] { c.yankFrom, c.yankTo });
+                    if (c.nextYank > 0) o.put("yn", new long[] { c.nextYank, c.nextYank + MINE_CAT_YANK_MS }); // [2026-12-01] 다음 당기기(화면이 제때 빨갛게)
                     List<int[]> rl = new ArrayList<>();
                     for (String u : c.reelers) { MinePresence p = MINE_PRESENCE.get(u); if (p != null && S5MineMap.LAKE.equals(p.mapId) && now - p.at <= MINE_PRESENCE_TTL_MS) rl.add(new int[] { p.x, p.y }); }
                     o.put("rl", rl);
