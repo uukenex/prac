@@ -184,13 +184,15 @@
 <script>
 S55Load.ready(function () {
   var user = <%=request.getAttribute("userJson")%>, base = '<%=ctx%>/loa';
-  function home() {
-    var box = document.getElementById('s55Home');
-    fetch(base + '/api/tower-mine-home?userName=' + encodeURIComponent(user), { cache: 'no-store', credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+  function home(n) { // [2026-12-01] Cloudflare 경유 요청이 멈추는 일이 잦다 -- 8초 안에 안 오면 끊고 다시(3번까지)
+    n = n | 0;
+    var box = document.getElementById('s55Home'), ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (e) { } }, 8000);
+    fetch(base + '/api/tower-mine-home?userName=' + encodeURIComponent(user), { cache: 'no-store', credentials: 'same-origin', signal: ctl ? ctl.signal : undefined }).then(function (r) { return r.json(); }).then(function (d) {
+      clearTimeout(tm);
       if (d.error) { box.innerHTML = '<div class="s55-msg err">' + d.error + '</div>'; return; }
       MineHome.render(box, d, 's55Go()', '캘 때마다 곡괭이가 1씩 닳고, 대장장이에게서 강화해요 · 맵은 2일마다 새로 섞여요');
       try { TowerMine.prefetchBind(box.querySelector('.mh-enter button')); } catch (e) { } // [2026-11-24] 리소스를 다 받을 때까지 들어가기 버튼만 잠근다(아래 기록은 그대로 볼 수 있다)
-    }).catch(function () { box.innerHTML = '<div class="s55-msg err">불러오지 못했어요. <a href="" style="color:#cfc8e8">다시 시도</a></div>'; });
+    }).catch(function () { clearTimeout(tm); if (n < 3) { home(n + 1); return; } box.innerHTML = '<div class="s55-msg err">불러오지 못했어요. <a href="" style="color:#cfc8e8">다시 시도</a></div>'; });
   }
   window.s55Go = function () {
     if (TowerMine.prefetchOk && !TowerMine.prefetchOk()) return; // [2026-11-24] 아직 받는 중

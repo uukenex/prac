@@ -197,17 +197,46 @@ public class S55MineController {
         return ResponseEntity.ok().contentType(MediaType.valueOf("application/manifest+json;charset=UTF-8")).cacheControl(CacheControl.noCache()).body(m);
     }
 
-    /** 서비스 워커 -- 아무것도 저장하지 않고(배포가 바로 보이게), 화면 이동이 네트워크 오류로 실패하면 안내 화면만. */
+    /** 서비스 워커 -- 아무것도 저장하지 않고(배포가 바로 보이게), 화면 이동이 멈추면 다시 받고(2026-12-01), 끝내 실패하면 안내 화면만. */
     @GetMapping("/mine/sw.js")
     @ResponseBody
     public ResponseEntity<String> serviceWorker() {
         String js = "self.addEventListener('install', function (e) { self.skipWaiting(); });\n"
                 + "self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });\n"
+                // [2026-12-01] "안드로이드 앱이 첫 화면(로고)에서 안 넘어간다" -- 앱 화면(/mine/)은 Cloudflare를 거치는데, 이날 Cloudflare -> 서버 요청이
+                //  40%쯤 멈췄다(응답이 아예 없거나 받다가 멈춤 -- 서버 직접/CloudFront는 같은 순간 모두 정상). 앱은 화면이 올 때까지 로고만 보여 준다.
+                //  -> 화면 이동(GET)은 서비스 워커가 받는다: 2.5초 안에 안 오면 같은 요청을 하나 더(최대 5개), 받다가 6초 동안 아무것도 안 오면 끊고,
+                //     먼저 다 받은 것을 쓴다(cache: no-store -- 같은 주소라 브라우저 캐시 잠금에 걸려 뒤 요청이 앞 요청을 기다리던 것). 모두 실패하면 안내 화면(다시 시도). 로그인 쿠키가 이 주소에만 있어 화면 자체는 CloudFront로 못 돌린다.
+                + "function navOnce(req) {\n"
+                + "  return new Promise(function (ok, no) {\n"
+                + "    var ctl = self.AbortController ? new AbortController() : null, t = 0;\n"
+                + "    function arm() { clearTimeout(t); t = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (x) { } no(new Error('stall')); }, 6000); }\n"
+                + "    arm();\n"
+                + "    fetch(req.clone(), ctl ? { signal: ctl.signal, cache: 'no-store' } : { cache: 'no-store' }).then(function (r) {\n"
+                + "      if (r.type === 'opaqueredirect' || !r.body || !r.body.getReader) { clearTimeout(t); ok(r); return; }\n"
+                + "      arm();\n"
+                + "      var rd = r.body.getReader(), parts = [];\n"
+                + "      (function pump() { rd.read().then(function (x) { if (x.done) { clearTimeout(t); ok(new Response(new Blob(parts), { status: r.status, statusText: r.statusText, headers: r.headers })); return; } parts.push(x.value); arm(); pump(); }, function (err) { clearTimeout(t); no(err); }); })();\n"
+                + "    }, function (err) { clearTimeout(t); no(err); });\n"
+                + "  });\n"
+                + "}\n"
+                + "function nav(req) {\n"
+                + "  return new Promise(function (ok, no) {\n"
+                + "    var started = 0, failed = 0, done = false, timer = 0;\n"
+                + "    function start() {\n"
+                + "      if (done || started >= 5) return;\n"
+                + "      started++; clearTimeout(timer); timer = setTimeout(start, 2500);\n"
+                + "      navOnce(req).then(function (r) { if (done) return; done = true; clearTimeout(timer); ok(r); },\n"
+                + "        function () { if (done) return; failed++; if (failed >= 5) { done = true; clearTimeout(timer); no(new Error('nav')); } else if (started === failed) start(); });\n"
+                + "    }\n"
+                + "    start();\n"
+                + "  });\n"
+                + "}\n"
                 + "self.addEventListener('fetch', function (e) {\n"
-                + "  if (e.request.mode !== 'navigate') return;\n"
-                + "  e.respondWith(fetch(e.request).catch(function () {\n"
+                + "  if (e.request.mode !== 'navigate' || e.request.method !== 'GET') return;\n"
+                + "  e.respondWith(nav(e.request).catch(function () {\n"
                 + "    return new Response('<!doctype html><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><body style=\"background:#241a3a;color:#fff;font-family:sans-serif;text-align:center;padding-top:30vh\">"
-                + "<div style=\"font-size:40px\">🔌</div><p>인터넷에 연결되어 있지 않아요.<br>연결되면 다시 열어 주세요.</p></body>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } });\n"
+                + "<div style=\"font-size:40px\">🔌</div><p>서버에 연결하지 못했어요.<br>인터넷 연결을 확인하고 <a href=\"\" style=\"color:#ffd23f\">다시 시도</a>해 주세요.</p></body>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } });\n"
                 + "  }));\n"
                 + "});\n"
                 // [2026-11-04] 관리자 폰 알림 -- 푸시는 내용이 없다. 깨면 이 기기 몫을 가져와 띄운다(없으면 기본 문구 -- 푸시마다 알림을 꼭 띄워야 한다)
