@@ -5947,7 +5947,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 }
             } else {
                 if (now >= d.pat[3] && d.chargeAt == 0) { // 돌진 찌르기 -- 나를 향해 일직선(폭 3칸), 예고가 끝나면 그 끝까지 달려간다
-                    d.pat[3] = now + (rage ? 4_500L : 6_000L);
+                    d.pat[3] = now + (rage ? 12_000L : 16_000L); // [2026-12-02] "말 탔을 때 이동 스킬이 너무 잦다" -- 6초(분노 4.5초) -> 16초(분노 12초)
                     double ux = Math.cos(a0), uy = Math.sin(a0);
                     int ex = s.fx, ey = s.fy;
                     long[] gc = MINE_DK_GROUND.get(map.id); // [2026-12-01] 시뮬레이션: 돌진이 같은 쪽으로 이어져 기마 땐 56%를 언데드 땅 밖(맵 구석)에 있었다 -- 끝 칸은 땅 안(가장자리 2칸 안쪽)까지만
