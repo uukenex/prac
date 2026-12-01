@@ -6088,7 +6088,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     mineCatReset(c);
                     c.on = now < from + MINE_CAT_LEN_MS && mineNbOpen(now);
                     c.until = from + MINE_CAT_LEN_MS;
-                    if (c.on) { mineCatSpawn(c, now); say = "🐟 고요한 호수에 거대한 그림자가 나타났대요! (" + MINE_CAT_NAME + ")"; }
+                    if (c.on) mineCatSpawn(c, now); // [2026-12-01] "호수 보스는 비공개 -- 낚시 유저들이 깜짝 놀라게": 나타나고 사라지는 소식은 소문(가십)에 올리지 않는다
                 }
             }
             if (c.on && !c.killed && now >= c.until) {
@@ -6096,7 +6096,6 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 S5MineMap m = mineCatMap(); S5MineMap.Mob b = mineCatMob(m);
                 if (b != null) MINE_MOB_STATE.remove(mineMobKey(m, b.id));
                 MINE_CAT_BELLY.clear();
-                say = "🐟 " + MINE_CAT_NAME + "이(가) 깊은 물속으로 사라졌대요.";
             }
             if (c.on && !c.killed) { MobState s = mineCatState(false); if (s != null && s.deadUntil > now && s.hp <= 0) { c.killed = true; MINE_CAT_BELLY.clear(); } }
         }
@@ -6422,7 +6421,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             drops.add(mineDrop(S5MineMap.SUPERNOVA_GRADE, S5MineMap.SUPERNOVA_NAME, q));
             msg.append(" · 🌟 ").append(S5MineMap.SUPERNOVA_NAME).append(' ').append(q).append("개!!");
         }
-        mineGossipAdd(mineNick(userName) + " 님이 " + (dk ? MINE_DK_NAME : MINE_CAT_NAME) + "을(를) 쓰러뜨렸대요!");
+        if (dk) mineGossipAdd(mineNick(userName) + " 님이 " + MINE_DK_NAME + "을(를) 쓰러뜨렸대요!"); // [2026-12-01] 메기는 비공개라 소문 없이
         return drops;
     }
     /** 관리자 -- nb:dk(지금 있는 들판에, 들판이 아니면 첫 들판) / nb:cat(호수) / nb:off(둘 다 끝). 열기 전 시험용. */
@@ -11781,7 +11780,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         Map<String, Integer> it = mineItems(u);
         List<HashMap<String, Object>> l = new ArrayList<>();
         for (int t : MINE_BOSS_RW_TYPES) {
-            if (t < 0) continue;
+            if (t < 0 || t == S5MineMobs.CAT_TYPE) continue; // [2026-12-01] 호수 대왕 메기는 비공개 -- 보스 목록에 안 보인다
             HashMap<String, Object> m = new HashMap<>();
             m.put("name", S5MineMobs.TYPES.get(t).name);
             m.put("used", Math.min(MINE_BOSS_RW_MAX, mineBossRwUsed(it, t)));
