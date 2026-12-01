@@ -38,8 +38,9 @@ public class S55MineController {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private static boolean viaHttp(HttpServletRequest req) {
-        String vis = req.getHeader("CF-Visitor"), xf = req.getHeader("X-Forwarded-Proto");
-        return (vis != null && vis.contains("\"http\"")) || "http".equalsIgnoreCase(xf);
+        // [2026-12-01] 앞단을 Cloudflare에서 서울 CloudFront로 옮길 수 있게 CloudFront-Forwarded-Proto도 본다(오리진 요청 정책에 CloudFront 헤더 포함 필요)
+        String vis = req.getHeader("CF-Visitor"), xf = req.getHeader("X-Forwarded-Proto"), cf = req.getHeader("CloudFront-Forwarded-Proto");
+        return (vis != null && vis.contains("\"http\"")) || "http".equalsIgnoreCase(xf) || "http".equalsIgnoreCase(cf);
     }
 
     @SuppressWarnings("unchecked")
