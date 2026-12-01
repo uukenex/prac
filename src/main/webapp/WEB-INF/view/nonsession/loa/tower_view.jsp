@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>람쥐탑 등반기</title>
   <%-- [2026-11-03] 시즌 5.5 경량화 -- 스타일은 /loa/s55/tower.css(이 파일의 원래 스타일 블록을 S55AssetController가 뽑아 1년 저장 가능하게) --%>
-  <link rel="stylesheet" href="<%=request.getContextPath()%>/loa/s55/tower.css?v=<%= request.getAttribute("pageBuild") == null ? "" : request.getAttribute("pageBuild") %>">
+  <link rel="stylesheet" href="<%= my.prac.api.loa.controller.S55AssetController.cssHref(application, request.getContextPath(), request.getAttribute("pageBuild") == null ? "" : String.valueOf(request.getAttribute("pageBuild"))) %>"><%-- [2026-12-01] 내용 해시 주소(안 바뀌면 배포해도 다시 받지 않는다) --%>
   <%-- 원본 스타일(수정은 여기서, 화면엔 위 파일로 나간다):
   <style>
     :root{
@@ -1863,8 +1863,8 @@
 <!-- [2026-10-23] 웹 광산(255x255 공용 맵, 2D 도트) -- TowerMine 스크립트(맨 아래)가 그린다. -->
 <%@ include file="_mine_overlay.jsp" %>
 
-<%-- [2026-11-03] 시즌 5.5 경량화 -- 탑 화면 스크립트는 /loa/s55/tower.js(아래 원본 스크립트 블록을 S55AssetController가 뽑아 냄) --%>
-<script src="<%=request.getContextPath()%>/loa/s55/tower.js?v=<%= request.getAttribute("pageBuild") == null ? "" : request.getAttribute("pageBuild") %>"></script>
+<%-- [2026-11-03] 시즌 5.5 경량화 -- 탑 화면 스크립트는 /loa/s55/tower.js(아래 원본 스크립트 블록을 S55AssetController가 뽑아 냄)
+     [2026-12-01] 여기 있던 tower.js 태그는 아래 mine.js 자리의 조각 로더(S55Load)로 옮겼다(두 파일을 조각으로 받아 이 순서대로 실행) --%>
 <%-- 원본 스크립트(수정은 여기서):
 <script>
 var TW = (function () {
@@ -5625,7 +5625,9 @@ var TW = (function () {
 </script>
 --%>
 <%-- [2026-10-28] 광산 스크립트는 _tower_mine.jsp로(이 JSP가 너무 커서 64KB 메서드 한계로 500이 났다 -- 동적 포함이어야 함) --%>
-<script src="<%=request.getContextPath()%>/loa/s55/mine.js?v=<%= request.getAttribute("pageBuild") == null ? "" : request.getAttribute("pageBuild") %>"></script><%-- [2026-11-03] _mine_ore + _mine_char + _tower_mine 스크립트(S55AssetController) --%>
+<%-- [2026-11-03] _mine_ore + _mine_char + _tower_mine 스크립트(S55AssetController). [2026-12-01] tower.js + mine.js를 조각으로 받아 실행(_s55_loader.jsp) --%>
+<jsp:include page="_s55_loader.jsp" /><%-- 동적 포함(이 JSP의 64KB 메서드 한계) --%>
+<script>S55Load(<%= my.prac.api.loa.controller.S55AssetController.loadJson(application, request.getContextPath(), request.getAttribute("pageBuild") == null ? "" : String.valueOf(request.getAttribute("pageBuild")), "tower.js", "mine.js") %>);</script>
 <jsp:include page="_mine_home.jsp" /><%-- [2026-10-30] 광산 접속 화면(캐릭터 카드 + 내 광산 기록) --%>
 </body>
 </html>

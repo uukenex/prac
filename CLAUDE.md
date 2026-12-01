@@ -109,6 +109,8 @@ GET /loa/chat
 
 ## 시즌 5.5(광산) 화면 파일 구조 (2026-11-03 경량화)
 - 광산 게임은 "시즌 5.5"로 부른다. 탑 화면(tower_view.jsp)의 큰 CSS/JS는 HTML에 싣지 않고 `/loa/s55/tower.css`, `/loa/s55/tower.js`, `/loa/s55/mine.js`(?v=빌드 번호, 1년 캐시)로 따로 내려간다(S55AssetController).
+  - (2026-12-01) "불러오는 중에서 멈춤"(Cloudflare가 큰 파일을 서버에서 받아 가다 멈춤) 대책: 모두 gzip, tower.js/mine.js는 **내용 해시 조각(?h=)으로 나눠** `_s55_loader.jsp`(S55Load)가 한꺼번에 받고(멈추면 r=1,2..로 다시, 끝내 못 받으면 통파일 ?v=, 그래도 안 되면 "다시 시도" 띠) 이어 붙여 한 번에 실행한다. tower.css도 ?h= 내용 해시.
+    화면에 `<script src=".../s55/mine.js">`를 다시 넣지 말 것 -- 새 화면에서 쓰려면 `_s55_loader.jsp` 포함 + `S55Load(S55AssetController.loadJson(application, ctx, build, "mine.js"))`, 실행 뒤 할 일은 `S55Load.ready(함수)`.
 - **수정은 예전 자리 그대로**: tower_view.jsp 안 `<%-- 원본 스타일 / 원본 스크립트 --%>` 주석 속 `<style>`/`<script>`, 그리고 _mine_ore.jsp / _mine_char.jsp / _tower_mine.jsp의 `<script>`. 컨트롤러가 이 파일들에서 블록을 뽑는다(서버 재시작 때 한 번 읽어 메모리에).
   그 안에서 쓸 수 있는 JSP 식은 `<%=request.getContextPath()%>` 하나뿐(다른 JSP 식이나 `--%>`를 넣지 말 것). 빌드 확인 스크립트(pageBuild)는 HTML에 그대로 남는다.
 - 서버 코드: 광산은 `S55MineServiceImpl`(부모 클래스, 약 5,400줄), 탑(시즌 5)은 `BotS5ServiceImpl extends S55MineServiceImpl`(빈은 이것 하나). 둘이 같이 쓰는 도우미(intVal/strVal/RND/isMineAdmin 등)는 부모 쪽 맨 끝에 있다.

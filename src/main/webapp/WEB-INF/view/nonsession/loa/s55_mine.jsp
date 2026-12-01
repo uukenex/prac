@@ -22,7 +22,7 @@
   <meta name="apple-mobile-web-app-title" content="람쥐광산">
   <link rel="apple-touch-icon" href="<%=ctx%>/img_loa/s55/icon-192.png">
   <link rel="icon" type="image/png" href="<%=ctx%>/img_loa/s55/icon-192.png">
-  <link rel="stylesheet" href="<%=ctx%>/loa/s55/tower.css?v=<%=build%>">
+  <link rel="stylesheet" href="<%= my.prac.api.loa.controller.S55AssetController.cssHref(application, ctx, build) %>"><%-- [2026-12-01] 내용 해시 주소 --%>
   <style>
     html, body{ margin:0; height:100%; background:#241a3a; color:#f4f0e6; font-family:'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; overscroll-behavior:none; }
     .s55-wrap{ min-height:100%; display:flex; align-items:center; justify-content:center; padding:20px 16px; box-sizing:border-box; }
@@ -177,10 +177,12 @@
   <% } %>
   <div id="s55Home"><div class="s55-msg">불러오는 중...</div></div>
 </div>
-<script src="<%=ctx%>/loa/s55/mine.js?v=<%=build%>"></script>
+<%-- [2026-12-01] mine.js를 조각으로 받아 실행(_s55_loader.jsp) -- 받는 동안 위 "불러오는 중..."에 진행 %, 다 받으면 아래(S55Load.ready) --%>
+<%@ include file="_s55_loader.jsp" %>
+<script>S55Load(<%= my.prac.api.loa.controller.S55AssetController.loadJson(application, ctx, build, "mine.js") %>, function (a, b) { var m = document.querySelector('#s55Home .s55-msg'); if (m && b) m.textContent = '불러오는 중... ' + Math.min(99, Math.floor(a * 100 / b)) + '%'; });</script>
 <%@ include file="_mine_home.jsp" %>
 <script>
-(function () {
+S55Load.ready(function () {
   var user = <%=request.getAttribute("userJson")%>, base = '<%=ctx%>/loa';
   function home() {
     var box = document.getElementById('s55Home');
@@ -197,7 +199,7 @@
   };
   try { TowerMine.prefetch(base); } catch (e) { } // [2026-11-24] 앱을 켜자마자(들어가기 누르기 전) 맵 정보와 그림을 받기 시작한다
   home();
-})();
+});
 </script>
 <% } else if ("link".equals(mode)) { %>
 <div class="s55-wrap">
