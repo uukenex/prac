@@ -5931,10 +5931,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             double cx = s.fx + 0.5, cy = s.fy + 0.5, a0 = Math.atan2(y - cy, x - cx);
             int dist = Math.max(Math.max(s.fx - x, x - (s.fx + 1)), Math.max(s.fy - y, y - (s.fy + 1)));
             if (!d.mounted) {
-                if (now >= d.pat[0]) { d.pat[0] = now + (rage ? 5_000L : 7_000L); mineZoneAdd(map, x, y, now + 1_600L, 1, 28, 1_600L, 200, 800L); } // 할버드 내려찍기(내 발밑 3x3)
-                if (now >= d.pat[1] && dist <= 4) { // 반달 베기(앞쪽 부채꼴)
+                if (now >= d.pat[0]) { d.pat[0] = now + (rage ? 5_000L : 7_000L); mineZoneAdd(map, x, y, now + 1_600L, 2, 28, 1_600L, 200, 800L); } // 할버드 내려찍기(내 발밑 3x3 -> [2026-12-02] "모든 공격 범위 더 늘려" 5x5)
+                if (now >= d.pat[1] && dist <= 6) { // 반달 베기(앞쪽 부채꼴) -- [2026-12-02] 4칸 -> 6칸 안, 부채꼴 넓고 멀리(5x5 일곱 곳, 3.2칸)
                     d.pat[1] = now + (rage ? 6_500L : 9_000L);
-                    for (int i = -2; i <= 2; i++) { double a = a0 + i * 0.5; mineZoneAdd(map, (int) Math.round(cx + Math.cos(a) * 2.6), (int) Math.round(cy + Math.sin(a) * 2.6), now + 1_300L, 1, 29, 1_300L, 170, 0); }
+                    for (int i = -3; i <= 3; i++) { double a = a0 + i * 0.42; mineZoneAdd(map, (int) Math.round(cx + Math.cos(a) * 3.2), (int) Math.round(cy + Math.sin(a) * 3.2), now + 1_300L, 2, 29, 1_300L, 170, 0); }
                 }
                 if (now >= d.pat[2]) { // 영혼 사슬 -- 멀리(4칸 넘게) 있는 사람을 끌어당긴다(mineBossReach가 예고 끝에 옆 칸으로)
                     d.pat[2] = now + 4_000L;
@@ -5952,18 +5952,18 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     int ex = s.fx, ey = s.fy;
                     long[] gc = MINE_DK_GROUND.get(map.id); // [2026-12-01] 시뮬레이션: 돌진이 같은 쪽으로 이어져 기마 땐 56%를 언데드 땅 밖(맵 구석)에 있었다 -- 끝 칸은 땅 안(가장자리 2칸 안쪽)까지만
                     boolean gcOn = gc != null && gc[2] > now;
-                    for (int k = 2; k <= 10; k += 2) {
+                    for (int k = 2; k <= 14; k += 2) { // [2026-12-02] 10칸 -> 14칸, 폭 3 -> 5
                         int zx = (int) Math.round(cx + ux * k), zy = (int) Math.round(cy + uy * k);
                         if (!map.inside(zx, zy)) break;
-                        mineZoneAdd(map, zx, zy, now + 1_200L, 1, 30, 1_200L, 260, 0);
+                        mineZoneAdd(map, zx, zy, now + 1_200L, 2, 30, 1_200L, 260, 0);
                         if (mineDkFootOk(map, zx, zy) && (!gcOn || Math.max(Math.abs(zx - gc[0]), Math.abs(zy - gc[1])) <= MINE_DK_GROUND_R - 2)) { ex = zx; ey = zy; }
                     }
                     d.chargeAt = now + 1_250L; d.cgx = ex; d.cgy = ey;
                 }
                 if (now >= d.pat[4]) { // 죽음의 휩쓸기(둘레)
                     d.pat[4] = now + (rage ? 7_000L : 10_000L);
-                    mineZoneAdd(map, s.fx, s.fy, now + 1_800L, 3, 31, 1_800L, 240, 600L);
-                    mineZoneAdd(map, s.fx + 1, s.fy + 1, now + 1_800L, 3, 31, 1_800L, 240, 600L);
+                    mineZoneAdd(map, s.fx, s.fy, now + 1_800L, 5, 31, 1_800L, 240, 600L); // [2026-12-02] 둘레 3칸 -> 5칸
+                    mineZoneAdd(map, s.fx + 1, s.fy + 1, now + 1_800L, 5, 31, 1_800L, 240, 600L);
                 }
             }
             if (d.pat[5] == 0) d.pat[5] = now + 8_000L;
@@ -5972,7 +5972,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 double ddx = x + 0.5 - (s.fx + 1), ddy = y + 0.5 - (s.fy + 1);
                 int pdx = Math.abs(ddx) >= Math.abs(ddy) ? (ddx >= 0 ? 1 : -1) : 0, pdy = pdx != 0 ? 0 : (ddy >= 0 ? 1 : -1); // 용병왕이 나를 보고 있다 -- 보스에서 나 쪽(네 방향)
                 MINE_DK_PUSH.put(userName, new long[] { pdx, pdy, now + MINE_DK_PUSH_WARN_MS });
-                mineZoneAdd(map, x, y, now + MINE_DK_PUSH_WARN_MS, 2, MINE_DK_PUSH_KIND, MINE_DK_PUSH_WARN_MS, MINE_DK_PUSH_PERMIL, 0); // [2026-12-02] 범위 3x3 -> 5x5
+                mineZoneAdd(map, x, y, now + MINE_DK_PUSH_WARN_MS, 3, MINE_DK_PUSH_KIND, MINE_DK_PUSH_WARN_MS, MINE_DK_PUSH_PERMIL, 0); // [2026-12-02] 범위 3x3 -> 5x5 -> 7x7
                 out.put("dkPushWarn", new long[] { pdx, pdy, now + MINE_DK_PUSH_WARN_MS });
                 if (say == null) say = "날아가라, 하찮은 것!";
             }

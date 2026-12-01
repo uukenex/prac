@@ -4573,7 +4573,7 @@ var TowerMine = (function () {
         ctx.save(); ctx.translate(tx, dropY - HL - TS * 0.4); ctx.rotate(Math.PI / 2 + (t < DK_STRIKE_MS ? 0.15 * (1 - s) : 0)); dkHalberd(HL, TS, fade, dpr); ctx.restore();
         if (t >= DK_STRIKE_MS * 0.85) dkImpact(tx, ty, TS, Math.min(1, (t - DK_STRIKE_MS * 0.85) / (DK_AFTER_MS - DK_STRIKE_MS * 0.85)), true, dpr);
       } else if (e.k === 29) { // 반달 베기 -- 앞쪽 큰 초승달
-        var r29 = TS * 2.7, sw = tx < bx ? -1 : 1;
+        var r29 = TS * 3.4, sw = tx < bx ? -1 : 1; // [2026-12-02] 범위가 넓어져 궤적도 크게
         dkSlashArc(bx, by + TS * 0.2, r29, ang - 1.25 * sw, ang + 1.25 * sw, dkEaseOut(s), TS * 0.75, fade, dpr);
         ctx.save(); ctx.translate(bx, by + TS * 0.2); ctx.rotate(ang - 1.25 * sw + 2.5 * sw * dkEaseOut(s)); dkHalberd(r29, TS, fade * 0.9, dpr); ctx.restore();
       } else if (e.k === 30) { // 돌진 찌르기 -- 창끝 빛줄기 + 속도선 + 잔상
@@ -4587,7 +4587,7 @@ var TowerMine = (function () {
         ctx.restore();
         if (t >= DK_STRIKE_MS) dkImpact(tx, ty, TS, Math.min(1, (t - DK_STRIKE_MS) / (DK_AFTER_MS - DK_STRIKE_MS)), false, dpr);
       } else if (e.k === 31) { // 죽음의 휩쓸기 -- 한 바퀴 도는 원형 베기 + 해골 불씨
-        var r31 = TS * 3.4, st = -Math.PI / 2;
+        var r31 = TS * 5.4, st = -Math.PI / 2;
         dkSlashArc(bx, by + TS * 0.3, r31, st, st + Math.PI * 2, dkEaseOut(s), TS * 0.8, fade, dpr);
         ctx.save(); ctx.translate(bx, by + TS * 0.3); ctx.rotate(st + Math.PI * 2 * dkEaseOut(s)); dkHalberd(r31, TS, fade, dpr); ctx.restore();
         for (var w = 0; w < 10; w++) { var wa = w / 10 * Math.PI * 2, wr = r31 * (0.8 + 0.7 * s); ctx.fillStyle = 'rgba(150,255,210,' + (0.6 * fade) + ')'; ctx.beginPath(); ctx.arc(bx + Math.cos(wa) * wr, by + TS * 0.3 + Math.sin(wa) * wr * 0.6 - s * TS * 0.6, (2 + 2 * dkRnd2(w)) * dpr, 0, Math.PI * 2); ctx.fill(); }
