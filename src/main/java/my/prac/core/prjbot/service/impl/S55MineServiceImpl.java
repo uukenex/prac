@@ -6013,7 +6013,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  날아가는 이펙트 필수(천천히 넉백되는 것)". 3칸 안에 있으면 MINE_DK_PUSH_WARN_MS 예고(내 발밑 3x3) 뒤 터진다. 맞고 살아 있으면 보스에서 나 쪽(네 방향)으로
     //  맵 끝까지 날아간다(장애물은 넘어서, 그 줄의 가장 먼 걸을 수 있는 칸) -- 그쪽 끝에 문이 있으면 그 문 너머 맵으로(다음 위치 알림에서, 베히모스 물보라 분출과 같은 방식).
     //  날아가는 동안(화면 dkFly, 거리에 따라 1.8~3.4초) 움직일 수 없다.
-    static final long MINE_DK_PUSH_WARN_MS = 1_600L, MINE_DK_KNOCK_MS = 8_000L;
+    static final long MINE_DK_PUSH_WARN_MS = 1_600L, MINE_DK_KNOCK_MS = 8_000L, MINE_DK_MERC_SLOW_MS = 1_900L; // [2026-12-02] 언데드 땅 위 용병은 2초에 한 번
     static final int MINE_DK_PUSH_PERMIL = 600, MINE_DK_PUSH_KIND = 38;
     static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_DK_PUSH = new java.util.concurrent.ConcurrentHashMap<>(); // 이름 -> {dx, dy, 터지는 시각}
     static final java.util.concurrent.ConcurrentHashMap<String, Object[]> MINE_DK_KNOCK = new java.util.concurrent.ConcurrentHashMap<>(); // 이름 -> {떠난 맵, 갈 맵, x, y, 시각}
@@ -6488,7 +6488,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         msg.insert(0, "👑 " + (dk ? MINE_DK_NAME : MINE_CAT_NAME) + "을(를) 쓰러뜨렸어요! ");
         List<HashMap<String, Object>> drops = mineBossDrops(userName, msg);
         if (RND.nextInt(100) < MINE_NOVA_PCT || isMineAdmin(userName)) {
-            int q = 2 + RND.nextInt(3);
+            int q = 1; // [2026-12-02] "50% 확률로 초신성 조각 1개" (예전 2~4개)
             dao.addUserOre(userName, S5MineMap.SUPERNOVA_CODE, q);
             drops.add(mineDrop(S5MineMap.SUPERNOVA_GRADE, S5MineMap.SUPERNOVA_NAME, q));
             msg.append(" · 🌟 ").append(S5MineMap.SUPERNOVA_NAME).append(' ').append(q).append("개!!");
@@ -11107,7 +11107,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     static final class MercSt {
         int cls = -1, max, hp, target = -1, tx, ty;
-        long restUntil, at, fightAt, atkAt, struckAt, skillAt, rainUntil; // [2026-11-06] 2차 스킬 쿨타임, 화살비
+        long restUntil, at, fightAt, atkAt, struckAt, skillAt, rainUntil, slowAt; // [2026-11-06] 2차 스킬 쿨타임, 화살비 // [2026-12-02] slowAt = 언데드 땅에서 마지막으로 움직인 시각
         long u3At = -MINE_MERC_U3_MS, u3ZoneUntil, kakUntil; // [2026-11-24] 3차 스킬 -- 쓴 시각, 만검진 장판 끝, 각성 끝
         int u3X, u3Y;
         long jailAt; List<Integer> jailIds; // [2026-11-24] 빙결 감옥 -- 깨지는 시각, 갇힌 몬스터
@@ -11486,6 +11486,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             ms.target = pick;
         }
         if (pick < 0) return new long[] { 0, 0 };
+        long dkCdMul = 1; // [2026-12-02] "보스 장판 50x50 안에 있으면 용병의 스킬 쿨이 2배, 공격 속도 50% 감소" -- 언데드 땅 위면 2초에 한 번만 움직이고 2차/3차 스킬 쿨타임 2배
+        if (mineDkUndeadAt(map, x, y, now)) { dkCdMul = 2; mo.put("undeadSlow", true); synchronized (ms) { if (now - ms.slowAt < MINE_DK_MERC_SLOW_MS) return new long[] { 0, 0 }; ms.slowAt = now; } }
         int mlv = mineMercLv(items, k), el = mineMercEl(items, k), st = mineMercSel(items, k, "S1", mineMercStage(mlv)), atk = mineMercAtk(items, k) * (S5MineMap.towerFloor(map.id) > 0 ? MINE_MERC_TOWER_MUL : 1); // [2026-11-06] 고른 평타 단계(0 = 끔), [2026-11-23] 탑 안에서는 x3
         MobState ps = MINE_MOB_STATE.get(mineMobKey(map, pick));
         // [2026-11-06] "40레벨에 2차 스킬, 쿨타임(20초)마다" -- 평타(1~99): 전사 속성 검기(대상 + 둘레 s칸) / 궁수 속성 화살(한 명 +20% x s) / 마법사 파이어볼(한 명).
@@ -11547,7 +11549,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int s2 = mineMercSel(items, k, "S2", mineMercStage2(mlv)); // [2026-11-06] 고른 2차 스킬 단계(0 = 끔)
         HashMap<String, Object> sk = null;
         boolean cast = false;
-        if (s2 > 0 && ps != null) synchronized (ms) { if (now - ms.skillAt >= mineMercSkillCd(cls, el) * (100 - mineMercNeckPct(items, MINE_ITEM_MERC_CD_NECK)) / 100 * (100 - (mineBhArmorOn(items) ? MINE_BH_ARMOR_CD2 : 0)) / 100) { /* [2026-11-27] 베히모스의 비늘 갑옷 */ ms.skillAt = now; cast = true; } } // [2026-11-23] 지휘관의 목걸이 // [2026-11-18] 마법사 물 12초 / 번개 5초
+        if (s2 > 0 && ps != null) synchronized (ms) { if (now - ms.skillAt >= dkCdMul * mineMercSkillCd(cls, el) * (100 - mineMercNeckPct(items, MINE_ITEM_MERC_CD_NECK)) / 100 * (100 - (mineBhArmorOn(items) ? MINE_BH_ARMOR_CD2 : 0)) / 100) { /* [2026-11-27] 베히모스의 비늘 갑옷 */ ms.skillAt = now; cast = true; } } // [2026-11-23] 지휘관의 목걸이 // [2026-11-18] 마법사 물 12초 / 번개 5초
         if (cast) {
             sk = new HashMap<>();
             sk.put("x", ps.fx); sk.put("y", ps.fy); sk.put("s", s2);
@@ -11622,7 +11624,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         // [2026-11-24] 3차 스킬(관리자만, 35초마다) -- 위 설명(mineMercU3Ok 옆)
         java.util.Map<Integer, Integer> hitDl = new java.util.HashMap<>(); // 타격 번호 -> 화면에 숫자가 뜨는 늦춤(ms)
         boolean u3 = false;
-        if (!boatSw && ps != null && mineMercU3Ok(userName, items, k)) synchronized (ms) { if (now - ms.u3At >= MINE_MERC_U3_MS * (100 - (mineBhArmorOn(items) ? MINE_BH_ARMOR_CD3 : 0)) / 100) /* [2026-11-27] 베히모스의 비늘 갑옷 */ { ms.u3At = now; u3 = true; } }
+        if (!boatSw && ps != null && mineMercU3Ok(userName, items, k)) synchronized (ms) { if (now - ms.u3At >= dkCdMul * MINE_MERC_U3_MS * (100 - (mineBhArmorOn(items) ? MINE_BH_ARMOR_CD3 : 0)) / 100) /* [2026-11-27] 베히모스의 비늘 갑옷 */ { ms.u3At = now; u3 = true; } }
         if (u3) {
             HashMap<String, Object> s3 = new HashMap<>();
             int pfo = S5MineMobs.TYPES.get(map.mobs().get(pick).type).foot(), pcx = ps.fx + (pfo - 1) / 2, pcy = ps.fy + (pfo - 1) / 2;
