@@ -6895,6 +6895,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             // [2026-11-11] 일반 공격도 하피에게 들어간다(나무 뒤에 숨었을 때만 모두 무효)
             double vul = mineVulnMul(s, now) * mineArmorFor(type, userName); // [2026-11-08] 만검진 받는 피해 증가, [2026-11-23] 탑 수문장 갑피
             if (catBelly) { vul *= MINE_CAT_BELLY_MUL; long[] blh = MINE_CAT_BELLY.get(userName); if (blh != null) blh[1]++; out.put("belly", true); } // [2026-12-01] 뱃속 약점 -- 내 피해 5배
+            if (s.nb == 1 && vul <= 0) out.put("dkShield", true); // [2026-12-02] 용병왕 보호막 -- 화면에 "🛡️ 0 무효" + 안내
             if (vul != 1) { dmg = (int) Math.round(dmg * vul); Object hv2 = out.get("hits"); if (hv2 instanceof int[]) for (int hi = 0; hi < ((int[]) hv2).length; hi++) ((int[]) hv2)[hi] = (int) Math.round(((int[]) hv2)[hi] * vul); }
             if (gun) { // [2026-11-24] "화포선 공격은 일정 주기 자동 공격으로(용병처럼, 약 10초)" -- 평타 한 대의 MINE_SHIP_GUN_MUL배 한 방(쌍격 숫자 둘은 하나로)
                 dmg = Math.max(1, (int) Math.round(dmg * MINE_SHIP_GUN_MUL));

@@ -1399,7 +1399,7 @@ var TowerMine = (function () {
   // ---------------------------------------------------------------- [2026-10-24] 몬스터
   // 위치는 시각으로 정한다(서버 S5MineMobs.cellAt과 같은 식) -- 체력/쓰러짐/멈춤만 서버에서 1.5초마다 받아 온다(mobSt).
   var mobHitAt = {}; // [2026-11-03] 공격한 순간(몬스터 흔들림)
-  var treeFallAt = {}, treeSt = [], treeNeed = 60, harpySt = null, harpyImmT = 0, harpyGustAt = 0; // [2026-11-08] 하피의 둥지 -- 나무 [번호, 상태 0 살아 있음/1 불탐/2 다 탐, 불 쌓인 양], 하피 {hide, weak, move}
+  var treeFallAt = {}, treeSt = [], treeNeed = 60, harpySt = null, harpyImmT = 0, dkShT = 0, harpyGustAt = 0; // [2026-11-08] 하피의 둥지 -- 나무 [번호, 상태 0 살아 있음/1 불탐/2 다 탐, 불 쌓인 양], 하피 {hide, weak, move}
   var mobSt = {}, srvOff = 0, mobTimer = 0, mobSprites = {}, mobOcc = {}, atkBusy = false, lastAtkT = 0;
   function mix(a, b) {
     var h = (Math.imul(a, 0x9E3779B1 | 0) + Math.imul(b, 0x85EBCA77 | 0)) | 0;
@@ -10100,6 +10100,7 @@ var TowerMine = (function () {
       (d.mobRows || []).forEach(function (a) { mobSt[a[0]] = mobStOf(a, mobSt[a[0]]); }); // [2026-10-28] 분신술 -- 분신/두목 상태
       if (!d.ok) { if (d.message && !d.far) msg(d.message); return; }
       if (d.harpyImmune) { var hit0 = performance.now(); floats.push({ x: mp ? mp.x : P.x, y: (mp ? mp.y : P.y) - 0.2, text: '🪶 무효', color: '#bfeee0', big: false, t0: hit0 }); if (hit0 - harpyImmT > 6000) { harpyImmT = hit0; msg('🪶 하피가 날고 있어 일반 공격이 닿지 않아요. 검기와 필살기만 들어가요.', 3200); } } // [2026-11-08]
+      if (d.dkShield) { var sh0 = performance.now(); if (sh0 - dkShT > 5000) { dkShT = sh0; msg('🛡️ 보호막 때문에 몰락한 용병왕에게 피해를 줄 수 없는 상태예요! 언데드 용병을 쓰러뜨려 보호막을 깎으세요.', 3200); } } // [2026-12-02]
       if (d.veinBroken) veinBroke(); // [2026-10-28] 설산 동굴 -- 반격에 맞음
       if (d.healUntil != null) healUntil = d.healUntil; // [2026-10-28] 재생의 장갑
       lastSaved = map.id + ':' + P.x + ',' + P.y;
@@ -10111,6 +10112,7 @@ var TowerMine = (function () {
       if (d.waterCannon) { wcFx.push({ x: fxp, y: fyp, t0: t }); floats.push({ x: fxp, y: fyp - 1.3, text: '💧 물대포 -' + fmtN(d.waterCannon), color: '#5ac8ff', big: true, t0: t + 280 }); } // [2026-11-23] 베히모스의 수정구슬
       if (d.evade) floats.push({ x: fxp, y: fyp, text: d.stealthLeft ? '💨 은신! (' + d.stealthLeft + ')' : '💨 은신!', color: '#c8c8ff', big: true, t0: t }); // [2026-10-28] 닌자 두목 -- 남은 공격 수
       else if (d.clone) floats.push({ x: fxp, y: fyp, text: '💨 펑! 분신', color: '#d8c8ff', big: true, t0: t });
+      else if (d.dkShield) floats.push({ x: fxp, y: fyp, text: '🛡️ 0 무효', color: '#b9a3ff', big: true, t0: t }); // [2026-12-02] 용병왕 보호막
       else if (d.gun) { } // [2026-11-24] 포격 -- 숫자는 💣 포격 하나만(위 shipShot)
       else if (dmgSum) { // [2026-11-20] "합산 데미지를 한 번으로 보여 주는 옵션" -- 일반 공격(쌍격 두 번 포함) + 검기 속성 피해를 더해 숫자 하나
         var tot = d.hits ? d.hits.reduce(function (a2, b2) { return a2 + b2; }, 0) : d.dmg | 0, el15 = !!d.elHit;
