@@ -1395,7 +1395,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             list.add(new long[] { bid, 0, Long.MAX_VALUE / 2, 0, 0, 0 });
         }
         out.put("mobs", list);
-        if (S5MineMap.WESTROAD.equals(map.id) && mineThunderOn(now)) out.put("hideUntil", mineThunderUntil); // [2026-11-05] 천둥 황소 -- 이때까지 마물(보스 제외)은 없음
+        if (S5MineMap.WESTROAD.equals(map.id) && mineThunderOn(now)) out.put("hideUntil", mineThunderUntil);
+        if (mineNpcEvac(map.id)) out.put("dkHide", now + 5_000L); // [2026-12-02] 용병왕이 있는 맵 -- 일반 몬스터(보스·소환 몬스터 제외)는 화면에서 지운다(줄을 보내지 않고 시각만) // [2026-11-05] 천둥 황소 -- 이때까지 마물(보스 제외)은 없음
         if (S5MineMap.WESTROAD.equals(map.id)) { mineThunderLoad(); out.put("thunderKills", mineThunderKills); out.put("thunderNeed", MINE_THUNDER_NEED); } // [2026-11-06] 절반부터 화면에 전기(점점 세게)
         return out;
     }
@@ -1524,7 +1525,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static int mineThunderKills = 0;
     static boolean mineThunderOn(long now) { return now < mineThunderUntil && !mineThunderKilled; }
     /** 황소가 나와 있는 동안 마물의 숲 입구 마물(보스 제외)은 없는 것으로 본다. */
-    static boolean mineHidden(S5MineMap map, S5MineMobs.Type t, long now) { return S5MineMap.WESTROAD.equals(map.id) && !t.boss && mineThunderOn(now); }
+    static boolean mineHidden(S5MineMap map, S5MineMobs.Type t, long now) { return (S5MineMap.WESTROAD.equals(map.id) && !t.boss && mineThunderOn(now)) || (!t.boss && !t.minion && mineNpcEvac(map.id)); } // [2026-12-02] "용병왕 출현 지역은 NPC처럼 일반 몬스터도 일시적으로 사라지고 안 나오게"
 
     void mineThunderKill(S5MineMap map, S5MineMobs.Type t, long now) {
         mineDkMinionKill(t); // [2026-12-01] 언데드 용병 15마리마다 용병왕 보호막 -20%
@@ -4610,7 +4611,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static boolean mineNightWild(S5MineMap map, S5MineMobs.Type t, long now) {
         return S5MineMap.WESTROAD.equals(map.id) && !t.boss && S5MineMap.night(now);
     }
-    static double mineNightAtk(S5MineMap map, S5MineMobs.Type t, long now) { return mineNightWild(map, t, now) ? MINE_NIGHT_ATK : 1.0; }
+    static double mineNightAtk(S5MineMap map, S5MineMobs.Type t, long now) {
+        double m = mineNightWild(map, t, now) ? MINE_NIGHT_ATK : 1.0;
+        if ((t.nb == 1 || t.nb == 2) && map.outdoor() && S5MineMap.night(now)) m = Math.max(m, MINE_DK_NIGHT_ATK); // [2026-12-02] "밤에는 보스 및 언데드 용병 공격력 1.5배"
+        return m;
+    }
+    static final double MINE_DK_NIGHT_ATK = 1.5;
     static long mineNightExp(S5MineMap map, S5MineMobs.Type t, long exp, long now) {
         if (S5MineMap.WESTROAD.equals(map.id) && !t.boss) exp *= MINE_WEST_EXP; // [2026-11-06] "왕도 서쪽 전체적으로 경험치 2배(방금 한 저레벨 구간 포함)" -- 마물 전부(천둥 황소 제외), 밤 1.5배와 곱
         return mineNightWild(map, t, now) ? Math.round(exp * MINE_NIGHT_EXP) : exp;
@@ -7256,6 +7262,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_WEST_GEM_P10K = 100; // [2026-11-06] 마물의 숲 보석 1%
     static final double[] MINE_RANK_GEM_MUL = { 0.7, 1.0, 2.0 };
     List<HashMap<String, Object>> mineMobDrops(String userName, S5MineMap map, S5MineMobs.Type type, StringBuilder msg, int rank) {
+        if (type.minion) return new ArrayList<>(); // [2026-12-02] "소환되는 몬스터는 드랍템이 없게"(언데드 용병, 새끼 메기, 보로네오/대주교 수하 등)
         if (type.chaos) return mineChaosDrops(userName, type, msg); // [2026-11-17] 혼돈스러운 마계
         List<HashMap<String, Object>> drops = new ArrayList<>();
         mineSealDrop(userName, map, type, msg, drops); // [2026-11-17] 들판 인장
@@ -9787,6 +9794,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     /** [2026-10-29] 레벨대 무기 드랍(무기마다 확률, 한 번에 하나) -- 이미 가진 등급이면 조각으로 분해. [2026-11-04] 검기 처치와 함께 쓰려고 mineAttack에서 뺐다. */
     void mineWeaponDrop(String userName, Map<String, Integer> items, S5MineMobs.Type type, int rank, StringBuilder msg, HashMap<String, Object> out) {
+        if (type.minion) return; // [2026-12-02] 소환되는 몬스터는 무기도 안 떨어뜨린다
         MineWeapon dw = null;
         int wp = MINE_WEAPON_RANK_P10K[rank];
         if (java.util.Arrays.asList(type.maps).contains(S5MineMap.WESTROAD)) wp /= 2;

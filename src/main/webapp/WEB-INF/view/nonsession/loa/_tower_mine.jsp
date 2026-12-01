@@ -2942,6 +2942,7 @@ var TowerMine = (function () {
     if (d.trees) { d.trees.forEach(function (q) { var o = treeSt[q[0]]; if (q[1] === 3 && o && (o[1] | 0) === 0 && !treeFallAt[q[0]]) treeFallAt[q[0]] = performance.now(); if (q[1] !== 3) delete treeFallAt[q[0]]; }); treeSt = d.trees; treeNeed = d.treeNeed || treeNeed; } // [2026-11-08] 하피의 둥지, [2026-11-11] 쓰러지는 모습
     harpySt = d.harpy || null;
     if (d.thunderNeed) { thunderKills = d.thunderKills || 0; thunderNeed = d.thunderNeed; thunderRestAt = d.thunderRestAt || 0; } // [2026-11-06] 절반부터 전기 // [2026-11-08] 쓰러진 뒤 2시간 쉼
+    if (d.dkHide && d.dkHide > tn) map.mobs.forEach(function (mb) { var mt = map.mobTypes[mb.k]; if (mt && !mt.boss && !mt.minion) ns[mb.id] = { hp: 0, du: d.dkHide, fx: mb.x, fy: mb.y, fu: 0 }; }); // [2026-12-02] 용병왕이 있는 맵 -- 일반 몬스터는 잠시 사라진다
     if (d.hideUntil && d.hideUntil > tn) { // [2026-11-05] 천둥 황소가 나와 마물(보스 제외)이 모두 숨었다 -- 서버는 줄을 보내지 않고 시각만
       map.mobs.forEach(function (mb) { var mt = map.mobTypes[mb.k]; if (mt && !mt.boss) ns[mb.id] = { hp: 0, du: d.hideUntil, fx: mb.x, fy: mb.y, fu: 0 }; });
       if (hideNoticeT !== d.hideUntil) { hideNoticeT = d.hideUntil; flashT0 = performance.now(); msg('⚡ 마물들이 한순간에 숲 속으로 흩어졌어요... 숲 한가운데에서 천둥이 울려요!', 4500); }
