@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.GZIPOutputStream;
 
 import javax.servlet.ServletContext;
 import javax.servlet.http.HttpServletRequest;
@@ -42,6 +43,17 @@ public class S55AssetController {
     private static final Pattern SCRIPT = Pattern.compile("(?m)^[ \\t]*<script>[ \\t]*\\r?$([\\s\\S]*?)^[ \\t]*</script>");
     private static final Pattern STYLE = Pattern.compile("(?m)^[ \\t]*<style>[ \\t]*\\r?$([\\s\\S]*?)^[ \\t]*</style>");
     private static final ConcurrentHashMap<String, byte[]> CACHE = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, byte[]> GZ = new ConcurrentHashMap<>(); // [2026-12-01] 압축본
+
+    private static byte[] gzip(byte[] b) {
+        try {
+            ByteArrayOutputStream bo = new ByteArrayOutputStream(b.length / 3 + 64);
+            try (GZIPOutputStream g = new GZIPOutputStream(bo)) { g.write(b); }
+            return bo.toByteArray();
+        } catch (Exception e) {
+            return new byte[0];
+        }
+    }
 
     @Autowired
     private ServletContext servletContext;
@@ -53,7 +65,15 @@ public class S55AssetController {
         byte[] body = CACHE.computeIfAbsent(file + "|" + ctx, k -> build(file, ctx));
         if (body.length == 0) return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         MediaType type = file.endsWith(".css") ? MediaType.valueOf("text/css;charset=UTF-8") : MediaType.valueOf("application/javascript;charset=UTF-8");
-        return ResponseEntity.ok().contentType(type).cacheControl(CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic()).body(body);
+        // [2026-12-01] "불러오는 중에서 멈춘다" -- 배포 직후처럼 Cloudflare에 아직 없을 때 Cloudflare가 서버에서 압축 안 된 mine.js(약 1.1MB)를 받아 가다
+        //  60~200초씩 멈추는 일이 있었다(서버 직접은 0.05초). 압축본(약 1/4)을 미리 만들어 두고 gzip을 받는 쪽엔 그걸 보낸다.
+        String ae = req.getHeader("Accept-Encoding");
+        if (ae != null && ae.toLowerCase().contains("gzip")) {
+            byte[] gz = GZ.computeIfAbsent(file + "|" + ctx, k -> gzip(body));
+            if (gz.length > 0) return ResponseEntity.ok().contentType(type).header("Content-Encoding", "gzip").header("Vary", "Accept-Encoding")
+                    .cacheControl(CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic()).body(gz);
+        }
+        return ResponseEntity.ok().contentType(type).header("Vary", "Accept-Encoding").cacheControl(CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic()).body(body);
     }
 
     /** [2026-11-24] 캐릭터 그림 코드(_mine_char.jsp) 해시 -- 화면이 저장해 둔 캐릭터 그림(IndexedDB)을 이 값이 바뀔 때만 다시 그린다. */
