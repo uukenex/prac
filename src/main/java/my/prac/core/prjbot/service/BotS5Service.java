@@ -315,6 +315,8 @@ public interface BotS5Service {
     HashMap<String, Object> mineBossHit(String userName, String mapId, String ver, int x, int y);
     /** [2026-10-25] 전투 턴(몬스터 인식 중 1초마다) -- 쫓아와 때리기, 5칸 이상 멀어지면 인식 해제 + 체력 가득. */
     HashMap<String, Object> mineCombatTick(String userName, String mapId, String ver, int x, int y);
+    /** [2026-12-02] 지금 이 맵의 장판(전투 턴이 방금 만든 것까지) -- 없으면 null. */
+    java.util.List<long[]> mineZonesNow(String mapId);
     /** [2026-11-07] 화면에 보이는 칸 수(가로/세로 절반) -- 용병 선공 범위. */
     void mineView(String userName, int vw, int vh);
     /** [2026-10-24] 탐지 곡괭이 -- 주변 3x3 광석 미리 보기(읽기만). */

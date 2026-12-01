@@ -477,7 +477,7 @@ public final class S5MineMobs {
     public static boolean weakTo(int e, Type t) { return elemBeats(e, t.elem()) || (t.weakLD && (e == EL_LIGHT || e == EL_DARK)); }
     public static final int WB_BOSS_TYPE = indexOf("심연의 거룡"); // [2026-11-15] 월드보스
     // [2026-12-01] 신규 보스 -- 몰락한 용병왕(들판마다 하나, S5MineMap.DK_HOSTS 순서), 언데드 용병(들판마다 DK_MINIONS 자리), 호수 대왕 메기, 새끼 메기
-    static final int DK_N = 6, DK_MINIONS = 110, CAT_MINIONS = 4;
+    static final int DK_N = 6, DK_N_ALL = 24, DK_MINIONS = 110, CAT_MINIONS = 4; // [2026-12-02] DK_N_ALL = S5MineMap.DK_HOSTS 수(앞 6 = 악마의 들판, 뒤 18 = 바깥 사냥터 -- 종류는 새끼 메기 뒤에)
     public static final int[] DK_TYPES = nbIdx(1);
     public static final int DK_MINION_TYPE = indexOf("언데드 용병"), CAT_TYPE = indexOf("호수 대왕 메기"), CAT_MINION_TYPE = indexOf("새끼 메기");
     private static int[] nbIdx(int k) { List<Integer> o = new ArrayList<>(); for (int i = 0; i < TYPES.size(); i++) if (TYPES.get(i).nb == k) o.add(i); int[] r = new int[o.size()]; for (int i = 0; i < r.length; i++) r[i] = o.get(i); return r; }
@@ -565,6 +565,8 @@ public final class S5MineMobs {
         { Type u = new Type("언데드 용병", 26, "human", "#d8d0b8").fix(1_200_000, 45_000).expx(1).showLv(145).el(7).asMinion().asFirstStrike().nb(2); u.auraTaken = 3.0; l.add(u); }
         l.add(new Type("호수 대왕 메기", 26, "human", "#4e6040").asBoss().asStay().fix(400_000_000, 420_000).expx(100).showLv(145).el(3).respawn(60 * 60_000L).nb(3));
         l.add(new Type("새끼 메기", 26, "blob", "#5a6a40").fix(3_000_000, 60_000).expx(3).showLv(140).el(3).asMinion().asFirstStrike().nb(4));
+        // [2026-12-02] 몰락한 용병왕이 바깥 사냥터도 떠돈다 -- 맵마다 하나 더(맨 끝, 앞 번호 그대로). 순서 = S5MineMap.DK_HOSTS 7번째부터.
+        for (int i = DK_N; i < DK_N_ALL; i++) l.add(new Type("몰락한 용병왕", 26, "human", "#3a2a30").asBoss().asStay().fix(600_000_000, 450_000).expx(150).showLv(145).el(7).respawn(60 * 60_000L).nb(1));
         return l;
     }
     /** 탑 f층 몬스터(방 몬스터 셋 또는 수문장)를 l 끝에 붙이고 번호를 mi/bi에 적는다. */
@@ -748,7 +750,22 @@ public final class S5MineMobs {
         return out;
     }
 
+    /** [2026-12-02] 몬스터 배치 + 몰락한 용병왕이 떠도는 바깥 사냥터면 언데드 용병 자리와 용병왕(맨 끝, 맵 가운데에서 가장 가까운 2x2). 악마의 들판은 spawnBase가 넣는다. */
     static List<S5MineMap.Mob> spawn(S5MineMap m, long seed) {
+        List<S5MineMap.Mob> fm = spawnBase(m, seed);
+        int hi = S5MineMap.dkHostIndex(m.id);
+        if (hi < DK_N || hi >= DK_TYPES.length) return fm;
+        if (!fm.isEmpty() && TYPES.get(fm.get(fm.size() - 1).type).boss) return fm; // 자기 보스가 있으면 넣지 않는다
+        char[][] t = m.terrainGrid();
+        int hx = -1, hy = -1, hd = Integer.MAX_VALUE;
+        for (int y = 2; y < m.h - 3; y++) for (int x = 2; x < m.w - 3; x++) if (mobCell(t[y][x]) && mobCell(t[y][x + 1]) && mobCell(t[y + 1][x]) && mobCell(t[y + 1][x + 1])) { int d = Math.abs(x - m.w / 2) + Math.abs(y - m.h / 2); if (d < hd) { hd = d; hx = x; hy = y; } }
+        if (hx < 0) return fm;
+        List<S5MineMap.Mob> o = new ArrayList<>(fm);
+        for (int k = 0; k < DK_MINIONS; k++) o.add(new S5MineMap.Mob(o.size(), DK_MINION_TYPE, hx, hy, new int[] { hy * m.w + hx }));
+        o.add(new S5MineMap.Mob(o.size(), DK_TYPES[hi], hx, hy, new int[] { hy * m.w + hx }));
+        return o;
+    }
+    static List<S5MineMap.Mob> spawnBase(S5MineMap m, long seed) {
         if (S5MineMap.isForestRoom(m.id)) return spawnForestRoom(m, seed); // [2026-11-11] 두고개식 미궁 방
         if (S5MineMap.SQ_GATE.equals(m.id)) return new ArrayList<>(); // [2026-11-23] 다람쥐 굴 입구 -- 쉼터
         if (S5MineMap.LAKE.equals(m.id)) return spawnLake(m); // [2026-12-01] 호수 대왕 메기

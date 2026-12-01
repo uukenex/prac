@@ -960,6 +960,11 @@ public class Season5ViewController {
             if (Boolean.TRUE.equals(eo.get("died"))) mineLog(userName, "[웹] 광산 추위에 쓰러짐", String.valueOf(eo.get("message")));
             out.put("e", eo);
         }
+        if (("1".equals(c) || "1".equals(e)) && out.get("p") instanceof java.util.Map) { // [2026-12-02] "바닥 장판 이펙트가 안 보여" -- 위치 알림(p)의 장판은 전투 턴보다 먼저 만들어져, 이번 턴에 생긴 예고(1.2~1.6초)가 1초 늦게 가서 거의 끝나 있었다
+            java.util.List<long[]> zl = s5Service.mineZonesNow(mapId);
+            @SuppressWarnings("unchecked") java.util.Map<String, Object> pm = (java.util.Map<String, Object>) out.get("p");
+            if (zl != null) pm.put("zones", zl);
+        }
         if ("1".equals(m)) { s5Service.mineCtx(userName); out.put("m", s5Service.mineMobs(mapId, x, y)); } // [2026-11-15] 탑 1인 층은 내 몬스터만 // [2026-11-06] 마물의 숲 렉 -- 맵 공유 스냅샷 + 내 둘레만
         long srvMs = (System.nanoTime() - t0) / 1_000_000L;
         out.put("ms", srvMs);

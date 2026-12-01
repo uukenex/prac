@@ -3888,6 +3888,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
     }
     /** 화면에 보낼 장판 {x, y, 터지는 시각, 반경, 종류, 예고 길이}(없으면 null). */
+    @Override
+    public List<long[]> mineZonesNow(String mapId) { S5MineMap m = mapId == null || MINE_ZONES.isEmpty() ? null : S5MineMap.get(mapId); return m == null ? null : mineZoneList(m, System.currentTimeMillis()); }
     static List<long[]> mineZoneList(S5MineMap map, long now) {
         List<long[]> l = MINE_ZONES.get(mineMobPrefix(map));
         if (l == null) return null;
@@ -3913,7 +3915,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         S5MineMap.Mob bm = mineBossOf(map);
         for (int k = 0; k < best.length; k++) {
             if (best[k] <= 0) continue;
-            int d = Math.max(1, (int) Math.round((k == MINE_DK_PUSH_KIND ? mineHpFull(lv, rb) : mineHpMax(lv, rb)) * best[k] / 1000.0 / mineUnityHp(userName))); // [2026-11-17] 우리는 하나 // [2026-12-01] 할버드 후려치기는 "최대 체력의 60%" -- 체력바 100%(갑옷 체력까지, 라이브 시험에서 기본 체력 기준이면 관리자 체력바의 14%뿐이었다)
+            int d = Math.max(1, (int) Math.round((k == MINE_DK_PUSH_KIND ? mineHpFull(lv, rb) : mineHpMax(lv, rb)) * best[k] / 1000.0 / mineUnityHp(userName)));
+            if (k == MINE_DK_PUSH_KIND) { out.put("dkKnockPend", mineElHit(userName, d, 7)); continue; } // [2026-12-02] "날아가고 나서 데미지" -- 이번 턴엔 안 깎고 떨어진 뒤(mineDkLandDmg) // [2026-11-17] 우리는 하나 // [2026-12-01] 할버드 후려치기는 "최대 체력의 60%" -- 체력바 100%(갑옷 체력까지, 라이브 시험에서 기본 체력 기준이면 관리자 체력바의 14%뿐이었다)
             d = mineElHit(userName, d, bm == null || mineBossDead(bm.type) ? 0 : S5MineMobs.TYPES.get(bm.type).elem()); // [2026-12-01] 보스가 없으면(옮겨 다니는 용병왕 등) 무속성 // [2026-11-22] 보스 패턴 = 보스 속성
             sum += d;
             HashMap<String, Object> h = new HashMap<>();
@@ -4930,7 +4933,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             int zd = mineZoneHit(userName, map, x, y, lv, rb, now, hits, out);
             if (zd > 0) { dmgSum += zd; if (killerName == null) killerName = "장판"; S5MineMap.Mob zb = mineBossOf(map); if (zb != null) foeLv = Math.max(foeLv, S5MineMobs.TYPES.get(zb.type).lv()); }
         }
-        if (out.remove("dkKnockPend") != null && hp - dmgSum > 0) mineDkKnock(userName, map, x, y, now, out); // [2026-12-01] 할버드 후려치기
+        { Object kp = out.remove("dkKnockPend"); if (kp instanceof Integer && hp - dmgSum > 0) mineDkKnock(userName, map, x, y, now, out, (Integer) kp); } // [2026-12-01] 할버드 후려치기([2026-12-02] 피해는 떨어진 뒤)
         if (map.boat() && map.terrainAt(x, y) == '~') { // [2026-11-18] 바다 위 -- 몬스터 한 대 1%(고래 2%, 크라켄 3%), 촉수 내려찍기 25%, 물보라 5%. 0이 되면 배가 부서져 마을로(mineBoatHit). 등대 섬 위(배에서 내림)는 배가 안 맞는다
             for (HashMap<String, Object> h : hits) if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); if (zk == 11) boatPct += MINE_BOAT_SMASH_PCT; else if (zk == 12) boatPct += MINE_BOAT_SPLASH_PCT; }
             if (boatPct > 0 && items.getOrDefault(S5MineMap.BOAT_ITEM, 0) > 0) {
@@ -6015,7 +6018,15 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_DK_PUSH = new java.util.concurrent.ConcurrentHashMap<>(); // 이름 -> {dx, dy, 터지는 시각}
     static final java.util.concurrent.ConcurrentHashMap<String, Object[]> MINE_DK_KNOCK = new java.util.concurrent.ConcurrentHashMap<>(); // 이름 -> {떠난 맵, 갈 맵, x, y, 시각}
     /** 할버드 후려치기에 맞고 살아 있다 -- 날려 보낸다(같은 맵이면 바로 자리 저장, 끝에 문이 있으면 다음 위치 알림에서 그 맵으로). */
-    void mineDkKnock(String userName, S5MineMap map, int x, int y, long now, HashMap<String, Object> out) {
+    static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_DK_LAND = new java.util.concurrent.ConcurrentHashMap<>(); // [2026-12-02] 이름 -> {피해, 떨어지는 시각}
+    /** [2026-12-02] 떨어졌으면 미뤄 둔 할버드 후려치기 피해(환경 턴이 부른다, 한 번만). 15초가 지나면 버린다. */
+    static int mineDkLandDmg(String userName, long now) {
+        long[] l = MINE_DK_LAND.get(userName);
+        if (l == null || now < l[1]) return 0;
+        MINE_DK_LAND.remove(userName, l);
+        return now - l[1] > 15_000L ? 0 : (int) l[0];
+    }
+    void mineDkKnock(String userName, S5MineMap map, int x, int y, long now, HashMap<String, Object> out, int dmg) {
         long[] pd = MINE_DK_PUSH.remove(userName);
         int dx, dy;
         if (pd != null && Math.abs(now - pd[2]) <= 3_000L) { dx = (int) pd[0]; dy = (int) pd[1]; }
@@ -6036,6 +6047,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         long dur = Math.max(1_800L, Math.min(3_400L, 1_800L + (Math.abs(fx - x) + Math.abs(fy - y)) * 25L)); // 30칸이면 2.55초
         MINE_STUN.put(userName, Math.max(MINE_STUN.getOrDefault(userName, 0L), now + dur + 200L));
         out.put("stunUntil", MINE_STUN.get(userName));
+        MINE_DK_LAND.put(userName, new long[] { dmg, now + dur });
         if (gate != null) {
             MINE_DK_KNOCK.put(userName, new Object[] { map.id, gate.target, gate.tx, gate.ty, now });
             out.put("dkFly", new long[] { x, y, fx, fy, dur, 1 });
@@ -7352,7 +7364,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("bosses", mineBossList(userName, now)); // [2026-11-18] 목록 만들기는 mineBossList로(보스 창을 열 때 따로 다시 받는다)
         out.put("bossRw", mineBossRwList(userName)); // [2026-11-20] 보스별 오늘 받은 보상 횟수
         { S5MineMap.Mob hb = map == null || S5MineMap.towerFloor(map.id) > 0 ? null : mineBossOf(map); // [2026-11-20] 보스룸에 들어오면 이 보스 오늘 남은 보상
-          if (hb != null && mineBossRwCounted(hb.type)) { HashMap<String, Object> h = new HashMap<>(); h.put("name", S5MineMobs.TYPES.get(hb.type).name); h.put("left", mineBossRwLeft(userName, hb.type)); h.put("max", MINE_BOSS_RW_MAX); out.put("bossRwHere", h); } }
+          if (hb != null && mineBossRwCounted(hb.type) && !(S5MineMobs.dkHostIndex(hb.type) >= 0 && mineBossDead(hb.type))) { /* [2026-12-02] 떠도는 용병왕은 지금 이 맵에 있을 때만 */ HashMap<String, Object> h = new HashMap<>(); h.put("name", S5MineMobs.TYPES.get(hb.type).name); h.put("left", mineBossRwLeft(userName, hb.type)); h.put("max", MINE_BOSS_RW_MAX); out.put("bossRwHere", h); } }
         HashMap<String, int[]> dims = new HashMap<>(); // [2026-11-11] 전체 지도 -- 맵 크기만큼 칸 크기를 다르게
         for (String mid : S5MineMap.ids()) { S5MineMap dm = S5MineMap.get(mid); dims.put(mid, new int[] { dm.w, dm.h }); }
         out.put("mapDims", dims);
@@ -12439,7 +12451,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         boolean harpyMap = S5MineMap.HARPY_NEST.equals(map.id); // [2026-11-11] 하피 돌풍
         boolean undead = mineDkUndeadAt(map, x, y, now); // [2026-12-01] 언데드 땅 -- 초당 최대 체력 2%
         if (undead) out.put("undead", true);
-        if (map.cold() <= 0 && !raid && !hot && !thunderMap && !harpyMap && !undead) { MINE_COLD.remove(userName); return out; }
+        int landDmg = mineDkLandDmg(userName, now); // [2026-12-02] 할버드 후려치기 -- 날아가 떨어진 뒤의 피해
+        if (map.cold() <= 0 && !raid && !hot && !thunderMap && !harpyMap && !undead && landDmg <= 0) { MINE_COLD.remove(userName); return out; }
         if (map.cold() > 0) out.put("nextBlizzardAt", S5MineMap.nextBlizzard(map.id, now));
         ColdState cs = MINE_COLD.computeIfAbsent(userName, u -> new ColdState());
         long from = map.version().equals(cs.mapVer) ? Math.max(cs.at, now - MINE_COLD_MAX_GAP_MS) : now;
@@ -12533,8 +12546,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (hb != null) gustDmg = mineLvTake(gustDmg, lv, S5MineMobs.TYPES.get(hb.type).lv());
         }
         if (gustDmg > 0) out.put("gustDmg", gustDmg);
-        if (coldDmg + bzDmg + fireDmg + gasDmg + heatDmg + lavaDmg + shockDmg + stormDmg + gustDmg + undeadDmg <= 0) return out;
-        int envDmg = coldDmg + bzDmg + fireDmg + gasDmg + heatDmg + lavaDmg + shockDmg + stormDmg + gustDmg + undeadDmg;
+        if (coldDmg + bzDmg + fireDmg + gasDmg + heatDmg + lavaDmg + shockDmg + stormDmg + gustDmg + undeadDmg + landDmg <= 0) return out;
+        int envDmg = coldDmg + bzDmg + fireDmg + gasDmg + heatDmg + lavaDmg + shockDmg + stormDmg + gustDmg + undeadDmg + landDmg;
         if (mineBerserkInvul(userName, now)) { out.put("berserkInv", true); return out; } // [2026-11-20] "광전사 불굴을 모든 피해에" -- 무적 중엔 환경 피해(한기/눈보라/더위/용암/전기/불벼락/가스/돌풍)도 없음
         if (shockDmg > 0) out.put("shockDmg", shockDmg);
         if (stormDmg > 0) out.put("stormDmg", stormDmg);
@@ -12546,6 +12559,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int hp = mineHpNow(lrow, now, lock, rb) - envDmg;
         if (lavaDmg > 0) out.put("lavaDmg", lavaDmg);
         if (undeadDmg > 0) out.put("undeadDmg", undeadDmg); // [2026-12-01]
+        if (landDmg > 0) out.put("landDmg", landDmg); // [2026-12-02]
         if (coldDmg > 0) out.put("coldDmg", coldDmg);
         if (heatDmg > 0) out.put("heatDmg", heatDmg);
         if (bzDmg > 0) out.put("blizzardDmg", bzDmg);
@@ -12554,7 +12568,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (hp <= 0 && mineBerserkSave(userName, items, now, out)) hp = 1; // [2026-11-20] 광전사 불굴 -- 환경 피해로 쓰러질 참이어도
         if (hp <= 0) {
             boolean spell = fireDmg + gasDmg + gustDmg > 0, burnt = lavaDmg > 0 && !spell, shocked = shockDmg + stormDmg > 0 && !spell && !burnt; // [2026-11-05] 천둥 황소
-            if (spell || burnt || shocked || undeadDmg > 0) lock = mineLockUp(userName, lock, out); // 대주교 마법 = 전투 사망(최대 체력 잠금), [2026-10-28] 용암도(보스전)
+            if (spell || burnt || shocked || undeadDmg > 0 || landDmg > 0) lock = mineLockUp(userName, lock, out); // 대주교 마법 = 전투 사망(최대 체력 잠금), [2026-10-28] 용암도(보스전)
             hp = mineHpCapN(lv, lock, rb);
             mineDisengageAll(userName);
             MINE_COLD.remove(userName);
@@ -12563,7 +12577,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     : heatDmg > 0 && coldDmg + bzDmg == 0 ? (map.sun() > 0 ? "☀️ 뜨거운 햇볕에 쓰러졌어요... " : "🥵 더위를 견디지 못하고 쓰러졌어요... ") + mineRespawnMsg(userName, items, now)
                     : "🥶 " + (bzDmg > 0 ? "눈바람에 휩쓸려" : "추위를 견디지 못하고") + " 쓰러졌어요... " + mineRespawnMsg(userName, items, now));
         }
-        if (out.containsKey("died") && undeadDmg > 0 && undeadDmg * 2 >= envDmg) out.put("message", "💀 언데드 땅에 생명을 빼앗겨 쓰러졌어요... " + mineRespawnMsg(userName, items, now) + mineLockText(out)); // [2026-12-01]
+        if (out.containsKey("died") && landDmg > 0) out.put("message", "💀 " + MINE_DK_NAME + "의 할버드에 날아가 떨어지며 쓰러졌어요... " + mineRespawnMsg(userName, items, now) + mineLockText(out)); // [2026-12-02]
+        else if (out.containsKey("died") && undeadDmg > 0 && undeadDmg * 2 >= envDmg) out.put("message", "💀 언데드 땅에 생명을 빼앗겨 쓰러졌어요... " + mineRespawnMsg(userName, items, now) + mineLockText(out)); // [2026-12-01]
         if (out.containsKey("died") && mineWbDownUntil(userName, now) > 0) out.put("wbDown", mineWbDownUntil(userName, now)); // [2026-11-17] 그 자리에서 10초
         if (save || out.containsKey("died")) { dao.updateMineCombat(userName, lv, exp, hp, now, 0); MINE_HP_VIRT.remove(userName); }
         else mineHpKeep(userName, row, hp, now);

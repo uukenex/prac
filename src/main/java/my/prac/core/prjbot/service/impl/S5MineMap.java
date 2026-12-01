@@ -170,7 +170,10 @@ public final class S5MineMap {
     public static final String SUPERNOVA_CODE = "SUPERNOVA", SUPERNOVA_NAME = "초신성 조각";
     public static final int SUPERNOVA_GRADE = 88;
     // [2026-12-01] 몰락한 용병왕이 떠도는 들판(S5MineMobs.DK_N과 같은 수, 같은 순서 -- 들판마다 용병왕 종류 하나) -- 매시 정각 한 곳, 30분에 다른 곳
-    public static final String[] DK_HOSTS = { DEMON_EAST, DEMON_WEST, DEMON_EAST2, DEMON_WEST2, DEMON_EAST3, DEMON_WEST3 };
+    // [2026-12-02] "악마의 들판뿐만 아니라 전체 맵으로 이동 대상(마을, 바다, 광산 속 제외)" -- 바깥 사냥터를 뒤에 붙인다(앞 6개 순서 = 용병왕 종류 번호와 짝, 바꾸지 말 것).
+    //  이미 자기 보스가 있는 맵(동쪽 성곽/성당 옛터/용암섬/설산 봉우리/마물의 숲 입구/최후의 방어선)은 보스 = 몬스터 목록 맨 끝이라 함께 둘 수 없어 뺐다.
+    public static final String[] DK_HOSTS = { DEMON_EAST, DEMON_WEST, DEMON_EAST2, DEMON_WEST2, DEMON_EAST3, DEMON_WEST3,
+        "field", "desert", "beach", "island", "north", "steppe", "snow1", "snow2", "snow3", "royalroad", "archi", "isle1", "isle2", "isle3", "isle4", "isle5", "isle6", "snowroad" };
     public static int dkHostIndex(String id) { for (int i = 0; i < DK_HOSTS.length; i++) if (DK_HOSTS[i].equals(id)) return i; return -1; }
     public static String towerStairId(int f) { return "tw" + f + "s"; }
     public static boolean towerStairRoom(String id) { return id != null && id.endsWith("s") && towerFloor(id) > 0; }

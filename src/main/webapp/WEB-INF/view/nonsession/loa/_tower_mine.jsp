@@ -4441,7 +4441,7 @@ var TowerMine = (function () {
   // [2026-12-01] 몰락한 용병왕 할버드 후려치기 -- "날아가는 이펙트 필수(천천히 넉백되는 것)". 맞은 자리에서 보랏빛 반달 베기 + 충격파, 나는 포물선을 그리며
   //  빙글빙글 돌면서 천천히(거리에 따라 1.5~3.2초, 처음엔 빠르고 점점 느리게) 날아가고, 뒤로 잔상과 망령 연기가 남는다. 땅에 닿으면 한 번 튀고 흙먼지 + 금.
   //  맵 끝 문 너머로 날아갈 땐 끝에서 어둠 소용돌이에 빨려 들어간다(새 맵은 villageOut이 다 날아간 뒤에). dkFlyFx = {x0, y0, x1, y1, t0, dur, out}
-  var dkFlyFx = null, dkFlyBoom = [], dkPushWarnFx = null, dkGhostC = null, DK_PUSH_WARN = 1600;
+  var dkFlyFx = null, dkFlyBoom = [], dkPushWarnFx = null, dkGhostC = null, DK_PUSH_WARN = 1600, dkLandUntil = 0; // [2026-12-02] dkLandUntil = 떨어진 피해를 받을 때까지 환경 턴을 보낸다
   function dkFlyStart(a) {
     var n = performance.now(), p = curPos(n);
     dkFlyFx = { x0: p.x, y0: p.y, x1: a[2], y1: a[3], t0: n, dur: a[4] || 2000, out: !!a[5], m: map && map.id };
@@ -7442,7 +7442,7 @@ var TowerMine = (function () {
       if (d.sqDash) { sqDashFx.push({ a: d.sqDash, t0: performance.now() }); floats.push({ x: d.sqDash[2] + 1, y: d.sqDash[3] - 0.5, text: '⚡ 전광석화!', color: '#ffe84a', big: true, t0: performance.now() }); } // [2026-11-23] 최강다람쥐
       if (d.push) { var pc0 = curPos(performance.now()); surfStart(pc0.x, pc0.y, d.push[0], d.push[1]); setPos(d.push[0], d.push[1]); try { savePos(); } catch (e) { } msg('💦 물보라에 벽까지 밀려났어요!', 1600); } // [2026-11-24] 순간 이동 대신 파도에 실려 간다(시안 승인) // [2026-11-23] 베히모스 물보라 분출(오른쪽/아래/위)
       if (d.dkPushWarn) { dkPushWarnFx = { dx: d.dkPushWarn[0], dy: d.dkPushWarn[1], at: d.dkPushWarn[2] }; msg('🔱 용병왕이 할버드를 크게 휘두르려 해요!', 1400); } // [2026-12-01] 할버드 후려치기 예고
-      if (d.dkFly) { dkFlyStart(d.dkFly); if (!d.dkFly[5]) { setPos(d.dkFly[2], d.dkFly[3]); try { savePos(); } catch (e) { } } flashT0 = performance.now(); msg(d.dkFly[5] ? '💀 할버드에 맞아 맵 밖으로 날아가요!' : '💀 할버드에 맞아 멀리 날아갔어요!', 1800); } // [2026-12-01] 천천히 날아간다(맵 밖이면 끝에서 villageOut)
+      if (d.dkFly) { dkLandUntil = performance.now() + (d.dkFly[4] || 2000) + 9000; dkFlyStart(d.dkFly); if (!d.dkFly[5]) { setPos(d.dkFly[2], d.dkFly[3]); try { savePos(); } catch (e) { } } flashT0 = performance.now(); msg(d.dkFly[5] ? '💀 할버드에 맞아 맵 밖으로 날아가요!' : '💀 할버드에 맞아 멀리 날아갔어요!', 1800); } // [2026-12-01] 천천히 날아간다(맵 밖이면 끝에서 villageOut)
       if (d.pull) { pullFx = null; setPos(d.pull[0], d.pull[1]); try { savePos(); } catch (e) { } flashT0 = performance.now(); msg('🪝 보스에게 끌려갔어요!', 1600); } // [2026-11-23]
       if (d.roar) { flashT0 = performance.now(); msg(wbInfo && wbInfo.bh ? '🐋 베히모스의 울음! 잠깐 움직일 수 없어요.' : '🐉 거룡의 포효! 잠깐 움직일 수 없어요.', 2000); } // [2026-11-15]
       if (d.bhKnock && !d.push && d.fly) { var pfl = curPos(performance.now()); surfStart(pfl.x, pfl.y, d.fly[0], d.fly[1], Math.max(900, Math.min(1500, 500 + (Math.abs(d.fly[0] - pfl.x) + Math.abs(d.fly[1] - pfl.y)) * 14))); } // [2026-11-30] "날아가는(쭉 밀리는) 모션" -- 성벽 너머 끝까지 파도에 실려 간다(맵은 다 간 뒤에)
@@ -7528,7 +7528,7 @@ var TowerMine = (function () {
   // [2026-10-28] 성당 옛터 -- 같은 환경 턴으로 대주교 마법(불벼락 = 대주교 12칸 안, 어둠가스 = 맵 전체)을 받는다. 예고 후 화면 효과.
   var raid = null, raidFx = { fire: 0, gas: 0 }, raidWarned = {};
   function coldTick(now) {
-    if (!map || !(map.cold || map.raid || map.hot || map.thunder || nbGroundHere()) || busy || coldBusy || fade || now - lastColdT < 1000) return; // [2026-10-28] 더운 곳(hot)도
+    if (!map || !(map.cold || map.raid || map.hot || map.thunder || nbGroundHere() || dkLandUntil > now) || busy || coldBusy || fade || now - lastColdT < 1000) return; // [2026-12-02] 할버드 후려치기 -- 떨어진 뒤 피해(환경 턴) // [2026-10-28] 더운 곳(hot)도
     lastColdT = now; coldBusy = true;
     var mid = map.id;
     tickE = function (d) { // [2026-11-03] 1초 턴(presTick)에 함께 -- 응답의 e
@@ -7538,6 +7538,7 @@ var TowerMine = (function () {
       cold = { eff: d.coldEff, lv: d.cold, def: d.coatDef, nextBz: d.nextBlizzardAt, heat: d.heat || 0, heatRate: d.heatRate, coldRate: d.coldRate, rb: d.rebirth || 0 };
       var t = performance.now();
       if (d.coldDmg) floats.push({ x: P.x + 0.3, y: P.y - 0.2, text: '-' + d.coldDmg + '❄', color: '#9fd8ff', t0: t });
+      if (d.landDmg) { dkLandUntil = 0; flashT0 = t; floats.push({ x: P.x, y: P.y - 0.6, text: '💀 할버드 후려치기 -' + d.landDmg, color: '#d8a8ff', big: true, t0: t }); } // [2026-12-02] 날아가 떨어진 뒤
       if (d.heatDmg) { floats.push({ x: P.x + 0.3, y: P.y - 0.2, text: '-' + d.heatDmg + '☀', color: '#ffb347', t0: t }); if (!heatWarned) { heatWarned = true; msg(map.archi ? '☀️ 한낮의 햇볕이 뜨거워요! 🌴 야자수 그늘에서는 괜찮아요.' : '🥵 방한 장비를 낀 채로는 너무 더워요! 🎒 장비에서 벗으면 괜찮아요.', 3600); } }
       if (d.blizzardDmg) { flashT0 = t; floats.push({ x: P.x, y: P.y - 0.7, text: '🌨️ -' + d.blizzardDmg, color: '#ffffff', big: true, t0: t }); msg('🌨️ 눈바람에 휩쓸렸어요! 최대 체력의 10%를 잃었어요.', 2800); }
       else if (d.blizzardSafe) msg('🔥 모닥불 곁에서 눈바람을 피했어요!', 2200);
