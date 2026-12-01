@@ -5929,11 +5929,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     d.pat[3] = now + (rage ? 4_500L : 6_000L);
                     double ux = Math.cos(a0), uy = Math.sin(a0);
                     int ex = s.fx, ey = s.fy;
+                    long[] gc = MINE_DK_GROUND.get(map.id); // [2026-12-01] 시뮬레이션: 돌진이 같은 쪽으로 이어져 기마 땐 56%를 언데드 땅 밖(맵 구석)에 있었다 -- 끝 칸은 땅 안(가장자리 2칸 안쪽)까지만
+                    boolean gcOn = gc != null && gc[2] > now;
                     for (int k = 2; k <= 10; k += 2) {
                         int zx = (int) Math.round(cx + ux * k), zy = (int) Math.round(cy + uy * k);
                         if (!map.inside(zx, zy)) break;
                         mineZoneAdd(map, zx, zy, now + 1_200L, 1, 30, 1_200L, 260, 0);
-                        if (mineDkFootOk(map, zx, zy)) { ex = zx; ey = zy; }
+                        if (mineDkFootOk(map, zx, zy) && (!gcOn || Math.max(Math.abs(zx - gc[0]), Math.abs(zy - gc[1])) <= MINE_DK_GROUND_R - 2)) { ex = zx; ey = zy; }
                     }
                     d.chargeAt = now + 1_250L; d.cgx = ex; d.cgy = ey;
                 }
