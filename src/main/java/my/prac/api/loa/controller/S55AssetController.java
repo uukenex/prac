@@ -13,6 +13,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPOutputStream;
 
+import javax.annotation.PostConstruct;
+import javax.annotation.Resource;
 import javax.servlet.ServletContext;
 import javax.servlet.http.HttpServletRequest;
 
@@ -26,6 +28,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+
+import my.prac.core.prjbot.dao.BotS5DAO;
 
 /**
  * [2026-11-03] 시즌 5.5(광산) 경량화 -- "로딩도 빠르게" 요청.
@@ -47,6 +51,10 @@ import org.springframework.web.bind.annotation.ResponseBody;
  *   <li>화면은 _s55_loader.jsp(S55Load)가 조각을 한꺼번에 받고(받기가 멈추면 끊고 다시), 다 모이면 이어 붙여 한 번에 실행한다 --
  *       자바스크립트 내용은 예전 한 파일과 글자 하나 다르지 않다. 조각을 못 받으면 통파일(?v=빌드)로 한 번 더.</li>
  *   <li>tower.css는 한 덩어리 그대로(화면 그리기 전에 필요), 주소만 내용 해시(?h=)로 -- 안 바뀌면 배포해도 다시 받지 않는다.</li>
+ *   <li>같은 날 배포 뒤 재 보니 Cloudflare를 거친 요청은 새로 받을 때 40%쯤이 15초 넘게 응답이 없었고(연결이 버려져 2/6/8초씩 늦거나 아예 안 됨),
+ *       웹소켓이 쓰는 서울 CloudFront(설정 S55_WS_HOST)로는 48개 모두 0.03~0.13초였다("파일 받는 걸 웹소켓 서버에서 받으면?") --
+ *       설정이 있으면 화면 파일(조각/스타일)을 그 주소에서 먼저 받고, 다시 받을 땐 Cloudflare와 번갈아. 다른 주소에서 읽으므로 Access-Control-Allow-Origin: *.
+ *       서버 IP는 쓰지 않는다(CloudFront 도메인만).</li>
  * </ul>
  */
 @Controller
@@ -80,6 +88,28 @@ public class S55AssetController {
 
     @Autowired
     private ServletContext servletContext;
+    @Resource(name = "core.prjbot.BotS5DAO")
+    private BotS5DAO s5Dao;
+    private static volatile S55AssetController ME;
+    private static volatile String altHost = "";
+    private static volatile long altAt;
+
+    @PostConstruct
+    void init() { ME = this; }
+
+    /** 화면 파일을 먼저 받을 주소("https://xxx.cloudfront.net", 없으면 "") -- 설정 S55_WS_HOST(웹소켓이 쓰는 서울 CloudFront), 1분마다 다시 읽는다. */
+    static String altHost() {
+        long now = System.currentTimeMillis();
+        S55AssetController me = ME;
+        if (me != null && me.s5Dao != null && now - altAt > 60_000L) {
+            altAt = now;
+            try {
+                String w = me.s5Dao.selectConfigValue("S55_WS_HOST");
+                altHost = w != null && w.trim().matches("[A-Za-z0-9.:-]{1,100}") ? "https://" + w.trim() : "";
+            } catch (Exception ignore) { }
+        }
+        return altHost;
+    }
 
     @GetMapping("/s55/{file:.+}")
     @ResponseBody
@@ -93,14 +123,15 @@ public class S55AssetController {
             if (b == null) {
                 // 다른 배포의 조각 -- 스크립트 조각은 엉뚱한 내용을 주면 안 되니 404(저장 금지, 화면은 통파일로 다시 받는다).
                 // 스타일은 지금 것을 그대로(저장 금지) -- 배포 직전에 열린 화면도 모양은 나오게.
-                if (!file.endsWith(".css")) return ResponseEntity.status(HttpStatus.NOT_FOUND).header("Cache-Control", "no-store").body(new byte[0]);
+                if (!file.endsWith(".css")) return ResponseEntity.status(HttpStatus.NOT_FOUND).header("Cache-Control", "no-store").header("Access-Control-Allow-Origin", "*").body(new byte[0]);
                 b = whole(servletContext, ctx, file);
                 keep = false;
             }
         } else b = whole(servletContext, ctx, file);
         if (b.raw.length == 0) return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         MediaType type = file.endsWith(".css") ? MediaType.valueOf("text/css;charset=UTF-8") : MediaType.valueOf("application/javascript;charset=UTF-8");
-        ResponseEntity.BodyBuilder rb = ResponseEntity.ok().contentType(type).header("Vary", "Accept-Encoding").header("Cache-Control", keep ? LONG_CACHE : "no-store");
+        ResponseEntity.BodyBuilder rb = ResponseEntity.ok().contentType(type).header("Vary", "Accept-Encoding").header("Cache-Control", keep ? LONG_CACHE : "no-store")
+                .header("Access-Control-Allow-Origin", "*"); // [2026-12-01] CloudFront 주소(다른 도메인)에서도 화면이 읽게 -- 공개 파일
         String ae = req.getHeader("Accept-Encoding");
         if (ae != null && ae.toLowerCase().contains("gzip") && b.gz.length > 0) return rb.header("Content-Encoding", "gzip").body(b.gz);
         return rb.body(b.raw);
@@ -109,12 +140,13 @@ public class S55AssetController {
     /** 화면(JSP)용 -- S55Load(...)에 넘길 목록 JSON: [{"n":"tower.js","w":통파일 주소,"p":[조각 주소...],"l":[조각 글자 수...]}, ...]. */
     public static String loadJson(ServletContext sc, String ctx, String build, String... files) {
         StringBuilder sb = new StringBuilder("[");
+        String alt = altHost();
         for (String f : files) {
             if (!FILES.contains(f)) continue;
             if (sb.length() > 1) sb.append(',');
             String u = ctx + "/loa/s55/" + f;
             List<Blob> ps = parts(sc, ctx, f);
-            sb.append("{\"n\":").append(jsStr(f)).append(",\"w\":").append(jsStr(u + "?v=" + build)).append(",\"p\":[");
+            sb.append("{\"n\":").append(jsStr(f)).append(",\"a\":").append(jsStr(alt)).append(",\"w\":").append(jsStr(u + "?v=" + build)).append(",\"p\":[");
             for (int i = 0; i < ps.size(); i++) sb.append(i > 0 ? "," : "").append(jsStr(u + "?h=" + ps.get(i).hash));
             sb.append("],\"l\":[");
             for (int i = 0; i < ps.size(); i++) sb.append(i > 0 ? "," : "").append(ps.get(i).chars);
@@ -126,7 +158,7 @@ public class S55AssetController {
     /** 화면(JSP)용 -- tower.css 주소(내용 해시). */
     public static String cssHref(ServletContext sc, String ctx, String build) {
         List<Blob> ps = parts(sc, ctx, "tower.css");
-        return ctx + "/loa/s55/tower.css?" + (ps.isEmpty() ? "v=" + build : "h=" + ps.get(0).hash);
+        return altHost() + ctx + "/loa/s55/tower.css?" + (ps.isEmpty() ? "v=" + build : "h=" + ps.get(0).hash); // [2026-12-01] 서울 CloudFront(설정이 있으면)
     }
 
     /** [2026-11-24] 캐릭터 그림 코드(_mine_char.jsp) 해시 -- 화면이 저장해 둔 캐릭터 그림(IndexedDB)을 이 값이 바뀔 때만 다시 그린다. */
