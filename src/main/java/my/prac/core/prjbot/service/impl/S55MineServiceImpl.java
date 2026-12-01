@@ -5909,7 +5909,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (!d.mounted && h10 <= (long) bmax * 6) { d.mounted = true; d.shield = 0; d.shieldOn = false; java.util.Arrays.fill(d.pat, now + 2_500L); say = "나와라, 나의 애마여! 다시 한 번 전장을 달리자!"; }
             else if (!d.mounted && h10 <= (long) bmax * 9) {
                 if (!d.shieldOn) { d.shieldOn = true; d.shield = 100; d.shieldAt = now; say = "용병의 맹세가... 나를 지킨다."; }
-                else if (now - d.shieldAt >= MINE_DK_SHIELD_MS) { d.shield = 100; d.shieldAt = now; say = "맹세는 꺾이지 않는다!"; }
+                else if (d.shield <= 0 && now - d.shieldAt >= MINE_DK_SHIELD_MS) { d.shield = 100; d.shieldAt = now; say = "맹세는 꺾이지 않는다!"; } // [2026-12-02] 깨진 뒤 3분이 지나면 다시(깨기 전엔 저절로 차지 않는다)
             }
             boolean rage = h10 <= (long) bmax * 3;
             double cx = s.fx + 0.5, cy = s.fy + 0.5, a0 = Math.atan2(y - cy, x - cx);
@@ -6006,7 +6006,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         DkState d = MINE_DK;
         synchronized (d) {
             d.kills++;
-            if (d.kills % MINE_DK_KILL_STEP == 0 && d.shield > 0) d.shield = Math.max(0, d.shield - MINE_DK_SHIELD_STEP);
+            if (d.kills % MINE_DK_KILL_STEP == 0 && d.shield > 0) { d.shield = Math.max(0, d.shield - MINE_DK_SHIELD_STEP); if (d.shield == 0) d.shieldAt = System.currentTimeMillis(); } // [2026-12-02] 깨진 시각(3분 뒤 다시)
         }
     }
     // [2026-12-01] "용병왕 밀어내기 스킬 -- 최대 체력의 60% 데미지를 주면서 바라보는 방향 맵 끝으로 밀어내도록(끝 방향에 다른 맵이 있다면 다른 맵으로 날려 버림),
@@ -6069,6 +6069,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 o.put("end", (d.hour + 1) * MINE_HOUR_MS);
                 if (!d.half) o.put("move", d.hour * MINE_HOUR_MS + MINE_DK_HALF_MS);
                 o.put("shield", d.shield);
+                if (d.shieldOn && !d.mounted && d.shield <= 0) o.put("shieldBack", d.shieldAt + MINE_DK_SHIELD_MS); // [2026-12-02] 깨진 보호막이 다시 생기는 시각
                 o.put("mounted", d.mounted);
                 if (d.killed) o.put("killed", true);
             }
@@ -10435,12 +10436,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final long MINE_VULN_MS = 5_000L;
     static double mineVulnMul(MobState s, long now) {
         double v = s != null && s.vulnUntil > now && s.vulnPct > 0 ? 1 + s.vulnPct / 100.0 : 1.0;
-        if (s != null && s.nb == 1 && MINE_DK.shield > 0) v *= Math.max(0, 100 - MINE_DK.shield) / 100.0; // [2026-12-01] 몰락한 용병왕 보호막(막는 비율)
+        if (s != null && s.nb == 1 && MINE_DK.shield > 0) v = 0; // [2026-12-01] 몰락한 용병왕 보호막 -- [2026-12-02] "보호막은 절대 뚫리지 않게": 남아 있으면 피해 0(막는 비율 -> 전부)
         if (s != null && s.nb == 3 && MINE_CAT.phase == 2) v *= 2; // [2026-12-01] 뭍에 끌려 나온 호수 대왕 메기 -- 받는 피해 2배
         if (s != null && s.kraken) v *= s.stunUntil > now ? MINE_KRK_STUN_MUL : MINE_KRK_ARMOR; // [2026-11-18] 두꺼운 크라켄 -- 기절하면 2배
         return v;
     }
-    static List<int[]> mineVulnApply(List<int[]> hits, double vul) { if (hits != null && vul != 1) for (int[] h : hits) h[1] = Math.max(h[1] > 0 ? 1 : 0, (int) Math.round(h[1] * vul)); return hits; } // [2026-11-23] 1보다 작은 배율(크라켄·탑 수문장 갑피)도 -- 예전엔 늘리는 것만
+    static List<int[]> mineVulnApply(List<int[]> hits, double vul) { if (hits != null && vul != 1) for (int[] h : hits) h[1] = vul <= 0 ? 0 : Math.max(h[1] > 0 ? 1 : 0, (int) Math.round(h[1] * vul)); return hits; } // [2026-12-02] 배율 0(용병왕 보호막)이면 0 // [2026-11-23] 1보다 작은 배율(크라켄·탑 수문장 갑피)도 -- 예전엔 늘리는 것만
     static void mineVulnAdd(MobState s, int pct, long now) { s.vulnPct = Math.min(MINE_VULN_MAX, (s.vulnUntil > now ? s.vulnPct : 0) + pct); s.vulnUntil = now + MINE_VULN_MS; }
     static final String[] MINE_ULT_NAME = { "만검진", "일섬참", "각성" };
     // [2026-11-21] "필살기 1종 추가 -- 7초간 모든 데미지 2배(적에게 주는 피해), 현재 체력 2배(최대 체력을 잠시 넘는다), 레벨당 지속 시간 1초씩, 키는 V"(시안 승인: 삼태극 위 노란 불꽃).
