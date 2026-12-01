@@ -7887,11 +7887,11 @@ var TowerMine = (function () {
   //  모든 화면에서 같은 자리에 보인다. 길을 막지 않고(지나갈 수 있음), 7초마다 셋 중 하나꼴로 3.6초 말풍선. 외형은 번호로 정해진다.
   // [2026-11-05] 왕도 주민 소문(유저 이야기) -- 왕도에 있는 동안 1분마다 서버에서 받아 온다
   // [2026-11-05] NPC 대화 사전(업데이트 소식, updLines) -- 어느 맵이든 1분마다 함께 받아, 왕도 주민과 마을 NPC가 가끔 말한다
-  var gossip = [], updLines = [], gossipT = -1e9;
+  var gossip = [], updLines = [], dkLines = [], gossipT = -1e9;
   function gossipTick(now) {
     if (!map || now - gossipT < 60000) return;
     gossipT = now;
-    api('/api/tower-mine-gossip').then(function (d) { /* [2026-11-06] 소켓이 열려 있으면 소켓으로 */ if (d && d.lines) gossip = d.lines; if (d && d.updates) updLines = d.updates; }).catch(function () { });
+    api('/api/tower-mine-gossip').then(function (d) { /* [2026-11-06] 소켓이 열려 있으면 소켓으로 */ if (d && d.lines) gossip = d.lines; if (d && d.updates) updLines = d.updates; if (d) dkLines = d.dk || []; }).catch(function () { });
   }
   // [2026-11-05] 용병(동료) -- 평소엔 내가 지나온 칸을 두세 칸 뒤에서 따라오고, 전투 턴(서버)이 고른 몬스터 옆 칸으로 달려가 싸운다(흩어짐).
   //  체력이 다하면 내 뒤 칸에서 쉰다(흐리게 + 💤). 다른 유저의 용병도 같은 식(쉬는 중/싸우는 칸은 위치 알림으로 온다).
@@ -10616,14 +10616,14 @@ var TowerMine = (function () {
     try { seaDrawFront(now, camX, camY); } catch (e) { } // [2026-11-18] 부표 불꽃 / 지원 함선
     try { krkSwingDraw(now, camX, camY); } catch (e) { } // [2026-11-19] 크라켄 다리 휘두르기
     // [2026-10-27] 왕도 주민(길을 왕복, 가끔 말풍선)
-    if (map.citizens && map.citizens.length) {
+    if (map.citizens && map.citizens.length && !nbEvac()) { // [2026-12-02] 용병왕이 와서 대피하면 주민도 숨는다
       var tc = nowSrv(), cwin = Math.floor(tc / 7000);
       for (var ci = 0; ci < map.citizens.length; ci++) {
         var cp = citPos(map.citizens[ci], ci, tc), cxp = Math.round(cp.x * TS - camX), cyp = Math.round(cp.y * TS - camY);
         if (cxp < -TS || cyp < -TS * 2 || cxp > W || cyp > H) continue;
         npcShadow(cxp, cyp); // [2026-11-24] 둥근 그림자(모든 NPC 같게)
         ctx.drawImage(citSprite(ci, cp.dir, cp.moving ? 1 + Math.floor(now / 170) % 2 : 0), cxp, cyp - 3 * scale, TS, TS);
-        if (mix(ci + 1, cwin) % 3 === 0 && tc % 7000 < 3600) { var gm = mix(ci + 3, cwin) % 3, gl = gm === 1 && updLines.length ? updLines : gm !== 0 && gossip.length ? gossip : CIT_LINES; drawBubble(gl[mix(ci + 7, cwin) % gl.length], cxp + TS / 2, cyp - 6 * scale, tc % 7000 < 1800 ? 0 : 1); } // [2026-11-05] 셋 중 하나씩 유저 소문 / 업데이트 소식 / 기본 말
+        if (mix(ci + 1, cwin) % 3 === 0 && tc % 7000 < 3600) { var gm = mix(ci + 3, cwin) % 3, gl = gm === 0 && dkLines.length ? dkLines /* [2026-12-02] 용병왕 위치 -- 셋 중 하나 */ : gm === 1 && updLines.length ? updLines : gm !== 0 && gossip.length ? gossip : CIT_LINES; drawBubble(gl[mix(ci + 7, cwin) % gl.length], cxp + TS / 2, cyp - 6 * scale, tc % 7000 < 1800 ? 0 : 1); } // [2026-11-05] 셋 중 하나씩 유저 소문 / 업데이트 소식 / 기본 말
       }
     }
     // [2026-10-24] 다른 유저(이름 없이) -- 1초마다 받은 칸 사이를 걸어서, 인사하면 말풍선

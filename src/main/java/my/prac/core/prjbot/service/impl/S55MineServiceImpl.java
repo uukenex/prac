@@ -12319,7 +12319,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     public List<String> mineGossip() {
         long now = System.currentTimeMillis();
         List<String> out = new ArrayList<>();
-        for (Object[] g : MINE_GOSSIP) if (now - (Long) g[0] <= MINE_GOSSIP_TTL_MS && out.size() < 10) out.add((String) g[1]);
+        for (Object[] g : MINE_GOSSIP) if (now - (Long) g[0] <= MINE_GOSSIP_TTL_MS && out.size() < 10 && !mineDkMoveSay((String) g[1])) out.add((String) g[1]); // [2026-12-02] 지난 "나타났대요/옮겨 갔대요"는 빼고 지금 위치는 mineGossipDk로
         if (now - mineGossipRbAt > 120_000L) {
             mineGossipRbAt = now;
             List<String> rbl = new ArrayList<>();
@@ -12338,6 +12338,24 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         out.addAll(mineGossipRb);
         out.add("환생을 하면 등 뒤에 날개가 돋아난다더라고요.");
+        return out;
+    }
+
+    static boolean mineDkMoveSay(String s) { return s != null && s.contains(MINE_DK_NAME) && (s.endsWith("나타났대요!") || s.endsWith("옮겨 갔대요!")); }
+    // [2026-12-02] "엔피시들이 현재 용병왕 위치 말하게 -- 피해야 한다고" -- 주민 말풍선 셋 중 하나(화면이 1분마다 받아 간다)
+    @Override
+    public List<String> mineGossipDk() {
+        long now = System.currentTimeMillis();
+        mineDkSync(now);
+        DkState d = MINE_DK;
+        String where = null;
+        synchronized (d) { if (d.on && !d.killed && d.host >= 0) where = S5MineMap.nameOf(S5MineMap.DK_HOSTS[d.host]); }
+        List<String> out = new ArrayList<>();
+        if (where == null) return out;
+        out.add("💀 " + MINE_DK_NAME + "이(가) 지금 " + where + "에 있대요! 그쪽은 피해 다니세요.");
+        out.add("방금 " + where + "에서 오는 사람이 그러는데, " + MINE_DK_NAME + "이(가) 거기 있대요. 조심하세요!");
+        out.add(where + " 쪽엔 가지 마세요... " + MINE_DK_NAME + "이(가) 돌아다닌대요.");
+        out.add("언데드 용병들이 " + where + "에 득실거린대요. 웬만하면 피하세요!");
         return out;
     }
 

@@ -1255,6 +1255,7 @@ public class Season5ViewController {
         HashMap<String, Object> out = new HashMap<>();
         out.put("lines", s5Service.mineGossip());
         out.put("updates", s5Service.mineNpcTalk()); // [2026-11-05] NPC 대화 사전
+        out.put("dk", s5Service.mineGossipDk()); // [2026-12-02] 용병왕 지금 위치
         return ResponseEntity.ok(out);
     }
 
