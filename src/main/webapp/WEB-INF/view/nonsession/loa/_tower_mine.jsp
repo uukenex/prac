@@ -4953,6 +4953,8 @@ var TowerMine = (function () {
     { id: 'westroad', name: '마물의 숲 입구 🦣', x: -42, y: 28, fill: '#9a8a5a', ink: '#1a1408', w: 76 }, // [2026-11-05] 왕도 서문 너머(매머드 무리)
     { id: 'antnest', name: '개미굴 🐜', x: -42, y: 172, fill: '#4a2a1a', ink: '#ffd8b0', w: 76 }, // [2026-10-28] 사막 서쪽에서 빠짐
     { id: 'pyramid', name: '피라미드 📦', x: -42, y: 242, fill: '#d8b060', ink: '#3b2a10', w: 76 }, // 개미굴을 빠져나오면
+    { id: 'pyramidb', name: '피라미드 지하 🧟', x: 0, y: 0, fill: '#6a5428', ink: '#ffe9b0', w: 76 }, // [2026-12-01] "피라미드 미이라가 있는 곳도 전체 지도에" -- 파라오 미라(개미굴의 무너져 내린 굴 아래)
+    { id: 'sqden1', name: '비밀의 숲 🐿️', x: 0, y: 0, fill: '#2a4a1e', ink: '#f0ffd8', w: 76 }, // [2026-12-01] "비밀의 숲(최강다람쥐 있는 곳)도 전체 지도에, 용의 반지로 갈 수 있게" -- 다람쥐 굴(입구 쉼터도 이 칸)
     { id: 'cave2', name: '광산 동굴 2층', x: 52, y: 122, fill: '#4a3d33', ink: '#fff' },
     { id: 'cave1', name: '광산 동굴 1층', x: 52, y: 192, fill: '#6b5b4b', ink: '#fff' },
     { id: 'dungeon', name: '요일 던전', x: 52, y: 252, fill: '#5b4d40', ink: '#fff' },
@@ -4994,8 +4996,8 @@ var TowerMine = (function () {
       links: [['field', '@desert'], ['field', 'cave1'], ['cave1', 'cave2'], ['cave2', 'cave3'], ['cave3', 'cave4'], ['field', 'dungeon'], ['field', 'castle'], ['castle', 'lake'], ['castle', 'mithrilmine'], ['field', 'beach'], ['beach', '@sea', 'sea'], ['beach', '@snow', 'sea']] },
     { id: 'desert', name: '🏜️ 사막·왕도', vh: 460, tx: 226, // [2026-11-20] 왕도 축소도(실제 맵 그림)가 들어가게 왕도 둘레를 넓혔다
       nodes: [['ruins', 160, 30], ['royalroad', 160, 100], ['@snowtown', 268, 100, 'snow', '❄️ 설산 마을 ▶'], ['city', 160, 195], ['westroad', 44, 195], ['forestmaze', 44, 120], ['harpynest', 44, 50], ['harpyferry', -64, 50], ['steppe', 160, 295], ['desert', 160, 365],
-        ['antnest', 44, 365], ['pyramid', 44, 435], ['@plain', 172, 435, 'plain', '🌾 평원 ▼']],
-      links: [['royalroad', 'ruins'], ['royalroad', '@snowtown'], ['royalroad', 'city'], ['city', 'westroad'], ['westroad', 'forestmaze'], ['forestmaze', 'harpynest'], ['harpynest', 'harpyferry'], ['city', 'steppe'], ['steppe', 'desert'], ['desert', 'antnest', 'fall', '🕳️'], ['antnest', 'pyramid'], ['desert', '@plain']] },
+        ['antnest', 44, 365], ['pyramid', 44, 435], ['@plain', 172, 435, 'plain', '🌾 평원 ▼'], ['sqden1', -64, 120], ['pyramidb', -64, 435]], // [2026-12-01] 비밀의 숲(미궁 옆), 피라미드 지하(개미굴 아래)
+      links: [['royalroad', 'ruins'], ['royalroad', '@snowtown'], ['royalroad', 'city'], ['city', 'westroad'], ['westroad', 'forestmaze'], ['forestmaze', 'harpynest'], ['harpynest', 'harpyferry'], ['city', 'steppe'], ['steppe', 'desert'], ['desert', 'antnest', 'fall', '🕳️'], ['antnest', 'pyramid'], ['desert', '@plain'], ['forestmaze', 'sqden1'], ['antnest', 'pyramidb']] },
     { id: 'snow', name: '❄️ 설원·설산', vh: 420,
       nodes: [['snowpeak', 160, 30], ['snowroad', 160, 90], ['snowtown', 160, 150], ['@royal', 46, 150, 'desert', '🏰 왕도 ◀'], ['snowcave', 272, 160], ['snowcave2', 272, 220], ['snow3', 160, 210], ['snow2', 160, 270], ['snow1', 160, 330],
         ['north', 160, 390], ['@beach2', 276, 390, 'plain', '⛵ 바닷가']],
@@ -5602,7 +5604,7 @@ var TowerMine = (function () {
       Object.keys(N).forEach(function (k) {
         var n = N[k], flr = WORLD_FLOOR[n.id], dm = (st && st.mapDims && st.mapDims[n.id]) || [100, 100]; // [2026-11-11] "실제 맵 크기를 반영해 크기가 조금씩 다르게" -- 넓이의 제곱근 비율(10칸 미궁 ~ 300칸 다도해)
         var nw = Math.round(14 + 5.2 * Math.sqrt(dm[0])), nh = Math.round(8 + 1.9 * Math.sqrt(dm[1]));
-        var isHere = map && (map.id === n.id || (n.id === 'archi' && map.archi && !info[map.id]) || (n.id === 'forestmaze' && /^forest/.test(map.id)) || (n.id === 'towergate' && !!map.tower)); // [2026-11-11] 미궁 방/끝방은 미궁 한 칸
+        var isHere = map && (map.id === n.id || (n.id === 'archi' && map.archi && !info[map.id]) || (n.id === 'forestmaze' && /^forest/.test(map.id)) || (n.id === 'sqden1' && map.id === 'sqgate') || (n.id === 'towergate' && !!map.tower)); // [2026-11-11] 미궁 방/끝방은 미궁 한 칸
         if (isHere) here = { x: n.x, y: n.y };
         worldNodeXY[n.id] = { x: n.x, y: n.y };
         var grp = WORLD_GROUP[n.id], ill = bg.ill && bg.ill[n.id];
