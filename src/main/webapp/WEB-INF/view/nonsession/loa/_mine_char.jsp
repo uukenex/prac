@@ -67,7 +67,9 @@ window.MineChar = (function () {
     leek:    { prop: 'leek', trail: '#d8f8c0' },
     wand_heart: { prop: 'heart', trail: '#ffc0e0' },
     wand_star:  { prop: 'star', trail: '#fff0a0' },
-    wand_moon:  { prop: 'moon', trail: '#d8c8ff' }
+    wand_moon:  { prop: 'moon', trail: '#d8c8ff' },
+    xbell:   { prop: 'xbell', trail: '#fff0a0' }, // [2026-12-01] 크리스마스 -- 징글벨 지팡이
+    ginger:  { prop: 'ginger', trail: '#f0c890' }  // [2026-12-01] 크리스마스 -- 진저브레드 쿠키
   };
   /** 칼이 아닌 외형 무기. at = 테두리 붙는 그림, af = 빛(테두리 없음). */
   function prop32(g, W, hx, hy, dx, dy, f) {
@@ -96,6 +98,35 @@ window.MineChar = (function () {
       at(13, 0, '#ffffff'); at(13, -1, '#1a1a2a'); at(15, 1, '#a85a5a'); // 눈, 입
       at(8, -3, '#4a6a98'); at(9, -4, '#4a6a98'); at(9, -3, '#4a6a98'); // 등지느러미
       for (i = 3; i <= 12; i += 3) at(i, 0, '#9ab8d8'); // 비늘
+      return;
+    }
+    if (k === 'xbell') { // [2026-12-01] 징글벨 지팡이 -- 초록 자루(금 고리) + 빨간 리본과 호랑가시 잎 + 둥근 금방울(가로 홈, 아래 구멍)
+      for (i = -4; i <= 6; i++) for (j = 0; j < 2; j++) at(i, j, (i + j + 40) % 3 === 0 ? '#1e5a2e' : '#3a8a4a');
+      at(-5, 0, '#ffd23f'); at(-5, 1, '#ffd23f'); for (j = -1; j <= 2; j++) at(7, j, '#ffd23f');
+      [[8, -3], [8, -2], [9, -2], [8, 3], [8, 4], [9, 3]].forEach(function (q) { at(q[0], q[1], '#2a8a3a'); }); // 호랑가시 잎
+      [[8, -1], [8, 2], [9, -1], [9, 2], [8, 0], [8, 1]].forEach(function (q, n) { at(q[0], q[1], n < 4 ? '#e8303a' : '#b01c2c'); }); // 리본 매듭
+      at(9, 0, '#ff4a4a'); at(9, 1, '#ff4a4a'); // 열매
+      blob(12, 0.5, 3.1, function (x, y) { var yy = -y; if (x * x + yy * yy > 1) return false; if (Math.abs(yy + 0.05) < 0.17) return '#7a5a10'; if (yy < -0.55 && Math.abs(x) < 0.2) return '#3a2a08'; return x < -0.25 && yy > 0.2 ? '#fff3b0' : x > 0.45 || yy < -0.5 ? '#c8901a' : '#ffd23f'; }, '#ffd23f');
+      if (f % 2) { af(16, -2, '#ffffff'); af(15, 4, '#fff0a0'); } else { af(17, 1, '#ffffff'); af(14, -3, '#fff0a0'); }
+      return;
+    }
+    if (k === 'ginger') { // [2026-12-01] 진저브레드 쿠키 -- 흰 막대 끝에 생강 쿠키 사람(진한 테두리, 흰 아이싱, 단추, 눈)
+      for (i = -4; i <= 4; i++) for (j = 0; j < 2; j++) at(i, j, j === 0 ? '#ffffff' : '#e8e0d0');
+      var gin = function (ii, jj) { var u = jj - 0.5, v = ii - 11;
+        if (Math.hypot(u, v - 5) <= 2.6) return 1; // 머리
+        if (Math.abs(u) <= 2.2 && v >= -2.5 && v <= 2.6) return 1; // 몸
+        if (Math.abs(v - 1.4) <= 1.1 && Math.abs(u) <= 4.8) return 1; // 팔
+        if (v < -2 && v >= -6 && (Math.abs(u - 1.6) <= 1.1 || Math.abs(u + 1.6) <= 1.1)) return 1; // 다리
+        return 0; };
+      for (i = 4; i <= 18; i++) for (j = -6; j <= 7; j++) {
+        if (!gin(i, j)) continue;
+        var edge = !gin(i + 1, j) || !gin(i - 1, j) || !gin(i, j + 1) || !gin(i, j - 1);
+        at(i, j, edge ? '#8a4a1a' : '#c07a3a');
+      }
+      [[11, -1], [11, 2], [12, -4], [12, 5], [7, -2], [7, 3]].forEach(function (q) { at(q[0], q[1], '#ffffff'); }); // 아이싱
+      at(16, -1, '#2a1a10'); at(16, 2, '#2a1a10'); at(14, 0, '#ffffff'); at(14, 1, '#ffffff'); // 눈, 입
+      at(12, 0, '#e8303a'); at(12, 1, '#e8303a'); at(10, 0, '#3ab84a'); at(10, 1, '#3ab84a'); // 단추
+      if (f % 2) af(19, 3, '#ffffff'); else af(18, -3, '#fff0d0');
       return;
     }
     // 마법소녀 지팡이 -- 자루(리본 감음) + 머리 장식
@@ -282,6 +313,7 @@ window.MineChar = (function () {
     px(g, pants, lx, 12, 2, lh); px(g, boot, lx, 12 + lh, 2, 1);
     px(g, pants, rx, 12, 2, rh); px(g, boot, rx, 12 + rh, 2, 1);
     if (shoe.s === 'wing') { px(g, '#ffffff', lx - 1, 11 + lh); px(g, '#ffffff', rx + 2, 11 + rh); } // 발목의 작은 날개
+    if (shoe.s === 'santa') { px(g, '#ffffff', lx, 11 + lh, 2, 1); px(g, '#ffffff', rx, 11 + rh, 2, 1); } // [2026-12-01] 산타 장화 -- 흰 털 목
     if (shoe.s === 'flame') { px(g, '#ffcf30', lx - 1, 11 + lh); px(g, '#ff6a2a', lx - 1, 12 + lh); px(g, '#ffcf30', rx + 2, 11 + rh); px(g, '#ff6a2a', rx + 2, 12 + rh); } // [2026-10-28] 불꽃 신
     px(g, robe, 4, 7, 8, 5); px(g, robeD, 4, 7, 1, 5); px(g, robeD, 11, 7, 1, 5);
     if (top.s === 'armor') { px(g, shade(robe, 0.35), 5, 7, 6, 1); px(g, shade(robe, 0.2), 5, 9, 6, 1); px(g, '#d9d0b8', 4, 10, 8, 1); }
@@ -309,6 +341,10 @@ window.MineChar = (function () {
     else if (top.s === 'blazer') { if (dir !== 'up') { px(g, '#f8f8fa', 7, 7, 2, 1); px(g, '#c03040', 7, 8, 2, 3); px(g, '#e2b040', 5, 10); } px(g, robeD, 4, 11, 8, 1); }
     else if (top.s === 'gothic') { if (dir !== 'up') px(g, '#c0202a', 7, 7, 2, 2); px(g, '#c0202a', 4, 10, 8, 1); }
     else if (top.s === 'rainbow') { ['#e8433a', '#f08a30', '#ffcf30', '#4fbf6a', '#3a8ae8'].forEach(function (rc, i) { px(g, rc, 4, 7 + i, 8, 1); }); }
+    // [2026-12-01] 크리스마스 치장: 산타 옷 / 크리스마스 스웨터 / 요정 옷
+    else if (top.s === 'santa') { px(g, '#ffffff', 4, 7, 8, 1); if (dir !== 'up') px(g, '#ffffff', 7, 8, 2, 2); px(g, '#1a1a1e', 4, 10, 8, 1); if (dir !== 'up') px(g, '#ffd23f', 7, 10, 2, 1); px(g, '#ffffff', 4, 11, 8, 1); }
+    else if (top.s === 'xsweater') { px(g, shade(robe, -0.2), 5, 7, 6, 1); for (var xs = 4; xs < 12; xs++) px(g, xs % 2 ? '#ffffff' : '#e8303a', xs, 8); if (dir !== 'up') px(g, '#ffffff', 7, 10, 2, 1); px(g, '#e8303a', 4, 11, 8, 1); }
+    else if (top.s === 'elf') { for (var xe = 4; xe < 12; xe++) px(g, xe % 2 ? '#c8202a' : robe, xe, 7); px(g, '#5a3a1a', 4, 10, 8, 1); if (dir !== 'up') px(g, '#ffd23f', 7, 10, 2, 1); for (var xe2 = 4; xe2 < 12; xe2 += 2) px(g, '#c8202a', xe2, 11); }
     else if (KN) { // [2026-11-19] 기사단 판금 -- 가슴판 빛, 어깨받이, 허리띠, 정강이 받이 + 쇠장화
       px(g, KN.a2, 4, 7, 8, 5); px(g, KN.a1, 5, 7, 6, 4); px(g, KN.a2, 3, 7, 2, 2); px(g, KN.a2, 11, 7, 2, 2); px(g, KN.a3, 3, 7, 1, 1); px(g, KN.a3, 11, 7, 1, 1);
       if (dir !== 'up') { px(g, KN.a3, 6, 8, 1, 2); px(g, KN.acc, 7, 9, 2, 1); } else px(g, KN.a3, 7, 8, 2, 2);
@@ -318,6 +354,8 @@ window.MineChar = (function () {
     }
     else px(g, belt, 4, 10, 8, 1);
     if (fem) { px(g, robe, 3, 11, 10, 2); px(g, robeD, 3, 12, 10, 1); } // 치마처럼 퍼지는 아랫단
+    if (top.s === 'santa') px(g, '#ffffff', fem ? 3 : 4, fem ? 12 : 11, fem ? 10 : 8, 1); // [2026-12-01] 산타 옷 흰 털 아랫단
+    if (top.s === 'elf' && fem) for (var xe3 = 3; xe3 < 13; xe3 += 2) px(g, '#c8202a', xe3, 12);
     if (top.s === 'maid' || top.s === 'gothic') px(g, top.s === 'maid' ? '#f8f8fa' : '#c0202a', fem ? 3 : 4, fem ? 12 : 11, fem ? 10 : 8, 1); // [2026-11-06] 프릴 단
     if (fem && (top.s === 'miko' || top.s === 'kimono')) { px(g, top.s === 'miko' ? '#c8303c' : robe, 3, 11, 10, 2); px(g, top.s === 'miko' ? '#a82030' : robeD, 3, 12, 10, 1); }
     if (side) { px(g, robeD, 7, 8, 2, 3); px(g, KN ? KN.a2 : skin, 8, 11); }
@@ -371,6 +409,11 @@ window.MineChar = (function () {
       else if (hat.s === 'sunhat') { px(g, hc, 1, 2, 14, 1); px(g, hc, 4, 0, 8, 2); px(g, '#4a6ad0', 4, 1, 8, 1); px(g, hd, 1, 2); px(g, hd, 14, 2); }
       else if (hat.s === 'kanzashi') { px(g, hc, 10, 0, 2, 2); px(g, '#f4f0f0', 11, 0); px(g, '#e2b040', 9, 1); px(g, '#e2b040', 8, 2); }
       else if (hat.s === 'tiara') { px(g, hc, 5, 1, 6, 1); px(g, hc, 7, 0, 2, 1); px(g, '#ff8ad8', 7, 1, 2, 1); px(g, '#ffffff', 5, 0); px(g, '#ffffff', 10, 0); }
+      // [2026-12-01] 크리스마스 모자: 루돌프 머리띠(뿔 + 빨간 코) / 트리 모자 / 빨간 털모자 / 요정 모자
+      else if (hat.s === 'antler') { px(g, '#c8302a', 4, 1, 8, 1); px(g, hc, 3, 0, 1, 2); px(g, hc, 2, 0); px(g, hc, 4, 0); px(g, hc, 12, 0, 1, 2); px(g, hc, 13, 0); px(g, hc, 11, 0); if (dir === 'down') px(g, '#ff2a2a', 7, 5, 2, 1); else if (side) px(g, '#ff2a2a', 11, 5); }
+      else if (hat.s === 'xtree') { px(g, hc, 6, 1, 4, 1); px(g, hc, 4, 2, 8, 1); px(g, '#ffe14d', 7, 0, 2, 1); px(g, '#ff3a3a', 6, 1); px(g, '#3ad1ff', 10, 2); px(g, '#ffe14d', 5, 2); px(g, '#ff3a3a', 8, 2); }
+      else if (hat.s === 'beanie') { px(g, hc, 4, 0, 8, 2); px(g, '#ffffff', 4, 2, 8, 1); px(g, '#ffffff', 7, 0, 2, 1); px(g, shade(hc, 0.3), 5, 1); px(g, shade(hc, 0.3), 10, 1); }
+      else if (hat.s === 'elf') { px(g, hc, 4, 1, 8, 1); px(g, hc, 6, 0, 5, 1); px(g, hc, 11, 0); px(g, hc, 12, 1); px(g, '#ffd23f', 13, 1); for (var xh = 4; xh < 12; xh += 2) px(g, '#c8202a', xh, 2); }
       else if (hat.s === 'gmcrown') { // 운영자 왕관 -- 뾰족한 큰 왕관 + 보석
         px(g, hc, 3, 1, 10, 2); px(g, hc, 3, 0); px(g, hc, 6, 0); px(g, hc, 9, 0); px(g, hc, 12, 0);
         px(g, '#3ad1ff', 5, 2); px(g, '#ff3b6b', 7, 1, 2, 1); px(g, '#3ad1ff', 10, 2); px(g, '#ffffff', 8, 2);
@@ -833,7 +876,7 @@ window.MineChar = (function () {
     if (ts === 'kimono') { d.kimono = true; d.obi = '#e2b040'; d.collar = '#f8f8fa'; d.noAcc = true; d.pants = null; }
     if (ts === 'miko') { d.skirt = '#c8303c'; if (d.pants) d.pants = '#c8303c'; d.collar = '#f8f8fa'; d.acc = '#c8303c'; d.noAcc = false; }
     if (ts === 'blazer') { d.shirt = '#f8f8fa'; d.tie = true; d.acc = '#c03040'; d.noAcc = false; }
-    if (ts === 'hanbok' || ts === 'fur' || ts === 'gm' || ts === 'tux' || ts === 'hoodie' || ts === 'sailor' || ts === 'star' || ts === 'rainbow' || ts === 'wings' || ts === 'bat' || KN) d.noAcc = true;
+    if (ts === 'hanbok' || ts === 'fur' || ts === 'gm' || ts === 'tux' || ts === 'hoodie' || ts === 'sailor' || ts === 'star' || ts === 'rainbow' || ts === 'wings' || ts === 'bat' || ts === 'santa' || ts === 'xsweater' || ts === 'elf' || KN) d.noAcc = true;
     if (KN) { d.pants = KN.a2; d.legs = KN.a2; d.shoes = '#2a2e3c'; d.top = KN.a1; d.skirt = KN.a2; d.noFace = true; }
     if (hs === 'neko' || hs === 'cat') { d.ears = true; d.earC = hc; }
     if (hs === 'beret') d.beret = hc;
@@ -878,6 +921,17 @@ window.MineChar = (function () {
           if (!KN.lord && F) { add('shield', KN.a2, hdAnd(hdRect(14, 37, 23.5, 51), hdEll(18.75, 44, 6, 9.5))); add('shield', KN.acc, hdRect(17.6, 38.5, 19.9, 49.5)); add('shield', KN.a3, hdEll(18.75, 43, 1.6, 1.6)); }
           if (!KN.lord && B) { add('shield', KN.a2, hdAnd(hdRect(25, 37, 39, 50), hdEll(32, 43.5, 8, 8.5))); add('shield', KN.acc, hdRect(30.8, 38.5, 33.2, 49)); }
         }
+        // [2026-12-01] 크리스마스 옷 -- 산타 옷(흰 털 깃·가운데 줄·아랫단, 검은 허리띠 + 금 버클) / 스웨터(빨강·하양 지그재그 띠, 눈꽃, 짠 아랫단) / 요정 옷(빨간 톱니 깃·아랫단, 갈색 허리띠)
+        var zz = function (u) { return Math.abs(((u + 64) % 4) - 2); };
+        if (ts === 'santa') { add('fur', '#f6f6f6', HCLIP(torso, 34.5, 37)); if (F) add('fur', '#f6f6f6', hdRect(30.6, 37, 33.4, 46)); add('obi', '#1a1a1e', hdRect(c.cx - 9, 41.4, c.cx + 9, 43.6));
+          if (!B) { var sbx = S ? c.cx + 4.6 : 32; add('acc', '#ffd23f', hdRect(sbx - 2.2, 40.9, sbx + 2.2, 44.1)); add('acc', '#1a1a1e', hdRect(sbx - 1.1, 41.8, sbx + 1.1, 43.2)); }
+          add('fur', '#f6f6f6', fem ? hdAnd(hdTrap(44, 53.5, 9.5, 13.5, c.cx), function (u, v) { return v > 50.8; }) : hdRect(c.cx - 9.8, 45, c.cx + 9.8, 47.4)); }
+        if (ts === 'xsweater') { add('top', shade(robe, -0.2), HCLIP(torso, 34.5, 36)); add('acc', '#ffffff', hdAnd(torso, function (u, v) { var z = zz(u) * 0.7; return v > 37.2 + z && v < 38.8 + z; }));
+          add('acc', '#e8303a', hdAnd(torso, function (u, v) { var z = zz(u + 2) * 0.7; return v > 39 + z && v < 40.4 + z; })); if (F) add('acc', '#ffffff', HSTAR(32, 43, 1.9));
+          add('top', shade(robe, -0.22), fem ? hdAnd(hdTrap(44, 53.5, 9.5, 13.5, c.cx), function (u, v) { return v > 51.2; }) : hdRect(c.cx - 9.6, 44.6, c.cx + 9.6, 46.6)); }
+        if (ts === 'elf') { add('acc', '#c8202a', hdAnd(torso, function (u, v) { return v < 35.6 + zz(u) * 0.9; })); add('obi', '#5a3a1a', hdRect(c.cx - 9, 41.6, c.cx + 9, 43.6)); if (!B) add('acc', '#ffd23f', hdRect((S ? c.cx + 4.6 : 32) - 2, 41.1, (S ? c.cx + 4.6 : 32) + 2, 44.1));
+          add('acc', '#c8202a', fem ? hdAnd(hdTrap(44, 53.5, 9.5, 13.5, c.cx), function (u, v) { return v > 53.5 - zz(u) * 1.2; }) : hdAnd(hdRect(c.cx - 9.6, 44.6, c.cx + 9.6, 47.8), function (u, v) { return v < 45.4 + zz(u) * 1.1; })); }
+        if (shoe.s === 'santa') add('fur', '#ffffff', S ? hdRect(26.6, 54.6, 36.6, 56.4) : hdOr(hdRect(24.8, 54.6, 30.6, 56.4), hdRect(33.4, 54.6, 39.2, 56.4))); // 산타 장화 흰 털 목
         if (tail && B) add('tail', tail, hdOr(hdEll(34, 47, 2.4, 2.4), hdEll(37.5, 44, 2.4, 2.6), hdEll(39.5, 40, 2.3, 2.6), hdEll(40, 36.5, 2.1, 2.1)));
         if (shoe.s === 'wing') add('acc', '#ffffff', S ? hdOr(hdTri(28, 58, 24, 55, 25, 60), hdTri(31.5, 58, 27.5, 55, 28.5, 60)) : hdOr(hdTri(26.5, 58, 22, 55, 23.5, 60.5), hdTri(37.5, 58, 42, 55, 40.5, 60.5)));
         if (shoe.s === 'flame') { var fl = S ? hdOr(hdTri(27, 61, 30, 61, 27.5, 55.5), hdTri(31, 61, 34, 61, 31.5, 56)) : hdOr(hdTri(24.5, 61.5, 27.5, 61.5, 25, 55.5), hdTri(36.5, 61.5, 39.5, 61.5, 39, 55.5));
@@ -908,6 +962,21 @@ window.MineChar = (function () {
         if (hs === 'sunhat') { add('hat', hc, hdEll(32, 12.2, S ? 21 : 25, 3.8)); add('hat', hc, HCLIP(hdEll(x0, 9.6, 12, 7.2), -9, 12.2)); add('acc', '#4a6ad0', HCLIP(hdEll(x0, 9.6, 12.1, 7.2), 9.2, 11.4)); add('acc', '#4a6ad0', hdTri(42, 10, 47, 14, 44.5, 9)); }
         if (hs === 'kanzashi') { add('acc', '#e2b040', function (u, v) { return Math.abs((u - 40) * 9 + (v - 12) * 7) < 9 && u > 39.5 && u < 47.5; }); add('hat', hc, hdOr(hdEll(46.2, 4.8, 2.6, 2.6), hdEll(43.6, 2.8, 1.6, 1.6), hdEll(48.8, 2.8, 1.6, 1.6))); add('acc', '#f4f0f0', hdEll(46.2, 4.8, 1, 1)); }
         if (hs === 'tiara') { add('hat', hc, hdOr(hdRect(25, 8.2, 39, 9.8), hdTri(29.2, 8.4, 32, 3.6, 34.8, 8.4))); add('acc', '#ff8ad8', hdEll(32, 7.6, 1.3, 1.3)); add('acc', '#ffffff', hdOr(hdEll(26.5, 7.6, 0.8, 0.8), hdEll(37.5, 7.6, 0.8, 0.8))); }
+        // [2026-12-01] 크리스마스 모자 -- 루돌프 머리띠(갈래진 뿔 + 빨간 코) / 트리 모자(두 층 + 별 + 방울) / 빨간 털모자(골지 + 흰 단 + 방울) / 요정 모자(휘어진 끝 + 금방울 + 톱니 단)
+        if (hs === 'antler') { var ant = function (m) { var X = function (x) { return m ? 64 - x : x; }; var R = function (a, b, cc, dd) { return hdRect(Math.min(X(a), X(cc)), b, Math.max(X(a), X(cc)), dd); }; return hdOr(R(20, 1.5, 22.2, 11.5), R(15.6, 4.2, 22, 6.2), R(15.6, -0.5, 17.8, 6.2), R(22, 0, 24.2, 2.4), R(12.4, 1.6, 15.8, 3.4)); };
+          add('hat', hc, hdOr(ant(false), ant(true))); add('acc', shade(hc, 0.3), hdOr(hdRect(20.4, 2, 21, 10.5), hdRect(43, 2, 43.6, 10.5)));
+          add('hat', '#c8302a', hdAnd(hdEll(32, 21, 15.6, 14.8), function (u, v) { return v > 10.2 && v < 12.6; }));
+          if (F) { add('acc', '#ff2a2a', hdEll(32, 29.4, 2, 1.6)); add('acc', '#ffffff', hdEll(31.3, 28.8, 0.6, 0.5)); } else if (S) add('acc', '#ff2a2a', hdEll(45.2, 29.2, 1.7, 1.5)); }
+        if (hs === 'xtree') { var t1 = hdTri(18.5, 13.5, 45.5, 13.5, 32, 4), t2 = hdTri(22, 8.6, 42, 8.6, 32, -0.4);
+          add('hat', hc, hdOr(t1, t2)); add('acc', hdk, hdOr(hdAnd(t1, function (u, v) { return v > 11.8; }), hdAnd(t2, function (u, v) { return v > 7.2 && v < 8.6; })));
+          add('acc', '#ffffff', hdAnd(t1, function (u, v) { return Math.abs((v - 6) - (u - 20) * 0.42) < 0.55; }));
+          [[25, 11.6, '#ff3a3a'], [37.5, 10.2, '#ffd23f'], [30.5, 6.4, '#3ad1ff'], [40.6, 12.2, '#ff3a3a'], [34.6, 3.6, '#ff8ad8']].forEach(function (q) { add('acc', q[2], hdEll(q[0], q[1], 1.3, 1.3)); });
+          add('acc', '#ffe14d', HSTAR(32, 0.6, 2.4)); }
+        if (hs === 'beanie') { var bn = HCLIP(hdEll(32, 16, 15.8, 12.6), -9, 13.6); add('hat', hc, bn); add('acc', hdk, hdAnd(bn, function (u, v) { return Math.abs(((u + 64) % 4) - 2) < 0.4 && v < 12; }));
+          add('fur', '#f4f4f4', hdAnd(hdEll(32, 21, 15.9, 15.1), function (u, v) { return v > 10.8 && v < 14.6; })); add('fur', '#ffffff', hdEll(32, 3.4, 3.8, 3.4)); add('acc', '#d8d8e0', hdEll(33.2, 4.6, 1.6, 1.2)); }
+        if (hs === 'elf') { add('hat', hc, hdOr(HCLIP(hdEll(30, 10, 14, 8.4), -9, 12.5), hdTri(35, 3.4, 53, 16.5, 42, 12))); add('acc', hdk, hdTri(42, 9, 53, 16.5, 44, 12.2));
+          add('acc', '#c8202a', hdAnd(hdEll(32, 21, 15.6, 14.8), function (u, v) { return v > 10.4 && v < 12.2 + Math.abs(((u + 64) % 4) - 2) * 0.8; }));
+          add('acc', '#ffd23f', hdEll(53.2, 18, 2.5, 2.5)); add('acc', '#b8860b', hdRect(52, 19, 54.4, 19.8)); add('acc', '#ffffff', hdEll(52.4, 17.2, 0.6, 0.6)); }
         if (hs === 'gmcrown') { add('hat', hc, hdOr(hdRect(19, 7, 45, 12.4), hdTri(19, 7.2, 21.5, 0.5, 25, 7.2), hdTri(25.5, 7.2, 28.5, 0.8, 31.5, 7.2), hdTri(32.5, 7.2, 35.5, 0.8, 38.5, 7.2), hdTri(39, 7.2, 42.5, 0.5, 45, 7.2)));
           add('acc', '#3ad1ff', hdOr(hdEll(23, 9.8, 1.5, 1.5), hdEll(41, 9.8, 1.5, 1.5))); add('acc', '#ff3b6b', hdEll(32, 9.4, 2, 1.8)); add('acc', '#ffffff', hdEll(31.3, 8.8, 0.7, 0.7)); }
       }

@@ -14986,7 +14986,20 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         new MineCos("WPN_MOON", "wpn", "초승달 요술봉", "wand_moon", new String[0][]),
         new MineCos("WPN_CANDY", "wpn", "사탕 지팡이", "candy", new String[0][]),
         new MineCos("WPN_FISH", "wpn", "생선", "fish", new String[0][]),
-        new MineCos("WPN_LEEK", "wpn", "대파", "leek", new String[0][])
+        new MineCos("WPN_LEEK", "wpn", "대파", "leek", new String[0][]),
+        // [2026-12-01] "크리스마스 기념 치장 아이템 여러 개 -- 별도 시안 없이 알아서" -- 루비(빨강)/에메랄드(초록) 위주로 싸게. 외형 무기 둘은 다른 외형 무기처럼 무료. 맨 뒤에만 붙인다.
+        new MineCos("HAT_RUDOLPH", "hat", "루돌프 머리띠", "#8a5a2b|antler", new String[][] { mineOre(3, 40), mineCost(1, 2) }),
+        new MineCos("HAT_XTREE", "hat", "트리 모자", "#2e8b3a|xtree", new String[][] { mineCost(7, 4), mineCost(4, 2) }),
+        new MineCos("HAT_BEANIE", "hat", "빨간 털모자", "#c8303a|beanie", new String[][] { mineOre(2, 80) }),
+        new MineCos("HAT_ELF", "hat", "요정 모자", "#2e9a4a|elf", new String[][] { mineCost(7, 3) }),
+        new MineCos("TOP_SANTA", "top", "산타 옷", "#d42a2a|santa", new String[][] { mineCost(1, 6), mineOre(3, 40) }),
+        new MineCos("TOP_XSWEATER", "top", "크리스마스 스웨터", "#2e7a3a|xsweater", new String[][] { mineCost(7, 4), mineOre(2, 60) }),
+        new MineCos("TOP_ELF", "top", "요정 옷", "#2e9a4a|elf", new String[][] { mineCost(7, 5) }),
+        new MineCos("BOT_SANTA", "bottom", "산타 바지", "#c8202a", new String[][] { mineCost(1, 3) }),
+        new MineCos("BOT_ELF", "bottom", "요정 바지", "#2a7a3a", new String[][] { mineCost(7, 2) }),
+        new MineCos("SHOE_SANTA", "shoes", "산타 장화", "#1e1a1e|santa", new String[][] { mineOre(1, 120), mineCost(1, 1) }),
+        new MineCos("WPN_XBELL", "wpn", "징글벨 지팡이", "xbell", new String[0][]),
+        new MineCos("WPN_GINGER", "wpn", "진저브레드 쿠키", "ginger", new String[0][])
     );
     /** [2026-10-28] 바람의 신 -- 화면 한 칸 이동 시간을 기본(140ms)의 1/5로. */
     static final String MINE_COS_SPEED = "SHOE_GM";
