@@ -166,6 +166,12 @@ public final class S5MineMap {
     public static final int SQ_MEDAL_R_GRADE = 87;
     public static final String SUN_STONE_CODE = "SUNLIGHT", SUN_STONE_NAME = "햇빛석"; // [2026-11-23] 두 번째 월드보스 하늘고래 베히모스 보상
     public static final int SUN_STONE_GRADE = 85;
+    // [2026-12-01] 신규 보스(몰락한 용병왕 · 호수 대왕 메기) 보상 -- 용병 장비 칸을 +1~+10으로(왕도 용병소 햇빛 대장장이)
+    public static final String SUPERNOVA_CODE = "SUPERNOVA", SUPERNOVA_NAME = "초신성 조각";
+    public static final int SUPERNOVA_GRADE = 88;
+    // [2026-12-01] 몰락한 용병왕이 떠도는 들판(S5MineMobs.DK_N과 같은 수, 같은 순서 -- 들판마다 용병왕 종류 하나) -- 매시 정각 한 곳, 30분에 다른 곳
+    public static final String[] DK_HOSTS = { DEMON_EAST, DEMON_WEST, DEMON_EAST2, DEMON_WEST2, DEMON_EAST3, DEMON_WEST3 };
+    public static int dkHostIndex(String id) { for (int i = 0; i < DK_HOSTS.length; i++) if (DK_HOSTS[i].equals(id)) return i; return -1; }
     public static String towerStairId(int f) { return "tw" + f + "s"; }
     public static boolean towerStairRoom(String id) { return id != null && id.endsWith("s") && towerFloor(id) > 0; }
     /** [2026-11-24] "59층 수문장에서 죽으면 59층 입구(신설)에서 부활" -- 수문장 층의 입구 방(tw{층}s, 계단방 자리): 왼쪽 문 = 탑 밖, 위 계단 = 수문장의 방. */

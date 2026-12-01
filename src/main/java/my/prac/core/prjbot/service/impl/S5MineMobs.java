@@ -100,6 +100,9 @@ public final class S5MineMobs {
         /** [2026-11-30] 최강다람쥐 -- 레벨이 S5MineMobs.SQ_LV를 따라 오르내린다(능력치는 S55MineServiceImpl.mineSqMul). */
         public boolean sqDyn;
         Type sqDyn() { sqDyn = true; return this; }
+        /** [2026-12-01] 신규 보스 묶음 -- 1 몰락한 용병왕 / 2 언데드 용병 / 3 호수 대왕 메기 / 4 새끼 메기(S55MineServiceImpl.mineDk* / mineCat*). */
+        public int nb;
+        Type nb(int k) { nb = k; return this; }
         Type expx(double m) { expMul = m; return this; } // [2026-11-15]
         /** [2026-11-15] 탑 -- 단계 식 대신 체력/공격을 직접(레벨 90 + 용병 90 + ★2 장비 기준으로 맞춘 값). 경험치는 단계 식 x expMul 그대로. */
         int hpFix, atkFix;
@@ -465,6 +468,7 @@ public final class S5MineMobs {
     /** [2026-11-18] 바다 몬스터 잠수 -- 지금 물속에 있는지(시각으로, 화면 seaDiving과 같은 식). 보통 DIVE_MS마다 DIVE_UNDER_MS, 크라켄 KRAKEN_DIVE_MS마다 KRAKEN_UNDER_MS. */
     public static final long DIVE_MS = 14_000L, DIVE_UNDER_MS = 4_000L, KRAKEN_DIVE_MS = 45_000L, KRAKEN_UNDER_MS = 5_000L;
     public static boolean diving(Type t, int id, long ms) {
+        if (t != null && t.nb == 3) return CAT_UNDER; // [2026-12-01] 호수 대왕 메기 -- 서버가 정한다
         if (t == null || !t.dive) return false;
         long p = t.boss ? KRAKEN_DIVE_MS : DIVE_MS, u = t.boss ? KRAKEN_UNDER_MS : DIVE_UNDER_MS;
         return Math.floorMod(ms + id * 7919L, p) >= p - u;
@@ -472,6 +476,15 @@ public final class S5MineMobs {
     /** [2026-11-17] 속성 e로 때리면 상성(x1.5)인지 -- 보통 상성 + 빛·어둠 둘 다에 약한 몬스터(보로네오). */
     public static boolean weakTo(int e, Type t) { return elemBeats(e, t.elem()) || (t.weakLD && (e == EL_LIGHT || e == EL_DARK)); }
     public static final int WB_BOSS_TYPE = indexOf("심연의 거룡"); // [2026-11-15] 월드보스
+    // [2026-12-01] 신규 보스 -- 몰락한 용병왕(들판마다 하나, S5MineMap.DK_HOSTS 순서), 언데드 용병(들판마다 DK_MINIONS 자리), 호수 대왕 메기, 새끼 메기
+    static final int DK_N = 6, DK_MINIONS = 110, CAT_MINIONS = 4;
+    public static final int[] DK_TYPES = nbIdx(1);
+    public static final int DK_MINION_TYPE = indexOf("언데드 용병"), CAT_TYPE = indexOf("호수 대왕 메기"), CAT_MINION_TYPE = indexOf("새끼 메기");
+    private static int[] nbIdx(int k) { List<Integer> o = new ArrayList<>(); for (int i = 0; i < TYPES.size(); i++) if (TYPES.get(i).nb == k) o.add(i); int[] r = new int[o.size()]; for (int i = 0; i < r.length; i++) r[i] = o.get(i); return r; }
+    /** 몰락한 용병왕 종류면 그 들판 번호(S5MineMap.DK_HOSTS), 아니면 -1. */
+    public static int dkHostIndex(int type) { for (int i = 0; i < DK_TYPES.length; i++) if (DK_TYPES[i] == type) return i; return -1; }
+    /** [2026-12-01] 호수 대왕 메기가 물속(잠수 / 줄다리기)인지 -- 그동안은 못 때리고 안 때린다(diving). 서버 메모리 하나(S55MineServiceImpl.mineCatTick이 정한다). */
+    public static volatile boolean CAT_UNDER = true;
     /** [2026-11-15] 탑 -- 구역(0 = 1~10층, 1 = 11~20층, 2 = 21~30층)별 몬스터 셋, 수문장. */
     static final String[][] TOWER_MOBS = { { "탑 수호병", "돌 가고일", "마력 인형" }, { "탑 기사", "그림자 마법사", "강철 늑대" }, { "타락 천사", "심연 마도사", "흑요석 골렘" } };
     static final String[] TOWER_BOSSES = { "하수구의 지배자 라텔", "폐광의 검은 갱도왕", "늪지 여왕 히드라" };
@@ -545,6 +558,13 @@ public final class S5MineMobs {
         for (int f = TW_GEN_FLOORS + 1; f <= TW_GEN_TOP; f++) twGenFloor(l, f, mi, bi, TW_BLOCK_MOBS, TW_BLOCK_BOSS); // [2026-11-23] 51~100층(맨 끝)
         // [2026-11-23] 최강다람쥐(다람쥐 굴 셋 -- 굴마다 한 마리, 맨 끝) -- 이벤트 보스: 체력 하피 여왕 x3, 번개 속성, 원거리, 제자리(번개처럼 순간 이동은 S55MineServiceImpl.mineSqTurn)
         for (int i = 0; i < 1; i++) l.add(new Type("최강다람쥐", 26, "quad", "#c8782a").asBoss().strong(9.0, 1.1).showLv(115).sqDyn() /* [2026-11-24] 원거리 기본 공격 없음, 제자리 대신 3배 빠르게 쫓아온다 */ .el(2));
+        // [2026-12-01] 신규 보스(맨 끝 -- 앞 번호가 바뀌지 않게, 보스 보상 기록 BRW<번호>도 그대로): "보로네오(Lv.125, 체력 3억/공격 38만)보다 강하게, Lv.145"
+        //  몰락한 용병왕 -- 들판(S5MineMap.DK_HOSTS)마다 하나(옮겨 다닐 때 그 들판 것이 나온다), 언데드 용병 -- 언데드 땅에서 깨어나는 Lv.145 졸개(겹쳐 덤빈다, 검기 3배),
+        //  호수 대왕 메기 -- 고요한 호수, 새끼 메기 -- 흙탕물의 가짜 거품에 걸리면.
+        for (int i = 0; i < DK_N; i++) l.add(new Type("몰락한 용병왕", 26, "human", "#3a2a30").asBoss().asStay().fix(600_000_000, 450_000).expx(150).showLv(145).el(7).respawn(60 * 60_000L).nb(1));
+        { Type u = new Type("언데드 용병", 26, "human", "#d8d0b8").fix(1_200_000, 45_000).expx(1).showLv(145).el(7).asMinion().asFirstStrike().nb(2); u.auraTaken = 3.0; l.add(u); }
+        l.add(new Type("호수 대왕 메기", 26, "human", "#4e6040").asBoss().asStay().fix(400_000_000, 420_000).expx(100).showLv(145).el(3).respawn(60 * 60_000L).nb(3));
+        l.add(new Type("새끼 메기", 26, "blob", "#5a6a40").fix(3_000_000, 60_000).expx(3).showLv(140).el(3).asMinion().asFirstStrike().nb(4));
         return l;
     }
     /** 탑 f층 몬스터(방 몬스터 셋 또는 수문장)를 l 끝에 붙이고 번호를 mi/bi에 적는다. */
@@ -731,7 +751,8 @@ public final class S5MineMobs {
     static List<S5MineMap.Mob> spawn(S5MineMap m, long seed) {
         if (S5MineMap.isForestRoom(m.id)) return spawnForestRoom(m, seed); // [2026-11-11] 두고개식 미궁 방
         if (S5MineMap.SQ_GATE.equals(m.id)) return new ArrayList<>(); // [2026-11-23] 다람쥐 굴 입구 -- 쉼터
-        if (S5MineMap.LAKE.equals(m.id) || S5MineMap.isMithril(m.id)) return new ArrayList<>(); // [2026-11-30] 호수(낚시) · 미스릴 광산(1분 채광) -- 몬스터 없음
+        if (S5MineMap.LAKE.equals(m.id)) return spawnLake(m); // [2026-12-01] 호수 대왕 메기
+        if (S5MineMap.isMithril(m.id)) return new ArrayList<>(); // [2026-11-30] 호수(낚시) · 미스릴 광산(1분 채광) -- 몬스터 없음
         if (S5MineMap.towerBossGate(m.id)) return new ArrayList<>(); // [2026-11-24] 수문장 층 입구 방
         if (S5MineMap.isSqDen(m.id)) { List<S5MineMap.Mob> sq = new ArrayList<>(); sq.add(new S5MineMap.Mob(0, SQ_TYPES[S5MineMap.sqDenIndex(m.id)], m.bossX(), m.bossY(), new int[] { m.bossY() * m.w + m.bossX() })); return sq; } // [2026-11-23] 다람쥐 굴 -- 최강다람쥐만
         if (m.twSpots() != null) { // [2026-11-15] 탑 방 -- 그 구역 몬스터 셋이 한 자리씩(평소엔 없음 -- 전투방이 되면 하나가 깨어난다, S55MineServiceImpl.mineTowerNext)
@@ -768,6 +789,14 @@ public final class S5MineMobs {
                 int[] ba = new int[bc.size()];
                 for (int i = 0; i < ba.length; i++) ba[i] = bc.get(i);
                 fm.add(new S5MineMap.Mob(fm.size(), BORO_BOSS_TYPE, m.bossX(), m.bossY(), ba));
+            }
+            if (S5MineMap.dkHostIndex(m.id) >= 0) { // [2026-12-01] 몰락한 용병왕이 떠도는 들판 -- 언데드 용병 자리(평소엔 없음 -- 언데드 땅에서 깨어난다) + 용병왕(맨 끝, 들판 가운데 2x2에서 출발)
+                int hx = -1, hy = -1, hd = Integer.MAX_VALUE;
+                for (int y = 2; y < m.h - 3; y++) for (int x = 2; x < m.w - 3; x++) if (mobCell(ft[y][x]) && mobCell(ft[y][x + 1]) && mobCell(ft[y + 1][x]) && mobCell(ft[y + 1][x + 1])) { int d = Math.abs(x - m.w / 2) + Math.abs(y - m.h / 2); if (d < hd) { hd = d; hx = x; hy = y; } }
+                if (hx >= 0) {
+                    for (int k = 0; k < DK_MINIONS; k++) fm.add(new S5MineMap.Mob(fm.size(), DK_MINION_TYPE, hx, hy, new int[] { hy * m.w + hx }));
+                    fm.add(new S5MineMap.Mob(fm.size(), DK_TYPES[S5MineMap.dkHostIndex(m.id)], hx, hy, new int[] { hy * m.w + hx }));
+                }
             }
             return fm;
         }
@@ -862,6 +891,18 @@ public final class S5MineMobs {
         return out;
     }
 
+    /** [2026-12-01] 고요한 호수 -- 새끼 메기 자리 넷(평소엔 없음 -- 가짜 거품에 걸면 깨어난다) + 호수 대왕 메기(맨 끝, 물 한가운데 2x2에서 출발). */
+    static List<S5MineMap.Mob> spawnLake(S5MineMap m) {
+        List<S5MineMap.Mob> out = new ArrayList<>();
+        char[][] t = m.terrainGrid();
+        int bx = -1, by = -1, bd = Integer.MAX_VALUE, cx = m.w / 2 - 1, cy = 18;
+        for (int y = 1; y < m.h - 2; y++) for (int x = 1; x < m.w - 2; x++) if (t[y][x] == '~' && t[y][x + 1] == '~' && t[y + 1][x] == '~' && t[y + 1][x + 1] == '~') { int d = Math.abs(x - cx) + Math.abs(y - cy); if (d < bd) { bd = d; bx = x; by = y; } }
+        if (bx < 0) return out;
+        int sy = Math.max(1, m.spawnY - 2);
+        for (int k = 0; k < CAT_MINIONS; k++) out.add(new S5MineMap.Mob(out.size(), CAT_MINION_TYPE, m.spawnX, sy, new int[] { sy * m.w + m.spawnX }));
+        out.add(new S5MineMap.Mob(out.size(), CAT_TYPE, bx, by, new int[] { by * m.w + bx }));
+        return out;
+    }
     /** [2026-11-18] 바다 위 -- 물 칸(~)에 칸 묶음(가로 16 x 세로 14)마다 한 무리: 문어/고래는 한 마리, 가오리 3~5·상어 3~4 떼.
      *  부두/시작 칸 둘레와 크라켄 해역(가운데 둘레 17칸)은 비운다. 크라켄은 늘 맨 끝(보스). */
     static List<S5MineMap.Mob> spawnSea(S5MineMap m, long seed) {
