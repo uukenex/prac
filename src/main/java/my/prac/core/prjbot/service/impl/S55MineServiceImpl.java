@@ -3913,7 +3913,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         S5MineMap.Mob bm = mineBossOf(map);
         for (int k = 0; k < best.length; k++) {
             if (best[k] <= 0) continue;
-            int d = Math.max(1, (int) Math.round(mineHpMax(lv, rb) * best[k] / 1000.0 / mineUnityHp(userName))); // [2026-11-17] 우리는 하나
+            int d = Math.max(1, (int) Math.round((k == MINE_DK_PUSH_KIND ? mineHpFull(lv, rb) : mineHpMax(lv, rb)) * best[k] / 1000.0 / mineUnityHp(userName))); // [2026-11-17] 우리는 하나 // [2026-12-01] 할버드 후려치기는 "최대 체력의 60%" -- 체력바 100%(갑옷 체력까지, 라이브 시험에서 기본 체력 기준이면 관리자 체력바의 14%뿐이었다)
             d = mineElHit(userName, d, bm == null || mineBossDead(bm.type) ? 0 : S5MineMobs.TYPES.get(bm.type).elem()); // [2026-12-01] 보스가 없으면(옮겨 다니는 용병왕 등) 무속성 // [2026-11-22] 보스 패턴 = 보스 속성
             sum += d;
             HashMap<String, Object> h = new HashMap<>();
