@@ -2289,7 +2289,7 @@ var TowerMine = (function () {
     else if (k === 'grab') { flashT0 = t; banner = { text: '✊ 수염을 붙잡았어요!', t0: t, color: '#bfffb0' }; }
     else if (k === 'rock') { flashT0 = t; banner = { text: '🪨 쿵! 메기 머리 위로!', t0: t, color: '#ffe9a8' }; }
     else if (k === 'rockHit') { /* [2026-12-02] 아직 덜 쳤다 -- 위 흔들흔들 n/5 */ }
-    else if (k === 'miss' || k === 'fake') { if (d.message) msg(d.message, 2600); }
+    else if (k === 'miss' || k === 'fake' || k === 'far' || k === 'calm') { if (d.message) msg(d.message, 2600); } // [2026-12-02] 메기가 나와 있으면 일반 낚시 대신 안내
   }
   // ---- 바닥(몬스터보다 먼저) -- 언데드 땅, 호수(흙탕물, 거품, 흔들바위, 줄, 수염 끝)
   // [2026-12-02] 흔들바위(2x2) -- (cx, cy) 가운데, R 반지름, rot 굴러간 각, hits/mx 금 간 정도. 굴러가는 게 보이게 밝은 띠(석영 줄)를 하나 둔다.
