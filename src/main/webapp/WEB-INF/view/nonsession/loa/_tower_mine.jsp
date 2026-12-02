@@ -4033,6 +4033,13 @@ var TowerMine = (function () {
   /** [2026-11-17] 월드보스 게시판 -- 지금 상태/다음 출현, 이번 맵 주기(현재 보스)와 지난 주기(이전 보스): 남은 체력, 처치 시각, 기여도(몫 %·대략 피해), 받은 보상. */
   /** [2026-11-17] 우편함(우체부) -- 받을 우편 목록과 받기. */
   var mailData = null, mailBusy = false, mailNoticeShown = false;
+  // [2026-12-02] "우편으로 7성 용병 장비를 받았는데 재접속해도 1시간이 지나도 없다 / 아이템 획득이 떴는데 아이템창에 없다" --
+  //  서버엔 들어갔는데 화면이 예전 목록을 들고 있었다: 용병 장비 목록(mgInv)은 페이지를 연 뒤 한 번만 받고(광산 퇴장/입장으론 안 비워짐),
+  //  우편 받기는 장비 목록(st.equip/st.gear)도 다시 받지 않았다. 받을 만한 일이 생기면 둘 다 새로.
+  function gearRefresh() {
+    mgInv = null;
+    api('/api/tower-mine').then(function (s2) { if (s2 && !s2.error) { st.equip = s2.equip; st.gear = s2.gear; if (s2.ores) st.ores = s2.ores; if (s2.look) st.look = s2.look; if (s2.mercs) st.mercs = s2.mercs; if (smithOpen) renderSmith(smithNpc); } }).catch(function () { });
+  }
   function mailGo(act, id) {
     if (mailBusy) return;
     mailBusy = true;
@@ -4041,6 +4048,7 @@ var TowerMine = (function () {
       if (!d) return;
       if (d.ores) st.ores = d.ores;
       if (d.mails) { mailData = d.mails; if (st) st.mailN = d.mails.filter(function (m) { return !m.got; }).length; }
+      if (d.ok && (act === 'mailGet' || act === 'mailAll')) gearRefresh(); // [2026-12-02]
       if (act === 'mailAll' && d.message) { msg(d.message, 4200); if (d.ok) flashT0 = performance.now(); } // [2026-11-27]
       if (act === 'mailGet' && d.message) { msg(d.message, 3600); if (d.ok) { flashT0 = performance.now(); var gs = []; (mailData || []).forEach(function (m) { if (m.id === id) m.items.forEach(function (it) { for (var k = 0; k < Math.min(10, it.qty); k++) gs.push(it.grade); }); }); if (gs.length && smithNpc) lootBurst(smithNpc.x, smithNpc.y, gs, gs.length, [{ me: 1 }], 1.6, 0); } }
       if (smithOpen && smithView === 'mail') renderSmith(smithNpc);
@@ -4254,7 +4262,7 @@ var TowerMine = (function () {
     return h + '</div>';
   }
   function tokenGo(act, code, g) {
-    if (tokenBusy) return;
+    if (tokenBusy) { if (act === 'list') { mgLoading = false; setTimeout(function () { if (mgInv == null && smithOpen) renderSmith(smithNpc); }, 400); } return; } // [2026-12-02] 다른 요청 중이면 조금 뒤 다시
     tokenBusy = true;
     api('/api/tower-mine-token?action=' + act + (code != null ? '&code=' + encodeURIComponent(code) + '&g=' + g : '')).then(function (d) {
       tokenBusy = false; mgLoading = false;
@@ -4300,7 +4308,7 @@ var TowerMine = (function () {
   }
   /** [2026-11-16] "용병 탭 장비 장착은 플레이어 캐릭터 장비 장착과 동일하게" -- 용병 그림 둘레의 부위 칸 여섯(mgSlotBtn), 칸을 누르면 그 부위에 끼울 수 있는 장비 창(mgPopHtml -- 장착/해제). */
   var mgPop = null;
-  function mgPopGo(id) { mgPop = id; if (smithOpen) renderSmith(smithNpc); }
+  function mgPopGo(id) { mgPop = id; if (id) mgInv = null; /* [2026-12-02] 열 때마다 새 목록 */ if (smithOpen) renderSmith(smithNpc); }
   function mgSlotBtn(m, id) {
     var s = MG_SLOTS.filter(function (q) { return q[0] === id; })[0], g = (m.mg || {})[id] | 0, inf = (m.mgi || {})[id];
     return '<button type="button" class="doll-slot' + (g ? ' on' : '') + '" onclick="TowerMine.mgPop(\'' + id + '\')"><b>' + s[1] + '</b><span>' + (g ? escAttr(inf ? inf[0] : '★' + g) : '없음') + '</span></button>';
@@ -10175,7 +10183,7 @@ var TowerMine = (function () {
       if (d.killed) {
         if (d.ores) st.ores = d.ores;
         lootDrops(d.drops, fxp, fyp); // [2026-11-04] "드랍 아이템 효과가 가운데 상자를 가린다" -- 화면 구석 카드 -> 왼쪽 아래로 빨려 들어감
-        if (d.dropGrade != null) api('/api/tower-mine').then(function (s2) { if (s2 && !s2.error) { st.equip = s2.equip; st.gear = s2.gear; if (s2.ores) st.ores = s2.ores; if (s2.look) st.look = s2.look; if (smithOpen) renderSmith(smithNpc); } }).catch(function () { }); // [2026-10-29] "무기를 얻었는데 인벤토리에 안 보인다" -- 장비 목록/조각을 바로 다시 받는다
+        if (d.dropGrade != null) gearRefresh(); // [2026-10-29] "무기를 얻었는데 인벤토리에 안 보인다" -- 장비 목록/조각을 바로 다시 받는다
         if (d.dropGrade != null) { flashT0 = t; weaponLoot(d, fxp, fyp); } // [2026-10-29] 같은 등급 이하 = 분해 // [2026-10-29] 닌자의 검 -- 등급은 색으로만
         if (d.expGain > 0) floats.push({ x: fxp, y: fyp + 0.4, text: '+' + d.expGain + ' EXP', color: '#9fe0ff', t0: t + 100 }); // [2026-11-07] 경험치가 가득 차 안 오르면 안 띄운다
         if (d.bossKilled || d.shrineKey || (d.ninjaKills && d.ninjaKills % 10 === 0)) msg(d.message || '', 3600); // [2026-11-05] 처치 문구는 왼쪽 경험치 줄로(auraShow) -- 보스 처치/신궁 열쇠/수색 진행만 가운데에
@@ -11482,7 +11490,7 @@ var TowerMine = (function () {
   }
   /** 서버 상태(맵/위치/캔 칸)로 화면을 다시 맞춘다 -- 처음 들어올 때, 포탈을 탄 뒤, 다른 곳에서 위치가 바뀌었을 때. */
   function enterState(s) {
-    st = s;
+    st = s; mgInv = null; // [2026-12-02] 재접속 -- 용병 장비 목록도 새로
     if (s.opt) optApply(s.opt); // [2026-11-21] 계정에 저장한 화면 옵션
     STEP_MS = s.stepMs || 140; // [2026-10-24] 신속의 장화
     if (s.mercPay) setTimeout(function () { mercPayNote(s.mercPay); }, 1500); // [2026-11-06] 접속하지 않은 동안의 용병 급여
