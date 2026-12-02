@@ -2280,7 +2280,8 @@ var TowerMine = (function () {
     if (d.lake) lakeSt = d.lake;
     var k = d.lakeCast, t = performance.now();
     if (d.rockFx) lakeRockFx = { r: d.rockFx, t0: t };
-    if (k === 'hook') { flashT0 = t; banner = { text: '🎣 걸렸다! 다 함께 감아올려요!', t0: t }; }
+    if (k === 'hook') { flashT0 = t; banner = { text: '🎣 걸렸다! 다 함께 감아올려요!', t0: t }; msg('🎣 물 쪽을 보고 ⛏️ 버튼을 약 2초마다 눌러 감아요. 게이지가 100%가 되면 뭍으로! 줄이 빨개지면 누르지 마세요.', 4200); } // [2026-12-02] "감아올리기가 어떻게 하는 건지 모르겠어"
+    else if (k === 'wait') floats.push({ x: P.x, y: P.y - 1.1, text: '⏳ 줄이 팽팽해요 -- 조금 있다 다시', color: '#cfe8ff', t0: t }); // [2026-12-02] 너무 빨리 누름(1.8초 간격)
     else if (k === 'reel') floats.push({ x: P.x, y: P.y - 1.1, text: '🎣 감아올리기 ' + ((lakeSt && lakeSt.g) | 0) + '%', color: '#ffe27a', t0: t });
     else if (k === 'snap') { floats.push({ x: P.x, y: P.y - 1.1, text: '🪢 줄이 끊어질 뻔!', color: '#ff6a5a', big: true, t0: t }); if (d.message) msg(d.message, 2400); }
     else if (k === 'land') { flashT0 = t; banner = { text: '🐟 영차! 뭍으로 끌어냈어요!', t0: t, color: '#bfffb0' }; }
@@ -2416,7 +2417,7 @@ var TowerMine = (function () {
   function nbClock(ms) { ms = Math.max(0, ms); var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   /** 화면 위 -- 줄다리기 게이지, 뱃속, 보호막/남은 시간 띠. */
   function nbHud(now) {
-    var tn = nowSrv(), top = 58 * dpr;
+    var tn = nowSrv(), top = 58 * dpr, W = el.cv.width, H = el.cv.height; // [2026-12-02] W/H가 draw() 안 변수라 여기선 오류 -- try가 삼켜 신규 보스 띠/줄다리기 게이지/뱃속 화면이 하나도 안 보였다
     function band(text, col, y) {
       ctx.font = 'bold ' + Math.round(12 * dpr) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       var tw = ctx.measureText(text).width + 16 * dpr;
@@ -2434,7 +2435,7 @@ var TowerMine = (function () {
       ctx.fillStyle = '#2a2430'; ctx.fillRect(gx, gy + 12 * dpr, gw, 10 * dpr);
       ctx.fillStyle = yk ? (Math.floor(now / 120) % 2 ? '#ff3a2a' : '#ff8a6a') : '#ffd23f'; ctx.fillRect(gx, gy + 12 * dpr, gw * gp, 10 * dpr);
       ctx.font = 'bold ' + Math.round(11 * dpr) + 'px sans-serif'; ctx.textBaseline = 'middle'; ctx.fillStyle = yk ? '#ffb0a8' : '#fff';
-      ctx.fillText(yk ? '🪢 확 당기기! 지금은 손을 떼요!' : '🎣 줄다리기 ' + (L.g | 0) + '% -- 낚싯대를 계속 감아요 · 남은 ' + Math.ceil(Math.max(0, L.pu - tn) / 1000) + '초', gx, gy + 4 * dpr); ctx.textBaseline = 'alphabetic';
+      ctx.fillText(yk ? '🪢 확 당기기! 빨간 동안엔 누르지 마요! (누르면 -20%)' : '🎣 줄다리기 ' + (L.g | 0) + '% -- 물 보고 ⛏️ 눌러 감기(약 2초마다) · 남은 ' + Math.ceil(Math.max(0, L.pu - tn) / 1000) + '초', gx, gy + 4 * dpr); ctx.textBaseline = 'alphabetic';
     }
     if (lakeBelly()) { // 뱃속 화면
       var b = L.belly, left = b[0] - tn, cxb = W / 2, cyb = H / 2, rb = Math.max(W, H) * 0.7;
@@ -3552,7 +3553,7 @@ var TowerMine = (function () {
       var d = heldDir() || tapDir;
       if (d && el.menu && el.menu.classList.contains('open')) setMenu(false); // [2026-11-05] 움직이면 메뉴 창 닫힘
       tapDir = null;
-      if (smithOpen || surfPos(now) || dkFlyPos(now)) d = null; // 대장간 창이 열려 있는 동안은 움직이지 않는다([2026-11-24] 파도에 실려 가는 동안도)
+      if (smithOpen || surfPos(now) || dkFlyPos(now) || lakeBelly()) d = null; // [2026-12-02] 메기 뱃속에선 못 움직인다(공격으로 약점만) // 대장간 창이 열려 있는 동안은 움직이지 않는다([2026-11-24] 파도에 실려 가는 동안도)
       if (d && stunnedMe()) { // [2026-11-04] 붕대 스턴
         if (now - lastBumpT > 1500 || lastBump !== 'stun') msg(stunMsg(), 1500);
         lastBump = 'stun'; lastBumpT = now;
