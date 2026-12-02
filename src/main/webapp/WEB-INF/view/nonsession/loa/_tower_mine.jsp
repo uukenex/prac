@@ -2475,9 +2475,33 @@ var TowerMine = (function () {
   }
   function nbClock(ms) { ms = Math.max(0, ms); var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   /** 화면 위 -- 줄다리기 게이지, 뱃속, 보호막/남은 시간 띠. */
+  // [2026-12-02] "또 설명이 지도에 가려져, 지도 위쪽에 글을 써줘" -- 위쪽 안내 띠/줄다리기 게이지를 캔버스에 그리면 오른쪽 위 작은 지도(HTML)가 덮었다.
+  //  HTML 상자로 지도 위에 얹는다(좁은 화면에선 줄을 바꿔 다 보이게). 바뀔 때만 다시 쓴다.
+  var nbBox = null, nbBoxKey = '';
+  function nbBoxSet(lines, gauge) {
+    if (!nbBox) {
+      if (!el.cv || !el.cv.parentNode) return;
+      nbBox = document.createElement('div');
+      nbBox.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);top:calc(52px + max(var(--patch-h, 0px), var(--sat, 0px)));z-index:1;width:max-content;max-width:calc(100% - 20px);pointer-events:none;display:none;font:bold 12px/1.35 sans-serif;text-align:center;word-break:keep-all;';
+      el.cv.parentNode.appendChild(nbBox);
+    }
+    var key = JSON.stringify([lines, gauge]);
+    if (key === nbBoxKey) return;
+    nbBoxKey = key;
+    if (!lines.length && !gauge) { nbBox.style.display = 'none'; nbBox.innerHTML = ''; return; }
+    var h = '';
+    lines.forEach(function (l) { h += '<div style="background:rgba(16,10,20,.8);color:' + l[1] + ';padding:3px 9px;margin:0 auto 3px;width:fit-content;max-width:100%;box-sizing:border-box;border-radius:3px">' + escAttr(l[0]) + '</div>'; });
+    if (gauge) h += '<div style="background:rgba(16,10,20,.86);padding:4px 7px 6px;width:min(82vw,360px);margin:0 auto;box-sizing:border-box;border-radius:3px"><div style="color:' + (gauge.yk ? '#ffb0a8' : '#fff') + ';font-size:11px;margin-bottom:4px">' + escAttr(gauge.text) + '</div><div style="height:10px;background:#2a2430"><div style="height:100%;width:' + gauge.p + '%;background:' + gauge.col + '"></div></div></div>';
+    nbBox.innerHTML = h; nbBox.style.display = 'block';
+  }
   function nbHud(now) {
     var tn = nowSrv(), top = 58 * dpr, W = el.cv.width, H = el.cv.height; // [2026-12-02] W/H가 draw() 안 변수라 여기선 오류 -- try가 삼켜 신규 보스 띠/줄다리기 게이지/뱃속 화면이 하나도 안 보였다
-    function band(text, col, y) {
+    var lines = [], gauge = null;
+    function band(text, col) { lines.push([text, col]); } // [2026-12-02] 위쪽 띠는 HTML(지도 위)
+    try { nbHudLines(now, tn, band, function (g) { gauge = g; }, W, H, top); } finally { nbBoxSet(lines, gauge); }
+  }
+  function nbHudLines(now, tn, band, setGauge, W, H, top) {
+    function bandC(text, col, y) { // 캔버스 띠(뱃속 화면 안)
       ctx.font = 'bold ' + Math.round(12 * dpr) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       var tw = ctx.measureText(text).width + 16 * dpr;
       ctx.fillStyle = 'rgba(16,10,20,.72)'; ctx.fillRect(W / 2 - tw / 2, y - 11 * dpr, tw, 22 * dpr);
@@ -2487,14 +2511,11 @@ var TowerMine = (function () {
     else if (nbGroundHere()) band('💀 언데드 땅 -- 초당 체력 1% + 3만 · 모든 회복 -50% · 용병 공격 속도 -50% · ' + nbClock(nbGround()[3] - tn) + ' 뒤 사라져요', '#b8ffe8', top); // [2026-12-02]
     if (!lakeOn()) return;
     var L = lakeSt;
-    band('🐟 호수 대왕 메기 · ' + (L.ph === 0 ? '물속' : L.ph === 1 ? '줄다리기!' : L.ph === 2 ? '뭍에서 기절 · 받는 피해 2배' : '떠오름') + ' · 남은 ' + nbClock(L.until - tn), '#bfe8ff', top);
-    if (L.ph === 1) { // 줄다리기 게이지
-      var yk = lakeYank(L, tn), gw = Math.min(W * 0.7, 360 * dpr), gx = (W - gw) / 2, gy = top + 20 * dpr, gp = Math.max(0, Math.min(1, (L.g | 0) / 100));
-      ctx.fillStyle = 'rgba(16,10,20,.8)'; ctx.fillRect(gx - 4 * dpr, gy - 4 * dpr, gw + 8 * dpr, 30 * dpr);
-      ctx.fillStyle = '#2a2430'; ctx.fillRect(gx, gy + 12 * dpr, gw, 10 * dpr);
-      ctx.fillStyle = yk ? (Math.floor(now / 120) % 2 ? '#ff3a2a' : '#ff8a6a') : '#ffd23f'; ctx.fillRect(gx, gy + 12 * dpr, gw * gp, 10 * dpr);
-      ctx.font = 'bold ' + Math.round(11 * dpr) + 'px sans-serif'; ctx.textBaseline = 'middle'; ctx.fillStyle = yk ? '#ffb0a8' : '#fff';
-      ctx.fillText(yk ? '🪢 확 당기기! 빨간 동안엔 누르지 마요! (누르면 -20%)' : '🎣 줄다리기 ' + (L.g | 0) + '% -- 물 보고 ⛏️ 눌러 감기(약 2초마다) · 남은 ' + Math.ceil(Math.max(0, L.pu - tn) / 1000) + '초', gx, gy + 4 * dpr); ctx.textBaseline = 'alphabetic';
+    band('🐟 호수 대왕 메기 · ' + (L.ph === 0 ? '물속' : L.ph === 1 ? '줄다리기!' : L.ph === 2 ? '뭍에 끌려 나옴 · 받는 피해 2배' : '떠오름') + ' · 남은 ' + nbClock(L.until - tn), '#bfe8ff'); // [2026-12-02] 뭍 = 기절 없음
+    if (L.ph === 1) { // 줄다리기 게이지(HTML)
+      var yk = lakeYank(L, tn);
+      setGauge({ yk: yk, p: Math.max(0, Math.min(100, L.g | 0)), col: yk ? (Math.floor(now / 120) % 2 ? '#ff3a2a' : '#ff8a6a') : '#ffd23f',
+        text: yk ? '🪢 확 당기기! 빨간 동안엔 누르지 마요! (누르면 -20%)' : '🎣 줄다리기 ' + (L.g | 0) + '% -- 물 보고 ⛏️ 눌러 감기(약 2초마다) · 남은 ' + Math.ceil(Math.max(0, L.pu - tn) / 1000) + '초' });
     }
     if (lakeBelly()) { // 뱃속 화면
       var b = L.belly, left = b[0] - tn, cxb = W / 2, cyb = H / 2, rb = Math.max(W, H) * 0.7;
@@ -2504,7 +2525,7 @@ var TowerMine = (function () {
       for (var i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(cxb, H * 0.12 + i * H * 0.19, W * 0.6, H * 0.06, 0, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke(); }
       var wx2 = cxb + W * 0.12, wy2 = cyb - H * 0.08, wr = (34 + 6 * Math.sin(now / 160)) * dpr, wg = ctx.createRadialGradient(wx2, wy2, 2, wx2, wy2, wr);
       wg.addColorStop(0, '#fff6a0'); wg.addColorStop(0.4, '#ff9a3a'); wg.addColorStop(1, 'rgba(255,80,40,0)'); ctx.fillStyle = wg; ctx.beginPath(); ctx.arc(wx2, wy2, wr, 0, Math.PI * 2); ctx.fill();
-      band('😱 메기 뱃속! ⚔️ 공격 버튼으로 약점을 때려요 (내 피해 x5) · ' + (b[1] | 0) + ' / ' + (b[2] | 0) + ' · 남은 ' + Math.ceil(Math.max(0, left) / 1000) + '초', '#ffe0a0', H * 0.72);
+      bandC('😱 메기 뱃속! ⚔️ 공격 버튼으로 약점을 때려요 (내 피해 x5) · ' + (b[1] | 0) + ' / ' + (b[2] | 0) + ' · 남은 ' + Math.ceil(Math.max(0, left) / 1000) + '초', '#ffe0a0', H * 0.72);
     }
   }
   // [2026-11-18] 크라켄 해역 -- 화약통 / 신호 부표 / 해상도시 지원 함선(시안 승인). 상태는 위치 알림 sea(seaSt).
@@ -7762,7 +7783,7 @@ var TowerMine = (function () {
         if (h.krk) { krkSwingAdd(h.kx, h.ky, P.x, P.y); floats.push({ x: P.x, y: P.y - 0.3, text: h.dodge ? '💨 회피' : '🐙 -' + h.dmg, color: h.dodge ? '#c8c8ff' : '#ff4a6a', big: true, t0: t + KRK_SWING_MS * KRK_SWING_HIT }); return; } // [2026-11-19] 크라켄 -- 촉수가 내려친 순간에 피해 숫자
         if (h.sq != null && !h.dodge) { floats.push({ x: P.x, y: P.y - 0.3 - 0.32 * h.sq, text: '👊 -' + h.dmg, color: '#ff4a4a', big: true, t0: t + h.sq * 90 }); return; } // [2026-11-23] 최강다람쥐 주먹 7번 -- 숫자가 위로 쭉
         if (h.dodge) { floats.push({ x: P.x, y: P.y - 0.3, text: '💨 회피', color: '#c8c8ff', big: true, t0: t + k * 160 }); return; } // [2026-10-30] 자객의 목걸이 은신
-        if (h.zone) { flashT0 = t; floats.push({ x: P.x, y: P.y - 0.3 - 0.35 * (h.zk | 0), text: (['🔥 화염', '☄️ 심연의 비', '🌀 꼬리 휩쓸기 💫', '💥 멸망의 숨결', '☠️ 독 웅덩이', '🪨 낙석', '💢 지면 강타 💫', '☠️ 맹독 숨결', '🔥 지옥불', '✨ 심판의 빛', '👼 천사의 일격', '🐙 촉수 내려찍기', '🌊 물보라', '❄️ 서리 폭발', '🌨️ 눈보라', '🧊 빙하 숨결', '🌑 어둠 웅덩이', '🌊 해일', '🔥 화염 숨결', '🌪️ 돌풍', '🌀 회오리', '💦 물보라 분출', '🌩️ 폭풍 낙하', '🐋 폭풍 숨결', '🎯 원거리 일격', '🌩️ 벼락 몰아치기', '⚡ 전기충격', '⛈️ 낙뢰 폭풍'][h.zk | 0] || NB_ZN[h.zk | 0] || '🔥') + ' -' + h.dmg, color: ['#ff8a2a', '#c88aff', '#ffe94a', '#ff5a6a'][h.zk | 0] || '#ff8a2a', big: true, t0: t }); return; } // [2026-11-15] 거룡 패턴
+        if (h.zone) { flashT0 = t; floats.push({ x: P.x, y: P.y - 0.3 - 0.35 * (k % 3) /* [2026-12-02] "보스에게 맞았다는 글씨가 화면 밖(위)에 뜬다" -- 종류 번호(zk, 최대 38)만큼 위로 올리던 것을 같이 맞은 순서로 */, text: (['🔥 화염', '☄️ 심연의 비', '🌀 꼬리 휩쓸기 💫', '💥 멸망의 숨결', '☠️ 독 웅덩이', '🪨 낙석', '💢 지면 강타 💫', '☠️ 맹독 숨결', '🔥 지옥불', '✨ 심판의 빛', '👼 천사의 일격', '🐙 촉수 내려찍기', '🌊 물보라', '❄️ 서리 폭발', '🌨️ 눈보라', '🧊 빙하 숨결', '🌑 어둠 웅덩이', '🌊 해일', '🔥 화염 숨결', '🌪️ 돌풍', '🌀 회오리', '💦 물보라 분출', '🌩️ 폭풍 낙하', '🐋 폭풍 숨결', '🎯 원거리 일격', '🌩️ 벼락 몰아치기', '⚡ 전기충격', '⛈️ 낙뢰 폭풍'][h.zk | 0] || NB_ZN[h.zk | 0] || '🔥') + ' -' + h.dmg, color: ['#ff8a2a', '#c88aff', '#ffe94a', '#ff5a6a'][h.zk | 0] || '#ff8a2a', big: true, t0: t }); return; } // [2026-11-15] 거룡 패턴
         floats.push({ x: P.x, y: P.y - 0.3, text: (h.x2 ? '🗡️ 2배! ' : h.heavy ? '💥 강타! ' : '') + '-' + h.dmg + (h.stun ? ' 💫 기절' : ''), color: h.x2 || h.heavy ? '#ff3a6a' : '#ff4a4a', big: true, t0: t + k * 160 }); // [2026-11-15] 탑 수문장 강타/기절
       }); // [2026-10-28] 은신했던 닌자의 기습
       if (d.merc) mercApply(d.merc); // [2026-11-05] 용병

@@ -6436,7 +6436,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (best == null) best = new int[] { c.wx, c.wy };
         c.lx = best[0]; c.ly = best[1];
         c.phase = 2; c.phaseUntil = now + MINE_CAT_LAND_MS; c.gape = false; c.rockStun = false;
-        s.stunUntil = Math.max(s.stunUntil, c.phaseUntil);
+        // [2026-12-02] "메기 낚시는 성공하면 추가 스턴은 없도록" -- 뭍에서 받는 피해 2배 + 4%만, 기절은 안 한다(곁에 있으면 반격)
         c.reelers.clear(); c.gauge = 0; c.nextHook = c.phaseUntil + 3_000L;
         int bmax = S5MineMobs.TYPES.get(S5MineMobs.CAT_TYPE).hp();
         s.hp = Math.max(1, s.hp - (int) Math.round(bmax * MINE_CAT_LAND_PCT));
@@ -6537,7 +6537,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                             if (now >= c.yankFrom && now < c.yankTo) { c.gauge = Math.max(0, c.gauge - MINE_CAT_YANK_LOSS); res = "snap"; msg = "🪢 메기가 확 당겼어요! 줄이 빨개지면 손을 떼세요! (-" + MINE_CAT_YANK_LOSS + "%)"; }
                             else {
                                 c.gauge += MINE_CAT_REEL; res = "reel";
-                                if (c.gauge >= 100) { mineCatLand(map, s, c, now); res = "land"; say = "🎣 영차! " + mineNick(userName) + " 님이 " + MINE_CAT_NAME + "를 뭍으로 끌어냈어요! (" + MINE_CAT_LAND_MS / 1000 + "초 기절 · 받는 피해 2배)"; }
+                                if (c.gauge >= 100) { mineCatLand(map, s, c, now); res = "land"; say = "🎣 영차! " + mineNick(userName) + " 님이 " + MINE_CAT_NAME + "를 뭍으로 끌어냈어요! (" + MINE_CAT_LAND_MS / 1000 + "초 · 받는 피해 2배)"; }
                             }
                         }
                     } else if (c.phase == 0) {
