@@ -2290,20 +2290,59 @@ var TowerMine = (function () {
   }
   // ---- 바닥(몬스터보다 먼저) -- 언데드 땅, 호수(흙탕물, 거품, 흔들바위, 줄, 수염 끝)
   function nbHash(x, y) { var h = Math.imul(x * 73856093 ^ y * 19349663, 0x45d9f3b); h ^= h >>> 13; return (h >>> 0) % 1000; }
+  // [2026-12-02] 언데드 땅(시안 C 승인) -- "검은색 + 흰색 불꽃으로 불타게": 그을린 검은 땅, 흰 테두리의 검은 불꽃이 곳곳에서 타오르고 흰 재가 날린다, 경계는 키 큰 검은 불길
+  function nbBlackFlame(x, y, w, h, f, al) { // 바닥 가운데 (x, y)에서 위로 타는 검은 불꽃(흰 테두리 + 흰 심지)
+    var sway = Math.sin(f * 6.3) * w * 0.35, tip = h * (0.8 + 0.2 * Math.sin(f * 9.1));
+    function path(s) {
+      ctx.beginPath(); ctx.moveTo(x - w * 0.5 * s, y);
+      ctx.bezierCurveTo(x - w * 0.6 * s, y - tip * 0.45, x + sway - w * 0.15 * s, y - tip * 0.7, x + sway * 1.3, y - tip * s);
+      ctx.bezierCurveTo(x + sway + w * 0.2 * s, y - tip * 0.6, x + w * 0.6 * s, y - tip * 0.4, x + w * 0.5 * s, y);
+      ctx.quadraticCurveTo(x, y + w * 0.18 * s, x - w * 0.5 * s, y); ctx.closePath();
+    }
+    ctx.globalAlpha = al;
+    path(1.18); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fill(); // 흰 테두리
+    path(1); ctx.fillStyle = '#050407'; ctx.fill(); // 검은 몸
+    ctx.globalAlpha = al * (0.55 + 0.45 * Math.sin(f * 13));
+    path(0.42); ctx.fillStyle = '#e8e8ee'; ctx.fill(); // 흰 심지
+    ctx.globalAlpha = 1;
+  }
+  function nbUndeadDrawC(now, TS, camX, camY, g, W, H) {
+    var u = TS / 16, t = now / 1000;
+    var x0 = Math.max(g[0] - g[2], Math.floor(camX / TS) - 1), x1 = Math.min(g[0] + g[2], Math.ceil((camX + W) / TS)), y0 = Math.max(g[1] - g[2], Math.floor(camY / TS) - 1), y1 = Math.min(g[1] + g[2], Math.ceil((camY + H) / TS) + 1);
+    var gx, gy, sx, sy, hh;
+    for (gy = y0; gy <= y1; gy++) for (gx = x0; gx <= x1; gx++) { // 그을린 땅
+      sx = gx * TS - camX; sy = gy * TS - camY; hh = nbHash(gx, gy);
+      ctx.fillStyle = 'rgba(6,5,8,' + (0.66 + (hh % 7) * 0.015) + ')'; ctx.fillRect(sx, sy, TS, TS);
+      if (hh % 4 === 0) { ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(sx + (hh % 9) * u, sy + (hh % 13) * u, 5 * u, 2 * u); } // 재 얼룩
+      if (hh < 120) { ctx.fillStyle = 'rgba(230,230,240,' + (0.25 + 0.25 * Math.sin(t * 3 + hh)) + ')'; ctx.fillRect(sx + (hh % 11) * u, sy + ((hh >> 3) % 11) * u, 4 * u, u); } // 불씨 금
+    }
+    for (gy = y0; gy <= y1; gy++) for (gx = x0; gx <= x1; gx++) { // 검은 불꽃(타일 넷 중 하나쯤)
+      hh = nbHash(gx, gy); if (hh % 4 !== 1) continue;
+      sx = gx * TS - camX; sy = gy * TS - camY;
+      var f = t * (0.9 + (hh % 5) * 0.08) + hh * 0.37, sz = 0.7 + (hh % 3) * 0.2;
+      nbBlackFlame(sx + (4 + hh % 9) * u, sy + (12 + hh % 4) * u, 7 * u * sz, 15 * u * sz, f, 0.95);
+      if (hh % 3 === 0) nbBlackFlame(sx + (10 + hh % 5) * u, sy + 15 * u, 5 * u * sz, 10 * u * sz, f + 1.7, 0.9);
+    }
+    for (gy = y0; gy <= y1; gy++) for (gx = x0; gx <= x1; gx++) { // 흰 재(위로 날림)
+      hh = nbHash(gx, gy); if (hh % 9 !== 2) continue;
+      var ph = (t / 2.2 + (hh % 89) / 89) % 1, ax = gx * TS - camX + (hh % 16) * u + Math.sin(t * 2 + hh) * 3 * u, ay = gy * TS - camY + TS - ph * TS * 1.8;
+      ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.9; ctx.fillStyle = '#ffffff'; ctx.fillRect(ax, ay, 1.5 * u, 1.5 * u); ctx.globalAlpha = 1;
+    }
+    // 경계 -- 흰 선 + 키 큰 검은 불길
+    var bx0 = (g[0] - g[2]) * TS - camX, by0 = (g[1] - g[2]) * TS - camY, bs = (g[2] * 2 + 1) * TS;
+    ctx.save(); ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 8 * dpr; ctx.strokeStyle = 'rgba(255,255,255,' + (0.7 + 0.25 * Math.sin(t * 4)) + ')'; ctx.lineWidth = 2.5 * dpr; ctx.strokeRect(bx0, by0, bs, bs); ctx.restore();
+    var n = g[2] * 2 + 1;
+    for (var k = 0; k <= n * 2; k++) {
+      var e = k * TS / 2, ff = t * 1.3 + k * 0.71, hk = (16 + (k * 7) % 9) * u, ex = bx0 + e, ey = by0 + e, inX = ex > -TS && ex < W + TS, inY = ey > -TS && ey < H + TS * 2;
+      if (inX && by0 + bs > -TS && by0 + bs < H + TS * 2) nbBlackFlame(ex, by0 + bs, 9 * u, hk, ff, 1); // 아래 변
+      if (inX && by0 > -TS && by0 < H + TS * 2) nbBlackFlame(ex, by0, 9 * u, hk, ff + 3, 1); // 위 변
+      if (inY && bx0 > -TS && bx0 < W + TS) nbBlackFlame(bx0, ey, 9 * u, hk, ff + 5, 1); // 왼 변
+      if (inY && bx0 + bs > -TS && bx0 + bs < W + TS) nbBlackFlame(bx0 + bs, ey, 9 * u, hk, ff + 7, 1); // 오른 변
+    }
+  }
   function nbFloorDraw(now, TS, camX, camY) {
     var g = nbGround(), u = TS / 16, W = el.cv.width, H = el.cv.height; // [2026-12-02] "바닥 장판이 안 보여" -- W/H가 draw() 안 변수라 여기선 오류(try가 삼켜 언데드 땅/호수 흙탕물이 아예 안 그려졌다)
-    if (g) {
-      var x0 = Math.max(g[0] - g[2], Math.floor(camX / TS)), x1 = Math.min(g[0] + g[2], Math.ceil((camX + W) / TS)), y0 = Math.max(g[1] - g[2], Math.floor(camY / TS)), y1 = Math.min(g[1] + g[2], Math.ceil((camY + H) / TS));
-      var pulse = 0.5 + 0.5 * Math.sin(now / 700);
-      for (var gy = y0; gy <= y1; gy++) for (var gx = x0; gx <= x1; gx++) {
-        var sx = gx * TS - camX, sy = gy * TS - camY, hh = nbHash(gx, gy);
-        ctx.fillStyle = 'rgba(46,24,60,' + (0.42 + (hh % 7) * 0.012) + ')'; ctx.fillRect(sx, sy, TS, TS);
-        if (hh < 160) { ctx.fillStyle = '#140d16'; ctx.fillRect(sx + (hh % 9) * u, sy + ((hh >> 3) % 9) * u, 4 * u, u); ctx.fillStyle = 'rgba(106,255,208,' + (0.35 + 0.4 * pulse) + ')'; ctx.fillRect(sx + (hh % 9 + 1) * u, sy + ((hh >> 3) % 9) * u, u, u); }
-        if (hh > 960) { ctx.fillStyle = '#cfc6b0'; ctx.fillRect(sx + (hh % 11) * u, sy + (hh % 13) * u, 2 * u, u); }
-      }
-      var bx = (g[0] - g[2]) * TS - camX, by = (g[1] - g[2]) * TS - camY, bs = (g[2] * 2 + 1) * TS;
-      ctx.save(); ctx.setLineDash([8 * dpr, 6 * dpr]); ctx.strokeStyle = 'rgba(106,255,208,' + (0.35 + 0.3 * pulse) + ')'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(bx, by, bs, bs); ctx.restore();
-    }
+    if (g) nbUndeadDrawC(now, TS, camX, camY, g, W, H); // [2026-12-02] 검은 불꽃(시안 C 승인) -- 예전 흐린 보라 막 + 점선
     if (!lakeOn()) return;
     var L = lakeSt, muddy = !!(L.fakes && L.fakes.length);
     if (muddy) { // 흙탕물
