@@ -628,6 +628,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("daily", MINE_MTH_DAILY);
         out.put("medals", medals);
         out.put("cost", MINE_MTH_COST);
+        boolean free = used == 0; // [2026-12-02] "공유 미스릴 광산 하루 한 번 무료 출입" -- 그날 첫 입장은 메달 없이(하루 5번 안에 든다)
+        out.put("free", free);
         out.put("admin", adm);
         int pct = mineMth1Pct(); // [2026-11-30] 2층 열림
         boolean open2 = pct >= MINE_MTH2_OPEN_PCT, to2 = "enter2".equals(action);
@@ -639,7 +641,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (to2 && !open2 && !adm) { out.put("message", "🐿️ 2층 길은 아직 막혀 있어!"); return out; } // [2026-11-30] 열리는 조건은 말하지 않는다
         if (mineEngaged(userName, now)) { out.put("message", MINE_FIGHT_BLOCK); return out; }
         if (used >= MINE_MTH_DAILY && !adm) { out.put("message", "🐿️ 오늘은 " + MINE_MTH_DAILY + "번 다 들어갔어! 내일 다시 와."); return out; }
-        if (!adm && dao.takeUserOre(userName, S5MineMap.SQ_MEDAL_R_CODE, MINE_MTH_COST) == 0) { out.put("message", "🐿️ " + S5MineMap.SQ_MEDAL_R_NAME + " " + MINE_MTH_COST + "개가 있어야 들여보내 줄 수 있어! (지금 " + medals + "개)"); return out; }
+        if (!adm && !free && dao.takeUserOre(userName, S5MineMap.SQ_MEDAL_R_CODE, MINE_MTH_COST) == 0) { out.put("message", "🐿️ " + S5MineMap.SQ_MEDAL_R_NAME + " " + MINE_MTH_COST + "개가 있어야 들여보내 줄 수 있어! (지금 " + medals + "개)"); return out; }
         dao.upsertMineItem(userName, MINE_ITEM_MTH_DAY, today);
         dao.upsertMineItem(userName, MINE_ITEM_MTH_CNT, used + 1);
         dao.upsertMineItem(userName, MINE_ITEM_MTH_AT, (int) (now / 1000L));
@@ -648,7 +650,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         dao.updateMinePos(userName, mm.id, mm.spawnX, mm.spawnY, now);
         mineDisengageAll(userName);
         out.put("ok", true);
-        out.put("message", "⛏️ 미스릴 광산" + (to2 ? " 2층" : "") + "에 들어왔어요! 1분 동안 캘 수 있어요. 다른 사람이 먼저 캔 자리는 비어 있어요." + (adm ? " (관리자 -- 무료)" : " (" + S5MineMap.SQ_MEDAL_R_NAME + " " + MINE_MTH_COST + "개 · 오늘 남은 입장 " + Math.max(0, MINE_MTH_DAILY - used - 1) + "번)"));
+        out.put("message", "⛏️ 미스릴 광산" + (to2 ? " 2층" : "") + "에 들어왔어요! 1분 동안 캘 수 있어요. 다른 사람이 먼저 캔 자리는 비어 있어요." + (adm ? " (관리자 -- 무료)" : free ? " (오늘 첫 입장 -- 무료 · 오늘 남은 입장 " + Math.max(0, MINE_MTH_DAILY - used - 1) + "번)" : " (" + S5MineMap.SQ_MEDAL_R_NAME + " " + MINE_MTH_COST + "개 · 오늘 남은 입장 " + Math.max(0, MINE_MTH_DAILY - used - 1) + "번)"));
         out.put("state", mineState(userName));
         return out;
     }

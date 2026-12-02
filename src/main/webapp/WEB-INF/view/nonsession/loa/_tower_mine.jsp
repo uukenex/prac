@@ -7124,10 +7124,10 @@ var TowerMine = (function () {
   // [2026-11-30] 광산지기 다람쥐 -- 진짜다람쥐메달 10개로 미스릴 광산 1분(하루 5번, 남이 먼저 캔 자리는 비어 있다)
   var mthInfo = null;
   function mthHtml(n) { // [2026-11-30] "2층 바로 가기는 1층 80%를 채우면 나오게, 다른 설명은 없게" -- 열리기 전엔 버튼도 안내도 없다
-    var d = mthInfo, can = !!(d && d.ok && (d.admin || (d.left > 0 && d.medals >= d.cost)));
+    var d = mthInfo, can = !!(d && d.ok && (d.admin || (d.left > 0 && (d.free || d.medals >= d.cost)))); // [2026-12-02] 하루 첫 입장 무료
     var info = !d ? '불러오는 중...' : '진짜다람쥐메달 보유 <b>' + (d.medals | 0) + '</b>개 · 오늘 남은 입장 <b>' + (d.admin ? '∞' : (d.left | 0) + '/' + (d.daily | 0)) + '</b>';
     var why = !d || can ? '' : d.left <= 0 ? '오늘은 다 들어갔어요. 내일 다시!' : '진짜다람쥐메달이 ' + (d.cost - (d.medals | 0)) + '개 모자라요.';
-    var sub = why || ('진짜다람쥐메달 ' + (d ? d.cost : 10) + '개 · 1분');
+    var sub = why || (d && d.free ? '🎁 오늘 첫 입장 무료 · 1분' : '진짜다람쥐메달 ' + (d ? d.cost : 10) + '개 · 1분');
     return npcHead('🐿️ ' + (n ? n.name : '광산지기 다람쥐'), false) + talkBlock(n, n ? n.line : '')
         + '<div class="mine-smith-dur">' + info + '</div>'
         + '<div class="mine-smith-menu" style="flex-wrap:wrap"><button type="button" ' + (can ? '' : 'disabled ') + 'onclick="TowerMine.mthGo(1)">⛏️ 미스릴 광산 1층<small>' + sub + '</small></button>'
