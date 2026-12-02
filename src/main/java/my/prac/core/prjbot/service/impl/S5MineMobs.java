@@ -563,7 +563,7 @@ public final class S5MineMobs {
         //  호수 대왕 메기 -- 고요한 호수, 새끼 메기 -- 흙탕물의 가짜 거품에 걸리면.
         for (int i = 0; i < DK_N; i++) l.add(new Type("몰락한 용병왕", 26, "human", "#3a2a30").asBoss().asStay().fix(840_000_000 /* [2026-12-02] 체력 2배(12억) 뒤 30% 너프 */, 450_000).expx(150).showLv(145).el(7).respawn(60 * 60_000L).nb(1));
         { Type u = new Type("언데드 용병", 26, "human", "#d8d0b8").fix(12_000_000, 45_000) /* [2026-12-02] 체력 10배 */.expx(1).showLv(145).el(7).asMinion().asFirstStrike().nb(2); u.auraTaken = 3.0; l.add(u); }
-        l.add(new Type("호수 대왕 메기", 26, "human", "#4e6040").asBoss().asStay().fix(800_000_000 /* [2026-12-02] 체력 2배 */, 420_000).expx(100).showLv(145).el(3).respawn(60 * 60_000L).nb(3));
+        l.add(new Type("호수 대왕 메기", 26, "human", "#4e6040").asBoss().asStay().foot(3) /* [2026-12-02] 3x3 */.fix(640_000_000 /* [2026-12-02] 체력 2배 -> 같은 날 20% 너프 */, 420_000).expx(100).showLv(145).el(3).respawn(60 * 60_000L).nb(3));
         l.add(new Type("새끼 메기", 26, "blob", "#5a6a40").fix(3_000_000, 60_000).expx(3).showLv(140).el(3).asMinion().asFirstStrike().nb(4));
         // [2026-12-02] 몰락한 용병왕이 바깥 사냥터도 떠돈다 -- 맵마다 하나 더(맨 끝, 앞 번호 그대로). 순서 = S5MineMap.DK_HOSTS 7번째부터.
         for (int i = DK_N; i < DK_N_ALL; i++) l.add(new Type("몰락한 용병왕", 26, "human", "#3a2a30").asBoss().asStay().fix(840_000_000, 450_000).expx(150).showLv(145).el(7).respawn(60 * 60_000L).nb(1));
@@ -913,7 +913,11 @@ public final class S5MineMobs {
         List<S5MineMap.Mob> out = new ArrayList<>();
         char[][] t = m.terrainGrid();
         int bx = -1, by = -1, bd = Integer.MAX_VALUE, cx = m.w / 2 - 1, cy = 18;
-        for (int y = 1; y < m.h - 2; y++) for (int x = 1; x < m.w - 2; x++) if (t[y][x] == '~' && t[y][x + 1] == '~' && t[y + 1][x] == '~' && t[y + 1][x + 1] == '~') { int d = Math.abs(x - cx) + Math.abs(y - cy); if (d < bd) { bd = d; bx = x; by = y; } }
+        for (int y = 1; y < m.h - 3; y++) for (int x = 1; x < m.w - 3; x++) { // [2026-12-02] 3x3 물
+            boolean ok = true;
+            for (int oy = 0; oy < 3 && ok; oy++) for (int ox = 0; ox < 3; ox++) if (t[y + oy][x + ox] != '~') { ok = false; break; }
+            if (ok) { int d = Math.abs(x - cx) + Math.abs(y - cy); if (d < bd) { bd = d; bx = x; by = y; } }
+        }
         if (bx < 0) return out;
         int sy = Math.max(1, m.spawnY - 2);
         for (int k = 0; k < CAT_MINIONS; k++) out.add(new S5MineMap.Mob(out.size(), CAT_MINION_TYPE, m.spawnX, sy, new int[] { sy * m.w + m.spawnX }));

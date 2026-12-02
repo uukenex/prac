@@ -6123,29 +6123,36 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
 
     // ---- 호수 대왕 메기 ----
-    static final long MINE_CAT_OFF_MS = 30 * 60_000L, MINE_CAT_LEN_MS = 25 * 60_000L, MINE_CAT_TUG_MS = 20_000L, MINE_CAT_LAND_MS = 15_000L, MINE_CAT_ROCK_STUN_MS = 8_000L, MINE_CAT_GRAB_MS = 5_000L,
+    static final long MINE_CAT_OFF_MS = 30 * 60_000L, MINE_CAT_LEN_MS = 60 * 60_000L /* [2026-12-02] 나온 뒤 1시간(그때 싸우는 중이 아니면 떠난다) */, MINE_CAT_TUG_MS = 20_000L, MINE_CAT_LAND_MS = 15_000L, MINE_CAT_ROCK_STUN_MS = 8_000L, MINE_CAT_GRAB_MS = 5_000L,
         MINE_CAT_BELLY_MS = 8_000L, MINE_CAT_YANK_MS = 2_000L, MINE_CAT_REEL_GAP_MS = 1_800L, MINE_CAT_QUAKE_MS = 40_000L, MINE_CAT_CANNON_MS = 15_000L, MINE_CAT_SWALLOW_MS = 35_000L, MINE_CAT_ROCK_LIFE_MS = 45_000L,
         MINE_CAT_SPIT_STUN_MS = 3_000L, MINE_CAT_WHISKER_WARN = 2_500L, MINE_CAT_WHISKER_AT = 6_500L;
     static final int MINE_CAT_REEL = 12 /* [2026-12-01] 10 -> 12: 당기기를 제시각에 시작하자 혼자서는 완벽하게 감아도 27%만 성공(계산) -- 12면 92%, 둘이면 100% */, MINE_CAT_YANK_LOSS = 20, MINE_CAT_BELLY_HITS = 10, MINE_CAT_BELLY_MUL = 5, MINE_CAT_CAST_REACH = 4, MINE_CAT_ROCK_MAX = 4;
     static final double MINE_CAT_LAND_PCT = 0.04, MINE_CAT_ROCK_PCT = 0.03;
+    // [2026-12-02] "등장은 토탈 낚시 횟수 25~30회면 재등장(잡고 나서 시간 제한 없음)" -- 호수에서 모두가 낚시한 수(메모리). 나와 있지 않을 때만 센다.
+    //  "흔들바위 2x2, 곡괭이로 여러 번 치면 굴러간다" -- MINE_CAT_ROCK_HITS번(여럿이 함께), 친 사람이 바라보는 쪽으로 MINE_CAT_ROCK_ROLL칸까지.
+    //  "기절 8초가 끝나고 체력이 5% 이내면 도망가서 보상 없이 사라진다" -- 바위 기절이 끝날 때 MINE_CAT_FLEE_PCT% 이하면.
+    static final int MINE_CAT_FISH_MIN = 25, MINE_CAT_FISH_MAX = 30, MINE_CAT_ROCK_HITS = 5, MINE_CAT_ROCK_ROLL = 8, MINE_CAT_FLEE_PCT = 5;
+    static final long MINE_CAT_BUSY_MS = 60_000L; // 마지막으로 맞은 뒤 이만큼은 "싸우는 중"(1시간이 지나도 안 떠난다)
     static final class CatState {
         long hour = Long.MIN_VALUE, until, forcedUntil;
         boolean on, killed, gape;
         int phase; // 0 물속 / 1 줄다리기 / 2 뭍(기절) / 3 물 위(떠오름)
-        long phaseUntil, nextHook, moveAt, retarget, yankFrom, yankTo, nextYank, quakeAt, cannonAt, swallowAt, swallowHit, whiskerAt, fakeAt, msgAt;
+        long phaseUntil, nextHook, moveAt, retarget, yankFrom, yankTo, nextYank, quakeAt, cannonAt, swallowAt, swallowHit, whiskerAt, fakeAt, msgAt, spawnAt;
+        int fishLeft = -1; // [2026-12-02] 다음 등장까지 남은 낚시 수(-1 = 아직 안 정함)
+        boolean rockStun; // [2026-12-02] 지금 떠오른 게 흔들바위 기절인지(끝날 때 5% 이하면 도망)
         int gauge, wx = -1, wy = -1, tx = -1, ty = -1, lx = -1, ly = -1, sx, sy;
         int[] tips;
         int[][] fakes;
         String msg;
         final java.util.Set<String> reelers = new java.util.HashSet<>();
-        final List<long[]> rocks = new ArrayList<>(); // {x, y, 사라지는 시각}
+        final List<long[]> rocks = new ArrayList<>(); // {x, y(2x2 왼쪽 위), 사라지는 시각, 친 수}
     }
     static final CatState MINE_CAT = new CatState();
     static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_CAT_BELLY = new java.util.concurrent.ConcurrentHashMap<>(); // 이름 -> {끝 시각, 때린 수}
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_CAT_REEL_AT = new java.util.concurrent.ConcurrentHashMap<>();
     static void mineCatSay(String m, long now) { MINE_CAT.msg = m; MINE_CAT.msgAt = now; }
     static boolean mineCatBelly(String u, long now) { long[] b = u == null ? null : MINE_CAT_BELLY.get(u); return b != null && b[0] > now; }
-    boolean mineCatOn(long now) { CatState c = MINE_CAT; return c.on && !c.killed && now < c.until; }
+    boolean mineCatOn(long now) { CatState c = MINE_CAT; return c.on && !c.killed; } // [2026-12-02] 시간표 없이 -- 떠나는 건 mineCatSync
     static S5MineMap mineCatMap() { return S5MineMap.get(S5MineMap.LAKE); }
     static S5MineMap.Mob mineCatMob(S5MineMap m) { S5MineMap.Mob b = m == null ? null : mineBossOf(m); return b != null && b.type == S5MineMobs.CAT_TYPE ? b : null; }
     static MobState mineCatState(boolean make) {
@@ -6155,15 +6162,50 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int max = S5MineMobs.hp(S5MineMobs.TYPES.get(b.type), b.rank);
         return make ? MINE_MOB_STATE.computeIfAbsent(mineMobKey(m, b.id), k -> { MobState ns = new MobState(max); ns.nb = 3; return ns; }) : MINE_MOB_STATE.get(mineMobKey(m, b.id));
     }
+    static final int MINE_CAT_FOOT = 3; // [2026-12-02] "메기 크기 3x3" (예전 2x2)
     static boolean mineCatWater(S5MineMap m, int x, int y) {
-        return m.inside(x, y) && m.inside(x + 1, y + 1) && m.terrainAt(x, y) == '~' && m.terrainAt(x + 1, y) == '~' && m.terrainAt(x, y + 1) == '~' && m.terrainAt(x + 1, y + 1) == '~';
-    }
-    static boolean mineCatLand2(S5MineMap m, int x, int y) {
-        for (int dy = 0; dy < 2; dy++) for (int dx = 0; dx < 2; dx++) if (!m.walkable(x + dx, y + dy) || m.terrainAt(x + dx, y + dy) == '~') return false;
+        if (!m.inside(x, y) || !m.inside(x + MINE_CAT_FOOT - 1, y + MINE_CAT_FOOT - 1)) return false;
+        for (int dy = 0; dy < MINE_CAT_FOOT; dy++) for (int dx = 0; dx < MINE_CAT_FOOT; dx++) if (m.terrainAt(x + dx, y + dy) != '~') return false;
         return true;
     }
+    static boolean mineCatLand2(S5MineMap m, int x, int y) {
+        for (int dy = 0; dy < MINE_CAT_FOOT; dy++) for (int dx = 0; dx < MINE_CAT_FOOT; dx++) if (!m.walkable(x + dx, y + dy) || m.terrainAt(x + dx, y + dy) == '~') return false;
+        return true;
+    }
+    /** [2026-12-02] 흔들바위(2x2) 자리 -- 네 칸 모두 걸을 수 있는 땅. */
+    static boolean mineCatRockLand(S5MineMap m, int x, int y) {
+        for (int dy = 0; dy < 2; dy++) for (int dx = 0; dx < 2; dx++) if (!m.inside(x + dx, y + dy) || !m.walkable(x + dx, y + dy) || m.terrainAt(x + dx, y + dy) == '~') return false;
+        return true;
+    }
+    static boolean mineCatRockWet(S5MineMap m, int x, int y) {
+        for (int dy = 0; dy < 2; dy++) for (int dx = 0; dx < 2; dx++) if (m.inside(x + dx, y + dy) && m.terrainAt(x + dx, y + dy) == '~') return true;
+        return false;
+    }
+    /** (x, y)가 흔들바위 r(2x2) 위인지. */
+    static boolean mineCatRockHas(long[] r, int x, int y) { return x >= r[0] && x <= r[0] + 1 && y >= r[1] && y <= r[1] + 1; }
+    static int mineCatFishNeed() { return MINE_CAT_FISH_MIN + RND.nextInt(MINE_CAT_FISH_MAX - MINE_CAT_FISH_MIN + 1); }
+    /** 싸우는 중인지 -- 줄다리기/뭍/떠오름, 뱃속에 누가 있음, 마지막으로 맞은 지 1분 안. (c 잠금 안) */
+    static boolean mineCatBusy(CatState c, MobState s, long now) { return c.phase != 0 || !MINE_CAT_BELLY.isEmpty() || (s != null && s.lastHitAt > 0 && now - s.lastHitAt < MINE_CAT_BUSY_MS); }
+    /** 보상 없이 사라진다(1시간 / 도망) -- 다음은 다시 낚시 25~30번 뒤. (c 잠금 안) */
+    static void mineCatLeave(CatState c) {
+        S5MineMap m = mineCatMap(); S5MineMap.Mob b = mineCatMob(m);
+        if (b != null) MINE_MOB_STATE.remove(mineMobKey(m, b.id));
+        mineCatReset(c);
+        c.on = false; c.forcedUntil = 0; c.fishLeft = mineCatFishNeed();
+        S5MineMobs.CAT_UNDER = true;
+    }
+    /** [2026-12-02] 호수에서 낚시 한 번(메기가 없을 때) -- 정한 수가 차면 나온다. */
+    void mineCatFished(long now) {
+        CatState c = MINE_CAT;
+        synchronized (c) {
+            if (c.on && !c.killed) return;
+            if (c.fishLeft < 0) c.fishLeft = mineCatFishNeed();
+            if (c.fishLeft > 0) c.fishLeft--;
+        }
+        mineCatSync(now);
+    }
     static void mineCatReset(CatState c) {
-        c.killed = false; c.gape = false; c.phase = 0; c.phaseUntil = 0; c.nextHook = 0; c.gauge = 0; c.yankFrom = c.yankTo = c.nextYank = 0; c.tips = null; c.fakes = null; c.whiskerAt = 0; c.swallowHit = 0;
+        c.killed = false; c.gape = false; c.phase = 0; c.phaseUntil = 0; c.nextHook = 0; c.gauge = 0; c.yankFrom = c.yankTo = c.nextYank = 0; c.tips = null; c.fakes = null; c.whiskerAt = 0; c.swallowHit = 0; c.rockStun = false;
         c.reelers.clear(); c.rocks.clear(); c.tx = -1; c.msg = null; MINE_CAT_BELLY.clear();
     }
     void mineCatSpawn(CatState c, long now) {
@@ -6174,34 +6216,30 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         MobState s = new MobState(max);
         s.nb = 3; s.fx = b.x; s.fy = b.y; s.frozenUntil = now + MINE_MOB_FREEZE_MS;
         MINE_MOB_STATE.put(mineMobKey(m, b.id), s);
-        c.wx = b.x; c.wy = b.y; c.quakeAt = now + 20_000L; c.cannonAt = now + 9_000L; c.swallowAt = now + 28_000L; c.fakeAt = 0;
+        c.wx = b.x; c.wy = b.y; c.quakeAt = now + 20_000L; c.cannonAt = now + 9_000L; c.swallowAt = now + 28_000L; c.fakeAt = 0; c.spawnAt = now;
         S5MineMobs.CAT_UNDER = true;
     }
     /** 매시 30분에 나와 25분 -- 창이 바뀌었는지, 사라질 때인지, 쓰러졌는지. */
     void mineCatSync(long now) {
-        long hour = Math.floorDiv(now - MINE_CAT_OFF_MS, MINE_HOUR_MS), from = hour * MINE_HOUR_MS + MINE_CAT_OFF_MS;
+        // [2026-12-02] 시간표(매시 30분 25분) 대신 -- 호수에서 모두가 낚시한 수가 25~30번 차면 나오고(mineCatFished), 나온 뒤 1시간이 지났는데 싸우는 중이 아니면 보상 없이 떠난다(천둥 황소처럼).
+        //  쓰러뜨리면 다음 낚시 수부터 다시 센다(시간 제한 없음). 비공개 보스라 나타나고 사라지는 소식은 소문에 올리지 않는다(호수 안 소식만).
         CatState c = MINE_CAT;
         String say = null;
         synchronized (c) {
-            if (c.hour != hour) {
-                boolean keep = c.on && !c.killed && now < c.forcedUntil;
-                c.hour = hour;
-                if (!keep) {
-                    mineCatReset(c);
-                    c.on = now < from + MINE_CAT_LEN_MS && mineNbOpen(now);
-                    c.until = from + MINE_CAT_LEN_MS;
-                    if (c.on) mineCatSpawn(c, now); // [2026-12-01] "호수 보스는 비공개 -- 낚시 유저들이 깜짝 놀라게": 나타나고 사라지는 소식은 소문(가십)에 올리지 않는다
-                }
+            if (c.fishLeft < 0) c.fishLeft = mineCatFishNeed();
+            if (c.on && !c.killed) {
+                MobState s = mineCatState(false);
+                if (s != null && s.deadUntil > now && s.hp <= 0) { c.killed = true; c.on = false; c.fishLeft = mineCatFishNeed(); MINE_CAT_BELLY.clear(); S5MineMobs.CAT_UNDER = true; }
+                else if (now >= c.until && now >= c.forcedUntil && !mineCatBusy(c, s, now)) { mineCatLeave(c); say = "🌫️ 호수가 잠잠해졌어요... 거대한 그림자가 깊은 물속으로 사라졌어요."; }
             }
-            if (c.on && !c.killed && now >= c.until) {
-                c.on = false;
-                S5MineMap m = mineCatMap(); S5MineMap.Mob b = mineCatMob(m);
-                if (b != null) MINE_MOB_STATE.remove(mineMobKey(m, b.id));
-                MINE_CAT_BELLY.clear();
+            if (!c.on && c.fishLeft == 0 && mineNbOpen(now)) {
+                mineCatReset(c);
+                c.on = true; c.until = now + MINE_CAT_LEN_MS; c.forcedUntil = 0;
+                mineCatSpawn(c, now);
+                if (!c.on) c.fishLeft = mineCatFishNeed();
             }
-            if (c.on && !c.killed) { MobState s = mineCatState(false); if (s != null && s.deadUntil > now && s.hp <= 0) { c.killed = true; MINE_CAT_BELLY.clear(); } }
         }
-        if (say != null) mineGossipAdd(say);
+        if (say != null) mineCatSay(say, now);
     }
     /** 호수에 있는 사람들 {이름, x, y}(위치 알림 기준). */
     static List<Object[]> mineLakeFolk(long now) {
@@ -6241,7 +6279,14 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     c.phase = 0; c.nextHook = now + 4_000L; c.reelers.clear(); c.gauge = 0;
                     say = "🌊 메기가 꼬리로 물을 내리치며 줄을 끊고 달아났어요!";
                 }
-                if ((c.phase == 2 || c.phase == 3) && now >= c.phaseUntil) { c.phase = 0; c.gape = false; c.whiskerAt = 0; c.tips = null; c.nextHook = Math.max(c.nextHook, now + 2_000L); }
+                if ((c.phase == 2 || c.phase == 3) && now >= c.phaseUntil) {
+                    if (c.rockStun && (long) s.hp * 100 <= (long) bmax * MINE_CAT_FLEE_PCT) { // [2026-12-02] 바위 기절 8초 안에 못 잡았다 -- 보상 없이 도망
+                        mineCatLeave(c);
+                        mineCatSay("🐟💨 " + MINE_CAT_NAME + "가 마지막 힘을 짜내 깊은 물속으로 달아났어요... (보상 없음)", now);
+                        return;
+                    }
+                    c.phase = 0; c.gape = false; c.whiskerAt = 0; c.tips = null; c.rockStun = false; c.nextHook = Math.max(c.nextHook, now + 2_000L);
+                }
                 if (c.phase == 1) mineCatYankRoll(c, now);
                 if (c.swallowHit > 0 && now >= c.swallowHit) { // 통째로 삼키기 -- 3x3 안에 있던 사람은 뱃속으로
                     c.swallowHit = 0; c.gape = false;
@@ -6297,15 +6342,16 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                         c.rocks.removeIf(r -> r[2] <= now);
                         for (int k = 0; k < 2 && c.rocks.size() < MINE_CAT_ROCK_MAX; k++) {
                             Object[] f = folk.get(RND.nextInt(folk.size()));
-                            for (int tr = 0; tr < 30; tr++) {
+                            for (int tr = 0; tr < 60; tr++) { // [2026-12-02] 2x2 -- 네 칸 모두 땅, 둘레 한 칸 안에 물, 다른 바위·사람 자리와 안 겹치게
                                 int qx = (Integer) f[1] - 6 + RND.nextInt(13), qy = (Integer) f[2] - 6 + RND.nextInt(13);
-                                if (!map.walkable(qx, qy) || map.terrainAt(qx, qy) == '~') continue;
+                                if (!mineCatRockLand(map, qx, qy)) continue;
                                 boolean shore = false;
-                                for (int[] dv : new int[][] { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) if (map.inside(qx + dv[0], qy + dv[1]) && map.terrainAt(qx + dv[0], qy + dv[1]) == '~') shore = true;
+                                for (int oy = -1; oy <= 2 && !shore; oy++) for (int ox = -1; ox <= 2; ox++) if ((ox < 0 || ox > 1 || oy < 0 || oy > 1) && map.inside(qx + ox, qy + oy) && map.terrainAt(qx + ox, qy + oy) == '~') { shore = true; break; }
                                 boolean taken = false;
-                                for (long[] r : c.rocks) if (r[0] == qx && r[1] == qy) taken = true;
+                                for (long[] r : c.rocks) if (Math.abs(r[0] - qx) <= 2 && Math.abs(r[1] - qy) <= 2) taken = true;
+                                for (Object[] f2 : folk) { int fx2 = (Integer) f2[1], fy2 = (Integer) f2[2]; if (fx2 >= qx && fx2 <= qx + 1 && fy2 >= qy && fy2 <= qy + 1) taken = true; }
                                 if (!shore || taken) continue;
-                                c.rocks.add(new long[] { qx, qy, now + MINE_CAT_ROCK_LIFE_MS });
+                                c.rocks.add(new long[] { qx, qy, now + MINE_CAT_ROCK_LIFE_MS, 0 });
                                 break;
                             }
                         }
@@ -6313,17 +6359,17 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     } else if (now >= c.cannonAt) { // 물대포 -- 한 사람 쪽으로 일직선
                         c.cannonAt = now + MINE_CAT_CANNON_MS + RND.nextInt(4_000);
                         Object[] f = folk.get(RND.nextInt(folk.size()));
-                        double cx = c.wx + 0.5, cy = c.wy + 0.5, an = Math.atan2((Integer) f[2] - cy, (Integer) f[1] - cx);
+                        double cx = c.wx + 1.0, cy = c.wy + 1.0, an = Math.atan2((Integer) f[2] - cy, (Integer) f[1] - cx);
                         for (int k = 1; k <= 13; k++) { int zx = (int) Math.round(cx + Math.cos(an) * k), zy = (int) Math.round(cy + Math.sin(an) * k); if (map.inside(zx, zy)) mineZoneAdd(map, zx, zy, now + 1_500L, 0, 33, 1_500L, 180, 0); }
                     } else if (now >= c.swallowAt) { // 통째로 삼키기 -- 물가 가까이 떠올라 입을 쩍 벌린다(앞쪽 3x3 예고)
                         c.swallowAt = now + MINE_CAT_SWALLOW_MS + RND.nextInt(6_000);
                         Object[] f = folk.get(RND.nextInt(folk.size()));
                         int px = (Integer) f[1], py = (Integer) f[2];
                         int[] sp = null;
-                        for (int k = 0; k < 40 && sp == null; k++) { int qx = px - 3 + RND.nextInt(6), qy = py - 3 + RND.nextInt(6); if (mineCatWater(map, qx, qy) && Math.max(Math.max(qx - px, px - qx - 1), Math.max(qy - py, py - qy - 1)) <= 2) sp = new int[] { qx, qy }; }
+                        for (int k = 0; k < 60 && sp == null; k++) { int qx = px - 4 + RND.nextInt(7), qy = py - 4 + RND.nextInt(7); if (mineCatWater(map, qx, qy) && Math.max(Math.max(qx - px, px - (qx + MINE_CAT_FOOT - 1)), Math.max(qy - py, py - (qy + MINE_CAT_FOOT - 1))) <= 2) sp = new int[] { qx, qy }; } // [2026-12-02] 3x3
                         if (sp != null) {
                             c.wx = sp[0]; c.wy = sp[1]; c.tx = -1;
-                            c.phase = 3; c.phaseUntil = now + 3_500L; c.gape = true;
+                            c.phase = 3; c.phaseUntil = now + 3_500L; c.gape = true; c.rockStun = false;
                             c.sx = px; c.sy = py; c.swallowHit = now + 2_000L;
                             mineZoneAdd(map, px, py, now + 2_000L, 1, 36, 2_000L, 0, 0);
                             say = "👄 메기가 물가에서 입을 쩍 벌렸어요! 앞에서 피하세요!";
@@ -6348,23 +6394,23 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     void mineCatLand(S5MineMap map, MobState s, CatState c, long now) {
         int[] best = null;
         int bd = Integer.MAX_VALUE;
-        for (int y = Math.max(1, c.wy - 10); y <= Math.min(map.h - 3, c.wy + 10); y++) for (int x = Math.max(1, c.wx - 10); x <= Math.min(map.w - 3, c.wx + 10); x++) {
+        for (int y = Math.max(1, c.wy - 10); y <= Math.min(map.h - 1 - MINE_CAT_FOOT, c.wy + 10); y++) for (int x = Math.max(1, c.wx - 10); x <= Math.min(map.w - 1 - MINE_CAT_FOOT, c.wx + 10); x++) { // [2026-12-02] 3x3
             if (!mineCatLand2(map, x, y)) continue;
             int d = Math.abs(x - c.wx) + Math.abs(y - c.wy);
             if (d < bd) { bd = d; best = new int[] { x, y }; }
         }
         if (best == null) best = new int[] { c.wx, c.wy };
         c.lx = best[0]; c.ly = best[1];
-        c.phase = 2; c.phaseUntil = now + MINE_CAT_LAND_MS; c.gape = false;
+        c.phase = 2; c.phaseUntil = now + MINE_CAT_LAND_MS; c.gape = false; c.rockStun = false;
         s.stunUntil = Math.max(s.stunUntil, c.phaseUntil);
         c.reelers.clear(); c.gauge = 0; c.nextHook = c.phaseUntil + 3_000L;
         int bmax = S5MineMobs.TYPES.get(S5MineMobs.CAT_TYPE).hp();
         s.hp = Math.max(1, s.hp - (int) Math.round(bmax * MINE_CAT_LAND_PCT));
         s.lastHitAt = now;
-        c.tips = new int[] { c.lx - 2, c.ly + 1, c.lx + 3, c.ly + 1 };
+        c.tips = new int[] { c.lx - 2, c.ly + 1, c.lx + MINE_CAT_FOOT + 1, c.ly + 1 }; // [2026-12-02] 3x3 -- 수염 끝은 몸 양옆 두 칸 밖
         c.whiskerAt = now + MINE_CAT_WHISKER_AT;
         mineZoneAdd(map, c.lx, c.ly, c.whiskerAt, 3, 35, MINE_CAT_WHISKER_WARN, 220, 0);
-        mineZoneAdd(map, c.lx + 1, c.ly + 1, c.whiskerAt, 3, 35, MINE_CAT_WHISKER_WARN, 220, 0);
+        mineZoneAdd(map, c.lx + 2, c.ly + 2, c.whiskerAt, 3, 35, MINE_CAT_WHISKER_WARN, 220, 0);
         s.fx = c.lx; s.fy = c.ly;
         S5MineMobs.CAT_UNDER = false;
     }
@@ -6416,25 +6462,35 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     mineHitBy(s, t, userName);
                     res = "grab"; say = "✊ " + mineNick(userName) + " 님이 메기 수염을 꽉 붙잡았어요! 휘두르기를 막고 기절 " + MINE_CAT_GRAB_MS / 1000 + "초 더!";
                 }
-                if (res == null && (dx != 0 || dy != 0)) for (java.util.Iterator<long[]> it = c.rocks.iterator(); it.hasNext() && res == null;) { // 흔들바위 밀기
+                if (res == null && (dx != 0 || dy != 0)) for (java.util.Iterator<long[]> it = c.rocks.iterator(); it.hasNext() && res == null;) { // 흔들바위(2x2) -- [2026-12-02] 곡괭이로 MINE_CAT_ROCK_HITS번 치면 굴러간다
                     long[] r = it.next();
-                    if (r[0] != x + dx || r[1] != y + dy || r[2] <= now) continue;
-                    it.remove();
-                    int[] wc = null;
-                    for (int k = 1; k <= 4; k++) {
-                        int nx = (int) r[0] + dx * k, ny = (int) r[1] + dy * k;
-                        if (!map.inside(nx, ny)) break;
-                        if (map.terrainAt(nx, ny) == '~') { wc = new int[] { nx, ny }; break; }
-                        if (!map.walkable(nx, ny)) break;
-                    }
+                    if (r[2] <= now || !mineCatRockHas(r, x + dx, y + dy)) continue;
                     mineHitBy(s, t, userName);
-                    out.put("rockFx", new int[] { (int) r[0], (int) r[1], wc == null ? (int) r[0] : wc[0], wc == null ? (int) r[1] : wc[1] });
-                    if (wc != null && (c.phase == 0 || c.phase == 3) && wc[0] >= c.wx - 1 && wc[0] <= c.wx + 2 && wc[1] >= c.wy - 1 && wc[1] <= c.wy + 2) {
+                    r[3]++;
+                    if (r[3] < MINE_CAT_ROCK_HITS) { res = "rockHit"; out.put("rockHit", new int[] { (int) r[0], (int) r[1], (int) r[3], MINE_CAT_ROCK_HITS }); break; }
+                    it.remove();
+                    int px = (int) r[0], py = (int) r[1], steps = 0;
+                    boolean wet = false;
+                    for (int k = 1; k <= MINE_CAT_ROCK_ROLL; k++) { // 바라보는 쪽으로 한 칸씩 -- 물에 닿으면 빠지고, 막히면 선다
+                        int nx = px + dx, ny = py + dy;
+                        if (!map.inside(nx, ny) || !map.inside(nx + 1, ny + 1)) break;
+                        if (mineCatRockWet(map, nx, ny)) { px = nx; py = ny; steps = k; wet = true; break; }
+                        if (!mineCatRockLand(map, nx, ny)) break;
+                        px = nx; py = ny; steps = k;
+                    }
+                    out.put("rockFx", new int[] { (int) r[0], (int) r[1], px, py, wet ? 1 : 0, steps });
+                    boolean onCat = wet && (c.phase == 0 || c.phase == 3) && px <= c.wx + MINE_CAT_FOOT && px + 1 >= c.wx - 1 && py <= c.wy + MINE_CAT_FOOT && py + 1 >= c.wy - 1;
+                    if (onCat) {
                         s.hp = Math.max(1, s.hp - (int) Math.round(bmax * MINE_CAT_ROCK_PCT)); s.lastHitAt = now;
-                        c.phase = 3; c.phaseUntil = Math.max(c.phaseUntil, now + MINE_CAT_ROCK_STUN_MS); c.gape = false; c.swallowHit = 0;
+                        c.phase = 3; c.phaseUntil = Math.max(c.phaseUntil, now + MINE_CAT_ROCK_STUN_MS); c.gape = false; c.swallowHit = 0; c.rockStun = true;
                         s.stunUntil = Math.max(s.stunUntil, c.phaseUntil);
-                        res = "rock"; say = "🪨 쿵! " + mineNick(userName) + " 님이 떨어뜨린 흔들바위가 메기 머리 위로! 메기가 떠올라 " + MINE_CAT_ROCK_STUN_MS / 1000 + "초 동안 꼼짝 못 해요!";
-                    } else { res = "miss"; msg = wc == null ? "🪨 바위가 굴러가다 멈췄어요." : "🪨 첨벙! 바위가 물속으로 가라앉았어요. 메기는 거기 없었어요."; }
+                        res = "rock"; say = "🪨 쿵! " + mineNick(userName) + " 님이 굴린 흔들바위가 메기 머리 위로! 메기가 떠올라 " + MINE_CAT_ROCK_STUN_MS / 1000 + "초 동안 꼼짝 못 해요!";
+                    } else if (wet) { res = "miss"; msg = "🪨 첨벙! 바위가 물속으로 가라앉았어요. 메기는 거기 없었어요."; }
+                    else { // 땅에서 멈췄다 -- 그 자리에 다시 선다(처음부터 다시 쳐야)
+                        c.rocks.add(new long[] { px, py, r[2], 0 });
+                        res = "miss"; msg = steps > 0 ? "🪨 바위가 굴러가다 멈췄어요." : "🪨 꿈쩍도 안 해요 -- 그쪽은 막혀 있어요.";
+                    }
+                    break;
                 }
                 if (res == null && (dx != 0 || dy != 0) && map.inside(x + dx, y + dy) && map.terrainAt(x + dx, y + dy) == '~') { // 낚싯대
                     if (c.phase == 1) { // 감아올리기
@@ -6456,7 +6512,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                         for (int k = 1; k <= MINE_CAT_CAST_REACH; k++) {
                             int fx = x + dx * k, fy = y + dy * k;
                             if (!map.inside(fx, fy) || map.terrainAt(fx, fy) != '~') continue;
-                            if (fx >= c.wx - 1 && fx <= c.wx + 2 && fy >= c.wy - 1 && fy <= c.wy + 2) hook = true;
+                            if (fx >= c.wx - 1 && fx <= c.wx + MINE_CAT_FOOT && fy >= c.wy - 1 && fy <= c.wy + MINE_CAT_FOOT) hook = true; // [2026-12-02] 3x3
                             if (c.fakes != null) for (int i = 0; i < c.fakes.length; i++) { int[] f = c.fakes[i]; if (f != null && fx >= f[0] - 1 && fx <= f[0] + 2 && fy >= f[1] - 1 && fy <= f[1] + 2) fi = i; }
                         }
                         if (hook && now >= c.nextHook) {
@@ -6491,8 +6547,6 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             boolean on = mineCatOn(now);
             o.put("on", on);
             if (!on) {
-                long hour = Math.floorDiv(now - MINE_CAT_OFF_MS, MINE_HOUR_MS);
-                o.put("next", mineNbOpen(now) ? (hour + 1) * MINE_HOUR_MS + MINE_CAT_OFF_MS : 0L);
                 if (c.killed) o.put("killed", true);
             } else {
                 o.put("ph", c.phase); o.put("pu", c.phaseUntil); o.put("wx", c.wx); o.put("wy", c.wy); o.put("until", c.until);
@@ -6507,7 +6561,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 if (c.phase == 2) { o.put("lx", c.lx); o.put("ly", c.ly); if (c.tips != null && c.whiskerAt > now) { o.put("tips", c.tips); o.put("wk", c.whiskerAt); } }
                 if (c.gape) o.put("gape", true);
                 List<int[]> rk = new ArrayList<>();
-                for (long[] r : c.rocks) if (r[2] > now) rk.add(new int[] { (int) r[0], (int) r[1] });
+                for (long[] r : c.rocks) if (r[2] > now) rk.add(new int[] { (int) r[0], (int) r[1], (int) r[3], MINE_CAT_ROCK_HITS }); // [2026-12-02] 2x2 + 친 수
                 if (!rk.isEmpty()) o.put("rocks", rk);
                 if (c.fakes != null) { List<int[]> fk = new ArrayList<>(); for (int[] f : c.fakes) if (f != null) fk.add(f); if (!fk.isEmpty()) o.put("fakes", fk); }
             }
@@ -6559,8 +6613,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             CatState c = MINE_CAT;
             synchronized (c) {
                 mineCatReset(c);
-                c.hour = Math.floorDiv(now - MINE_CAT_OFF_MS, MINE_HOUR_MS);
-                c.on = true; c.until = now + MINE_CAT_LEN_MS; c.forcedUntil = c.until;
+                c.on = true; c.until = now + MINE_CAT_LEN_MS; c.forcedUntil = 0;
                 mineCatSpawn(c, now);
             }
             out.put("ok", true);
@@ -7849,6 +7902,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (last != null && now - last < MINE_FISH_GAP_MS) { out.put("fishWait", true); out.put("message", "🎣 찌가 아직 물 위에 떠 있어요."); return out; }
         if (fd < MINE_FISH_DUR) { out.put("message", "🎣 낚시 내구도를 다 썼어요. 매일 0시에 다시 " + MINE_FISH_DUR_MAX + "으로 채워져요."); return out; } // [2026-11-20] 곡괭이 내구도 대신
         MINE_FISH_AT.put(userName, now);
+        if (S5MineMap.LAKE.equals(mapId)) mineCatFished(now); // [2026-12-02] 호수 대왕 메기 -- 모두의 낚시 수
         HashMap<String, Object> eq = dao.selectS55FishEquip(userName);
         int rod = eq == null ? 1 : Math.max(1, intVal(eq.get("ROD_GRADE"), 1)), bob = eq == null ? 1 : Math.max(1, intVal(eq.get("BOBBER_GRADE"), 1));
         if (region >= 0 && region < MINE_GEM_FISH.length && RND.nextInt(1000) < MINE_GEM_FISH_PERMIL) { // [2026-11-19] 지역 특산 보석물고기
@@ -11446,7 +11500,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return true;
     }
     static boolean mineMercCan(S5MineMap map, S5MineMobs.Type ot, MobState s, long now) {
-        return s != null && s.deadUntil <= now && !ot.dummy && !ot.clone && !mineHidden(map, ot, now) && !(ot.ninja && s.stealth);
+        return s != null && s.deadUntil <= now && !ot.dummy && !ot.clone && !mineHidden(map, ot, now) && !(ot.ninja && s.stealth) && !(ot.nb == 3 && S5MineMobs.CAT_UNDER); // [2026-12-02] "메기가 물속에 숨어 있을 때 용병이 자동 공격 안 하게"
     }
     /** 전투 턴의 용병 차례 -- {처치 수, 경험치}. 결과는 out.merc(+ 드랍/무기). 둘레/체인으로 맞은 몬스터는 sp = [[칸x, 칸y, 피해], ...](체인은 튕긴 순서). */
     long[] mineMercTurn(String userName, S5MineMap map, Map<String, Integer> items, int x, int y, long now, MineEngage e, HashMap<String, Object> out) {

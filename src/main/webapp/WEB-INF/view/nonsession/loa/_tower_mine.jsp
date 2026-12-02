@@ -2242,7 +2242,7 @@ var TowerMine = (function () {
     return c;
   }
 // [2026-12-01] 신규 보스 -- 몰락한 용병왕(언데드 땅, 보호막, 기마) · 호수 대왕 메기(거품, 줄다리기, 흔들바위, 수염, 뱃속, 흙탕물). 상태는 위치 알림 dk / lake.
-  var nbDk = null, lakeSt = null, nbDkSeen = '', lakeMsgSeen = 0, lakeOnWas = false, lakeRockFx = null;
+  var nbDk = null, lakeSt = null, nbDkSeen = '', lakeMsgSeen = 0, lakeOnWas = false, lakeRockFx = null, lakeRockHitFx = null;
   /** [2026-12-01] 줄다리기 빨간 줄 -- 지금 당기기(yk) 또는 서버가 미리 알려 준 다음 당기기(yn) 안이면. */
   function lakeYank(L, t) { return !!((L.yk && t >= L.yk[0] && t < L.yk[1]) || (L.yn && t >= L.yn[0] && t < L.yn[1])); }
   var NB_ZC = { 28: [255, 120, 40], 29: [255, 120, 40], 30: [255, 120, 40], 31: [255, 120, 40], /* [2026-12-02] 어두운 불꽃 */ 32: [200, 140, 80], 33: [70, 160, 255], 34: [120, 200, 255], 35: [255, 230, 90], 36: [255, 120, 150], 37: [170, 220, 90], 38: [255, 120, 40] };
@@ -2253,7 +2253,7 @@ var TowerMine = (function () {
   function lakeBelly() { return !!(lakeOn() && lakeSt.belly && lakeSt.belly[0] > nowSrv()); }
   function nbGround() { return nbDk && nbDk.ground && nbDk.ground[3] > nowSrv() ? nbDk.ground : null; }
   function nbGroundHere() { var g = nbGround(); return !!(g && Math.max(Math.abs(P.x - g[0]), Math.abs(P.y - g[1])) <= g[2]); }
-  function lakeRockAt(x, y) { return !!(lakeOn() && (lakeSt.rocks || []).some(function (r) { return r[0] === x && r[1] === y; })); }
+  function lakeRockAt(x, y) { return !!(lakeOn() && (lakeSt.rocks || []).some(function (r) { return x >= r[0] && x <= r[0] + 1 && y >= r[1] && y <= r[1] + 1; })); } // [2026-12-02] 흔들바위 2x2
   function lakeTipHere() { var t = lakeOn() && lakeSt.tips; return !!(t && lakeSt.wk > nowSrv() && (Math.abs(P.x - t[0]) + Math.abs(P.y - t[1]) <= 1 || Math.abs(P.x - t[2]) + Math.abs(P.y - t[3]) <= 1)); }
   function lakeDigHere() { var dv = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[P.dir]; return lakeTipHere() || !!(dv && lakeRockAt(P.x + dv[0], P.y + dv[1])); }
   /** 위치 알림 -- 소식 띄우기(용병왕이 나타남/옮김, 호수 소식). */
@@ -2279,7 +2279,8 @@ var TowerMine = (function () {
   function lakeCastFx(d) {
     if (d.lake) lakeSt = d.lake;
     var k = d.lakeCast, t = performance.now();
-    if (d.rockFx) lakeRockFx = { r: d.rockFx, t0: t };
+    if (d.rockFx) lakeRockFx = { r: d.rockFx, t0: t, dur: Math.max(380, (d.rockFx[5] | 0) * 120) }; // [2026-12-02] 칸 수만큼 굴러간다
+    if (d.rockHit) { lakeRockHitFx = { x: d.rockHit[0], y: d.rockHit[1], t0: t }; floats.push({ x: d.rockHit[0] + 0.5, y: d.rockHit[1] - 0.6, text: '🪨 흔들흔들 ' + d.rockHit[2] + '/' + d.rockHit[3], color: '#ffe9a8', t0: t }); }
     if (k === 'hook') { flashT0 = t; banner = { text: '🎣 걸렸다! 다 함께 감아올려요!', t0: t }; msg('🎣 물 쪽을 보고 ⛏️ 버튼을 약 2초마다 눌러 감아요. 게이지가 100%가 되면 뭍으로! 줄이 빨개지면 누르지 마세요.', 4200); } // [2026-12-02] "감아올리기가 어떻게 하는 건지 모르겠어"
     else if (k === 'wait') floats.push({ x: P.x, y: P.y - 1.1, text: '⏳ 줄이 팽팽해요 -- 조금 있다 다시', color: '#cfe8ff', t0: t }); // [2026-12-02] 너무 빨리 누름(1.8초 간격)
     else if (k === 'reel') floats.push({ x: P.x, y: P.y - 1.1, text: '🎣 감아올리기 ' + ((lakeSt && lakeSt.g) | 0) + '%', color: '#ffe27a', t0: t });
@@ -2287,9 +2288,71 @@ var TowerMine = (function () {
     else if (k === 'land') { flashT0 = t; banner = { text: '🐟 영차! 뭍으로 끌어냈어요!', t0: t, color: '#bfffb0' }; }
     else if (k === 'grab') { flashT0 = t; banner = { text: '✊ 수염을 붙잡았어요!', t0: t, color: '#bfffb0' }; }
     else if (k === 'rock') { flashT0 = t; banner = { text: '🪨 쿵! 메기 머리 위로!', t0: t, color: '#ffe9a8' }; }
+    else if (k === 'rockHit') { /* [2026-12-02] 아직 덜 쳤다 -- 위 흔들흔들 n/5 */ }
     else if (k === 'miss' || k === 'fake') { if (d.message) msg(d.message, 2600); }
   }
   // ---- 바닥(몬스터보다 먼저) -- 언데드 땅, 호수(흙탕물, 거품, 흔들바위, 줄, 수염 끝)
+  // [2026-12-02] 흔들바위(2x2) -- (cx, cy) 가운데, R 반지름, rot 굴러간 각, hits/mx 금 간 정도. 굴러가는 게 보이게 밝은 띠(석영 줄)를 하나 둔다.
+  function lakeBoulder(cx, cy, R, rot, hits, mx, u, sink) {
+    ctx.save();
+    if (!sink) { ctx.fillStyle = 'rgba(12,8,6,.42)'; ctx.beginPath(); ctx.ellipse(cx, cy + R * 0.8, R * 0.95, R * 0.26, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.translate(cx, cy); ctx.rotate(rot);
+    var n = 12, i;
+    function body() { ctx.beginPath(); for (var k = 0; k <= n; k++) { var a = k / n * Math.PI * 2, rr = R * (0.87 + 0.13 * Math.sin(k * 2.7 + 1.3)); if (k) ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); }
+    body();
+    var gr = ctx.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.1, 0, 0, R * 1.05);
+    gr.addColorStop(0, '#b9b5aa'); gr.addColorStop(0.45, '#7d7973'); gr.addColorStop(1, '#3b3633');
+    ctx.fillStyle = gr; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.fillStyle = 'rgba(92,124,60,.75)'; // 물가 이끼
+    ctx.beginPath(); ctx.ellipse(R * 0.25, R * 0.62, R * 0.55, R * 0.3, 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-R * 0.6, R * 0.35, R * 0.25, R * 0.18, -0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(236,230,214,.8)'; ctx.lineWidth = R * 0.14; // 석영 줄
+    ctx.beginPath(); ctx.moveTo(-R, -R * 0.15); ctx.bezierCurveTo(-R * 0.3, -R * 0.35, R * 0.2, R * 0.05, R, -R * 0.1); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.ellipse(-R * 0.38, -R * 0.45, R * 0.28, R * 0.16, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    body(); ctx.strokeStyle = '#1e1a18'; ctx.lineWidth = Math.max(1, 1.2 * u); ctx.stroke();
+    var cr = [[0.05, -0.1, -0.5, -0.55, -0.62, -0.3], [0.1, 0.05, 0.55, -0.45, 0.72, -0.62], [0, 0.1, 0.35, 0.55, 0.2, 0.8], [-0.05, 0.05, -0.55, 0.3, -0.8, 0.5]];
+    for (i = 0; i < Math.min(hits | 0, cr.length); i++) { // 칠 때마다 금이 하나씩
+      var c = cr[i];
+      ctx.strokeStyle = '#141110'; ctx.lineWidth = Math.max(1, 1.1 * u);
+      ctx.beginPath(); ctx.moveTo(c[0] * R, c[1] * R); ctx.lineTo(c[2] * R, c[3] * R); ctx.lineTo(c[4] * R, c[5] * R); ctx.stroke();
+      ctx.strokeStyle = 'rgba(230,225,210,.45)'; ctx.lineWidth = Math.max(1, 0.5 * u);
+      ctx.beginPath(); ctx.moveTo(c[0] * R + u, c[1] * R + u); ctx.lineTo(c[2] * R + u, c[3] * R + u); ctx.stroke();
+    }
+    ctx.restore();
+    if (mx > 0 && !sink) { // 친 수(노란 점)
+      var pw = 5 * u, gx = cx - (mx * pw + (mx - 1) * 2 * u) / 2, gy = cy - R - 7 * u;
+      for (i = 0; i < mx; i++) { ctx.fillStyle = i < hits ? '#ffd23a' : 'rgba(20,16,12,.55)'; ctx.strokeStyle = '#1a140c'; ctx.lineWidth = Math.max(1, 0.6 * u); ctx.beginPath(); ctx.arc(gx + i * (pw + 2 * u) + pw / 2, gy, pw / 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    }
+  }
+  /** 굴러가는 바위 + 흙먼지, 끝에 물이면 첨벙(물보라 + 가라앉기). rr = [fx, fy, tx, ty, 물?, 칸 수], el = 지난 ms. 끝났으면 false. */
+  function lakeRollDraw(rr, el2, dur, TS, camX, camY, u) {
+    var q = Math.min(1, el2 / dur), e = 1 - Math.pow(1 - q, 2), wet = rr[4] === 1;
+    var dx = rr[2] - rr[0], dy = rr[3] - rr[1], R = TS * 0.95;
+    var cx = (rr[0] + dx * e + 1) * TS - camX, cy = (rr[1] + dy * e + 1) * TS - camY;
+    var dist = Math.sqrt(dx * dx + dy * dy) * TS * e, rot = (dx < 0 || dy < 0 ? -1 : 1) * dist / R;
+    var after = el2 - dur;
+    if (q < 1 || !wet) {
+      for (var k = 1; k <= 5 && q < 1; k++) { // 흙먼지(뒤쪽)
+        var bk = Math.max(0, e - k * 0.06), px = (rr[0] + dx * bk + 1) * TS - camX, py = (rr[1] + dy * bk + 1) * TS - camY + R * 0.7;
+        ctx.fillStyle = 'rgba(170,150,120,' + (0.4 - k * 0.07) + ')'; ctx.beginPath(); ctx.arc(px - Math.sign(dx) * k * 2 * u, py - k * 1.5 * u, (3 + k * 1.6) * u, 0, Math.PI * 2); ctx.fill();
+      }
+      if (q < 1) lakeBoulder(cx, cy - Math.abs(Math.sin(dist / TS * Math.PI)) * 2 * u, R, rot, 0, 0, u, false);
+      return q < 1 || after < 60;
+    }
+    if (after > 900) return false;
+    var sk = Math.min(1, after / 350); // 가라앉기
+    if (sk < 1) { ctx.save(); ctx.globalAlpha = 1 - sk; ctx.beginPath(); ctx.rect(cx - R * 1.3, cy - R * 1.4, R * 2.6, R * (1.4 + 0.8 * (1 - sk))); ctx.clip(); lakeBoulder(cx, cy + sk * R * 0.8, R, rot, 0, 0, u, true); ctx.restore(); }
+    var w = after / 900;
+    for (var ring = 0; ring < 3; ring++) { var rw = Math.max(0, w - ring * 0.15); if (rw <= 0) continue; ctx.strokeStyle = 'rgba(232,248,255,' + (0.9 * (1 - rw)) + ')'; ctx.lineWidth = Math.max(1, 1.6 * u); ctx.beginPath(); ctx.ellipse(cx, cy + R * 0.3, R * (0.6 + rw * 1.6), R * (0.22 + rw * 0.55), 0, 0, Math.PI * 2); ctx.stroke(); }
+    for (var dp = 0; dp < 12; dp++) { // 물방울 -- 위로 솟았다 떨어진다
+      var an = dp / 12 * Math.PI * 2, sp2 = (0.7 + (dp % 3) * 0.25) * R, t2 = Math.min(1, after / 650);
+      var ox = Math.cos(an) * sp2 * t2 * 1.2, oy = -Math.abs(Math.sin(an * 1.7 + 0.4)) * R * 1.6 * (t2 - t2 * t2) * 4 + Math.sin(an) * sp2 * 0.3 * t2;
+      ctx.fillStyle = 'rgba(214,240,255,' + (1 - t2) + ')'; ctx.beginPath(); ctx.arc(cx + ox, cy + R * 0.2 + oy, (2 + dp % 2) * u, 0, Math.PI * 2); ctx.fill();
+    }
+    return true;
+  }
   function nbHash(x, y) { var h = Math.imul(x * 73856093 ^ y * 19349663, 0x45d9f3b); h ^= h >>> 13; return (h >>> 0) % 1000; }
   // [2026-12-02] 언데드 땅(시안 C 승인) -- "검은색 + 흰색 불꽃으로 불타게": 그을린 검은 땅, 흰 테두리의 검은 불꽃이 곳곳에서 타오르고 흰 재가 날린다, 경계는 키 큰 검은 불길
   function nbBlackFlame(x, y, w, h, f, al) { // 바닥 가운데 (x, y)에서 위로 타는 검은 불꽃(흰 테두리 + 흰 심지)
@@ -2364,39 +2427,35 @@ var TowerMine = (function () {
         for (var sd = -1; sd <= 1; sd += 2) { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.quadraticCurveTo(cx + TS * 0.8, cy + sd * TS * 0.2 + wv, cx + TS * 1.6, cy + sd * TS * 0.55); ctx.stroke(); }
       }
     }
-    var ccx = (L.wx + 1) * TS - camX, ccy = (L.wy + 1) * TS - camY;
-    if (L.ph === 0) { ctx.fillStyle = 'rgba(8,18,30,.28)'; ctx.beginPath(); ctx.ellipse(ccx, ccy, TS * 1.4, TS * 0.5, 0, 0, Math.PI * 2); ctx.fill(); bubbles(ccx, ccy, 0.3, true); }
-    (L.fakes || []).forEach(function (f, i) { bubbles((f[0] + 1) * TS - camX, (f[1] + 1) * TS - camY, 1.7 + i, false); });
+    var ccx = (L.wx + 1.5) * TS - camX, ccy = (L.wy + 1.5) * TS - camY; // [2026-12-02] 메기 3x3
+    if (L.ph === 0) { ctx.fillStyle = 'rgba(8,18,30,.28)'; ctx.beginPath(); ctx.ellipse(ccx, ccy, TS * 2.0, TS * 0.75, 0, 0, Math.PI * 2); ctx.fill(); bubbles(ccx, ccy, 0.3, true); }
+    (L.fakes || []).forEach(function (f, i) { bubbles((f[0] + 1.5) * TS - camX, (f[1] + 1.5) * TS - camY, 1.7 + i, false); });
     if (L.ph === 1) { // 줄다리기 -- 물보라 + 감는 사람들의 줄
       var yk = lakeYank(L, nowSrv());
       ctx.fillStyle = 'rgba(232,248,255,.9)';
-      for (var sp = 0; sp < 8; sp++) { var an = sp / 8 * Math.PI * 2 + now / 400; ctx.fillRect(ccx + Math.cos(an) * TS * 0.9 - u, ccy + Math.sin(an) * TS * 0.35 - u - Math.abs(Math.sin(now / 150 + sp)) * 3 * u, 2 * u, 2 * u); }
+      for (var sp = 0; sp < 8; sp++) { var an = sp / 8 * Math.PI * 2 + now / 400; ctx.fillRect(ccx + Math.cos(an) * TS * 1.35 - u, ccy + Math.sin(an) * TS * 0.5 - u - Math.abs(Math.sin(now / 150 + sp)) * 3 * u, 2 * u, 2 * u); }
       (L.rl || []).forEach(function (r) {
         var rx = (r[0] + 0.5) * TS - camX, ry = (r[1] + 0.2) * TS - camY;
         ctx.strokeStyle = yk ? '#ff3a2a' : 'rgba(245,245,245,.95)'; ctx.lineWidth = (yk ? 3 : 1.6) * dpr;
         ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(ccx, ccy); ctx.stroke();
       });
     }
-    (L.rocks || []).forEach(function (r) { // 흔들바위
-      var rx = r[0] * TS - camX, ry = r[1] * TS - camY, sh = Math.sin(now / 90 + r[0]) * u * 0.6;
-      ctx.fillStyle = '#140d0a'; ctx.beginPath(); ctx.ellipse(rx + TS / 2 + sh, ry + TS * 0.58, TS * 0.46, TS * 0.38, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#6a6a72'; ctx.beginPath(); ctx.ellipse(rx + TS / 2 + sh, ry + TS * 0.56, TS * 0.42, TS * 0.34, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#8a8a94'; ctx.beginPath(); ctx.ellipse(rx + TS * 0.44 + sh, ry + TS * 0.5, TS * 0.28, TS * 0.22, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#b0b0ba'; ctx.fillRect(rx + TS * 0.34 + sh, ry + TS * 0.36, 3 * u, 2 * u);
-      ctx.strokeStyle = '#2a2a30'; ctx.lineWidth = Math.max(1, 0.6 * u); ctx.beginPath(); ctx.moveTo(rx + TS * 0.55 + sh, ry + TS * 0.3); ctx.lineTo(rx + TS * 0.5 + sh, ry + TS * 0.6); ctx.lineTo(rx + TS * 0.68 + sh, ry + TS * 0.76); ctx.stroke();
+    var pn = performance.now(), rfx = lakeRockFx && pn - lakeRockFx.t0 < lakeRockFx.dur ? lakeRockFx.r : null;
+    (L.rocks || []).forEach(function (r) { // 흔들바위 2x2 -- [2026-12-02] 칠수록 금이 가고 흔들린다(굴러가는 중엔 도착 자리 바위를 숨김)
+      if (rfx && rfx[4] !== 1 && rfx[2] === r[0] && rfx[3] === r[1]) return;
+      var hf = lakeRockHitFx && lakeRockHitFx.x === r[0] && lakeRockHitFx.y === r[1] ? Math.max(0, 1 - (pn - lakeRockHitFx.t0) / 350) : 0;
+      var hits = r[2] | 0, mx = r[3] | 0, wob = (0.25 * hits + 2.5 * hf) * u * Math.sin(now / 45 + r[0]);
+      lakeBoulder((r[0] + 1) * TS - camX + wob, (r[1] + 1) * TS - camY, TS * 0.95, wob / (TS * 4), hits, mx, u, false);
+      if (hf > 0) for (var ch = 0; ch < 5; ch++) { var ca = ch * 1.3 + 0.5, cd = (1 - hf) * TS * 0.9; ctx.fillStyle = 'rgba(150,145,135,' + hf + ')'; ctx.fillRect((r[0] + 1) * TS - camX + Math.cos(ca) * cd, (r[1] + 0.6) * TS - camY - Math.abs(Math.sin(ca)) * cd, 3 * u, 3 * u); } // 돌 부스러기
     });
-    if (lakeRockFx) { // 바위가 구르는 모습
-      var re = (performance.now() - lakeRockFx.t0) / 450, rr = lakeRockFx.r;
-      if (re > 1.6) lakeRockFx = null;
-      else { var q = Math.min(1, re), qx = (rr[0] + (rr[2] - rr[0]) * q + 0.5) * TS - camX, qy = (rr[1] + (rr[3] - rr[1]) * q + 0.5) * TS - camY; if (re < 1) { ctx.fillStyle = '#7a7a84'; ctx.beginPath(); ctx.arc(qx, qy, TS * 0.36, 0, Math.PI * 2); ctx.fill(); } else { ctx.strokeStyle = 'rgba(232,248,255,' + (1.6 - re) + ')'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.ellipse(qx, qy, TS * (0.4 + re * 0.5), TS * (0.15 + re * 0.2), 0, 0, Math.PI * 2); ctx.stroke(); } }
-    }
+    if (lakeRockFx && !lakeRollDraw(lakeRockFx.r, pn - lakeRockFx.t0, lakeRockFx.dur, TS, camX, camY, u)) lakeRockFx = null; // 바위가 구르는 모습(+ 첨벙)
     if (L.ph === 2 && L.tips && L.wk > nowSrv()) { // 수염 끝(여기서 곡괭이)
       var gl = 0.5 + 0.5 * Math.sin(now / 120);
       for (var ti = 0; ti < 2; ti++) {
         var tx2 = L.tips[ti * 2] * TS - camX, ty2 = L.tips[ti * 2 + 1] * TS - camY;
         ctx.fillStyle = 'rgba(90,216,122,' + (0.25 + 0.25 * gl) + ')'; ctx.fillRect(tx2, ty2, TS, TS);
         ctx.strokeStyle = '#5ad87a'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(tx2 + dpr, ty2 + dpr, TS - 2 * dpr, TS - 2 * dpr);
-        var fx2 = (L.lx + (ti ? 2 : 0)) * TS - camX, fy2 = (L.ly + 1.4) * TS - camY;
+        var fx2 = (L.lx + (ti ? 3 : 0)) * TS - camX, fy2 = (L.ly + 1.9) * TS - camY; // [2026-12-02] 3x3
         ctx.strokeStyle = 'rgba(255,230,90,' + (0.45 + 0.4 * gl) + ')'; ctx.lineWidth = 4 * dpr; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(fx2, fy2); ctx.quadraticCurveTo((fx2 + tx2 + TS / 2) / 2, fy2 + TS * 0.4, tx2 + TS / 2, ty2 + TS / 2); ctx.stroke(); ctx.lineCap = 'butt';
       }
@@ -3197,6 +3256,7 @@ var TowerMine = (function () {
     if (c === 'N' && nbEvac()) return !mobOcc[x + ',' + y]; // [2026-12-02] 대피한 NPC 자리는 빈 땅(지나간다)
     if (st && st.look && st.look.shoesCode === 'SHOE_GM') return !!map && x >= 0 && y >= 0 && x < map.w && y < map.h && (PORTALS.indexOf(c) < 0 || c === 'X') && c !== 'N'; /* [2026-11-18] "워프 포인트 근처를 밟는 순간 창이 뜬다" -- 바람의 신은 X(문 칸)를 못 지나가 부딪힐 때마다 창이 열렸다 -> X는 지나간다(멈춰 서서/공격 버튼으로 연다) */ // [2026-10-28] 바람의 신(운영자) -- 장애물/몬스터 통과, NPC/포탈 칸에선 멈춘다(말 걸기/들어가기)
     if (mobOcc[x + ',' + y]) return false; // [2026-10-24] 몬스터가 있는 칸은 못 지나간다
+    if (lakeRockAt(x, y)) return false; // [2026-12-02] 흔들바위(2x2)는 밀어서(쳐서) 굴린다 -- 못 지나간다
     var twd = twDecorCell(); // [2026-11-16] 탑 방 한가운데 상자/제단/샘은 돌아서 간다
     if (twd && twd[0] === x && twd[1] === y) return false;
     if (antGate(x)) return false; // [2026-11-04] 사막 서쪽 방벽 문 -- Lv.41 미만은 서쪽으로 못 지나간다(바람에도)
