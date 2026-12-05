@@ -335,6 +335,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 S5MineMap.setActiveCycle(want);
                 return null;
             }
+            // [2026-12-06] "땅 판 위치가 전체 맵에서 초기화된다" -- 2026-12-05 04:59:52에 이미 리셋한 주기(21)로 리셋이 한 번 더 돌아(설정 MINE_RESET_CYCLE 갱신 시각)
+            //  12-04 05:00 ~ 12-05 05:00에 판 칸 기록이 모두 지워졌다(맵 배치는 같은 주기라 그대로 -- "위치는 고정인데 안 판 것처럼").
+            //  서버를 켤 때 주기 읽기가 실패(예외)하면 mineAppliedCycle이 "아직 안 읽음"인 채로 아래 리셋으로 떨어졌다 -- 못 읽었으면 리셋하지 않고 다음 요청에서 다시 읽는다.
+            if (mineAppliedCycle == Integer.MIN_VALUE) { S5MineMap.setActiveCycle(want); return null; }
             startMineReset(want);
         }
         HashMap<String, Object> out = new HashMap<>();
@@ -367,6 +371,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         Thread t = new Thread(() -> {
             long t0 = System.currentTimeMillis();
             try {
+                String cur = dao.selectConfigValue(MINE_CYCLE_KEY); // [2026-12-06] 지우기 직전에 DB 주기를 다시 -- 이미 이 주기로 리셋했으면 지우지 않는다(서버 재시작/읽기 실패로 두 번 돌던 것)
+                if (cur != null && cur.trim().equals(String.valueOf(want))) {
+                    S5MineMap.setActiveCycle(want);
+                    mineAppliedCycle = want;
+                    System.out.println("[광산] 맵 리셋 건너뜀: 주기 " + want + "는 이미 리셋됨");
+                    return;
+                }
                 int dug = dao.deleteAllMineDug();
                 try { dao.deleteAllS55MythLog(); } catch (Exception ignore) { } // [2026-12-01] 이번 맵 신화 기록도 같이
                 int users = dao.resetAllMinePos();
@@ -1868,6 +1879,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int[] MG_TIER_PRICE = { 5, 20, 60, 150 }, MG_TIER_UNLOCK = { 0, 9, 19, 29 }; // 증표, 열리는 수문장 층(TW_BLOCK)
     static final int[][] MG_TIER_RATE = { { 0, 600, 300, 90, 10, 0, 0 }, { 0, 0, 650, 250, 80, 18, 2 }, { 0, 0, 0, 600, 300, 90, 10 }, { 0, 0, 0, 0, 600, 320, 80 } }; // ★0~★6 천분율(중급·최상급은 시즌5 동료 계약서와 같은 비율)
     static String mgCode(String part, int cls, int g) { return "MG_" + part + cls + "_" + g; }
+    // [2026-12-06] "용병 장비 똑같은 게 있으면 조각으로 -- 2000개 모으면 초신성 조각 1개, 끼운 장비는 빼고, 탑 NPC(증표 상인)에서 유저가 직접".
+    //  같은 부위·★가 둘 이상이면(무기·투구·갑옷은 직업 구분 없이 -- 끼울 때 직업이 맞춰진다) 하나만 남기고 ★마다 MINE_MGS_VAL개씩. 아이템 MGSHARD(MG_로 시작하면 장비로 읽힌다).
+    static final String MINE_ITEM_MGS = "MGSHARD", MINE_MGS_NAME = "용병 장비 조각";
+    static final int[] MINE_MGS_VAL = { 0, 1, 2, 5, 10, 30, 100, 400 }; // ★0~★7
+    static final int MINE_MGS_NEED = 2000;
+    static final java.util.concurrent.ConcurrentHashMap<String, Object> MINE_MGS_LOCK = new java.util.concurrent.ConcurrentHashMap<>();
     // [2026-11-23] "용병 장비 6성을 7성으로 올리는 걸로(햇빛석 사용처)" -- ★6 하나(가진 것이든 끼운 것이든)를 햇빛석 MINE_MG7_SUN개로 ★7로.
     //  같은 날 "성급 올리는 건 NPC를 통해서" -- 왕도 용병소 마당의 햇빛 대장장이(mgsmith)에게서만.
     static final int MINE_MG7_SUN = 5;
@@ -2208,6 +2225,51 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             out.put("ok", true);
             out.put("best", 5);
             out.put("message", "🌟 햇빛이 " + slot + "번 칸에 스며들었어요! 이 칸의 동료가 이제 3차 스킬을 써요. (동료를 바꿔도 그대로 · " + S5MineMap.SUN_STONE_NAME + " -" + MINE_MERC_U3_SUN + ")");
+        } else if ("mgshard".equals(action)) { // [2026-12-06] 같은 용병 장비가 둘 이상이면 하나만 남기고 조각으로 -- grade = ★(0이면 ★1~★5 모두)
+            if (!mineAtNpc(row, "tokenshop")) { out.put("message", "증표 상인에게서만 바꿀 수 있어요."); return out; }
+            synchronized (MINE_MGS_LOCK.computeIfAbsent(userName, k -> new Object())) {
+                items = mineItems(userName);
+                int gain = 0, n = 0;
+                for (int g = 1; g <= 7; g++) {
+                    if (grade > 0 ? g != grade : g > 5) continue;
+                    for (String part : MG_PARTS) {
+                        int[] cls = mgAcc(part) ? new int[] { 9 } : new int[] { 0, 1, 2 };
+                        int tot = 0;
+                        for (int c : cls) tot += Math.max(0, items.getOrDefault(mgCode(part, c, g), 0));
+                        int cut = tot - 1; // 하나는 남긴다(끼운 장비는 가진 개수에 들어 있지 않다)
+                        if (cut <= 0) continue;
+                        n += cut; gain += cut * MINE_MGS_VAL[g];
+                        for (int c : cls) { // 많이 가진 코드부터 덜어 낸다
+                            String ic = mgCode(part, c, g);
+                            int q = Math.max(0, items.getOrDefault(ic, 0)), take = Math.min(q, cut);
+                            if (take <= 0) continue;
+                            dao.upsertMineItem(userName, ic, q - take); items.put(ic, q - take);
+                            cut -= take;
+                            if (cut <= 0) break;
+                        }
+                    }
+                }
+                if (n <= 0) { out.put("message", "🧩 " + (grade > 0 ? "★" + grade + " " : "") + "겹치는 용병 장비가 없어요. (같은 장비가 둘 이상일 때 하나만 남기고 바꿔요)"); }
+                else {
+                    int had = items.getOrDefault(MINE_ITEM_MGS, 0);
+                    dao.upsertMineItem(userName, MINE_ITEM_MGS, had + gain); items.put(MINE_ITEM_MGS, had + gain);
+                    out.put("ok", true);
+                    out.put("message", "🧩 겹치는 용병 장비 " + n + "개를 녹여 " + MINE_MGS_NAME + " " + gain + "개를 얻었어요! (보유 " + (had + gain) + " · " + MINE_MGS_NEED + "개 = " + S5MineMap.SUPERNOVA_NAME + " 1개)");
+                }
+            }
+        } else if ("mgnova".equals(action)) { // [2026-12-06] 용병 장비 조각 MINE_MGS_NEED개 = 초신성 조각 1개 -- grade = 바꿀 수(0이면 되는 만큼)
+            if (!mineAtNpc(row, "tokenshop")) { out.put("message", "증표 상인에게서만 바꿀 수 있어요."); return out; }
+            synchronized (MINE_MGS_LOCK.computeIfAbsent(userName, k -> new Object())) {
+                items = mineItems(userName);
+                int had = items.getOrDefault(MINE_ITEM_MGS, 0), can = had / MINE_MGS_NEED, n = grade <= 0 ? can : Math.min(can, grade);
+                if (n <= 0) { out.put("message", "🌟 " + MINE_MGS_NAME + "이(가) " + MINE_MGS_NEED + "개 있어야 " + S5MineMap.SUPERNOVA_NAME + " 1개로 바꿔요. (보유 " + had + ")"); }
+                else {
+                    dao.upsertMineItem(userName, MINE_ITEM_MGS, had - n * MINE_MGS_NEED); items.put(MINE_ITEM_MGS, had - n * MINE_MGS_NEED);
+                    dao.addUserOre(userName, S5MineMap.SUPERNOVA_CODE, n);
+                    out.put("ok", true);
+                    out.put("message", "🌟 " + MINE_MGS_NAME + " " + (n * MINE_MGS_NEED) + "개 -> " + S5MineMap.SUPERNOVA_NAME + " " + n + "개!");
+                }
+            }
         } else if ("gem".equals(action)) { // [2026-11-15] 보석 사기 -- code = 보석 코드, grade = 개수
             if (!mineAtNpc(row, "tokenshop")) { out.put("message", "증표 상인에게서만 살 수 있어요."); return out; }
             Object[] gm = null;
@@ -2256,6 +2318,17 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("sun", mineOreHave(userName).getOrDefault(S5MineMap.SUN_STONE_CODE, 0)); out.put("sunCost", MINE_MG7_SUN); // [2026-11-23] ★6 -> ★7
         out.put("u3Sun", MINE_MERC_U3_SUN); // [2026-11-27] 3차 스킬 열기
         out.put("nova", mineOreHave(userName).getOrDefault(S5MineMap.SUPERNOVA_CODE, 0)); out.put("novaCost", MINE_MGP_COST); out.put("novaMax", MINE_MGP_MAX); // [2026-12-01] 초신성 조각 +강화
+        { // [2026-12-06] 용병 장비 조각 -- 보유, 바꾸는 값, ★마다 겹치는 수
+            items = mineItems(userName);
+            out.put("mgs", items.getOrDefault(MINE_ITEM_MGS, 0)); out.put("mgsNeed", MINE_MGS_NEED); out.put("mgsVal", MINE_MGS_VAL);
+            int[] dup = new int[8];
+            for (int g = 1; g <= 7; g++) for (String part : MG_PARTS) {
+                int tot = 0;
+                if (mgAcc(part)) tot = items.getOrDefault(mgCode(part, 9, g), 0); else for (int c = 0; c < 3; c++) tot += items.getOrDefault(mgCode(part, c, g), 0);
+                dup[g] += Math.max(0, tot - 1);
+            }
+            out.put("mgsDup", dup);
+        }
         if (!out.containsKey("message")) out.put("ok", true);
         out.put("ores", mineOreList(userName));
         return out;
