@@ -4405,7 +4405,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("up", up);
         out.put("cdMin", MINE_CALL_CD_MS / 60_000L);
         boolean sqDen = S5MineMap.isSqDen(map.id);
-        if (sqDen) { out.put("sq", true); out.put("giftCost", mineCostText(MINE_SQ_GIFT_COST)); Map<String, Integer> oh = mineOreHave(userName); out.put("medals", oh.getOrDefault(S5MineMap.SQ_MEDAL_CODE, 0)); out.put("rmedals", oh.getOrDefault(S5MineMap.SQ_MEDAL_R_CODE, 0)); HashMap<String, Object> sqr = up ? null : dao.selectMineUser(userName); out.put("sqLv", sqr != null ? mineLv(sqr) : S5MineMobs.SQ_LV); } // [2026-12-06] 나와 있지 않으면 부를 사람(나)의 레벨
+        if (sqDen) { out.put("sq", true); out.put("giftCost", mineCostText(MINE_SQ_GIFT_COST)); Map<String, Integer> oh = mineOreHave(userName); out.put("medals", oh.getOrDefault(S5MineMap.SQ_MEDAL_CODE, 0)); out.put("rmedals", oh.getOrDefault(S5MineMap.SQ_MEDAL_R_CODE, 0)); out.put("sqLv", up ? S5MineMobs.SQ_LV : mineSqLvOf(mineItems(userName), now)); } // [2026-12-06] 나와 있지 않으면 내가 부를 때의 레벨(소환자별)
         if (action != null && action.startsWith("sqappraise") && sqDen) { // [2026-11-30] "금괴 주기는 다람쥐메달 진품감정으로 -- 10% 확률로 진짜다람쥐메달, 여러 개 한꺼번에도"
             int have = mineOreHave(userName).getOrDefault(S5MineMap.SQ_MEDAL_CODE, 0), n = 1;
             try { if (action.indexOf(':') > 0) n = Integer.parseInt(action.substring(action.indexOf(':') + 1).trim()); } catch (Exception ignore) { }
@@ -4447,7 +4447,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             mineCallReset(map, now);
             MINE_CALL_AT.put(map.id, now + MINE_CALL_DELAY_MS);
             MINE_CALL_BY.put(map.id, userName); // [2026-11-25]
-            if (S5MineMap.isSqDen(map.id)) S5MineMobs.SQ_LV = Math.max(1, mineLv(row)); // [2026-12-06] "최강다람쥐는 소환자의 레벨을 따르도록" (보상도 소환자만)
+            if (S5MineMap.isSqDen(map.id)) S5MineMobs.SQ_LV = mineSqLvOf(items, now); // [2026-12-06] "소환자 레벨이 아니고 소환자별 처치 시 레벨 증가" -- 부른 사람의 최강다람쥐 레벨(이 사람이 부른 다람쥐가 쓰러질 때마다 +1)
             MINE_CALL_SEEN.put(map.id, now);
         }
         out.put("ok", true);
@@ -4589,6 +4589,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             try { dao.upsertConfigValue(MINE_SQ_LV_KEY, MINE_SQ_LV_CYC + ":" + S5MineMobs.SQ_LV, "web mine squirrel boss level (cycle:level, +1 per kill, 130 at map reset)"); } catch (Exception ignore) { }
         }
     }
+    // [2026-12-06] "최강다람쥐 레벨은 소환자별로 처치 시 증가" -- 아이템 SQLV(ITEM_LEVEL = 맵 주기 * 10000 + 레벨). 이번 맵 주기 기록이 없으면 MINE_SQ_LV_START(130),
+    //  내가 부른 최강다람쥐가 쓰러지면(누가 쓰러뜨렸든) 내 레벨 +MINE_SQ_LV_STEP. 맵 초기화 때 모두 130부터 다시(예전 전체 공용 레벨과 같은 규칙, 사람마다 따로).
+    static final String MINE_ITEM_SQLV = "SQLV";
+    static int mineSqLvOf(Map<String, Integer> items, long now) {
+        int v = items == null ? 0 : items.getOrDefault(MINE_ITEM_SQLV, 0);
+        return v > 0 && v / 10000 == S5MineMap.cycleAt(now) ? Math.max(1, v % 10000) : MINE_SQ_LV_START;
+    }
     /** 최강다람쥐 능력치 배율 -- Lv.115 기준, 10레벨마다 per10배(혼돈 몬스터와 같은 규칙). */
     static double mineSqMul(double per10) { return Math.pow(per10, (S5MineMobs.SQ_LV - S5MineMobs.SQ_BASE_LV) / 10.0); }
     static final String MINE_SQ_KILL_KEY = "MINE_SQ_KILL";
@@ -4599,11 +4606,19 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     /** 최강다람쥐 처치 보상(보스 공통 보상과 별개). */
     void mineSqReward(String userName, StringBuilder msg, boolean rw) {
-        for (String d : S5MineMap.SQ_DENS) MINE_CALL_AT.remove(d);
+        String caller = null;
+        for (String d : S5MineMap.SQ_DENS) if (MINE_CALL_AT.remove(d) != null && caller == null) caller = MINE_CALL_BY.get(d); // [2026-12-06] 소환이 처음 풀릴 때 한 번만(같은 처치로 두 번 오르지 않게)
         msg.append(" 🐿️ \"다음엔 안 진다!\""); // [2026-11-25] 설명은 짧게
         if (!rw) msg.append(MINE_SQ_NORW_MSG);
         else { try { dao.addUserOre(userName, S5MineMap.SQ_MEDAL_R_CODE, MINE_SQ_MEDALS); msg.append(" 🏅 ").append(S5MineMap.SQ_MEDAL_R_NAME).append(' ').append(MINE_SQ_MEDALS).append("개"); } catch (Exception ignore) { } } // [2026-11-30] 이제 진짜다람쥐메달
-        // [2026-12-06] 처치마다 레벨 +1은 없앴다(레벨 = 소환자 레벨)
+        if (caller != null) { // [2026-12-06] 부른 사람의 최강다람쥐 레벨 +1
+            try {
+                long now = System.currentTimeMillis();
+                int nl = mineSqLvOf(mineItems(caller), now) + MINE_SQ_LV_STEP;
+                dao.upsertMineItem(caller, MINE_ITEM_SQLV, S5MineMap.cycleAt(now) * 10000 + nl);
+                msg.append(caller.equals(userName) ? " (내 최강다람쥐 Lv." + nl + "로 강해졌다!)" : " (" + mineNick(caller) + " 님의 최강다람쥐 Lv." + nl + "로 강해졌다!)");
+            } catch (Exception ignore) { }
+        }
         mineGossipAdd(mineNick(userName) + " 님이 숲속 어딘가에서 최강다람쥐를 이겼대요!");
     }
     static String mineCallLeft(long ms) {
