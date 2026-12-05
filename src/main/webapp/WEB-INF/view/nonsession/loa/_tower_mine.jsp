@@ -11353,7 +11353,8 @@ var TowerMine = (function () {
   function wsOpen() {
     if (!opened || ws || !window.WebSocket) return;
     var direct = wsDirect(), opened1 = false;
-    try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + (direct ? wsHostOf() : location.host) + cfg.base.replace(/\/loa$/, '') + '/s55ws?u=' + encodeURIComponent(cfg.user)); } catch (e) { ws = null; if (direct) { wsDirectBad = true; wsOpen(); } return; }
+    // [2026-12-06] "베니 유저 폰이 왜 HTTP로 통신?" -- 채팅 링크가 http라 http 화면에선 암호화 안 된 ws://로 열었고, 휴대폰 통신망/중계가 이를 끊어 HTTP로 대신했다. 라이브(서울 CloudFront · Cloudflare)는 https 화면이 아니어도 wss:// (로컬만 ws://)
+    try { ws = new WebSocket((location.protocol === 'https:' || !WS_LOCAL ? 'wss://' : 'ws://') + (direct ? wsHostOf() : location.host) + cfg.base.replace(/\/loa$/, '') + '/s55ws?u=' + encodeURIComponent(cfg.user)); } catch (e) { ws = null; if (direct) { wsDirectBad = true; wsOpen(); } return; }
     ws.onopen = function () { wsOk = true; wsRetry = 0; opened1 = true; wsVia = direct ? 1 : 2; };
     ws.onmessage = function (ev) {
       var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
