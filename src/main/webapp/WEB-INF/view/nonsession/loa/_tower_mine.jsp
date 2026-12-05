@@ -2376,14 +2376,12 @@ var TowerMine = (function () {
     var gx, gy, sx, sy, hh;
     for (gy = y0; gy <= y1; gy++) for (gx = x0; gx <= x1; gx++) { // 그을린 땅
       sx = gx * TS - camX; sy = gy * TS - camY; hh = nbHash(gx, gy);
-      var dgc = dug[gx + ',' + gy]; // [2026-12-06] "땅 판 위치가 초기화된다(용병왕 관련?)" -- 검은 땅이 판 자리(구멍)를 덮어 안 판 것처럼 보였다: 판 칸은 옅게
-      ctx.fillStyle = 'rgba(6,5,8,' + (dgc ? 0.18 : 0.66 + (hh % 7) * 0.015) + ')'; ctx.fillRect(sx, sy, TS, TS);
-      if (dgc) continue;
+      ctx.fillStyle = 'rgba(6,5,8,' + (0.66 + (hh % 7) * 0.015) + ')'; ctx.fillRect(sx, sy, TS, TS); // [2026-12-06] 판 자리도 그대로 덮는다(언데드 땅이 사라지면 원래대로 보인다 -- 판 기록은 그대로)
       if (hh % 4 === 0) { ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(sx + (hh % 9) * u, sy + (hh % 13) * u, 5 * u, 2 * u); } // 재 얼룩
       if (hh < 120) { ctx.fillStyle = 'rgba(230,230,240,' + (0.25 + 0.25 * Math.sin(t * 3 + hh)) + ')'; ctx.fillRect(sx + (hh % 11) * u, sy + ((hh >> 3) % 11) * u, 4 * u, u); } // 불씨 금
     }
     for (gy = y0; gy <= y1; gy++) for (gx = x0; gx <= x1; gx++) { // 검은 불꽃(타일 넷 중 하나쯤)
-      hh = nbHash(gx, gy); if (hh % 4 !== 1 || dug[gx + ',' + gy]) continue; // [2026-12-06] 판 자리엔 불꽃 없이
+      hh = nbHash(gx, gy); if (hh % 4 !== 1) continue;
       sx = gx * TS - camX; sy = gy * TS - camY;
       var f = t * (0.9 + (hh % 5) * 0.08) + hh * 0.37, sz = 0.7 + (hh % 3) * 0.2;
       nbBlackFlame(sx + (4 + hh % 9) * u, sy + (12 + hh % 4) * u, 7 * u * sz, 15 * u * sz, f, 0.95);
