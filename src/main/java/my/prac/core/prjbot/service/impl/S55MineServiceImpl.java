@@ -7609,6 +7609,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (hw != null && !mineGearLvOk(mineLv(row), gi, hw.lv)) { dao.upsertMineItem(userName, MINE_ITEM_WEAPON_SLOT, 0); out.put("weaponOffMsg", "🗡️ " + hw.name + "은(는) Lv." + hw.lv + "부터라 칼로 바꿔 들었어요."); }
             MineWeapon ha = mineArmorOn(mineItems(userName)); // [2026-11-06] 갑옷도
             if (ha != null && !mineGearLvOk(mineLv(row), gi, ha.lv)) { dao.upsertMineItem(userName, MINE_ITEM_ARMOR_SLOT, 0); out.put("weaponOffMsg", "🛡️ " + ha.name + "은(는) Lv." + ha.lv + "부터라 벗었어요."); }
+            if (!mineGearLvOk(mineLv(row), gi, MINE_WB_ACC_LV)) { // [2026-12-06] 베히모스 목걸이·장갑도 Lv.125(진환생은 제한 없음)
+                if (MINE_ITEM_BH_ORB.equals(mineGloveCode(gi))) { dao.upsertMineItem(userName, MINE_ITEM_GLOVE_SLOT, 0); out.put("weaponOffMsg", "🧤 베히모스의 수정구슬은 Lv." + MINE_WB_ACC_LV + "부터라 벗었어요."); }
+                if (MINE_ITEM_BH_PEARL.equals(mineNeckCode(gi))) { dao.upsertMineItem(userName, MINE_ITEM_NECK_OFF, 1); out.put("weaponOffMsg", "📿 베히모스의 진주목걸이는 Lv." + MINE_WB_ACC_LV + "부터라 벗었어요."); }
+            }
         }
         putMinePick(out, minePickDur(row), minePickMax(row));
         putMineFishDur(out, mineFishDurLeft(mineItems(userName))); // [2026-11-20] 낚시 내구도(따로)
@@ -9919,6 +9923,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_BH_ARMOR_CD2 = 30, MINE_BH_ARMOR_CD3 = 20; // 용병 2차 / 3차 스킬 쿨타임 감소 %
     static boolean mineBhArmorOn(Map<String, Integer> items) { MineWeapon a = items == null ? null : mineArmorOn(items); return a != null && MINE_ITEM_BH_ARMOR.equals(a.code); }
     static final String MINE_ITEM_BH_PEARL = "BH_PEARL_NECKLACE", MINE_ITEM_BH_ORB = "BH_ORB_GLOVES";
+    static final int MINE_WB_ACC_LV = 125; // [2026-12-06] 베히모스 목걸이·장갑 장착 레벨(무기·갑옷과 같게, 진환생은 제한 없음)
     static final int MINE_WB_GEAR_PCT = 2; // [2026-11-23] 월드보스 장비 -- 장비마다 1%, [2026-11-27] "베히모스·거룡 장비 확률 두 배(거룡 반지 제외)" -> 2%
     static final int MINE_BH_ORB_PCT = 20, MINE_BH_ORB_DMG = 200_000; // 베히모스의 수정구슬 -- 적중 시 20%로 물대포(물 속성 고정 20만)
     static final double MINE_WYRM_SKIN_TAKE = 0.8; // 거룡의 피부조각 -- 받는 피해 20% 감소
@@ -14120,6 +14125,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             String nm = glove ? "베히모스의 수정구슬" : "베히모스의 진주목걸이";
             if (it.getOrDefault(code, 0) < 1) return mineGearResult(userName, false, nm + "이(가) 없어요. 하늘고래 베히모스에게서 아주 가끔 나와요.");
             boolean on = !code.equals(glove ? mineGloveCode(it) : mineNeckCode(it));
+            if (on) { // [2026-12-06] "월드보스 아이템은 장착 레벨 제한 125" -- 무기·갑옷(Lv.125)처럼 목걸이·장갑도(진환생은 제한 없음, mineGearLvOk)
+                HashMap<String, Object> lr = dao.selectMineUser(userName);
+                int lv = lr == null ? 1 : mineLv(lr);
+                if (!mineGearLvOk(lv, it, MINE_WB_ACC_LV)) return mineGearResult(userName, false, (glove ? "🧤 " : "📿 ") + nm + "은(는) Lv." + MINE_WB_ACC_LV + "부터 장착할 수 있어요. (지금 Lv." + lv + ")");
+            }
             if (glove) {
                 dao.upsertMineItem(userName, MINE_ITEM_GLOVE_SLOT, on ? 7 : 0);
                 if (on && it.getOrDefault(MINE_ITEM_GLOVES, 0) > 0) dao.upsertMineItem(userName, MINE_ITEM_GLOVES_OFF, 1);
