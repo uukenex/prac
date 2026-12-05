@@ -9947,7 +9947,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  재료 = 월드보스 장비 조각(아이템 WBSHARD -- 이미 가진 월드보스 장비가 또 나오면 MINE_WBS_PER_DUP개). +n 시도에 조각 n개, 성공 MINE_WBR_PCT(n)%, 실패하면 조각만 사라진다.
     //  단계마다 기본 성능(무기 공격력 / 갑옷 받는 피해 감소·체력) +3%, 고유 효과(피해 증가·용병 공격력 / 받는 피해 -20% / 용병 스킬 쿨 / 물 회오리 / 물대포) +5%(기본 성능이 없는 목걸이·장갑은 +8%).
     static final String MINE_WBR_PREFIX = "WBRF_", MINE_ITEM_WBSH = "WBSHARD", MINE_WBS_NAME = "월드보스 장비 조각";
-    static final int MINE_WBR_MAX = 10, MINE_WBS_PER_DUP = 10, MINE_WBR_BASE_PCT = 3, MINE_WBR_UNIQ_PCT = 5, MINE_WBR_ACC_PCT = 8;
+    static final int MINE_WBR_MAX = 10, MINE_WBS_PER_DUP = 1 /* [2026-12-06] 10 -> 1 */, MINE_WBR_BASE_PCT = 3, MINE_WBR_UNIQ_PCT = 5, MINE_WBR_ACC_PCT = 8;
     static final String[] MINE_WBR_CODES = { "WYRM_TOOTH", "BH_TREMOR", "ARMOR_WYRM_SKIN", "ARMOR_BH_SCALE", "BH_PEARL_NECKLACE", "BH_ORB_GLOVES" };
     static int mineWbrPct(int n) { return Math.max(5, 95 - 9 * (n - 1)); }
     static int mineWbr(Map<String, Integer> items, String code) { return items == null || code == null ? 0 : Math.max(0, Math.min(MINE_WBR_MAX, items.getOrDefault(MINE_WBR_PREFIX + code, 0))); }
