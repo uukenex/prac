@@ -321,6 +321,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final java.util.concurrent.atomic.AtomicBoolean MINE_RESETTING = new java.util.concurrent.atomic.AtomicBoolean(false);
     static volatile int mineAppliedCycle = Integer.MIN_VALUE; // 아직 DB에서 안 읽음
     static final String MINE_CYCLE_KEY = "MINE_RESET_CYCLE";
+    // [2026-12-06] 누가 리셋했는지 -- 앱이 뜬 시각 + 무작위 번호(같은 Tomcat 안에 예전 배포의 앱이 남아 05:00 확인을 따로 돌리는지 가려내려고). 설정 MINE_RESET_BY에 남긴다.
+    static final String MINE_INSTANCE = Long.toString(System.currentTimeMillis(), 36) + "-" + Integer.toString(new java.util.Random().nextInt(1 << 20), 36);
 
     /** 지금 주기의 맵이 준비됐으면 null, 리셋 중이면 안내 응답. 주기가 바뀌었으면 리셋을 시작한다. */
     HashMap<String, Object> mineGate() {
@@ -375,7 +377,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 if (cur != null && cur.trim().equals(String.valueOf(want))) {
                     S5MineMap.setActiveCycle(want);
                     mineAppliedCycle = want;
-                    System.out.println("[광산] 맵 리셋 건너뜀: 주기 " + want + "는 이미 리셋됨");
+                    System.out.println("[광산] 맵 리셋 건너뜀(앱 " + MINE_INSTANCE + "): 주기 " + want + "는 이미 리셋됨");
                     return;
                 }
                 int dug = dao.deleteAllMineDug();
@@ -385,7 +387,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 MINE_MOB_STATE.clear(); // [2026-10-24] 새 맵 -- 몬스터 상태도 처음부터
                 dao.upsertConfigValue(MINE_CYCLE_KEY, String.valueOf(want), "web mine map cycle applied (2-day reset, set by app)");
                 mineAppliedCycle = want;
-                System.out.println("[광산] 맵 리셋 완료: 주기 " + want + ", 캔 칸 " + dug + "건 삭제, 유저 " + users + "명 마을로, "
+                try { // [2026-12-06] 리셋한 앱 -- 주기|시각|컴퓨터|앱 번호(뜬 시각-무작위)
+                    String host = "?"; try { host = java.net.InetAddress.getLocalHost().getHostName(); } catch (Exception ignore) { }
+                    dao.upsertConfigValue("MINE_RESET_BY", want + "|" + System.currentTimeMillis() + "|" + host + "|" + MINE_INSTANCE, "who ran the last mine map reset (cycle|epoch ms|host|app instance) -- set by app");
+                } catch (Exception ignore) { }
+                System.out.println("[광산] 맵 리셋 완료(앱 " + MINE_INSTANCE + "): 주기 " + want + ", 캔 칸 " + dug + "건 삭제, 유저 " + users + "명 마을로, "
                         + (System.currentTimeMillis() - t0) + "ms");
             } catch (Exception e) {
                 System.out.println("[광산] 맵 리셋 실패(다음 요청/스케줄에서 다시 시도): " + e.getMessage());
