@@ -2376,12 +2376,14 @@ var TowerMine = (function () {
     var gx, gy, sx, sy, hh;
     for (gy = y0; gy <= y1; gy++) for (gx = x0; gx <= x1; gx++) { // 그을린 땅
       sx = gx * TS - camX; sy = gy * TS - camY; hh = nbHash(gx, gy);
-      ctx.fillStyle = 'rgba(6,5,8,' + (0.66 + (hh % 7) * 0.015) + ')'; ctx.fillRect(sx, sy, TS, TS);
+      var dgc = dug[gx + ',' + gy]; // [2026-12-06] "땅 판 위치가 초기화된다(용병왕 관련?)" -- 검은 땅이 판 자리(구멍)를 덮어 안 판 것처럼 보였다: 판 칸은 옅게
+      ctx.fillStyle = 'rgba(6,5,8,' + (dgc ? 0.18 : 0.66 + (hh % 7) * 0.015) + ')'; ctx.fillRect(sx, sy, TS, TS);
+      if (dgc) continue;
       if (hh % 4 === 0) { ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(sx + (hh % 9) * u, sy + (hh % 13) * u, 5 * u, 2 * u); } // 재 얼룩
       if (hh < 120) { ctx.fillStyle = 'rgba(230,230,240,' + (0.25 + 0.25 * Math.sin(t * 3 + hh)) + ')'; ctx.fillRect(sx + (hh % 11) * u, sy + ((hh >> 3) % 11) * u, 4 * u, u); } // 불씨 금
     }
     for (gy = y0; gy <= y1; gy++) for (gx = x0; gx <= x1; gx++) { // 검은 불꽃(타일 넷 중 하나쯤)
-      hh = nbHash(gx, gy); if (hh % 4 !== 1) continue;
+      hh = nbHash(gx, gy); if (hh % 4 !== 1 || dug[gx + ',' + gy]) continue; // [2026-12-06] 판 자리엔 불꽃 없이
       sx = gx * TS - camX; sy = gy * TS - camY;
       var f = t * (0.9 + (hh % 5) * 0.08) + hh * 0.37, sz = 0.7 + (hh % 3) * 0.2;
       nbBlackFlame(sx + (4 + hh % 9) * u, sy + (12 + hh % 4) * u, 7 * u * sz, 15 * u * sz, f, 0.95);
@@ -4249,7 +4251,8 @@ var TowerMine = (function () {
       if (d.ores) st.ores = d.ores;
       if (d.aura) st.aura = d.aura;
       primalInfo = d;
-      if (act !== 'primalInfo' && d.message) { msg(d.message, 3600); if (d.ok) { flashT0 = performance.now(); if (act === 'primalUse') banner = { text: '✨ 검기 폭 3칸!', t0: performance.now(), rainbow: true }; } }
+      if (act !== 'primalInfo' && d.message) { msg(d.message, 3600); if (d.ok) { flashT0 = performance.now(); if (act === 'primalUse' || act === 'primalMake') banner = { text: '✨ 검기 폭 3칸!', t0: performance.now(), rainbow: true }; if (act === 'primalMake2') banner = { text: '💎 태초의 보석 II -- 필살기 동시 발동!', t0: performance.now(), rainbow: true }; } }
+      if (d.ult && st) st.ult = d.ult; // [2026-12-06]
       if (smithOpen && smithView === 'primal') renderSmith(smithNpc);
     }).catch(function () { primalBusy = false; msg('요청 실패 -- 다시 시도해주세요.'); });
   }
@@ -4307,11 +4310,14 @@ var TowerMine = (function () {
     var d = primalInfo || {}, ic = '<img src="' + oreIcon(84) + '" alt="" style="width:16px;vertical-align:middle"> ';
     var h = npcHead('💎 ' + n.name, false) + talkBlock(n, n.line);
     if (!primalInfo) return h + '<div class="mine-smith-say">💎 재료를 살펴보는 중...</div>';
-    if (d.wide) return h + '<div class="mine-smith-say" style="border:1px solid #fff4b0">✨ 태초의 빛이 이미 그대의 검에 깃들어 있네. 검기가 3칸 폭으로 뻗어 나가지.<br><small>태초의 보석은 한 사람에게 한 번뿐이에요.</small></div>';
-    if ((d.gem | 0) > 0) return h + '<div class="mine-smith-say" style="border:1px solid #fff4b0">' + ic + '<b>태초의 보석</b>을 가지고 있군. 검에 깃들이면 검기가 <b>3칸 폭</b>으로 뻗어 나가네. <small>(한 번만 -- 보석은 사라져요)</small>'
-      + '<div style="margin-top:6px"><button type="button" class="mine-mini-btn" onclick="TowerMine.primal(\'primalUse\')">✨ 검에 깃들이기</button></div></div>';
     var ok = (d.cost || []).every(function (c) { var hv = c.have; (st && st.ores || []).forEach(function (o) { if (o.grade === c.grade && o.qty != null) hv = o.qty; }); return hv >= c.need; });
-    return h + '<div class="mine-smith-say" style="border:1px solid #fff4b0">' + ic + '<b>태초의 보석</b> <small>마계의 정수(정제된 마석) · 거룡의 심장 조각 · 악마의 광석 조각 · 구리~미스릴 · 세공된 보석(땅·바다)을 모두 녹여 하나로. 검에 깃들이면 검기 폭 3칸(한 사람에 한 번).</small>'
+    // [2026-12-06] 태초의 보석은 가지고만 있어도 검기 3줄, 태초의 보석 II(보석 + 같은 재료 한 번 더) = 필살기 동시 발동
+    if (d.gem2) return h + '<div class="mine-smith-say" style="border:1px solid #fff4b0">💎 <b>태초의 보석 II</b>의 빛이 그대와 함께하네.<br>✨ 검기 3칸 폭 · ⚔️ 필살기를 쓰면 배운 필살기(각성 · 일섬참 · 만검진)가 모두 함께 터지지. 만검진은 일섬참으로 옮겨 간 자리에서.</div>';
+    if (d.wide || (d.gem | 0) > 0) return h + '<div class="mine-smith-say" style="border:1px solid #fff4b0">✨ 태초의 빛이 그대와 함께하네. 검기가 <b>3칸 폭</b>으로 뻗어 나가지. <small>(보석은 가지고만 있으면 돼요)</small></div>'
+      + '<div class="mine-smith-say" style="border:1px solid #fff4b0">' + ic + '<b>태초의 보석 II</b> <small>태초의 보석 1개 + 같은 재료를 한 번 더 녹이면. 필살기를 쓰면 배운 필살기가 모두 함께(각성 · 일섬참 · 만검진 -- 만검진은 일섬참으로 옮긴 자리에서).</small>'
+      + '<div style="margin-top:6px">' + costHtml(d.cost) + '</div>'
+      + '<div style="margin-top:6px"><button type="button" class="mine-mini-btn"' + (ok ? '' : ' data-lack="1"') + ' onclick="TowerMine.primal(\'primalMake2\')">💎 II로 다듬기</button></div></div>';
+    return h + '<div class="mine-smith-say" style="border:1px solid #fff4b0">' + ic + '<b>태초의 보석</b> <small>마계의 정수(정제된 마석) · 거룡의 심장 조각 · 악마의 광석 조각 · 구리~미스릴 · 세공된 보석(땅·바다)을 모두 녹여 하나로. 가지고만 있어도 검기 폭 3칸.</small>'
       + '<div style="margin-top:6px">' + costHtml(d.cost) + '</div>'
       + '<div style="margin-top:6px"><button type="button" class="mine-mini-btn"' + (ok ? '' : ' data-lack="1"') + ' onclick="TowerMine.primal(\'primalMake\')">💎 만들기</button></div></div>';
   }
@@ -9855,15 +9861,29 @@ var TowerMine = (function () {
     if (!L) { msg('아직 ' + ULT_NAME[k] + '을(를) 배우지 않았어요. 왕도 필살 사범에게 배울 수 있어요.', 2200); return; }
     var cd = ultCd();
     if (cd > 0) { msg('⏳ 필살기는 ' + Math.ceil(cd / 1000) + '초 뒤에 다시 쓸 수 있어요.', 1400); return; }
+    if (st.ult.combo) { // [2026-12-06] 태초의 보석 II -- 배운 필살기를 모두 함께(각성 -> 일섬참 -> 만검진, 만검진은 일섬참으로 옮긴 자리에서)
+      var seq = [2, 1, 0].filter(function (q) { return (st.ult.l || [])[q] | 0; });
+      banner = { text: '💎 태초의 보석 II -- 필살기 ' + seq.length + '종 동시!', t0: performance.now(), rainbow: true };
+      ultChain(seq);
+      return;
+    }
+    ultSend(k);
+  }
+  function ultChain(seq) {
+    if (!seq.length || !opened || !map) return;
+    var k = seq.shift();
+    ultSend(k, function () { if (seq.length) setTimeout(function () { ultChain(seq); }, 150); });
+  }
+  function ultSend(k, done) {
     ultBusy = true; P.digT0 = performance.now(); P.swing = true; ultImg('sword'); ultImg('zan');
     var mid = map.id;
     apiFast('/api/tower-mine-ult?k=' + k + '&t=0&mapId=' + encodeURIComponent(mid) + '&x=' + P.x + '&y=' + P.y + verQ()).then(function (d) {
       ultBusy = false;
-      if (!d) return;
+      if (!d) { if (done) done(); return; }
       if (d.ult) st.ult = d.ult;
       if (d.reload) { reload(); return; }
       if (d.resyncX != null) setPos(d.resyncX, d.resyncY);
-      if (!d.ok) { if (d.message) msg(d.message, 2000); return; }
+      if (!d.ok) { if (d.message) msg(d.message, 2000); if (done) done(); return; }
       var t = performance.now();
       if (k === 0 && d.zone) {
         ultFx.push({ k: 0, x: d.zone.x, y: d.zone.y, r: d.zone.r || 3, t0: t, sw: ultSwords(d.zone.r || 3, 1 + Math.floor(Math.random() * 2e9)) });
@@ -9873,7 +9893,8 @@ var TowerMine = (function () {
       if (k === 2) kakStart(d, t); // [2026-11-21] 각성
       if (k === 1 && d.dashX != null) { var ox0 = P.x, oy0 = P.y; setPos(d.dashX, d.dashY); ultFx.push({ k: 2, x0: ox0, y0: oy0, x: d.dashX, y: d.dashY, t0: t }); } // [2026-11-08] 일섬참 -- 대상 바로 옆으로 붙는다(지나온 길에 잔상)
       ultApply(d, t, k);
-    }).catch(function () { ultBusy = false; });
+      if (done) done();
+    }).catch(function () { ultBusy = false; if (done) done(); });
   }
   function ultTick(mid, n) {
     if (!opened || !map || map.id !== mid) return;
