@@ -1086,6 +1086,21 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // [2026-11-27] "130레벨 이전에 받는 경험치 2배, 용병 경험치도 캐릭터와 똑같이" -- 130레벨 아래에서 얻는 경험치 x MINE_EXP130_MUL(80레벨부터 3배와 겹친다).
     //  용병도 저마다 자기 레벨이 130 아래면 2배(mineMercShare, 한 번에 받는 상한도 2배).
     static final int MINE_EXP130_LV = 130, MINE_EXP130_MUL = 2;
+    // [2026-12-06] "한 번 사냥으로 최대 획득 가능 경험치를 30%로 제한(전 레벨)" -- 몬스터 한 마리 처치 경험치는 지금 레벨 필요 경험치의 MINE_EXP_KILL_CAP_PCT%까지
+    //  (80레벨 x3 / 130레벨 미만 x2 / 진환생 나누기까지 반영한 실제 경험치 막대 기준). 직접 처치 · 검기 · 돌개베기 · 필살기 · 용병 처치 모두 한 마리마다.
+    //  용병 경험치(mineMercShare)는 내 경험치에서 나누니 함께 줄어든다. 채광/낚시 소량 경험치는 원래 1/500 이하라 그대로.
+    static final int MINE_EXP_KILL_CAP_PCT = 30;
+    static long mineExpCap(int lv, int rb, long g) {
+        if (g <= 0) return g;
+        double mult = (lv >= MINE_EXP80_LV ? MINE_EXP80_MUL : 1) * (lv < MINE_EXP130_LV ? MINE_EXP130_MUL : 1);
+        long cap = Math.max(1, (long) Math.floor(mineExpNeed(lv, rb) * (MINE_EXP_KILL_CAP_PCT / 100.0) * mineTrueRbDiv(lv, rb) / mult));
+        return Math.min(g, cap);
+    }
+    /** 한꺼번에 여러 마리(검기/필살기/용병) -- 처음 한 번 레벨을 읽어 {레벨, 환생} 저장. */
+    int[] mineExpCapLv(String userName, Map<String, Integer> items) {
+        HashMap<String, Object> r = dao.selectMineUser(userName);
+        return new int[] { r == null ? 1 : mineLv(r), mineRebirth(items) };
+    }
     static long[] mineExpAdd(int lv, long exp, long gain, int rb) {
         if (lv >= MINE_EXP80_LV && gain > 0) gain *= MINE_EXP80_MUL;
         if (lv < MINE_EXP130_LV && gain > 0) gain *= MINE_EXP130_MUL;
@@ -7344,7 +7359,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
             boolean wasReady = mineRebirthReady(lv, exp, rb);
             int mindPct = mineMindExpPct(items); // [2026-10-28] 정신의 목걸이
-            long baseExp = mineLuckExp(items, mineNightExp(map, type, mineTwExp(userName, map, type, mineChaosExp(type, userName, S5MineMobs.exp(type, mob.rank))), now), now), expGain = baseExp + baseExp * mindPct / 100; // [2026-11-05] 마물의 숲 밤 1.5배 // [2026-10-29] 개체 단계
+            long baseExp = mineLuckExp(items, mineNightExp(map, type, mineTwExp(userName, map, type, mineChaosExp(type, userName, S5MineMobs.exp(type, mob.rank))), now), now), expGain = mineExpCap(lv, rb, baseExp + baseExp * mindPct / 100); // [2026-11-05] 마물의 숲 밤 1.5배 // [2026-10-29] 개체 단계 // [2026-12-06] 한 마리 30%까지
             long[] xa = mineExpAdd(lv, exp, expGain, rb); // [2026-11-07] 실제로 오른 경험치(99레벨에서 가득 차면 안 오른다), [2026-11-08] 진환생은 99를 넘어
             lv = (int) xa[0]; exp = xa[1]; levelUp += (int) xa[2];
             mineMercShare(userName, items, expGain, type.lv(), 1, out); // [2026-11-06] 용병 경험치 = 내 경험치의 1%(레벨 차이 보정, 처치마다 최소 1)
@@ -10315,6 +10330,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         List<HashMap<String, Object>> drops = new ArrayList<>();
         int mind = mineMindExpPct(items);
         long kills = 0, expSum = 0;
+        int[] capLv = null; // [2026-12-06] 한 마리 경험치 상한 -- 처음 쓰러뜨릴 때 한 번 읽는다
         List<int[]> tg = new ArrayList<>(); // {몬스터 번호, 맞은 칸, 몇 칸 앞}
         java.util.Set<Integer> skipSet = MINE_SWEEP_SKIP.get(); // [2026-11-22] 검기/돌개 겹침 -- 다른 쪽이 더 센 몬스터
         for (S5MineMap.Mob om : map.mobs()) {
@@ -10415,6 +10431,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 mineThunderKill(map, ot, now); // [2026-11-05] 밤 마물 처치 수
                 msg.append(mineTowerKill(userName, map, om, ot)); // [2026-11-15] 탑
                 long be = mineLuckExp(items, mineNightExp(map, ot, mineTwExp(userName, map, ot, mineChaosExp(ot, userName, S5MineMobs.exp(ot, om.rank))), now), now), g = be + be * mind / 100; // [2026-11-23] 탑 수문장 x3 / 0 // [2026-11-05] 마물의 숲 밤 1.5배
+                if (capLv == null) capLv = mineExpCapLv(userName, items);
+                g = mineExpCap(capLv[0], capLv[1], g); // [2026-12-06] 한 마리 30%까지
                 expSum += g;
                 m.put("exp", g);
                 msg.append(msg.length() > 0 ? " " : "").append(verb).append(ot.name).append("을(를) 쓰러뜨렸어요! 경험치 +").append(g);
@@ -12079,6 +12097,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
         }
         long kills = 0, expSum = 0;
+        int[] capLv = null; // [2026-12-06] 한 마리 경험치 상한
         List<HashMap<String, Object>> allDrops = new ArrayList<>();
         List<long[]> rows = new ArrayList<>();
         List<int[]> sp = new ArrayList<>();
@@ -12128,6 +12147,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             String twm = mineTowerKill(userName, map, om, ot); // [2026-11-15] 탑 -- 용병이 쓰러뜨려도 PP/수문장
             if (!twm.isEmpty()) mo.put("twMsg", twm);
             long be = mineLuckExp(items, mineNightExp(map, ot, mineTwExp(userName, map, ot, mineChaosExp(ot, userName, S5MineMobs.exp(ot, om.rank))), now), now), g = be + be * mineMindExpPct(items) / 100; // [2026-11-23] 탑 수문장 x3 / 0
+            if (capLv == null) capLv = mineExpCapLv(userName, items);
+            g = mineExpCap(capLv[0], capLv[1], g); // [2026-12-06] 한 마리 30%까지
             kills++;
             expSum += g;
             if (ot.boss) mineMercBossKilled(userName, map, om, ot, now, mo, allDrops, "용병과 함께 "); // [2026-11-07] 용병이 쓰러뜨린 보스
