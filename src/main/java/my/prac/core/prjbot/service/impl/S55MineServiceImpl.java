@@ -3864,7 +3864,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (on) { MINE_AWK_ST.put(mapId, new AwkState()); MINE_AWK.add(mapId); } else MINE_AWK.remove(mapId);
     }
     /** 소환사 창 -- 각성 소환을 할 수 있는 사람(진환생 Lv.150+, 관리자). */
-    boolean mineAwkCan(String u, Map<String, Integer> items, int lv) { return isMineAdmin(u) || (mineTrueRebirth(items) && lv >= MINE_AWK_LV); }
+    /** [2026-12-07] "관리자만 되도록 지금은" -- 각성 소환은 MINE_AWK_OPEN이 true일 때만 일반 유저(진환생 Lv.150+)에게 열린다. 지금은 관리자만(버튼도 관리자에게만). */
+    static final boolean MINE_AWK_OPEN = false;
+    boolean mineAwkCan(String u, Map<String, Integer> items, int lv) { return isMineAdmin(u) || (MINE_AWK_OPEN && mineTrueRebirth(items) && lv >= MINE_AWK_LV); }
+    /** 진 심장 / 진 속성 장비를 받을 수 있나(진환생 Lv.150+, 관리자). 소환을 연 것과 상관없이. */
+    boolean mineAwkRwOk(String u, Map<String, Integer> items, int lv) { return isMineAdmin(u) || (mineTrueRebirth(items) && lv >= MINE_AWK_LV); }
     static boolean mineAwkFree(S5MineMap map, int x, int y) { return map.walkable(x, y) && map.portalAt(x, y) == null; }
     /** 전투 턴(보스와 싸우는 사람마다) -- 공통/고유 패턴. 차례는 보스마다 하나(AwkState), 장판은 이번 턴 사람 자리 기준. */
     void mineAwkPattern(String userName, S5MineMap map, MobState s, S5MineMap.Mob mob, S5MineMobs.Type type, int x, int y, long now, HashMap<String, Object> out, List<long[]> rows) {
@@ -4085,7 +4089,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** 각성 보스 처치 보상 -- 진 ○○의 심장 1개(쓰임새는 아직). */
     void mineAwkDrop(String userName, int type, List<HashMap<String, Object>> drops, StringBuilder msg) {
         if (!mineAwkOn(type)) return;
-        { HashMap<String, Object> ur = dao.selectMineUser(userName); if (!mineAwkCan(userName, mineItems(userName), ur == null ? 0 : mineLv(ur))) { msg.append(" · 💠 진 심장은 진환생 ").append(MINE_AWK_LV).append("레벨부터 받을 수 있어요"); return; } } // [2026-12-06] "진환생 150이 안 되면 보상 아이템 못 얻게" (관리자는 시험용으로 받는다)
+        { HashMap<String, Object> ur = dao.selectMineUser(userName); if (!mineAwkRwOk(userName, mineItems(userName), ur == null ? 0 : mineLv(ur))) { msg.append(" · 💠 진 심장은 진환생 ").append(MINE_AWK_LV).append("레벨부터 받을 수 있어요"); return; } } // [2026-12-06] "진환생 150이 안 되면 보상 아이템 못 얻게" (관리자는 시험용으로 받는다)
         String code = type == S5MineMobs.RAID_BOSS_TYPE ? S5MineMap.TRUE_DARK_HEART_CODE : type == S5MineMobs.ICE_BOSS_TYPE ? S5MineMap.TRUE_ICE_HEART_CODE : S5MineMap.TRUE_VOLCANO_HEART_CODE;
         String name = type == S5MineMobs.RAID_BOSS_TYPE ? S5MineMap.TRUE_DARK_HEART_NAME : type == S5MineMobs.ICE_BOSS_TYPE ? S5MineMap.TRUE_ICE_HEART_NAME : S5MineMap.TRUE_VOLCANO_HEART_NAME;
         int grade = type == S5MineMobs.RAID_BOSS_TYPE ? S5MineMap.TRUE_DARK_HEART_GRADE : type == S5MineMobs.ICE_BOSS_TYPE ? S5MineMap.TRUE_ICE_HEART_GRADE : S5MineMap.TRUE_VOLCANO_HEART_GRADE;
@@ -4740,9 +4744,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             out.put("message", "🐿️ 최강다람쥐: 냠냠! 이 도토리 꽤 실한데? 고마워~");
             return out;
         }
-        if (mineAwkType(boss.type)) { out.put("awkOk", true); out.put("awkLv", MINE_AWK_LV); out.put("awkBossLv", mineAwkLv(boss.type)); out.put("awkCan", mineAwkCan(userName, items, mineLv(row))); out.put("awkUp", up && MINE_AWK.contains(map.id)); } // [2026-12-06] 각성 소환
+        if (mineAwkType(boss.type) && (MINE_AWK_OPEN || isMineAdmin(userName))) { out.put("awkOk", true); out.put("awkLv", MINE_AWK_LV); out.put("awkBossLv", mineAwkLv(boss.type)); out.put("awkCan", mineAwkCan(userName, items, mineLv(row))); out.put("awkUp", up && MINE_AWK.contains(map.id)); } // [2026-12-06] 각성 소환
         boolean awkCall = "awake".equals(action);
-        if (awkCall && (!mineAwkType(boss.type) || !mineAwkCan(userName, items, mineLv(row)))) { out.put("message", "⚡ 각성 소환은 진환생 " + MINE_AWK_LV + "레벨부터 할 수 있어요."); return out; }
+        if (awkCall && (!mineAwkType(boss.type) || !mineAwkCan(userName, items, mineLv(row)))) { out.put("message", !MINE_AWK_OPEN && !isMineAdmin(userName) ? "⚡ 각성 소환은 아직 준비 중이에요." : "⚡ 각성 소환은 진환생 " + MINE_AWK_LV + "레벨부터 할 수 있어요."); return out; }
         if (!"call".equals(action) && !awkCall) { out.put("ok", true); return out; }
         Long last = MINE_CALL_TRY.get(userName);
         if (last != null && now - last < 1_000L) { out.put("tooFast", true); return out; }
