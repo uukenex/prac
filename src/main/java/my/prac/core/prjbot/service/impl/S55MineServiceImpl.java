@@ -12224,7 +12224,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         Map<String, Integer> it = mineItems(u);
         List<HashMap<String, Object>> l = new ArrayList<>();
         for (int t : MINE_BOSS_RW_TYPES) {
-            if (t < 0 || t == S5MineMobs.CAT_TYPE) continue; // [2026-12-01] 호수 대왕 메기는 비공개 -- 보스 목록에 안 보인다
+            if (t < 0) continue; // [2026-12-06] "메기도 몇 번 보상 남았는지 보여줘" -- 호수 대왕 메기도 목록에(예전엔 비공개라 뺐다)
             HashMap<String, Object> m = new HashMap<>();
             m.put("name", S5MineMobs.TYPES.get(t).name);
             m.put("used", Math.min(MINE_BOSS_RW_MAX, mineBossRwUsed(it, t)));
