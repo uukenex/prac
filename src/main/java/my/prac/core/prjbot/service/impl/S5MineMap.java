@@ -169,6 +169,11 @@ public final class S5MineMap {
     // [2026-12-01] 신규 보스(몰락한 용병왕 · 호수 대왕 메기) 보상 -- 용병 장비 칸을 +1~+10으로(왕도 용병소 햇빛 대장장이)
     public static final String SUPERNOVA_CODE = "SUPERNOVA", SUPERNOVA_NAME = "초신성 조각";
     public static final int SUPERNOVA_GRADE = 88;
+    /** [2026-12-06] 각성 보스 처치 보상(반드시 1개, 쓰임새는 아직) -- 진 어둠의 심장(각성 대주교) / 진 얼음의 심장(각성 얼음 여왕) / 진 화산의 심장(각성 용암 거신). */
+    public static final String TRUE_DARK_HEART_CODE = "TDARK_HEART", TRUE_DARK_HEART_NAME = "진 어둠의 심장";
+    public static final String TRUE_ICE_HEART_CODE = "TICE_HEART", TRUE_ICE_HEART_NAME = "진 얼음의 심장";
+    public static final String TRUE_VOLCANO_HEART_CODE = "TVOLC_HEART", TRUE_VOLCANO_HEART_NAME = "진 화산의 심장";
+    public static final int TRUE_DARK_HEART_GRADE = 89, TRUE_ICE_HEART_GRADE = 90, TRUE_VOLCANO_HEART_GRADE = 91;
     // [2026-12-01] 몰락한 용병왕이 떠도는 들판(S5MineMobs.DK_N과 같은 수, 같은 순서 -- 들판마다 용병왕 종류 하나) -- 매시 정각 한 곳, 30분에 다른 곳
     // [2026-12-02] "악마의 들판뿐만 아니라 전체 맵으로 이동 대상(마을, 바다, 광산 속 제외)" -- 바깥 사냥터를 뒤에 붙인다(앞 6개 순서 = 용병왕 종류 번호와 짝, 바꾸지 말 것).
     //  이미 자기 보스가 있는 맵(동쪽 성곽/성당 옛터/용암섬/설산 봉우리/마물의 숲 입구/최후의 방어선)은 보스 = 몬스터 목록 맨 끝이라 함께 둘 수 없어 뺐다.
