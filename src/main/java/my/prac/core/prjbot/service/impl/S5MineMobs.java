@@ -443,6 +443,7 @@ public final class S5MineMobs {
     public static final int ICE_BOSS_TYPE = indexOf("얼음 여왕");
     /** 대주교가 한 번에 거느릴 수 있는 수하 자리(맵 몬스터 목록에 미리 두고 평소엔 없는 것으로 친다). */
     static final int MINION_SLOTS = 6;
+    static final int AWK_MINION_EXTRA = 6; // [2026-12-07] 각성 대주교 -- 40초마다 2마리씩 더(원래 6 + 6 = 최대 12, 원래 맵은 앞 6자리만 쓴다)
     /** [2026-10-28] 닌자 두목과 분신(분신술 때 다섯 중 넷 -- 맵 몬스터 목록에 자리를 미리 두고 평소엔 없는 것으로 친다). */
     public static final int SHRINE_BOSS_TYPE = indexOf("닌자 두목");
     public static final int CLONE_TYPE = indexOf("닌자 두목의 분신");
@@ -890,6 +891,12 @@ public final class S5MineMobs {
                 out.add(new S5MineMap.Mob(out.size(), MINION_TYPE, x, y, new int[] { y * m.w + x }));
             }
             for (int i = 0; i < AWK_CLONE_SLOTS; i++) out.add(new S5MineMap.Mob(out.size(), AWK_CLONE_TYPE, m.bossX(), m.bossY() + 3, new int[] { (m.bossY() + 3) * m.w + m.bossX() })); // [2026-12-07] 각성 대주교의 환영 자리
+            for (int i = 0; i < AWK_MINION_EXTRA; i++) { // [2026-12-07] 각성 수하 추가 자리 -- 조금 더 바깥 고리
+                double a = Math.PI * 2 * (i + 0.5) / AWK_MINION_EXTRA;
+                int x = m.bossX() + (int) Math.round(Math.cos(a) * 6), y = m.bossY() + 2 + (int) Math.round(Math.sin(a) * 4);
+                if (x < 1 || y < 1 || x >= m.w - 1 || y >= m.h - 1 || !mobCell(t[y][x])) { x = m.bossX(); y = m.bossY() + 3; }
+                out.add(new S5MineMap.Mob(out.size(), MINION_TYPE, x, y, new int[] { y * m.w + x }));
+            }
         }
         if (S5MineMap.SHRINE_BOSS.equals(m.id) && m.bossX() >= 0) { // [2026-10-28] 닌자 두목 분신 자리(평소엔 없음, 분신술 때 서버가 자리를 정해 세운다)
             int[][] spots = m.shrineSplitSpots(0);

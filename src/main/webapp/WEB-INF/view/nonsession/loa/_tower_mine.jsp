@@ -2317,6 +2317,12 @@ var TowerMine = (function () {
     busy = true; el.dig.disabled = true; P.digT0 = performance.now(); P.swing = true;
     apiFast('/api/tower-mine-dig?mapId=' + encodeURIComponent(map.id) + '&x=' + P.x + '&y=' + P.y + '&dir=' + P.dir + verQ()).then(function (d) {
       busy = false;
+      awkDigRes(d);
+    }).catch(function () { busy = false; msg('요청 실패 -- 다시 시도해주세요.'); });
+  }
+  /** 기둥 · 얼음 장막 친 결과 -- [2026-12-07] "비석 공격 시 undefined" -- 곡괭이(dig) 쪽으로 온 결과도 여기서(예전엔 광석 캔 것처럼 '+1 undefined'). */
+  function awkDigRes(d) {
+    {
       if (!d) return;
       if (d.awk !== undefined) awkSt = d.awk;
       if (d.awkPillar) {
@@ -2332,7 +2338,7 @@ var TowerMine = (function () {
         if (wb) flashT0 = performance.now();
       }
       if (d.message) msg(d.message, 2200);
-    }).catch(function () { busy = false; msg('요청 실패 -- 다시 시도해주세요.'); });
+    }
   }
   /** 바닥 -- 절대영도 안전 테두리, 용암 해일, 모닥불, 어둠의 기둥, 얼음 거울 환영(몬스터보다 먼저). */
   function awkFloorDraw(now, TS, camX, camY) {
@@ -3257,19 +3263,21 @@ var TowerMine = (function () {
     return mobSprites[ck];
   }
   /** 플레이어 옆(바라보는 칸 먼저) 살아 있는 몬스터 -- { m, dir }. */
+  /** [2026-12-07] 각성 대주교 수하는 못 때린다(서버 minG) -- 공격 버튼이 그쪽을 고르지 않게. */
+  function occAtk(k) { var m = mobOcc[k], t = m && map && map.mobTypes[m.k]; return m && !(t && t.minion && !t.stay && !t.boss && awkOn() && mapBase() === 'ruins' && awkSt.minG) ? m : null; }
   function adjMob() {
     if (lakeBelly() && map.mobs && map.mobs.length) return { m: map.mobs[map.mobs.length - 1], dir: P.dir }; // [2026-12-01] 메기 뱃속 -- 약점을 때린다
-    var self = mobOcc[P.x + ',' + P.y]; // [2026-10-29] "공격할 때 본인 위치도" -- 내 칸에 겹친 몬스터부터
+    var self = occAtk(P.x + ',' + P.y); // [2026-10-29] "공격할 때 본인 위치도" -- 내 칸에 겹친 몬스터부터
     if (self) return { m: self, dir: P.dir };
-    var dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, f = dirs[P.dir], m = f && mobOcc[(P.x + f[0]) + ',' + (P.y + f[1])];
+    var dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, f = dirs[P.dir], m = f && occAtk((P.x + f[0]) + ',' + (P.y + f[1]));
     if (m) return { m: m, dir: P.dir };
-    for (var key in dirs) { var v = dirs[key], mm = mobOcc[(P.x + v[0]) + ',' + (P.y + v[1])]; if (mm) return { m: mm, dir: key }; }
+    for (var key in dirs) { var v = dirs[key], mm = occAtk((P.x + v[0]) + ',' + (P.y + v[1])); if (mm) return { m: mm, dir: key }; }
     // [2026-10-28] "공격 버튼은 내 캐릭터 주변 동서남북을 포함한 8방향을 타겟으로" -- 상하좌우에 없으면 대각선(바라보는 쪽은 좌우)
     var diag = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
-    for (var di = 0; di < diag.length; di++) { var dm = mobOcc[(P.x + diag[di][0]) + ',' + (P.y + diag[di][1])]; if (dm) return { m: dm, dir: diag[di][0] < 0 ? 'left' : 'right' }; }
+    for (var di = 0; di < diag.length; di++) { var dm = occAtk((P.x + diag[di][0]) + ',' + (P.y + diag[di][1])); if (dm) return { m: dm, dir: diag[di][0] < 0 ? 'left' : 'right' }; }
     // [2026-11-20] "검기를 배우면 기본 공격 사거리도 같이(무속성), 검기 사거리 중 가장 높은 것만큼" -- 바라보는 쪽으로 2 ~ 사거리 칸(서버 mineMeleeReach)
     var reach = (st && st.aura && st.aura.reach) | 0;
-    for (var rk = 2; f && rk <= reach; rk++) { var rm = mobOcc[(P.x + f[0] * rk) + ',' + (P.y + f[1] * rk)]; if (rm) return { m: rm, dir: P.dir }; }
+    for (var rk = 2; f && rk <= reach; rk++) { var rm = occAtk((P.x + f[0] * rk) + ',' + (P.y + f[1] * rk)); if (rm) return { m: rm, dir: P.dir }; }
     // [2026-11-24] "베히모스가 공중에 떠서 이동 중일 때도 피해가 들어가도록" -- 나는 동안(+ 내려앉고 1초)은 12칸 안이면 때린다(서버 mineBhFlyReach)
     if (wbInfo && wbInfo.bh && wbInfo.fly && nowSrv() < wbInfo.fly[1] + 1000 && map && map.id === 'castle' && map.mobs) {
       for (var wi = 0; wi < map.mobs.length; wi++) {
@@ -7219,8 +7227,8 @@ var TowerMine = (function () {
   var EQ_TIPS = { ASSASSIN_NECKLACE: '공격할 때 15% 확률로 은신. 은신 중엔 몸이 반투명해지고 몬스터의 일반 공격을 2번 회피(15초지속). 회피가 남아 있을 때 공격하면 은신이 풀리며 2배 피해! 원거리 공격과 한기·더위는 못 피해요. ',
     MIND_NECKLACE: '착용시 몬스터 처치 경험치 추가(1~3단계 +10/20/30%)',
     HUNT_NECKLACE: '착용시 몬스터를 쓰러뜨릴 때 보석이 나올 확률 증가(1~5단계 1.3/1.6/2.2/3/4배)', // [2026-11-13]
-    BH_PEARL_NECKLACE: '베히모스가 떨어뜨린 진주목걸이. 공격할 때마다 둘레 8칸을 휘도는 물 회오리(물 돌개베기 5단계)', // [2026-11-23]
-    BH_ORB_GLOVES: '베히모스가 떨어뜨린 수정구슬. 공격이 맞으면 20% 확률로 하늘에서 물대포(물 속성 고정 20만)',
+    BH_PEARL_NECKLACE: '베히모스가 떨어뜨린 진주목걸이. 공격할 때마다 둘레 8칸을 휘도는 물 회오리(몬스터 최대 체력 1%)', // [2026-11-23] [2026-12-07] 최대 체력 1%
+    BH_ORB_GLOVES: '베히모스가 떨어뜨린 수정구슬. 공격이 맞으면 20% 확률로 하늘에서 물대포(물 속성, 몬스터 최대 체력 1%)', // [2026-12-07]
     MERC_DMG_NECKLACE: '착용시 용병 피해 증가(1~5단계 +3/6/10/15/20%)', // [2026-11-23]
     MERC_CD_NECKLACE: '착용시 용병 스킬 쿨타임 감소(1~5단계 -3/6/10/15/20%)',
     SAND_NECKLACE: '착용시 캘 때 보석이 나올 확률 증가(1~5단계 1.3/1.6/2.2/3/4배)',
@@ -12176,6 +12184,7 @@ var TowerMine = (function () {
     P.digT0 = performance.now(); P.swing = false; // 곡괭이
     apiFast('/api/tower-mine-dig?mapId=' + encodeURIComponent(map.id) + '&x=' + x + '&y=' + y + '&dir=' + P.dir + (auto ? '!' : '') + verQ()).then(function (d) { // [2026-10-25] dir = 쌍날 곡괭이 앞뒤
       busy = false;
+      if (d && (d.awkPillar || d.awkWall)) { awkDigRes(d); return; } // [2026-12-07] 서버가 기둥 · 장막을 친 것으로 처리했으면(위치 차이 / 자동채광)
       if (d.durability != null) { st.durability = d.durability; st.durabilityMax = d.durabilityMax; }
       if (d.ok) {
         lastSaved = map.id + ':' + x + ',' + y;
