@@ -3851,13 +3851,20 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static double mineAwkAtkOf(S5MineMobs.Type t) { return MINE_AWK_ATK_FIX * Math.pow(2.0, (mineAwkLv(t) - MINE_AWK_BOSS_LV) / 10.0); }
     static final int MINE_ZK_AWK_WAVE = 39, MINE_ZK_AWK_METEOR = 40, MINE_ZK_AWK_FROST = 41, MINE_ZK_AWK_ZERO = 42, MINE_ZK_AWK_SURGE = 43, MINE_ZK_AWK_REFLECT = 44;
     static final int MINE_AWK_SURGE_R = 10;
+    static final int MINE_AWK_SURGE_PUSH = 8; // [2026-12-07] "불 보스는 불 파도에 밀리는 걸로" -- 피해 대신 파도 방향으로 최대 8칸(막히면 거기까지) 밀려난다, 바위 뒤는 그대로 안전
     static final boolean MINE_AWK_MIRROR_ON = false; // [2026-12-07] "분신술은 없애줘" -- 얼음 거울을 쓰지 않는다
     // [2026-12-07] "설산 보스는 보스 주변 30x30을 얼음 장막으로 못 나가게, 10초당 1칸씩 보스에 가까워지고 보스에 닿으면 맵 전체 폭발(500만), 곡괭이로 부술 수 있게, 성공하면 1분마다 다시"
     //  처음 R0 = 14(보스 2x2 + 양쪽 14 = 30x30), 10초마다 -1, 0이 되면 대폭발. 테두리 칸을 곡괭이(⛏️ 또는 ⚔️)로 모두 합쳐 MINE_AWK_WALL_HITS번 치면 깨진다(성공).
     //  끝나면(깨지든 터지든) 1분 뒤 다시. 펼칠 때 안에 있던 사람은 밖으로 못 나가고(테두리 칸은 못 밟는다, 좁혀질 때 걸리면 안쪽으로 밀린다), 밖에 있던 사람은 못 들어온다.
     //  [2026-12-07] "얼음 장막을 둥글게" -- 보스 칸 상자 가운데에서 잰 거리(내림)가 r인 칸이 벽(지름 약 30 = 처음 r 15), 0이 되면(보스에 닿음) 대폭발.
     static final int MINE_AWK_WALL_R0 = 15, MINE_AWK_WALL_HITS = 30, MINE_ZK_AWK_BOOM = 45;
-    static final long MINE_AWK_WALL_STEP_MS = 10_000L, MINE_AWK_WALL_CD = 60_000L, MINE_AWK_WALL_FIRST = 20_000L, MINE_AWK_WALL_BOOM_DMG = 5_000_000L;
+    // [2026-12-07] 같은 날 "얼음 보스는 시작할 때 감옥을 만들고 시작, 부수면 일부분만 깨져 나갈 수 있게, 끝나면 10초 쉬고 다시 감옥을 만들어 조여 오게" --
+    //  싸움이 시작되면 바로 펼친다(FIRST 0). 30번 치면 깬 자리 둘레(MINE_AWK_WALL_GAP칸, 5칸 폭)만 뚫리고 벽은 남는다(좁혀지지 않음, 갇힌 사람도 안 밀림 -- 틈으로 나간다).
+    //  깨지든 터지든 MINE_AWK_WALL_CD(10초) 뒤 그때 여왕 자리를 가운데로 새 감옥.
+    static final int MINE_AWK_WALL_GAP = 2;
+    static final long MINE_AWK_WALL_STEP_MS = 10_000L, MINE_AWK_WALL_CD = 10_000L, MINE_AWK_WALL_FIRST = 0L, MINE_AWK_WALL_BOOM_DMG = 5_000_000L;
+    /** (x, y)가 지금 얼음 감옥 벽인지(깨진 틈은 빼고). */
+    static boolean mineAwkWallCell(AwkState a, int x, int y) { return a.wallR >= 0 && mineAwkWallD(a, x, y) == a.wallR && !(a.gapX >= 0 && Math.abs(x - a.gapX) <= MINE_AWK_WALL_GAP && Math.abs(y - a.gapY) <= MINE_AWK_WALL_GAP); }
     /** 얼음 장막 상자에서 (x, y)까지 체비셰프 거리(상자 안이면 0 이하). */
     static int mineAwkWallD(AwkState a, int x, int y) { long dx = 2L * x + 1 - (a.wx0 + a.wx1 + 1), dy = 2L * y + 1 - (a.wy0 + a.wy1 + 1); return (int) Math.floor(Math.sqrt((double) (dx * dx + dy * dy)) / 2.0); } // [2026-12-07] 둥글게(화면 awkWallD와 같은 식)
     /** 보스가 (nx, ny)로 걸으면 장막에 닿거나 밖으로 나가는지(지금보다 멀어질 때만 막는다). */
@@ -3878,6 +3885,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         boolean rageSaid, zeroUsed;
         // [2026-12-07] 얼음 장막 -- 보스 둘레 30x30 네모 테두리(보스 칸 상자에서 체비셰프 거리 wallR인 칸), 10초마다 한 칸씩 좁혀져 0이 되면 맵 전체 대폭발
         int wallR = -1, wx0, wy0, wx1, wy1, wallHits;
+        int gapX = -1, gapY = -1; // [2026-12-07] 깨진 틈(가운데 칸), -1 = 안 깨짐
         long pilUntil, cloneUntil; // [2026-12-07] 기둥을 부숴야 하는 시각, 환영이 사라지는 시각
         long wallAt, wallNext, boomAt;
         final java.util.Set<String> wallSeen = new java.util.HashSet<>(), wallIn = new java.util.HashSet<>(), boomHit = new java.util.HashSet<>();
@@ -3949,7 +3957,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int bx = s.fx, by = s.fy;
         synchronized (a) {
             if (rage && !a.rageSaid) { a.rageSaid = true; mineAwkSay(a, "🔥 각성한 " + type.name + "이(가) 광폭해졌어요! 공격이 훨씬 빨라져요!", now); }
-            if (a.wave == 0) { a.wave = now + 8_000L; a.pillarAt = now + 12_000L; a.mirrorAt = now + 14_000L; a.blizAt = now + 22_000L; a.meteorAt = now + 6_000L; a.surgeAt = now + 18_000L; a.armorAt = now + 26_000L; a.wallAt = now + MINE_AWK_WALL_FIRST; }
+            if (a.wave == 0) { a.wave = now + 8_000L; a.pillarAt = now + 12_000L; a.mirrorAt = now + 14_000L; a.blizAt = now + 22_000L; a.meteorAt = now + 6_000L; a.surgeAt = now + 18_000L; a.armorAt = now + 26_000L; a.wallAt = now + Math.max(1L, MINE_AWK_WALL_FIRST); }
             if (now >= a.wave) { // 공통 -- 각성 파동
                 a.wave = now + (rage ? 14_000L : 20_000L);
                 mineZoneAdd(map, bx, by, now + 1_500L, 3, MINE_ZK_AWK_WAVE, 1_500L, 250, 0);
@@ -4033,17 +4041,17 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 }
                 if (a.mirror != null && now >= a.mirrorUntil) a.mirror = null;
                 // [2026-12-07] "분신도 진짜처럼 공격하게" -- 환영 서리 폭발 대신 분신이 직접 쫓아와 때린다(mineAwkHit)
-                if (a.wallR < 0 && a.wallAt > 0 && now >= a.wallAt) { // [2026-12-07] 얼음 장막 펼치기
+                if ((a.wallR < 0 || a.gapX >= 0) && a.wallAt > 0 && now >= a.wallAt) { // [2026-12-07] 얼음 장막 펼치기(깨져 틈이 열린 뒤 10초면 새로)
                     int fo = Math.max(1, type.foot()) - 1;
                     a.wx0 = bx; a.wy0 = by; a.wx1 = bx + fo; a.wy1 = by + fo;
-                    a.wallR = MINE_AWK_WALL_R0; a.wallNext = now + MINE_AWK_WALL_STEP_MS; a.wallHits = 0; a.wallSeen.clear(); a.wallIn.clear();
+                    a.wallR = MINE_AWK_WALL_R0; a.wallNext = now + MINE_AWK_WALL_STEP_MS; a.wallHits = 0; a.wallSeen.clear(); a.wallIn.clear(); a.gapX = -1; a.gapY = -1;
                     int sz = 2 * MINE_AWK_WALL_R0;
-                    mineAwkSay(a, "🧊 얼음 장막! 지름 " + sz + "칸 얼음벽에 갇혔어요 -- 10초마다 한 칸씩 좁혀지고 여왕에게 닿으면 대폭발! 곡괭이로 벽을 부숴요!", now);
+                    mineAwkSay(a, "🧊 얼음 감옥! 지름 " + sz + "칸 얼음벽에 갇혔어요 -- 10초마다 한 칸씩 조여 오고 여왕에게 닿으면 대폭발! 곡괭이로 벽을 깨 틈을 내요!", now);
                 }
-                if (a.wallR >= 0 && now >= a.wallNext) { // 10초마다 한 칸
+                if (a.wallR >= 0 && a.gapX < 0 && now >= a.wallNext) { // 10초마다 한 칸(틈이 열려 있으면 멈춤)
                     a.wallR--; a.wallNext += MINE_AWK_WALL_STEP_MS;
                     if (a.wallR <= 0) {
-                        a.wallR = -1; a.boomAt = now; a.boomHit.clear(); a.wallAt = now + MINE_AWK_WALL_CD;
+                        a.wallR = -1; a.gapX = -1; a.gapY = -1; a.boomAt = now; a.boomHit.clear(); a.wallAt = now + MINE_AWK_WALL_CD;
                         mineAwkSay(a, "💥 얼음 장막이 여왕에게 닿아 대폭발했어요!", now);
                     }
                 }
@@ -4066,7 +4074,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     int cx = bx + 1, cy = by + 1, R = MINE_AWK_SURGE_R, dir = RND.nextInt(4);
                     a.surge = new long[] { dir, cx - R, cy - R, 2 * R + 1, now + MINE_AWK_SURGE_WARN, MINE_AWK_SURGE_STEP };
                     a.surgeHit.clear();
-                    mineAwkSay(a, "🌋 용암 해일! " + (dir == 0 ? "서쪽" : dir == 1 ? "동쪽" : dir == 2 ? "북쪽" : "남쪽") + "에서 용암 벽이 밀려와요 -- 바위 뒤로 숨어요!", now);
+                    mineAwkSay(a, "🌋 불 파도! " + (dir == 0 ? "서쪽" : dir == 1 ? "동쪽" : dir == 2 ? "북쪽" : "남쪽") + "에서 밀려와요 -- 휩쓸리면 멀리 밀려나요, 바위 뒤로 숨어요!", now);
                 }
                 if (a.surge != null && now > a.surge[4] + a.surge[3] * a.surge[5] + 1_000L) a.surge = null;
                 if (now >= a.armorAt) { // 분노의 갑주
@@ -4096,7 +4104,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int sum = 0, el = S5MineMobs.TYPES.get(bm.type).elem();
         int zk = -1, permil = 0; long stun = 0;
         synchronized (a) {
-            if (bm.type == S5MineMobs.ICE_BOSS_TYPE && a.wallR >= 0) { // [2026-12-07] 얼음 장막 -- 펼칠 때 안에 있던 사람은 못 나간다(좁혀지며 걸리면 안쪽으로)
+            if (bm.type == S5MineMobs.ICE_BOSS_TYPE && a.wallR >= 0 && a.gapX < 0) { // [2026-12-07] 틈이 열리면 안 민다 // 얼음 장막 -- 펼칠 때 안에 있던 사람은 못 나간다(좁혀지며 걸리면 안쪽으로)
                 int wd = mineAwkWallD(a, x, y);
                 if (a.wallSeen.add(userName) && wd < a.wallR) a.wallIn.add(userName);
                 if (a.wallIn.contains(userName) && wd >= a.wallR) {
@@ -4175,7 +4183,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                         int ux = dir == 0 ? x - 1 : dir == 1 ? x + 1 : x, uy = dir == 2 ? y - 1 : dir == 3 ? y + 1 : y;
                         boolean shelter = map.inside(ux, uy) && !map.walkable(ux, uy);
                         if (shelter) out.put("awkShelter", true);
-                        else { zk = MINE_ZK_AWK_SURGE; permil = 350; }
+                        else { // [2026-12-07] 피해 대신 밀림
+                            int sx = dir == 0 ? 1 : dir == 1 ? -1 : 0, sy = dir == 2 ? 1 : dir == 3 ? -1 : 0, qx = x, qy = y;
+                            for (int k = 0; k < MINE_AWK_SURGE_PUSH; k++) { int nx = qx + sx, ny = qy + sy; if (!map.inside(nx, ny) || !map.walkable(nx, ny)) break; qx = nx; qy = ny; }
+                            if (qx != x || qy != y) { try { dao.updateMinePos(userName, map.id, qx, qy, now); } catch (Exception ignore) { } out.put("awkSurgePush", new int[] { qx, qy }); x = qx; y = qy; }
+                        }
                     }
                 }
             }
@@ -4209,16 +4221,17 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (a == null) return null;
         int tx = x + mineDirX(dir.replace("!", "")), ty = y + mineDirY(dir.replace("!", ""));
         synchronized (a) {
-            if (S5MineMap.PEAK.equals(map.baseId()) && a.wallR >= 0 && mineAwkWallD(a, tx, ty) == a.wallR) { // [2026-12-07] 얼음 장막 -- 모두 합쳐 MINE_AWK_WALL_HITS번
+            if (S5MineMap.PEAK.equals(map.baseId()) && mineAwkWallCell(a, tx, ty)) { // [2026-12-07] 얼음 장막 -- 모두 합쳐 MINE_AWK_WALL_HITS번
+                if (a.gapX >= 0) { out.put("ok", true); out.put("message", "🧊 감옥에 이미 틈이 열렸어요 -- 틈으로 빠져나가요!"); out.put("awk", mineAwkState(map, now)); return out; }
                 a.wallHits++;
                 out.put("ok", true);
                 boolean broke = a.wallHits >= MINE_AWK_WALL_HITS;
                 out.put("awkWall", new int[] { tx, ty, a.wallHits, MINE_AWK_WALL_HITS });
                 if (broke) {
-                    a.wallR = -1; a.wallAt = now + MINE_AWK_WALL_CD;
-                    out.put("message", "💥 얼음 장막이 산산조각 났어요! (1분 뒤 다시 펼쳐져요)");
-                    mineAwkSay(a, "💥 " + mineNick(userName) + " 님이 얼음 장막을 깨뜨렸어요!", now);
-                } else out.put("message", "🧊 얼음 장막에 금이 갔어요! (" + a.wallHits + " / " + MINE_AWK_WALL_HITS + ")");
+                    a.gapX = tx; a.gapY = ty; a.wallAt = now + MINE_AWK_WALL_CD; // [2026-12-07] 깬 자리만 뚫린다
+                    out.put("message", "💥 얼음 감옥 한쪽이 깨졌어요! 틈으로 빠져나가요 -- " + MINE_AWK_WALL_CD / 1000 + "초 뒤 다시 감옥이 생겨요");
+                    mineAwkSay(a, "💥 " + mineNick(userName) + " 님이 얼음 감옥에 틈을 냈어요! " + MINE_AWK_WALL_CD / 1000 + "초 안에 빠져나가요!", now);
+                } else out.put("message", "🧊 얼음 감옥에 금이 갔어요! (" + a.wallHits + " / " + MINE_AWK_WALL_HITS + ")");
                 out.put("awk", mineAwkState(map, now));
                 return out;
             }
@@ -4277,7 +4290,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (a.zeroAt > 0 && now < a.zeroAt + 1_500L) o.put("zero", new long[] { a.zx0, a.zy0, a.zx1, a.zy1, a.zeroAt });
             if (a.surge != null) o.put("surge", a.surge);
             if (a.armorUntil > now) o.put("armor", a.armorUntil);
-            if (a.wallR >= 0) o.put("wall", new long[] { a.wx0, a.wy0, a.wx1, a.wy1, a.wallR, a.wallNext, a.wallHits, MINE_AWK_WALL_HITS }); // [2026-12-07] 얼음 장막
+            if (a.wallR >= 0) o.put("wall", new long[] { a.wx0, a.wy0, a.wx1, a.wy1, a.wallR, a.wallNext, a.wallHits, MINE_AWK_WALL_HITS, a.gapX, a.gapY, MINE_AWK_WALL_GAP, a.wallAt }); // [2026-12-07] + 틈(x, y, 반폭), 새 감옥 시각 // [2026-12-07] 얼음 장막
             if (a.boomAt > 0 && now - a.boomAt < 2_000L) o.put("boom", a.boomAt);
             if (a.msg != null && now - a.msgAt < 6_000L) { o.put("msg", a.msg); o.put("msgAt", a.msgAt); }
         }
@@ -10491,7 +10504,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  갑주 · 반지 = 공격할 때 둘레를 도는 그 속성 회오리(진주목걸이처럼 그 속성 돌개베기 5단계). 예전 부위 옵션(속성 피해 +5~10%, 장갑 공격력 5%, 반지 받는 피해 -5%, 목걸이 검기)은 없앴다.
     //  세트(같은 속성 낀 수, 4부위): 2개 속성 피해 +30% · 3개 +100% · 4개 +200% + 그 속성 용병 피해 +25%(용병은 불 · 물 · 번개뿐). 무기 · 갑옷 기본 성능은 그대로.
     //  [2026-12-07] "속성 데미지는 장비 추가 효과로 인한 것도 반영" -- 속성 피해 = 검기 · 돌개베기 · 진 검 평타 + 장비 포격(진 검 · 장갑, 수정구슬 물대포) + 장비 회오리(진 갑주 · 반지, 진주목걸이).
-    static final int MINE_TS_LV = 150, MINE_TS_DROP_PCT = 10, MINE_TS_SET4_TAKE = 15, MINE_TS_MERC_PCT = 25, MINE_TS_CANNON_PCT = 20, MINE_TS_CANNON_DMG = 200_000;
+    static final int MINE_TS_LV = 150, MINE_TS_DROP_PCT = 2 /* [2026-12-07] "진 보스는 진 심장(100%)과 진 속성 장비(2%)만" */, MINE_TS_SET4_TAKE = 15, MINE_TS_MERC_PCT = 25, MINE_TS_CANNON_PCT = 20, MINE_TS_CANNON_DMG = 200_000;
     static final String[] MINE_TS_PART = { "W", "A", "G", "N", "R" }, MINE_TS_PART_NAME = { "검", "갑주", "장갑", "목걸이", "반지" }; // N(목걸이)은 [2026-12-07]부터 없음(코드 자리만)
     static final int[] MINE_TS_SET_EL = { 0, 0, 30, 100, 200 }; // [2026-12-07] "2개 +30% · 3개 +100% · 4개 +200%(포격 · 소용돌이에도)"
     static final int[] MINE_TS_PARTS = { 0, 1, 2, 4 };
@@ -10573,7 +10586,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         return o;
     }
-    /** 각성 보스 처치 -- MINE_TS_DROP_PCT%(관리자 x10)로 그 속성 진 장비 한 부위. 이미 가진 부위면 그 속성의 진 심장 1개로. */
+    /** 각성 보스 처치 -- MINE_TS_DROP_PCT%(2%)로 그 속성 진 장비 한 부위. 이미 가진 부위면 그 속성의 진 심장 1개로. */
     void mineTsDrop(String userName, int e, List<HashMap<String, Object>> drops, StringBuilder msg) {
         if (RND.nextInt(100) >= MINE_TS_DROP_PCT) return; // [2026-12-07] 관리자 x10 뺌(시험 때 여러 개 나와 보였다)
         int p = MINE_TS_PARTS[RND.nextInt(MINE_TS_PARTS.length)]; // [2026-12-07] 목걸이 없음

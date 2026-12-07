@@ -2302,7 +2302,8 @@ var TowerMine = (function () {
   // [2026-12-07] 얼음 장막(설산 봉우리) -- wall = [상자 x0, y0, x1, y1, 거리 r, 다음 좁혀질 시각, 친 수, 깨질 수]. 상자에서 체비셰프 거리 r인 칸이 얼음벽(못 지나감, 곡괭이로 친다)
   function awkWall() { return awkOn() && mapBase() === 'snowpeak' && awkSt.wall ? awkSt.wall : null; }
   function awkWallD(w, x, y) { var dx = 2 * x + 1 - (w[0] + w[2] + 1), dy = 2 * y + 1 - (w[1] + w[3] + 1); return Math.floor(Math.sqrt(dx * dx + dy * dy) / 2); } // [2026-12-07] 둥글게(서버 mineAwkWallD와 같은 식)
-  function awkWallAt(x, y) { var w = awkWall(); return !!(w && awkWallD(w, x, y) === w[4]); }
+  function awkWallGap(w, x, y) { return w.length > 8 && w[8] >= 0 && Math.abs(x - w[8]) <= w[10] && Math.abs(y - w[9]) <= w[10]; } // [2026-12-07] 깨진 틈
+  function awkWallAt(x, y) { var w = awkWall(); return !!(w && awkWallD(w, x, y) === w[4] && !awkWallGap(w, x, y)); }
   function awkWallDir() {
     if (!awkWall()) return null;
     var dv = AWK_DV[P.dir];
@@ -2334,7 +2335,7 @@ var TowerMine = (function () {
       if (d.awkWall) { // [2026-12-07] 얼음 장막
         var wq = d.awkWall, wb = wq[2] >= wq[3];
         awkPilFx.push({ x: wq[0], y: wq[1], t0: performance.now(), broke: wb, ice: true });
-        floats.push({ x: wq[0], y: wq[1] - 1, text: wb ? '💥 장막 깨짐!' : '🧊 ' + wq[2] + ' / ' + wq[3], color: wb ? '#ffffff' : '#bfe8ff', big: wb, t0: performance.now() });
+        floats.push({ x: wq[0], y: wq[1] - 1, text: wb ? '💥 틈이 열렸다!' : '🧊 ' + wq[2] + ' / ' + wq[3], color: wb ? '#ffffff' : '#bfe8ff', big: wb, t0: performance.now() });
         if (wb) flashT0 = performance.now();
       }
       if (d.message) msg(d.message, 2200);
@@ -2421,8 +2422,8 @@ var TowerMine = (function () {
       var pd = Math.abs(gx - P.x) + Math.abs(gy - P.y); if (pd < nd) { nd = pd; near = [sx, sy - bh]; }
     }
     var gx0 = Math.max(vx0, Math.floor(ccx - r - 2)), gx1 = Math.min(vx1, Math.ceil(ccx + r + 2)), gy0 = Math.max(vy0, Math.floor(ccy - r - 2)), gy1 = Math.min(vy1, Math.ceil(ccy + r + 2));
-    for (var gy = gy0; gy <= gy1; gy++) for (var gx = gx0; gx <= gx1; gx++) if (awkWallD(w, gx, gy) === r) cell(gx, gy); // 위에서 아래로(아래 줄이 앞)
-    if (near && nd <= 2) drawTextImg(textImg('🧊 ' + (w[6] || 0) + ' / ' + (w[7] || 30) + ' ⛏️⚔️', 'bold ' + Math.round(10 * dpr) + 'px sans-serif', '#e0f6ff', 3 * dpr, true), near[0] + TS / 2, near[1] - TS * 0.3);
+    for (var gy = gy0; gy <= gy1; gy++) for (var gx = gx0; gx <= gx1; gx++) if (awkWallD(w, gx, gy) === r && !awkWallGap(w, gx, gy)) cell(gx, gy); // 위에서 아래로(아래 줄이 앞), [2026-12-07] 틈은 비운다
+    if (near && nd <= 2 && !(w[8] >= 0)) drawTextImg(textImg('🧊 ' + (w[6] || 0) + ' / ' + (w[7] || 30) + ' ⛏️⚔️', 'bold ' + Math.round(10 * dpr) + 'px sans-serif', '#e0f6ff', 3 * dpr, true), near[0] + TS / 2, near[1] - TS * 0.3);
   }
   /** [2026-12-07] "진 보스는 더 강한 표시 -- 보라색 테두리, 더 강해 보이는 이펙트" -- 그림 실루엣을 보라(광폭화면 붉은 보라)로 둘레에 겹쳐 테두리 + 번지는 빛. 실루엣은 그림마다 한 번 만들어 둔다. */
   function awkOutline(img, x, y, w, now, rage) {
@@ -2486,7 +2487,7 @@ var TowerMine = (function () {
         var ox = horiz ? (rev ? ax + aw - TS * 1.6 : ax + TS * 1.1) : ax + (k + 0.5) * TS, oy = horiz ? ay + (k + 0.5) * TS : (rev ? ay + aw - TS * 1.6 : ay + TS * 1.1), s = TS * 0.35, sx = dir === 0 ? 1 : dir === 1 ? -1 : 0, sy = dir === 2 ? 1 : dir === 3 ? -1 : 0;
         ctx.fillStyle = 'rgba(255,200,120,' + (0.5 + 0.4 * bl) + ')'; ctx.beginPath(); ctx.moveTo(ox + sx * s, oy + sy * s); ctx.lineTo(ox - sx * s * 0.6 + sy * s * 0.7, oy - sy * s * 0.6 + sx * s * 0.7); ctx.lineTo(ox - sx * s * 0.6 - sy * s * 0.7, oy - sy * s * 0.6 - sx * s * 0.7); ctx.closePath(); ctx.fill();
       }
-      drawTextImg(textImg('🌋 용암 해일 ' + Math.ceil(wl / 1000) + ' -- 바위 뒤로!', 'bold ' + Math.round(13 * dpr) + 'px sans-serif', '#ffd0a0', 3 * dpr, true), ax + aw / 2, ay - TS * 0.4);
+      drawTextImg(textImg('🌋 불 파도 ' + Math.ceil(wl / 1000) + ' -- 바위 뒤로!', 'bold ' + Math.round(13 * dpr) + 'px sans-serif', '#ffd0a0', 3 * dpr, true), ax + aw / 2, ay - TS * 0.4);
       return;
     }
     var f = (tn - t0) / step; // 벽 앞머리(칸)
@@ -2807,7 +2808,8 @@ var TowerMine = (function () {
       ctx.fillStyle = col; ctx.fillText(text, W / 2, y); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     }
     if (nbDk && nbDk.on && map && map.id === nbDk.host) band('💀 몰락한 용병왕' + (nbDk.mounted ? ' 🐎 기마' : '') + (nbDk.shield > 0 ? ' · 🛡️ 보호막 ' + nbDk.shield + '% -- 피해 무효! (언데드 용병 15마리마다 -20%)' : nbDk.shieldBack ? ' · 💥 보호막이 깨졌다! ' + Math.max(0, Math.ceil((nbDk.shieldBack - nowSrv()) / 1000)) + '초 뒤 다시' : '') + ' · 남은 ' + nbClock((nbDk.move || nbDk.end) - tn), '#d8c8ff', top);
-    if (awkWall()) { var aw = awkWall(), awl = Math.max(0, Math.ceil((aw[5] - tn) / 1000)), aws = 2 * aw[4]; band('🧊 얼음 장막 지름 ' + aws + ' · ' + awl + '초 뒤 좁혀져요 · 여왕에게 닿으면 대폭발(약 ' + (Math.max(0, aw[4] - 1) * 10 + awl) + '초 뒤) · 벽 옆에서 ⛏️/⚔️로 부수기 ' + aw[6] + ' / ' + aw[7], aw[4] <= 3 ? '#ffd0d0' : '#d0f0ff'); } // [2026-12-07]
+    if (awkWall() && awkWall()[8] >= 0) band('💥 얼음 감옥에 틈! ' + Math.max(0, Math.ceil((awkWall()[11] - tn) / 1000)) + '초 뒤 다시 감옥이 생겨요 -- 틈으로 빠져나가요', '#d0f0ff'); // [2026-12-07]
+    else if (awkWall()) { var aw = awkWall(), awl = Math.max(0, Math.ceil((aw[5] - tn) / 1000)), aws = 2 * aw[4]; band('🧊 얼음 감옥 지름 ' + aws + ' · ' + awl + '초 뒤 좁혀져요 · 여왕에게 닿으면 대폭발(약 ' + (Math.max(0, aw[4] - 1) * 10 + awl) + '초 뒤) · 벽 옆에서 ⛏️/⚔️로 부수기 ' + aw[6] + ' / ' + aw[7], aw[4] <= 3 ? '#ffd0d0' : '#d0f0ff'); } // [2026-12-07]
     if (awkOn() && mapBase() === 'ruins' && (awkSt.pil || []).length) band('🕯️ 어둠의 기둥 ' + awkSt.pil.length + '개 -- ' + (awkSt.pilUntil ? Math.max(0, Math.ceil((awkSt.pilUntil - tn) / 1000)) + '초 안에 못 부수면 대주교의 환영이 돼요 · ' : '') + '서 있는 동안 대주교 피해 1/10 · 기둥 옆에서 ⛏️/⚔️로 ' + ((awkSt.pil[0] || [])[3] || 4) + '번', awkSt.pilUntil && awkSt.pilUntil - tn < 8000 ? '#ffb0d0' : '#e0c0ff');
     if (awkOn() && mapBase() === 'ruins' && awkSt.cloneUntil > tn) band('👤 대주교의 환영 -- 본체와 같은 힘 · 체력 절반 · ' + Math.ceil((awkSt.cloneUntil - tn) / 1000) + '초 뒤 사라져요(본체가 쓰러져도)', '#d8b8ff'); // [2026-12-07] // [2026-12-07]
     if (nbDk && nbDk.on && map && map.id === nbDk.host) { } else if (nbGroundHere()) band('💀 언데드 땅 -- 초당 체력 1% + 3만 · 모든 회복 -50% · 용병 공격 속도 -50% · ' + nbClock(nbGround()[3] - tn) + ' 뒤 사라져요', '#b8ffe8', top); // [2026-12-02]
@@ -8094,7 +8096,8 @@ var TowerMine = (function () {
       if (d.push) { var pc0 = curPos(performance.now()); surfStart(pc0.x, pc0.y, d.push[0], d.push[1]); setPos(d.push[0], d.push[1]); try { savePos(); } catch (e) { } msg('💦 물보라에 벽까지 밀려났어요!', 1600); } // [2026-11-24] 순간 이동 대신 파도에 실려 간다(시안 승인) // [2026-11-23] 베히모스 물보라 분출(오른쪽/아래/위)
       if (d.dkPushWarn) { dkPushWarnFx = { dx: d.dkPushWarn[0], dy: d.dkPushWarn[1], at: d.dkPushWarn[2] }; msg('🔱 용병왕이 할버드를 크게 휘두르려 해요!', 1400); } // [2026-12-01] 할버드 후려치기 예고
       if (d.dkFly) { dkLandUntil = performance.now() + (d.dkFly[4] || 2000) + 9000; dkFlyStart(d.dkFly); if (!d.dkFly[5]) { setPos(d.dkFly[2], d.dkFly[3]); try { savePos(); } catch (e) { } } flashT0 = performance.now(); msg(d.dkFly[5] ? '💀 할버드에 맞아 맵 밖으로 날아가요!' : '💀 할버드에 맞아 멀리 날아갔어요!', 1800); } // [2026-12-01] 천천히 날아간다(맵 밖이면 끝에서 villageOut)
-      if (d.awkPush) { setPos(d.awkPush[0], d.awkPush[1]); try { savePos(); } catch (e) { } msg('🧊 얼음 장막에 밀려 안쪽으로 들어왔어요!', 1600); } // [2026-12-07]
+      if (d.awkPush) { setPos(d.awkPush[0], d.awkPush[1]); try { savePos(); } catch (e) { } msg('🧊 얼음 감옥에 밀려 안쪽으로 들어왔어요!', 1600); } // [2026-12-07]
+      if (d.awkSurgePush) { setPos(d.awkSurgePush[0], d.awkSurgePush[1]); try { savePos(); } catch (e) { } flashT0 = performance.now(); msg('🌋 불 파도에 휩쓸려 밀려났어요!', 1600); } // [2026-12-07] 불 파도 -- 밀림
       if (d.pull) { pullFx = null; setPos(d.pull[0], d.pull[1]); try { savePos(); } catch (e) { } flashT0 = performance.now(); msg('🪝 보스에게 끌려갔어요!', 1600); } // [2026-11-23]
       if (d.roar) { flashT0 = performance.now(); msg(wbInfo && wbInfo.bh ? '🐋 베히모스의 울음! 잠깐 움직일 수 없어요.' : '🐉 거룡의 포효! 잠깐 움직일 수 없어요.', 2000); } // [2026-11-15]
       if (d.bhKnock && !d.push && d.fly) { var pfl = curPos(performance.now()); surfStart(pfl.x, pfl.y, d.fly[0], d.fly[1], Math.max(900, Math.min(1500, 500 + (Math.abs(d.fly[0] - pfl.x) + Math.abs(d.fly[1] - pfl.y)) * 14))); } // [2026-11-30] "날아가는(쭉 밀리는) 모션" -- 성벽 너머 끝까지 파도에 실려 간다(맵은 다 간 뒤에)
