@@ -6654,10 +6654,15 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final String[] MINE_DK_LINES = { "용병의 맹세는... 죽어서도 끝나지 않는다.", "내 이름을 잊었느냐. 한때 모든 용병이 나를 왕이라 불렀다.", "이 할버드는 백 번의 전장을 건넜다.",
         "살아 있는 자여, 나의 군단에 들어오라.", "썩어 가는 이 몸에도 전장의 피는 끓는다!", "도망쳐도 소용없다. 이 땅은 이미 나의 것이다." };
     static int mineDkHostFor(long hour, boolean half, int not) {
-        int n = S5MineMap.DK_HOSTS.length, h = S5MineMobs.mix((int) hour, 11) % n;
+        int[] ok = MINE_DK_OK_HOSTS; // [2026-12-07] 나타날 수 있는 곳 중에서 고르게
+        int n = ok.length, h = S5MineMobs.mix((int) hour, 11) % n;
         if (half) h = (h + 1 + S5MineMobs.mix((int) hour, 12) % (n - 1)) % n;
-        return h == not ? (h + 1) % n : h;
+        if (ok[h] == not) h = (h + 1) % n;
+        return ok[h];
     }
+    // [2026-12-07] "용병왕 보스는 중앙 평원에는 출몰하지 않도록" -- 목록(S5MineMap.DK_HOSTS)에서 빼면 뒤 종류 번호가 밀려 자리는 남기고 고를 때만 건너뛴다.
+    static final java.util.Set<String> MINE_DK_NO_HOST = new java.util.HashSet<>(java.util.Arrays.asList(S5MineMap.FIELD));
+    static final int[] MINE_DK_OK_HOSTS = java.util.stream.IntStream.range(0, S5MineMap.DK_HOSTS.length).filter(i -> !MINE_DK_NO_HOST.contains(S5MineMap.DK_HOSTS[i])).toArray();
     static S5MineMap mineDkMap(int host) { return host < 0 || host >= S5MineMap.DK_HOSTS.length ? null : S5MineMap.get(S5MineMap.DK_HOSTS[host]); }
     static S5MineMap.Mob mineDkMob(S5MineMap m) { S5MineMap.Mob b = m == null ? null : mineBossOf(m); return b != null && S5MineMobs.dkHostIndex(b.type) >= 0 ? b : null; }
     static MobState mineDkState(int host) { S5MineMap m = mineDkMap(host); S5MineMap.Mob b = mineDkMob(m); return b == null ? null : MINE_MOB_STATE.get(mineMobKey(m, b.id)); }
