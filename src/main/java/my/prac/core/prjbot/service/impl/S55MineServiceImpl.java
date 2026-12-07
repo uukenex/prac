@@ -865,9 +865,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("cold", map.cold());
         out.put("safe", map.safeZones());
         out.put("citizens", map.citizens()); // [2026-10-27] 왕도 주민이 오가는 길(말풍선만)
-        out.put("raid", S5MineMap.RUINS.equals(map.id)); // [2026-10-28] 성당 옛터 -- 화면이 1초마다 환경 턴(대주교 마법)
-        if (map.isAwkCopy()) out.put("base", map.baseId()); // [2026-12-07] 각성 전투 장소 -- 화면은 원래 맵처럼(대주교 마법 · 얼음 여왕 빙결은 원래 맵에만)
-        out.put("ice", S5MineMap.PEAK.equals(map.id)); // [2026-10-28] 설산 봉우리 -- 얼음 여왕 빙결(환경 턴), 얼음땡
+        out.put("raid", S5MineMap.RUINS.equals(map.baseId())); // [2026-10-28] 성당 옛터 -- 화면이 1초마다 환경 턴(대주교 마법) // [2026-12-07] 각성 전투 장소도
+        if (map.isAwkCopy()) out.put("base", map.baseId()); // [2026-12-07] 각성 전투 장소 -- 화면은 원래 맵처럼(대주교 마법 · 빙결도 -- 상태는 맵마다 따로)
+        out.put("ice", S5MineMap.PEAK.equals(map.baseId())); // [2026-10-28] 설산 봉우리 -- 얼음 여왕 빙결(환경 턴), 얼음땡 // [2026-12-07] 각성 전투 장소도
         out.put("hot", mineHotMap(map)); // [2026-10-28] 더운 곳(방한 장비를 끼면 더위 피해) -- 화면이 1초마다 환경 턴
         out.put("noDig", !map.hasOre() && !map.veinMine());
         if (map.hasOre()) out.put("noOre", map.noOreRuns()); // [2026-11-11] 못 캐는 칸 -- 자동채광이 건너뛴다
@@ -4950,8 +4950,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         for (MineEngage e : MINE_ENGAGE.values()) if (map.version().equals(e.mapVer)) e.mobs.keySet().removeIf(id -> id == bid);
         MINE_RANGED_NEXT.clear();
         mineAwkSet(map.id, false); // [2026-12-06] 각성은 소환할 때 다시 정한다
-        if (boss.type == S5MineMobs.RAID_BOSS_TYPE) { mineRaidAwakeUntil = 0; mineRaidLastSummon = 0; }
-        if (boss.type == S5MineMobs.ICE_BOSS_TYPE) { mineIceAwakeUntil = 0; mineIceNextFreeze = 0; mineIceThawAll(); }
+        if (boss.type == S5MineMobs.RAID_BOSS_TYPE) { long[] be = mineBenv(map); be[0] = 0; be[1] = 0; } // [2026-12-07] 맵마다
+        if (boss.type == S5MineMobs.ICE_BOSS_TYPE) { long[] be = mineBenv(map); be[2] = 0; be[3] = 0; mineIceThawAll(map); }
         if (boss.type == S5MineMobs.LAVA_BOSS_TYPE) mineLavaOf(map).clear();
         if (boss.type == S5MineMobs.PHARAOH_BOSS_TYPE) MINE_PHARAOH_STUN_AT.clear();
         if (boss.type == S5MineMobs.HARPY_BOSS_TYPE) { MINE_TREES.clear(); mineHarpyReset(); } // 나무가 모두 다시 자란다
@@ -5719,7 +5719,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (boss != null && boss.type == S5MineMobs.RAID_BOSS_TYPE && e.mobs.containsKey(boss.id)) mineRaidSummon(userName, map, boss, now, out, mobs); // [2026-10-28]
         if (boss != null && S5MineMobs.dkHostIndex(boss.type) >= 0 && e.mobs.containsKey(boss.id) && hp - dmgSum > 0) mineDkTurn(userName, map, x, y, now, out, mobs); // [2026-12-01] 언데드 용병 깨우기
         if (boss != null && boss.type == S5MineMobs.BORO_BOSS_TYPE && e.mobs.containsKey(boss.id)) mineBoroTurn(userName, map, boss, now, out, mobs); // [2026-11-17] 보로네오 -- 악마 소환 + 대사
-        if (boss != null && boss.type == S5MineMobs.ICE_BOSS_TYPE && e.mobs.containsKey(boss.id)) mineIceAwakeUntil = now + MINE_ICE_AWAKE_MS; // [2026-10-28] 얼음 여왕이 깨어 있다(빙결)
+        if (boss != null && boss.type == S5MineMobs.ICE_BOSS_TYPE && e.mobs.containsKey(boss.id)) mineBenv(map)[2] = now + MINE_ICE_AWAKE_MS; // [2026-10-28] 얼음 여왕이 깨어 있다(빙결)
         out.put("ok", true);
         out.put("hits", hits);
         out.put("mobs", mobs);
@@ -5822,8 +5822,15 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final long MINE_RAID_FIRE_MS = 12_000L, MINE_RAID_FIRE_OFF = 6_000L;
     static final long MINE_RAID_GAS_MS = 30_000L, MINE_RAID_GAS_OFF = 15_000L;
     static final int MINE_RAID_FIRE_RANGE = 12;
-    static volatile long mineRaidAwakeUntil = 0;
-    static volatile long mineRaidLastSummon = 0;
+    // [2026-12-07] "각성 모드는 별개로 취급" -- 대주교 마법(깨어 있음) · 수하 소환 시각 · 얼음 여왕 빙결(깨어 있음 · 다음 빙결)을 맵마다 따로(원래 맵 / 각성 전투 장소).
+    //  {0 대주교 깨어 있는 끝, 1 마지막 수하 소환, 2 얼음 여왕 깨어 있는 끝, 3 다음 빙결}
+    static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_BENV = new java.util.concurrent.ConcurrentHashMap<>();
+    static long[] mineBenv(S5MineMap map) { return MINE_BENV.computeIfAbsent(map == null ? "" : map.id, k -> new long[4]); }
+    /** 얼음이 생긴 맵(설산 봉우리 / 그 각성 전투 장소) -- 맵 버전으로. 없으면 null. */
+    static S5MineMap mineIceMapOfVer(String ver) {
+        for (String id : new String[] { S5MineMap.PEAK, MINE_AWK_PEAK }) { S5MineMap m = S5MineMap.get(id); if (m != null && id.equals(m.id) && m.version().equals(ver)) return m; }
+        return null;
+    }
 
     /** period마다 offset에 오는 일(마법) 중 after 다음 시각. */
     static long mineRaidNext(long period, long offset, long after) {
@@ -5832,10 +5839,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
 
     /** 수하 소환 -- 대주교와 싸우는 유저(userName)에게 잠든 수하 자리 중 MINE_RAID_SUMMON_N개를 깨운다(20초마다). */
     void mineRaidSummon(String userName, S5MineMap map, S5MineMap.Mob boss, long now, HashMap<String, Object> out, List<long[]> rows) {
-        if (!map.isAwkCopy()) mineRaidAwakeUntil = now + MINE_RAID_AWAKE_MS; // [2026-12-07] 복사본 싸움은 원래 맵 마법을 깨우지 않는다
+        long[] be = mineBenv(map); // [2026-12-07] 맵마다(각성 전투 장소는 따로)
+        be[0] = now + MINE_RAID_AWAKE_MS;
         MobState bs = MINE_MOB_STATE.get(mineMobKey(map, boss.id));
-        if (bs == null || bs.deadUntil > now || now - mineRaidLastSummon < MINE_RAID_SUMMON_MS) return;
-        mineRaidLastSummon = now;
+        if (bs == null || bs.deadUntil > now || now - be[1] < MINE_RAID_SUMMON_MS) return;
+        be[1] = now;
         int n = 0;
         for (S5MineMap.Mob mb : map.mobs()) {
             if (n >= MINE_RAID_SUMMON_N) break;
@@ -5905,8 +5913,6 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // [2026-11-18] "설산 보스 얼음 패턴 맞고 보스가 붙으면 50퍼센트 달게" -- 언 채로 맞으면 즉사 대신 최대 체력의 MINE_ICE_HIT_PCT%(맞은 피해가 더 크면 그만큼), 얼음은 그 일격에 깨진다.
     static final int MINE_ICE_HIT_PCT = 50;
     static final String MINE_FROZEN_BLOCK = "🧊 얼어붙어서 꼼짝할 수 없어요! 동료가 곁(2칸)에 와야만 풀려요.";
-    static volatile long mineIceAwakeUntil = 0;
-    static volatile long mineIceNextFreeze = 0;
     static final Object MINE_ICE_LOCK = new Object();
 
     static final class IceFreeze {
@@ -5928,7 +5934,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static IceFreeze mineFrozen(String userName, long now) {
         IceFreeze f = userName == null ? null : MINE_ICE_FROZEN.get(userName);
         if (f == null) return null;
-        if ((f.until <= now && mineIceAwakeUntil <= now) || !f.mapVer.equals(S5MineMap.get(S5MineMap.PEAK).version())) { // [2026-10-28] "빙결이 안 풀리게" -- 여왕이 깨어 있는 동안은 시간이 지나도 안 녹는다
+        S5MineMap fm = mineIceMapOfVer(f.mapVer); // [2026-12-07] 설산 봉우리 / 각성 전투 장소 따로
+        if (fm == null || (f.until <= now && mineBenv(fm)[2] <= now)) { // [2026-10-28] "빙결이 안 풀리게" -- 여왕이 깨어 있는 동안은 시간이 지나도 안 녹는다
             if (MINE_ICE_FROZEN.remove(userName, f)) MINE_ICE_THAWED.put(userName, "melted");
             return null;
         }
@@ -5952,8 +5959,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
 
     /** 얼음을 모두 녹인다(여왕이 쓰러졌을 때). */
-    static void mineIceThawAll() {
-        for (String fu : new ArrayList<>(MINE_ICE_FROZEN.keySet())) if (MINE_ICE_FROZEN.remove(fu) != null) MINE_ICE_THAWED.put(fu, "melted");
+    static void mineIceThawAll(S5MineMap map) { // [2026-12-07] 그 맵(원래 / 각성 전투 장소)에서 언 사람만
+        String v = map.version();
+        for (java.util.Map.Entry<String, IceFreeze> fe : new ArrayList<>(MINE_ICE_FROZEN.entrySet())) if (v.equals(fe.getValue().mapVer) && MINE_ICE_FROZEN.remove(fe.getKey(), fe.getValue())) MINE_ICE_THAWED.put(fe.getKey(), "melted");
     }
 
     /** 설산 봉우리 환경 턴(mineColdTick 안) -- 얼음땡 판정, 빙결 시각이 되면 한 명 얼리기, 내 얼음 상태. 내가 얼어 있으면 true.
@@ -5961,7 +5969,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     boolean mineIceTick(String userName, S5MineMap map, long now, HashMap<String, Object> out) {
         S5MineMap.Mob boss = mineBossOf(map);
         MobState bs = boss == null ? null : MINE_MOB_STATE.get(mineMobKey(map, boss.id));
-        boolean awake = boss != null && !mineBossDead(boss.type) && (bs == null || bs.deadUntil <= now) && mineIceAwakeUntil > now;
+        long[] be = mineBenv(map); // [2026-12-07] 맵마다
+        boolean awake = boss != null && !mineBossDead(boss.type) && (bs == null || bs.deadUntil <= now) && be[2] > now;
         out.put("iceAwake", awake);
         // 얼음땡 -- 언 사람 2칸 안에 얼지 않은 다른 사람이 있으면 풀린다
         for (String fu : new ArrayList<>(MINE_ICE_FROZEN.keySet())) {
@@ -5982,9 +5991,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (awake) {
             String pick = null;
             synchronized (MINE_ICE_LOCK) {
-                if (mineIceNextFreeze == 0 || now - mineIceNextFreeze > MINE_ICE_PERIOD_MS) mineIceNextFreeze = now + MINE_ICE_FIRST_MS; // 막 깨어남(또는 오래 잠들었다 깨어남)
-                else if (now >= mineIceNextFreeze) {
-                    mineIceNextFreeze = now + MINE_ICE_PERIOD_MS;
+                if (be[3] == 0 || now - be[3] > MINE_ICE_PERIOD_MS) be[3] = now + MINE_ICE_FIRST_MS; // 막 깨어남(또는 오래 잠들었다 깨어남)
+                else if (now >= be[3]) {
+                    be[3] = now + MINE_ICE_PERIOD_MS;
                     List<String> cand = new ArrayList<>();
                     for (java.util.Map.Entry<String, MinePresence> pe : MINE_PRESENCE.entrySet()) {
                         MinePresence o = pe.getValue();
@@ -6013,7 +6022,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 mineEngage(pick, map, boss.id, now, 0L);
             }
             if (pick != null) out.put("froze", true);
-            out.put("nextFreezeAt", mineIceNextFreeze);
+            out.put("nextFreezeAt", be[3]);
         }
         IceFreeze me = mineFrozen(userName, now);
         if (me != null) {
@@ -7869,8 +7878,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     if (mob.type == S5MineMobs.KRAKEN_TYPE) counter = 0; // [2026-11-19] "모션이 나올 때만 공격받게" -- 크라켄은 반격 없이 휘두르기(전투 턴)로만 // [2026-11-16] "일섬참으로 기절한 몬스터가 반격하지 않게" -- 기절해 있는 동안은 때려도 반격(강타/기절 포함) 없음
                     if (s.target == null || !mineEngaged(s.target, now)) s.target = userName; // [2026-10-25] 이 유저를 쫓는다
                     mineEngage(userName, map, mobId, now, now); // 반격도 한 턴
-                    if (mob.type == S5MineMobs.RAID_BOSS_TYPE && !map.isAwkCopy()) mineRaidAwakeUntil = now + MINE_RAID_AWAKE_MS; // [2026-10-28] 대주교가 깨어난다(마법)
-                    if (mob.type == S5MineMobs.ICE_BOSS_TYPE) mineIceAwakeUntil = now + MINE_ICE_AWAKE_MS; // [2026-10-28] 얼음 여왕이 깨어난다(빙결)
+                    if (mob.type == S5MineMobs.RAID_BOSS_TYPE) mineBenv(map)[0] = now + MINE_RAID_AWAKE_MS; // [2026-10-28] 대주교가 깨어난다(마법)
+                    if (mob.type == S5MineMobs.ICE_BOSS_TYPE) mineBenv(map)[2] = now + MINE_ICE_AWAKE_MS; // [2026-10-28] 얼음 여왕이 깨어난다(빙결)
                     if (mineAwkT(type)) counter += mineAwkOnHit(userName, map, mob.type, lv, rb, now, out); // [2026-12-06] 각성 -- 얼음 거울 깨기 / 분노의 갑주 반사
                     if (shrineBoss) {
                         if (s.splitUntil > now) { splitEnd = true; s.splitUntil = 0; } // 진짜를 찾았다 -- 분신이 사라진다
@@ -7988,15 +7997,15 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (levelUp > 0) msg.append(" 🎉 레벨 업! Lv.").append(lv);
             out.put("expGain", expReal);
             if (mob.type == S5MineMobs.RAID_BOSS_TYPE) { // [2026-10-28] 타락한 대주교 처치 -- 이번 주기엔 다시 안 나온다(DB 기록), 마법/소환 멈춤
-                mineRaidAwakeUntil = 0;
+                mineBenv(map)[0] = 0;
                 mineBossKilledNow(MINE_RAID_KEY, userName, now); // [2026-10-28] 2시간 뒤 다시
                 msg.insert(0, "👑 타락한 대주교를 쓰러뜨렸어요! ");
                 out.put("bossKilled", true);
             }
             if (mob.type == S5MineMobs.ICE_BOSS_TYPE) { // [2026-10-28] 얼음 여왕 처치 -- 이번 주기엔 다시 안 나온다(DB 기록), 빙결 멈추고 얼음을 모두 녹인다
-                mineIceAwakeUntil = 0;
-                mineIceNextFreeze = 0;
-                mineIceThawAll();
+                mineBenv(map)[2] = 0;
+                mineBenv(map)[3] = 0;
+                mineIceThawAll(map);
                 mineBossKilledNow(MINE_ICE_KEY, userName, now); // [2026-10-28] 2시간 뒤 다시
                 msg.insert(0, "👑 얼음 여왕을 쓰러뜨렸어요! ");
                 out.put("bossKilled", true);
@@ -13058,8 +13067,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         StringBuilder msg = new StringBuilder();
         int t = om.type;
         if (t == S5MineMobs.THUNDER_BOSS_TYPE) { mineThunderEnd(map, now); mo.put("shock", Collections.emptyList()); }
-        if (t == S5MineMobs.RAID_BOSS_TYPE) { mineRaidAwakeUntil = 0; mineBossKilledNow(MINE_RAID_KEY, userName, now); }
-        if (t == S5MineMobs.ICE_BOSS_TYPE) { mineIceAwakeUntil = 0; mineIceNextFreeze = 0; mineIceThawAll(); mineBossKilledNow(MINE_ICE_KEY, userName, now); }
+        if (t == S5MineMobs.RAID_BOSS_TYPE) { mineBenv(map)[0] = 0; mineBossKilledNow(MINE_RAID_KEY, userName, now); }
+        if (t == S5MineMobs.ICE_BOSS_TYPE) { mineBenv(map)[2] = 0; mineBenv(map)[3] = 0; mineIceThawAll(map); mineBossKilledNow(MINE_ICE_KEY, userName, now); }
         if (t == S5MineMobs.PHARAOH_BOSS_TYPE) { mineBossKilledNow(MINE_PHARAOH_KEY, userName, now); MINE_RANGED_NEXT.clear(); }
         if (t == S5MineMobs.HARPY_BOSS_TYPE) { mineBossKilledNow(MINE_HARPY_KEY, userName, now); mineHarpyReset(); } // [2026-11-08]
         if (t == S5MineMobs.LAVA_BOSS_TYPE) { mineBossKilledNow(MINE_LAVA_KEY, userName, now); MINE_RANGED_NEXT.clear(); mineLavaOf(map).clear(); mo.put("lava", Collections.emptyList()); }
@@ -13587,7 +13596,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (mineWbDownUntil(userName, now) > 0) { out.put("wbDown", mineWbDownUntil(userName, now)); return out; } // [2026-11-17] 쓰러져 있는 10초 -- 환경 피해 없음
         double rbCut = 1; // [2026-10-29] 환생은 % 경감 대신 방한/햇빛 단계 +1(mineColdDef / mineSunPct) -- 피해량 배수는 1
         int def = mineColdDef(items), eff = Math.max(0, map.cold() + (map.cold() > 0 && map.outdoor() && S5MineMap.night(now) ? MINE_NIGHT_COLD : 0) - def); // [2026-10-28] 외투 + 방한 장갑, [2026-11-05] 밤엔 한기 +1단계
-        boolean safe = map.safeAt(x, y), raid = S5MineMap.RUINS.equals(map.id), hot = mineHotMap(map);
+        boolean safe = map.safeAt(x, y), raid = S5MineMap.RUINS.equals(map.baseId()) /* [2026-12-07] 각성 전투 장소도(상태는 따로) */, hot = mineHotMap(map);
         int heat = hot ? mineHeatPct(map, items, now) : 0; // [2026-10-28] 더위(초당 최대 체력 %)
         // [2026-10-28] 환생 경감을 뺀 실제 초당 % -- 화면 표시용(햇빛 = 회차당 20%, 한기/장비 더위 = 회차당 1%)
         double heatRate = hot ? mineSunPct(map, items, now) + mineGearHeatPct(items) * rbCut : 0;
@@ -13601,7 +13610,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("rebirth", mineRebirth(items));
         out.put("coatDef", def);
         out.put("safe", safe);
-        boolean iceFrozen = S5MineMap.PEAK.equals(map.id) && mineIceTick(userName, map, now, out); // [2026-10-28] 설산 봉우리 -- 얼음 여왕 빙결/얼음땡(언 동안 한기 없음)
+        boolean iceFrozen = S5MineMap.PEAK.equals(map.baseId()) /* [2026-12-07] 각성 전투 장소도(상태는 따로) */ && mineIceTick(userName, map, now, out); // [2026-10-28] 설산 봉우리 -- 얼음 여왕 빙결/얼음땡(언 동안 한기 없음)
         boolean thunderMap = S5MineMap.WESTROAD.equals(map.id); // [2026-11-05] 마물의 숲 입구 -- 천둥 황소 장판/전체 낙뢰
         boolean harpyMap = S5MineMap.HARPY_NEST.equals(map.id); // [2026-11-11] 하피 돌풍
         boolean undead = mineDkUndeadAt(map, x, y, now); // [2026-12-01] 언데드 땅 -- 초당 최대 체력 2%
@@ -13674,7 +13683,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (raid) { // [2026-10-28] 대주교 마법 -- 깨어 있을 때(누가 싸우는 중)만. 불벼락 = 대주교 12칸 안, 어둠가스 = 맵 전체
             S5MineMap.Mob boss = mineBossOf(map);
             MobState bs = boss == null ? null : MINE_MOB_STATE.get(mineMobKey(map, boss.id));
-            boolean awake = boss != null && !mineBossDead(boss.type) && (bs == null || bs.deadUntil <= now) && mineRaidAwakeUntil > now;
+            boolean awake = boss != null && !mineBossDead(boss.type) && (bs == null || bs.deadUntil <= now) && mineBenv(map)[0] > now; // [2026-12-07] 맵마다
             out.put("raidAwake", awake);
             if (awake) {
                 long nf = mineRaidNext(MINE_RAID_FIRE_MS, MINE_RAID_FIRE_OFF, from), ng = mineRaidNext(MINE_RAID_GAS_MS, MINE_RAID_GAS_OFF, from);
