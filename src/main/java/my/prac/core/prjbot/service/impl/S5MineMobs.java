@@ -367,7 +367,10 @@ public final class S5MineMobs {
         new Type("고래", 26, "whale", "#3a5070").fix(9_000_000, 50_000).expx(100).showLv(112).el(3).respawn(300_000L).asSea(),
         // [2026-11-18] 심해의 크라켄 -- Lv.115 바다 보스("보로네오보다 약하게" -- 보로네오 Lv.125 체력 3억/공격 38만), 5x5칸, 제자리, 45초마다 잠수.
         //  기믹(바위 기절 / 신호 부표 지원 함선 / 화약통) = S55MineServiceImpl.mineKrakenPattern. 맨 끝(앞 번호가 바뀌지 않게).
-        new Type("심해의 크라켄", 26, "human", "#7a1e3a").asBoss().fix(150_000_000, 250_000).expx(37).showLv(115).el(3).respawn(60 * 60_000L).foot(5).asStay().asSea()
+        new Type("심해의 크라켄", 26, "human", "#7a1e3a").asBoss().fix(150_000_000, 250_000).expx(37).showLv(115).el(3).respawn(60 * 60_000L).foot(5).asStay().asSea(),
+        // [2026-12-07] 각성 대주교의 환영 -- 시간 안에 못 부순 어둠의 기둥이 바뀐다(평소엔 없음, 수하처럼 자리만). 체력/공격/레벨은 각성 대주교 기준(S55MineServiceImpl.mineAwkCloneT).
+        //  맨 끝(앞 번호가 바뀌지 않게).
+        new Type("타락한 대주교의 환영", 21, "human", "#3a1a4a").fix(787_080, 5_637).minionOnly().asStay().asRanged().showLv(150)
     )));
     /** [2026-11-07] 왕도 훈련장 보스 허수아비 순서(S5MineMap.dummySpots 자리 순서). */
     public static final int[] SIM_TYPES = { indexOf("고대 광석 골렘 허수아비"), indexOf("타락한 대주교 허수아비"), indexOf("얼음 여왕 허수아비"), indexOf("닌자 두목 허수아비"), indexOf("용암 거신 허수아비"), indexOf("파라오 미라 허수아비"), indexOf("천둥 황소 허수아비"), indexOf("하피 여왕 허수아비") }; // [2026-11-17] + 하피 여왕
@@ -444,6 +447,9 @@ public final class S5MineMobs {
     public static final int SHRINE_BOSS_TYPE = indexOf("닌자 두목");
     public static final int CLONE_TYPE = indexOf("닌자 두목의 분신");
     public static final int CLONE_SLOTS = 4;
+    /** [2026-12-07] 각성 대주교의 환영(기둥 수만큼 -- 성당 옛터 몬스터 목록에 자리를 미리 둔다). */
+    public static final int AWK_CLONE_TYPE = indexOf("타락한 대주교의 환영");
+    public static final int AWK_CLONE_SLOTS = 4;
     /** [2026-10-28] 보스가 돌아다니는 거리(집에서 마름모 칸 수). */
     static final int BOSS_ROAM = 3;
     /** [2026-10-28] 다도해 몬스터(본섬/신궁/섬, 닌자 두목, 용암 거신) 체력 배수. */
@@ -883,6 +889,7 @@ public final class S5MineMobs {
                 if (x < 1 || y < 1 || x >= m.w - 1 || y >= m.h - 1 || !mobCell(t[y][x])) { x = m.bossX(); y = m.bossY() + 3; }
                 out.add(new S5MineMap.Mob(out.size(), MINION_TYPE, x, y, new int[] { y * m.w + x }));
             }
+            for (int i = 0; i < AWK_CLONE_SLOTS; i++) out.add(new S5MineMap.Mob(out.size(), AWK_CLONE_TYPE, m.bossX(), m.bossY() + 3, new int[] { (m.bossY() + 3) * m.w + m.bossX() })); // [2026-12-07] 각성 대주교의 환영 자리
         }
         if (S5MineMap.SHRINE_BOSS.equals(m.id) && m.bossX() >= 0) { // [2026-10-28] 닌자 두목 분신 자리(평소엔 없음, 분신술 때 서버가 자리를 정해 세운다)
             int[][] spots = m.shrineSplitSpots(0);
