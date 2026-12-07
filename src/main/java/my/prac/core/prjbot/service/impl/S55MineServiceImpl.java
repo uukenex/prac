@@ -13271,6 +13271,17 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     else { String bc = mgCode(gp, mgAcc(gp) ? 9 : c, og); int bq = items.getOrDefault(bc, 0) + 1; dao.upsertMineItem(userName, bc, bq); items.put(bc, bq); }
                     dao.upsertMineItem(userName, os, 0); items.put(os, 0);
                 }
+                // [2026-12-07] "1번 칸 용병을 바꾸면 용병 아이템 강화가 없어진다" -- 첫 칸은 직업마다 기록 번호(0~2)가 달라, 장비(G)만 새 용병에게 옮기고 +강화(P)는 옛 기록에 남았다.
+                //  부위마다 세 기록 중 가장 높은 수치를 새 용병 칸으로 모으고 나머지는 0(같은 직업으로 바꿀 때도 그대로).
+                for (String gp : MG_PARTS) {
+                    int best = 0;
+                    for (int oc = 0; oc < MINE_MERC_NAMES.length; oc++) best = Math.max(best, items.getOrDefault(mineMercKey(oc, "P" + gp), 0));
+                    for (int oc = 0; oc < MINE_MERC_NAMES.length; oc++) {
+                        String pk = mineMercKey(oc, "P" + gp);
+                        int want = oc == c ? best : 0;
+                        if (items.getOrDefault(pk, 0) != want) { dao.upsertMineItem(userName, pk, want); items.put(pk, want); }
+                    }
+                }
                 StringBuilder gone = new StringBuilder(); // [2026-11-06] "현재 용병은 사라지고 대체" -- 지금 용병(들)과의 계약을 끝낸다(레벨/경험치/급여 기록도)
                 for (int oc = 0; oc < MINE_MERC_NAMES.length; oc++) if (mineMercLv(items, oc) > 0) {
                     gone.append(gone.length() > 0 ? ", " : "").append(mineMercNm(items, oc, "NM"));
