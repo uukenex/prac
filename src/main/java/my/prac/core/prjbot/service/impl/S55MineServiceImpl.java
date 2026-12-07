@@ -3941,6 +3941,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  어둠의 기둥이 솟고 MINE_AWK_PIL_LIMIT 안에 못 부순 기둥마다 그 자리에 환영(제자리 · 붙으면 근접 · 떨어지면 어둠 화살, 공격 = 각성 대주교와 같다).
     //  체력 = 각성 대주교 최대 체력의 50%(체력 막대는 가득, 받는 피해를 그만큼 줄인다), 레벨 = 대주교 레벨. 1분 뒤 · 대주교가 쓰러지면 사라진다. 보상 없음.
     static final long MINE_AWK_PIL_LIMIT = 30_000L, MINE_AWK_CLONE_MS = 60_000L;
+    static final long MINE_AWK_SHOT_MS = 4_000L; // [2026-12-07] 각성 대주교 · 환영 어둠 화살 간격(광폭화 2초)
+    static final double MINE_AWK_SHOT_MULT = 0.8; // 근접 한 대의 80%
     static final double MINE_AWK_CLONE_HP = 0.5;
     static boolean mineAwkCloneT(S5MineMobs.Type t) { return t != null && t == S5MineMobs.TYPES.get(S5MineMobs.AWK_CLONE_TYPE); }
     static boolean mineAwkMin(S5MineMobs.Type t) { return t != null && !MINE_AWK.isEmpty() && MINE_AWK.contains(MINE_AWK_RUINS) && MINE_AWK_RUINS.equals(MINE_REQ_MAP.get()) && t == S5MineMobs.TYPES.get(S5MineMobs.MINION_TYPE); } // [2026-12-07] 복사본에서만
@@ -5609,10 +5611,21 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     if (out.get("knockX") != null) { x = (Integer) out.get("knockX"); y = (Integer) out.get("knockY"); }
                     dist = mineFootDist(type, s, x, y);
                 }
-                if (!thunderBoss && !stunned && type.ranged && (dist >= 2 || type.venom || harpyMoving || map.mobs().get(id).type == S5MineMobs.LAVA_BOSS_TYPE || map.mobs().get(id).type == S5MineMobs.PHARAOH_BOSS_TYPE || map.mobs().get(id).type == S5MineMobs.WB_BOSS_TYPE) && dist <= (harpyBoss ? MINE_HARPY_SHOT_RANGE : MINE_BOSS_AGGRO_RANGE) && hp - dmgSum > 0) { // [2026-11-11] "하피가 나무에 숨어서도 공격" -- 붙어 있어도, 더 멀리서도(MINE_HARPY_SHOT_RANGE) // [2026-10-28] 용암 거신 -- 가끔 불덩이([2026-10-30] 붙어 있어도 던져 발밑을 용암으로)
-                    Long nx = MINE_RANGED_NEXT.get(userName);
-                    if (nx == null) MINE_RANGED_NEXT.put(userName, now + MINE_RANGED_MIN_MS / 2); // 막 인식 -- 3초 뒤 첫 불덩이
-                    else if (now >= nx) {
+                boolean awkShot = map.isAwkCopy() && (map.mobs().get(id).type == S5MineMobs.AWK_CLONE_TYPE || (map.mobs().get(id).type == S5MineMobs.RAID_BOSS_TYPE && mineAwkT(type))); // [2026-12-07] "진 어둠 보스가 공격을 안 한다 -- 원거리 공격(분신도)" -- 제자리라 붙어야만 때렸다
+                if (!thunderBoss && !stunned && (type.ranged || awkShot) && (dist >= 2 || type.venom || harpyMoving || map.mobs().get(id).type == S5MineMobs.LAVA_BOSS_TYPE || map.mobs().get(id).type == S5MineMobs.PHARAOH_BOSS_TYPE || map.mobs().get(id).type == S5MineMobs.WB_BOSS_TYPE) && dist <= (harpyBoss ? MINE_HARPY_SHOT_RANGE : MINE_BOSS_AGGRO_RANGE) && hp - dmgSum > 0) { // [2026-11-11] "하피가 나무에 숨어서도 공격" -- 붙어 있어도, 더 멀리서도(MINE_HARPY_SHOT_RANGE) // [2026-10-28] 용암 거신 -- 가끔 불덩이([2026-10-30] 붙어 있어도 던져 발밑을 용암으로)
+                    String rk = awkShot ? userName + "|" + map.id + "|" + id : userName; // [2026-12-07] 각성 대주교 · 환영은 저마다 따로 쏜다
+                    Long nx = MINE_RANGED_NEXT.get(rk);
+                    if (nx == null) MINE_RANGED_NEXT.put(rk, now + (awkShot ? MINE_AWK_SHOT_MS / 2 : MINE_RANGED_MIN_MS / 2)); // 막 인식 -- 3초 뒤 첫 불덩이
+                    else if (awkShot && now >= nx) { // [2026-12-07] 각성 대주교 · 환영 -- 어둠 화살(근접 한 대만큼, 광폭화면 두 배 자주)
+                        MINE_RANGED_NEXT.put(rk, now + MINE_AWK_SHOT_MS / (mineAwkRage(S5MineMobs.TYPES.get(S5MineMobs.RAID_BOSS_TYPE), MINE_MOB_STATE.get(mineMobKey(map, mineBossOf(map).id))) ? 2 : 1));
+                        int d = mineCoatHit(items, Math.max(1, (int) Math.round(S5MineMobs.atk(type, map.mobs().get(id).rank) * mineChaosAtk(type, userName) * MINE_AWK_SHOT_MULT * (0.8 + RND.nextDouble() * 0.4))), type.elem());
+                        dmgSum += d;
+                        if (d > 0) foeLv = Math.max(foeLv, mineFoeLv(type, userName));
+                        killerName = type.name;
+                        HashMap<String, Object> h = new HashMap<>();
+                        h.put("mobId", id); h.put("dmg", d); h.put("ranged", true); h.put("dark", true); h.put("fx", s.fx); h.put("fy", s.fy);
+                        hits.add(h);
+                    } else if (now >= nx) {
                         boolean pharaoh = map.mobs().get(id).type == S5MineMobs.PHARAOH_BOSS_TYPE;
                         // [2026-11-11] "하피나 미라가 공격 안 한다 -- 둘 다 원거리 공격을 해야" -- 예전엔 6~10초에 한 번(인식 3초 뒤 첫 발)이라 떨어져 싸우면 거의 안 때리는 것처럼 보였다.
                         //  하피 = 2.5초마다(옮기는 중 1.5초), 파라오 미라 = 3초마다 어둠 화살(붕대 스턴은 MINE_PHARAOH_STUN_GAP_MS에 한 번).
