@@ -2016,6 +2016,25 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             out.put("mails", mineMailList(userName, items));
             return out;
         }
+        if ("elupInfo".equals(action) || "elup".equals(action)) { // [2026-12-07] 속성 강화사 -- g = 속성
+            if ("elup".equals(action)) {
+                if (!mineAtNpc(row, "elemforge")) { out.put("message", "왕도 속성 강화사에게서만 강화할 수 있어요."); return mineElUpInfo(userName, items, out); }
+                int i = mineElUpIdx(grade);
+                if (i < 0) { out.put("message", "그 속성은 강화할 수 없어요."); return mineElUpInfo(userName, items, out); }
+                dao.selectMineUserForUpdate(userName); // 두 번 눌러도 한 단계씩
+                items = mineItems(userName);
+                int e = MINE_ELUP_EL[i], lv = mineElUpLv(items, e);
+                if (lv >= MINE_ELUP_MAX) { out.put("message", "이미 " + S5MineMobs.ELEM_NAMES[e] + " 속성을 끝까지 새겼네."); return mineElUpInfo(userName, items, out); }
+                int nx = lv + 1, c = mineElUpCost(nx);
+                if (dao.takeUserOre(userName, MINE_ELUP_HEART[i], c) == 0) { out.put("message", mineCodeName(MINE_ELUP_HEART[i]) + " " + c + "개가 있어야 해요."); return mineElUpInfo(userName, items, out); }
+                dao.upsertMineItem(userName, mineElUpKey(e), nx);
+                items.put(mineElUpKey(e), nx);
+                out.put("ok", true);
+                out.put("message", "🔮 속성 강화사: " + S5MineMobs.ELEM_NAMES[e] + " 속성 " + nx + "단계! (" + S5MineMobs.ELEM_NAMES[e] + " 피해 +" + nx * MINE_ELUP_PCT + "%)");
+                out.put("ores", mineOreList(userName));
+            }
+            return mineElUpInfo(userName, items, out);
+        }
         if ("mana".equals(action)) { // [2026-11-18] "정제된 마석은 미스릴 원석으로 1:1 교환 -- 최후의 방어선 NPC(정제사)"
             int mana = mineOreHave(userName).getOrDefault(S5MineMap.MANA_STONE_CODE, 0);
             if (!mineAtNpc(row, "refiner")) { out.put("message", "정제사에게서만 바꿀 수 있어요."); return out; }
@@ -10545,7 +10564,32 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (m[e] == 0) continue;
             o[e] += MINE_TS_SET_EL[Math.min(4, Integer.bitCount(m[e]))]; // [2026-12-07] 세트만(부위 속성 피해 없음)
         }
+        for (int e : MINE_ELUP_EL) o[e] += mineElUpLv(it, e) * MINE_ELUP_PCT; // [2026-12-07] 속성 강화사
         return o;
+    }
+    // [2026-12-07] "진 심장은 속성 데미지 강화를 하도록 -- 검기 선생 옆에 속성 강화 NPC" -- 왕도 수련관 앞마당 속성 강화사(elemforge).
+    //  진 어둠의 심장 = 어둠, 진 얼음의 심장 = 얼음, 진 화산의 심장 = 불. 단계마다 그 속성 피해 +MINE_ELUP_PCT%(최대 MINE_ELUP_MAX단계), 늘 성공.
+    //  n단계 비용 = 진 심장 (n+1)/2개(1,1,2,2,3,3,4,4,5,5 -- 끝까지 30개). 진 장비 세트 속성 피해와 같은 자리(mineTsElPct)에 더한다 -- 기본 공격 · 검기 · 회오리 · 포격 모두.
+    static final int MINE_ELUP_PCT = 5, MINE_ELUP_MAX = 10;
+    static final int[] MINE_ELUP_EL = { S5MineMobs.EL_DARK, S5MineMobs.EL_ICE, S5MineMobs.EL_FIRE };
+    static final String[] MINE_ELUP_HEART = { S5MineMap.TRUE_DARK_HEART_CODE, S5MineMap.TRUE_ICE_HEART_CODE, S5MineMap.TRUE_VOLCANO_HEART_CODE };
+    static String mineElUpKey(int e) { return "ELUP_" + e; }
+    static int mineElUpLv(Map<String, Integer> it, int e) { return it == null ? 0 : Math.max(0, Math.min(MINE_ELUP_MAX, it.getOrDefault(mineElUpKey(e), 0))); }
+    static int mineElUpCost(int next) { return (next + 1) / 2; }
+    static int mineElUpIdx(int e) { for (int i = 0; i < MINE_ELUP_EL.length; i++) if (MINE_ELUP_EL[i] == e) return i; return -1; }
+    HashMap<String, Object> mineElUpInfo(String userName, Map<String, Integer> items, HashMap<String, Object> out) {
+        Map<String, Integer> have = mineOreHave(userName);
+        List<HashMap<String, Object>> l = new ArrayList<>();
+        for (int i = 0; i < MINE_ELUP_EL.length; i++) {
+            int e = MINE_ELUP_EL[i], lv = mineElUpLv(items, e);
+            HashMap<String, Object> m = new HashMap<>();
+            m.put("el", e); m.put("lv", lv); m.put("pct", lv * MINE_ELUP_PCT);
+            m.put("heart", mineCodeName(MINE_ELUP_HEART[i])); m.put("grade", mineCodeGrade(MINE_ELUP_HEART[i])); m.put("have", have.getOrDefault(MINE_ELUP_HEART[i], 0));
+            m.put("cost", lv >= MINE_ELUP_MAX ? 0 : mineElUpCost(lv + 1));
+            l.add(m);
+        }
+        out.put("elup", l); out.put("elupPct", MINE_ELUP_PCT); out.put("elupMax", MINE_ELUP_MAX);
+        return out;
     }
     static double[] mineTsElMul(Map<String, Integer> it) { int[] p = mineTsElPct(it); double[] o = new double[9]; for (int e = 0; e <= 8; e++) o[e] = 1 + p[e] / 100.0; return o; }
     static int mineTsCount(Map<String, Integer> it, int e) { return e <= 0 || e > 8 ? 0 : Integer.bitCount(mineTsWorn(it)[e]); }
