@@ -4791,9 +4791,20 @@ var TowerMine = (function () {
     unity = u || null;
     if (!unityBar) { unityBar = document.createElement('div'); unityBar.className = 'mine-wb-bar'; unityBar.style.top = 'calc(max(var(--patch-h, 0px), var(--sat, 0px)) + 46px)'; unityBar.style.background = 'rgba(40,30,10,.88)'; unityBar.style.borderColor = '#ffd27a'; el.ov.appendChild(unityBar); }
     if (!unity) { unityBar.style.display = 'none'; return; }
-    unityBar.innerHTML = '🤝 <b style="color:#ffd27a">우리는 하나</b> · ' + unity.n + '명 함께 · ⚔️ 공격력 <b>+' + unity.atk + '%</b> · ❤️ 체력 <b>x' + unity.hp + '</b>';
+    unityBar.innerHTML = '🤝 <b style="color:#ffd27a">우리는 하나</b> ' + unity.n + '명 · ⚔️ <b>+' + unity.atk + '%</b> · ❤️ <b>x' + unity.hp + '</b>';
     unityBar.style.display = '';
+    unityPlace();
     if (!was || was.n !== unity.n) { flashT0 = performance.now(); banner = { text: '🤝 우리는 하나! ' + unity.n + '명이 함께 -- 공격력 +' + unity.atk + '% · 체력 x' + unity.hp, t0: performance.now() }; }
+  }
+  // [2026-12-07] "우리는 하나 띠를 체력바 위로 -- 보스 패턴 설명 문구가 가려진다" -- 화면 아래 체력바(#mineHp)와 같은 폭으로 바로 위에(체력바가 숨으면 예전처럼 위 가운데)
+  function unityPlace() {
+    var s = unityBar.style, hr = el.hp && el.hp.offsetWidth ? el.hp.getBoundingClientRect() : null, orc = el.ov.getBoundingClientRect();
+    if (hr && orc.height) {
+      s.top = 'auto'; s.transform = 'none'; s.maxWidth = 'none'; s.whiteSpace = 'normal'; s.boxSizing = 'border-box'; s.padding = '3px 6px'; s.font = '700 11px/1.3 sans-serif'; s.zIndex = '5';
+      s.left = Math.round(hr.left - orc.left) + 'px'; s.width = Math.round(hr.width) + 'px'; s.bottom = Math.round(orc.bottom - hr.top + 4) + 'px';
+    } else {
+      s.top = 'calc(max(var(--patch-h, 0px), var(--sat, 0px)) + 46px)'; s.bottom = s.left = s.width = s.transform = s.maxWidth = s.whiteSpace = s.boxSizing = s.padding = s.font = s.zIndex = '';
+    }
   }
   function unityRing(x, y, now) { var TSn = T * scale, p = 0.5 + 0.5 * Math.sin(now / 220); ctx.strokeStyle = 'rgba(255,214,110,' + (0.55 + 0.35 * p) + ')'; ctx.lineWidth = Math.max(1, 1.5 * scale); ctx.beginPath(); ctx.ellipse(x + TSn / 2, y + TSn * 0.82, TSn * (0.5 + 0.06 * p), TSn * 0.2, 0, 0, Math.PI * 2); ctx.stroke(); for (var i = 0; i < 3; i++) { var a = now / 400 + i * 2.1; fxDot(x + TSn / 2 + Math.cos(a) * TSn * 0.45, y + TSn * 0.82 + Math.sin(a) * TSn * 0.18 - (now / 30 + i * 40) % (TSn * 0.8), 1.2 * scale, '#ffe9a8', 0.7); } }
   // [2026-11-23] "다람쥐 보스 번개가 사각형만 나와 -- 이미지로" -- 벼락 몰아치기(25)·낙뢰 폭풍(27): 예고 = 바닥의 노란 원(차오름), 터질 때 = 하늘에서 내리꽂히는 번개 줄기 그림
