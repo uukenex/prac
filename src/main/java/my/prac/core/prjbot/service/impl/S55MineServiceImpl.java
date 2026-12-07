@@ -5822,6 +5822,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final long MINE_RAID_FIRE_MS = 12_000L, MINE_RAID_FIRE_OFF = 6_000L;
     static final long MINE_RAID_GAS_MS = 30_000L, MINE_RAID_GAS_OFF = 15_000L;
     static final int MINE_RAID_FIRE_RANGE = 12;
+    static final int MINE_AWK_FIRE_PCT = 40, MINE_AWK_GAS_PCT = 20; // [2026-12-07] "한 방은 아니고 40% 닳게" -- 각성 전투 장소의 대주교 마법은 최대 체력 % (불벼락 40%, 어둠가스는 원래 비율대로 20%), 레벨 차 감소 없음
     // [2026-12-07] "각성 모드는 별개로 취급" -- 대주교 마법(깨어 있음) · 수하 소환 시각 · 얼음 여왕 빙결(깨어 있음 · 다음 빙결)을 맵마다 따로(원래 맵 / 각성 전투 장소).
     //  {0 대주교 깨어 있는 끝, 1 마지막 수하 소환, 2 얼음 여왕 깨어 있는 끝, 3 다음 빙결}
     static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_BENV = new java.util.concurrent.ConcurrentHashMap<>();
@@ -13680,11 +13681,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 else if (!iceFrozen) bzDmg = Math.max(1, (int) (cap * MINE_BLIZZARD_PCT / 100 * rbCut)); // [2026-10-28] 환생 회차당 1% 경감
             }
         }
+        boolean awkMag = false;
         if (raid) { // [2026-10-28] 대주교 마법 -- 깨어 있을 때(누가 싸우는 중)만. 불벼락 = 대주교 12칸 안, 어둠가스 = 맵 전체
             S5MineMap.Mob boss = mineBossOf(map);
             MobState bs = boss == null ? null : MINE_MOB_STATE.get(mineMobKey(map, boss.id));
             boolean awake = boss != null && !mineBossDead(boss.type) && (bs == null || bs.deadUntil <= now) && mineBenv(map)[0] > now; // [2026-12-07] 맵마다
             out.put("raidAwake", awake);
+            awkMag = map.isAwkCopy();
             if (awake) {
                 long nf = mineRaidNext(MINE_RAID_FIRE_MS, MINE_RAID_FIRE_OFF, from), ng = mineRaidNext(MINE_RAID_GAS_MS, MINE_RAID_GAS_OFF, from);
                 out.put("nextFireAt", mineRaidNext(MINE_RAID_FIRE_MS, MINE_RAID_FIRE_OFF, now));
@@ -13693,9 +13696,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 int bx = bs != null && bs.frozenUntil > now ? bs.fx : boss.x, by = bs != null && bs.frozenUntil > now ? bs.fy : boss.y;
                 if (nf <= now) {
                     out.put("fireAt", nf);
-                    if (Math.max(Math.abs(x - bx), Math.abs(y - by)) <= MINE_RAID_FIRE_RANGE) fireDmg = (int) Math.min(Integer.MAX_VALUE / 4, atk * 2.5);
+                    if (Math.max(Math.abs(x - bx), Math.abs(y - by)) <= MINE_RAID_FIRE_RANGE) fireDmg = awkMag ? Math.max(1, cap * MINE_AWK_FIRE_PCT / 100) : (int) Math.min(Integer.MAX_VALUE / 4, atk * 2.5);
                 }
-                if (ng <= now) { out.put("gasAt", ng); gasDmg = (int) Math.min(Integer.MAX_VALUE / 4, atk * 1.2); }
+                if (ng <= now) { out.put("gasAt", ng); gasDmg = awkMag ? Math.max(1, cap * MINE_AWK_GAS_PCT / 100) : (int) Math.min(Integer.MAX_VALUE / 4, atk * 1.2); }
             }
         }
         int gustDmg = harpyMap ? mineHarpyGust(userName, map, items, x, y, now, out) : 0; // [2026-11-11]
@@ -13703,7 +13706,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (undead) { long uel = Math.min(2_000L, Math.max(0, now - from)); if (uel > 0) undeadDmg = Math.max(1, (int) (cap * MINE_DK_GROUND_PCT / 100 * uel / 1000.0)) + mineLvTake((int) (MINE_DK_GROUND_FLAT * uel / 1000), lv, S5MineMobs.TYPES.get(S5MineMobs.DK_TYPES[0]).lv()); } // [2026-12-02] + 초당 2만(레벨 차 감소) // [2026-12-01]
         { // [2026-11-24] 레벨 차이 받는 피해 감소 -- 보스가 내는 마법/장판/용암/돌풍만(한기·더위·눈보라는 그대로)
             int rl = S5MineMobs.TYPES.get(S5MineMobs.RAID_BOSS_TYPE).lv(), tl = S5MineMobs.TYPES.get(S5MineMobs.THUNDER_BOSS_TYPE).lv();
-            fireDmg = mineLvTake(fireDmg, lv, rl); gasDmg = mineLvTake(gasDmg, lv, rl);
+            if (!awkMag) { fireDmg = mineLvTake(fireDmg, lv, rl); gasDmg = mineLvTake(gasDmg, lv, rl); } // [2026-12-07] 각성 장소는 % 그대로
             shockDmg = mineLvTake(shockDmg, lv, tl); stormDmg = mineLvTake(stormDmg, lv, tl);
             lavaDmg = mineLvTake(lavaDmg, lv, S5MineMobs.TYPES.get(S5MineMobs.LAVA_BOSS_TYPE).lv());
             S5MineMap.Mob hb = harpyMap ? mineBossOf(map) : null;
