@@ -3849,9 +3849,15 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return (t == S5MineMobs.TYPES.get(S5MineMobs.RAID_BOSS_TYPE) && MINE_AWK.contains(S5MineMap.RUINS)) || (t == S5MineMobs.TYPES.get(S5MineMobs.ICE_BOSS_TYPE) && MINE_AWK.contains(S5MineMap.PEAK))
                 || (t == S5MineMobs.TYPES.get(S5MineMobs.LAVA_BOSS_TYPE) && MINE_AWK.contains(S5MineMap.ISLE7));
     }
+    // [2026-12-07] "쫄 소환이 70레벨 몬스터가 나와" -- 각성 대주교의 수하(타락한 성기사)도 각성: Lv.140(대주교 -10) · 체력 6,000만(대주교 1/10) · 공격 21만(대주교 절반).
+    //  보스와 같은 방식(체력 막대는 그대로, 받는 피해를 원래 체력/6,000만배로, 공격은 곱하고, 레벨 차이 계산은 140).
+    static final int MINE_AWK_MIN_LV = 140;
+    static final double MINE_AWK_MIN_HP = 60_000_000d, MINE_AWK_MIN_ATK = 210_000d;
+    static boolean mineAwkMin(S5MineMobs.Type t) { return t != null && !MINE_AWK.isEmpty() && MINE_AWK.contains(S5MineMap.RUINS) && t == S5MineMobs.TYPES.get(S5MineMobs.MINION_TYPE); }
     static boolean mineAwkRage(S5MineMobs.Type t, MobState s) { return s != null && mineAwkT(t) && (long) s.hp * 2 < t.hp(); }
     /** 받는 피해 배율(각성 1/3, 어둠의 기둥이 서 있으면 x0.1 더). */
     static double mineAwkTaken(S5MineMobs.Type t) {
+        if (mineAwkMin(t)) return Math.min(1, t.hp() / MINE_AWK_MIN_HP); // [2026-12-07] 각성 수하
         if (!mineAwkT(t)) return 1;
         double m = Math.min(1, t.hp() / mineAwkHpOf(t)); // [2026-12-06] 보스마다 레벨(150/155/160)
         if (t == S5MineMobs.TYPES.get(S5MineMobs.RAID_BOSS_TYPE)) { AwkState a = MINE_AWK_ST.get(S5MineMap.RUINS); if (a != null) synchronized (a) { if (!a.pillars.isEmpty()) m *= MINE_AWK_PIL_TAKEN; } }
@@ -4075,6 +4081,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         S5MineMobs.Type t = S5MineMobs.TYPES.get(bm.type);
         o.put("rage", s != null && (long) s.hp * 2 < S5MineMobs.hp(t, bm.rank));
         o.put("lv", mineAwkLv(t)); // [2026-12-06] 보스마다 150/155/160
+        if (bm.type == S5MineMobs.RAID_BOSS_TYPE) o.put("mlv", MINE_AWK_MIN_LV); // [2026-12-07] 각성 수하 레벨
         synchronized (a) {
             if (!a.pillars.isEmpty()) { List<int[]> pl = new ArrayList<>(); for (int[] p : a.pillars) pl.add(new int[] { p[0], p[1], p[2], MINE_AWK_PIL_HITS }); o.put("pil", pl); }
             if (a.mirror != null && a.mirrorUntil > now) o.put("mir", a.mirror);
@@ -4121,10 +4128,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** 받는 피해 배율(갑피) -- 혼돈 몬스터는 내 레벨에 맞춘 체력만큼 덜 깎인다. */
     static double mineArmorFor(S5MineMobs.Type t, String u) { return mineAwkTaken(t) * mineArmorFor0(t, u); } // [2026-12-06] 각성 보스(체력 x3 = 받는 피해 1/3, 어둠의 기둥)
     static double mineArmorFor0(S5MineMobs.Type t, String u) { return t.chaos ? t.armor / mineChaosMul(u, 2.5) : t.sqDyn ? t.armor / mineSqMul(2.5) : t.armor; } // [2026-11-30] 최강다람쥐도 레벨만큼
-    static double mineChaosAtk(S5MineMobs.Type t, String u) { return (mineAwkT(t) ? Math.max(1, mineAwkAtkOf(t) / Math.max(1, t.atk())) : 1) * mineChaosAtk0(t, u); } // [2026-12-06] 각성 보스 공격 42만
+    static double mineChaosAtk(S5MineMobs.Type t, String u) { return (mineAwkT(t) ? Math.max(1, mineAwkAtkOf(t) / Math.max(1, t.atk())) : mineAwkMin(t) ? Math.max(1, MINE_AWK_MIN_ATK / Math.max(1, t.atk())) /* [2026-12-07] 각성 수하 */ : 1) * mineChaosAtk0(t, u); } // [2026-12-06] 각성 보스 공격 42만
     static double mineChaosAtk0(S5MineMobs.Type t, String u) { return t.chaos ? mineChaosMul(u, 2.0) : t.sqDyn ? mineSqMul(2.0) : 1.0; }
     static long mineChaosExp(S5MineMobs.Type t, String u, long exp) { return t.chaos ? Math.round(exp * mineChaosMul(u, 1.5)) : t.sqDyn ? Math.round(exp * mineSqMul(1.5)) : exp; }
-    static int mineFoeLv(S5MineMobs.Type t, String u) { return t.chaos ? mineChaosLvOf(u) : mineAwkT(t) ? mineAwkLv(t) /* [2026-12-06] 각성 보스 150/155/160 */ : t.lv(); }
+    static int mineFoeLv(S5MineMobs.Type t, String u) { return t.chaos ? mineChaosLvOf(u) : mineAwkT(t) ? mineAwkLv(t) /* [2026-12-06] 각성 보스 150/155/160 */ : mineAwkMin(t) ? MINE_AWK_MIN_LV /* [2026-12-07] 각성 수하 */ : t.lv(); }
     /** 마계 입구 포털이 떨어뜨리는 곳(보통 지역 -- 탑/미궁 방/혼돈/잠긴 바다는 빼고). */
     static final String[] MINE_ABYSS_DESTS = { S5MineMap.FIELD, S5MineMap.CAVE1, S5MineMap.CAVE2, S5MineMap.CAVE3, S5MineMap.DESERT, S5MineMap.BEACH, S5MineMap.NORTH, S5MineMap.ISLAND, S5MineMap.SNOW1, S5MineMap.SNOW2, S5MineMap.SNOW3,
             S5MineMap.SNOWTOWN, S5MineMap.CITY, S5MineMap.CASTLE, S5MineMap.ROYALROAD, S5MineMap.WESTROAD, S5MineMap.FOREST, S5MineMap.TOWER_CITY, S5MineMap.TOWER_GATE,

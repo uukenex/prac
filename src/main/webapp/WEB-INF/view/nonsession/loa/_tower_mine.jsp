@@ -2267,10 +2267,20 @@ var TowerMine = (function () {
     if (awkSt.msg && awkSt.msgAt !== awkMsgSeen) { awkMsgSeen = awkSt.msgAt; if (nowSrv() - awkSt.msgAt < 5000) { flashT0 = performance.now(); msg(awkSt.msg, 3400); } }
   }
   var AWK_DV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-  function awkPillarHere() { var dv = AWK_DV[P.dir]; return !!(dv && awkOn() && (awkSt.pil || []).some(function (p) { return p[0] === P.x + dv[0] && p[1] === P.y + dv[1]; })); }
+  function awkPilAt(x, y) { return (awkSt.pil || []).some(function (p) { return p[0] === x && p[1] === y; }); }
+  /** [2026-12-07] "기둥이 반짝이기만 하고 부서지지 않아" -- 바라보는 칸이 기둥이면 그쪽, 아니면 바로 옆(상하좌우) 기둥 쪽. 없으면 null. */
+  function awkPillarDir() {
+    if (!awkOn() || !map || map.id !== 'ruins' || !(awkSt.pil || []).length) return null;
+    var dv = AWK_DV[P.dir];
+    if (dv && awkPilAt(P.x + dv[0], P.y + dv[1])) return P.dir;
+    for (var k in AWK_DV) if (awkPilAt(P.x + AWK_DV[k][0], P.y + AWK_DV[k][1])) return k;
+    return null;
+  }
+  function awkPillarHere() { return !!awkPillarDir(); }
   /** 곡괭이로 어둠의 기둥 치기(서버 mineAwkDig). */
   function awkDig() {
     if (!opened || busy || !map || P.moving) return;
+    var pd = awkPillarDir(); if (pd) P.dir = pd; // [2026-12-07] 옆 기둥 쪽으로 돌아서 친다
     busy = true; el.dig.disabled = true; P.digT0 = performance.now(); P.swing = true;
     apiFast('/api/tower-mine-dig?mapId=' + encodeURIComponent(map.id) + '&x=' + P.x + '&y=' + P.y + '&dir=' + P.dir + verQ()).then(function (d) {
       busy = false;
@@ -2334,7 +2344,7 @@ var TowerMine = (function () {
       for (var c = 0; c < p[2]; c++) { var cy0 = by + 6 * u + c * h / 5, cx0 = bx + (c % 2 ? w * 0.2 : w * 0.75); ctx.moveTo(cx0, cy0); ctx.lineTo(cx0 + (c % 2 ? 1 : -1) * w * 0.3, cy0 + h * 0.08); ctx.lineTo(cx0 + (c % 2 ? 0.5 : -0.5) * w * 0.2, cy0 + h * 0.16); }
       ctx.stroke();
     }
-    if (Math.abs(p[0] - P.x) + Math.abs(p[1] - P.y) <= 5) drawTextImg(textImg('🕯️ ' + (p[3] - p[2]), 'bold ' + Math.round(10 * dpr) + 'px sans-serif', '#e8c8ff', 3 * dpr, true), x + TS / 2, by - TS * 0.7);
+    if (Math.abs(p[0] - P.x) + Math.abs(p[1] - P.y) <= 5) drawTextImg(textImg('🕯️ ' + (p[3] - p[2]) + (Math.abs(p[0] - P.x) + Math.abs(p[1] - P.y) === 1 ? ' ⛏️⚔️ 치기!' : ''), 'bold ' + Math.round(10 * dpr) + 'px sans-serif', '#e8c8ff', 3 * dpr, true), x + TS / 2, by - TS * 0.7);
   }
   /** 눈보라 동안 피어난 모닥불 -- 장작 + 흔들리는 불꽃 + 따뜻한 빛(곁 1칸). */
   function awkFireDraw(x, y, TS, now) {
@@ -2390,7 +2400,14 @@ var TowerMine = (function () {
     if (rage) { ctx.fillStyle = 'rgba(255,30,10,' + (0.16 + 0.12 * Math.sin(now / 90)) + ')'; ctx.beginPath(); ctx.arc(cx, cy, r * 1.05, 0, Math.PI * 2); ctx.fill(); }
   }
   /** 보스 앞 -- 분노의 갑주(반사) 동안 주황 육각 방패가 일렁인다. */
-  function awkAuraFront(mx, my, TS, bf, now) {
+  function awkAuraFront(mx, my, TS, bf, now, camX, camY) {
+    if ((awkSt.pil || []).length && map && map.id === 'ruins') { // [2026-12-07] 어둠의 기둥이 대주교를 지킨다 -- 기둥마다 보랏빛 줄기 + 방패 글씨
+      var bcx = mx + TS * bf / 2, bcy = my + TS * bf / 2 - TS * 0.2;
+      ctx.save(); ctx.lineWidth = 2.5 * dpr; ctx.setLineDash([6 * dpr, 5 * dpr]); ctx.lineDashOffset = -now / 20;
+      awkSt.pil.forEach(function (p, i) { var px = (p[0] + 0.5) * TS - (camX || 0), py = (p[1] - 0.3) * TS - (camY || 0); ctx.strokeStyle = 'rgba(190,110,255,' + (0.45 + 0.3 * Math.sin(now / 150 + i)) + ')'; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(bcx, bcy); ctx.stroke(); });
+      ctx.restore();
+      drawTextImg(textImg('🕯️ 기둥 ' + awkSt.pil.length + '개가 지키는 중 · 피해 1/10', 'bold ' + Math.round(11 * dpr) + 'px sans-serif', '#e8c8ff', 3 * dpr, true), bcx, my - TS * 0.9);
+    }
     if (!(awkSt.armor > nowSrv())) return;
     var cx = mx + TS * bf / 2, cy = my + TS * bf / 2 - TS * 0.3, r = TS * 1.05 * bf, p = 0.5 + 0.5 * Math.sin(now / 90);
     ctx.save(); ctx.strokeStyle = 'rgba(255,170,40,' + (0.55 + 0.35 * p) + ')'; ctx.fillStyle = 'rgba(255,120,20,' + (0.08 + 0.08 * p) + ')'; ctx.lineWidth = 3 * dpr;
@@ -2669,7 +2686,8 @@ var TowerMine = (function () {
       ctx.fillStyle = col; ctx.fillText(text, W / 2, y); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     }
     if (nbDk && nbDk.on && map && map.id === nbDk.host) band('💀 몰락한 용병왕' + (nbDk.mounted ? ' 🐎 기마' : '') + (nbDk.shield > 0 ? ' · 🛡️ 보호막 ' + nbDk.shield + '% -- 피해 무효! (언데드 용병 15마리마다 -20%)' : nbDk.shieldBack ? ' · 💥 보호막이 깨졌다! ' + Math.max(0, Math.ceil((nbDk.shieldBack - nowSrv()) / 1000)) + '초 뒤 다시' : '') + ' · 남은 ' + nbClock((nbDk.move || nbDk.end) - tn), '#d8c8ff', top);
-    else if (nbGroundHere()) band('💀 언데드 땅 -- 초당 체력 1% + 3만 · 모든 회복 -50% · 용병 공격 속도 -50% · ' + nbClock(nbGround()[3] - tn) + ' 뒤 사라져요', '#b8ffe8', top); // [2026-12-02]
+    if (awkOn() && map.id === 'ruins' && (awkSt.pil || []).length) band('🕯️ 어둠의 기둥 ' + awkSt.pil.length + '개 -- 서 있는 동안 대주교가 받는 피해 1/10 · 기둥 옆에서 ⛏️ 또는 ⚔️로 ' + ((awkSt.pil[0] || [])[3] || 4) + '번 치면 무너져요', '#e0c0ff'); // [2026-12-07]
+    if (nbDk && nbDk.on && map && map.id === nbDk.host) { } else if (nbGroundHere()) band('💀 언데드 땅 -- 초당 체력 1% + 3만 · 모든 회복 -50% · 용병 공격 속도 -50% · ' + nbClock(nbGround()[3] - tn) + ' 뒤 사라져요', '#b8ffe8', top); // [2026-12-02]
     if (!lakeOn()) return;
     var L = lakeSt;
     band('🐟 호수 대왕 메기 · ' + (L.ph === 0 ? '물속' : L.ph === 1 ? '줄다리기!' : L.ph === 2 ? '뭍에 끌려 나옴 · 받는 피해 2배' : '떠오름') + ' · 남은 ' + nbClock(L.until - tn), '#bfe8ff'); // [2026-12-02] 뭍 = 기절 없음
@@ -3774,7 +3792,7 @@ var TowerMine = (function () {
     var mmb = $('mineMercMenu'), mmShow = st && st.mercs ? '' : 'none'; // [2026-11-06] 용병 관리 메뉴(지금은 관리자만)
     if (mmb && mmb.style.display !== mmShow) mmb.style.display = mmShow;
     // [2026-10-28] "광석 캐기가 불가능한 지역에서는 캐기 버튼을 없애도" -- 캘 칸 없는 맵은 ⛏️와 자동채광 숨김(⚔️는 그대로)
-    var digShow = map.noDig && !map.trees && !FISH_MAPS[map.id] ? 'none' : ''; // [2026-11-11] 하피의 둥지 -- 캐기 버튼 = 곡괭이로 나무 찍기 // [2026-11-20] "나루터는 낚시가 안 돼" -- 낚시 지역이면 버튼(낚시)
+    var digShow = map.noDig && !map.trees && !FISH_MAPS[map.id] && !awkPillarHere() && !(awkOn() && map.id === 'ruins' && (awkSt.pil || []).length) ? 'none' : ''; // [2026-12-07] 성당 옛터는 캘 광석이 없어 ⛏️가 숨겨져 기둥을 못 쳤다 // [2026-11-11] 하피의 둥지 -- 캐기 버튼 = 곡괭이로 나무 찍기 // [2026-11-20] "나루터는 낚시가 안 돼" -- 낚시 지역이면 버튼(낚시)
     if (el.dig.style.display !== digShow) el.dig.style.display = digShow;
     if (el.auto) { var autoShow = map.noDig || map.vein ? 'none' : ''; if (el.auto.style.display !== autoShow) { el.auto.style.display = autoShow; if ((map.noDig || map.vein) && auto) setAuto(false); } } // [2026-10-28] 설산 동굴은 자동채광 없음
     if (now - hpShownT > 500) { hpShownT = now; renderHp(); }
@@ -10357,6 +10375,7 @@ var TowerMine = (function () {
     if (stunnedMe()) { msg(stunMsg(), 1500); return; } // [2026-11-04]
     if (frozenMe()) { iceStruggle(performance.now()); msg('🧊 얼어붙었어요! ⬅️➡️ 움직이거나 ⚔️ 공격해서 얼음을 깨 보세요. 동료가 곁(2칸)에 와도 풀려요.'); return; }
     var a = !P.moving && adjMob();
+    if (!P.moving && awkPillarDir() && (!a || awkPillarDir() === P.dir)) { awkDig(); return; } // [2026-12-07] 각성 대주교 -- 어둠의 기둥(⚔️로도)
     if (!a && !P.moving && wpHere() && wpOpenHere()) { if (wpStand) wpStand.done = true; return; } // [2026-11-18] 워프 포인트 위에서 공격 버튼 = 창
     if (!a && !P.moving && lhNear()) { lhBell(lhNear()); return; } // [2026-11-18] 등대 섬 위에서 공격 버튼 = 종
     if (a) { attack(a); return; }
@@ -10928,7 +10947,7 @@ var TowerMine = (function () {
           if (wildNight && eyes16) eyes16.forEach(function (e) { redEyes.push([mx + (e[0] + 0.5) * scale, my - 2 * scale - bob + (e[1] + 0.5) * scale]); });
         }
         ctx.globalAlpha = 1;
-        if (ty.boss && awkOn()) { try { awkAuraFront(mx, my, TS, ty.foot || 2, now); } catch (e) { } } // [2026-12-06] 분노의 갑주
+        if (ty.boss && awkOn()) { try { awkAuraFront(mx, my, TS, ty.foot || 2, now, camX, camY); } catch (e) { } } // [2026-12-06] 분노의 갑주
         if (ty.name === '몰락한 용병왕' && nbDk && nbDk.shield > 0) { try { dkShieldDraw(mx, my, TS, now); } catch (e) { } } // [2026-12-01] 보호막
         if (ms && ms.vu > nowSrv() && ms.vp > 0) drawTextImg(textImg('🔻+' + ms.vp + '%', 'bold ' + Math.round(10 * dpr) + 'px monospace', '#ff8a6a', 3 * dpr, true), mx + (ty.boss ? TS * (ty.foot || 2) / 2 : TS / 2), my - (ty.boss ? TS * 1.3 : 8 * scale)); // [2026-11-08] 만검진 받는 피해 증가
         if (ms && ms.su > nowSrv()) { try { drawZapStun(ty.boss ? mx + TS * ((ty.foot || 2) - 1) / 2 : mx, (ty.boss ? my + TS : my) - 3 * scale, now); } catch (e) { } } // [2026-11-07] 일섬참 기절(5초) -- 감전과 같은 불꽃
@@ -10953,7 +10972,7 @@ var TowerMine = (function () {
         if (Math.abs(mp.cx - P.x) + Math.abs(mp.cy - P.y) <= 4 && !tagCells[mp.cx + ',' + mp.cy]) { // [2026-11-06] 렉 -- 겹친 칸은 이름 하나만, 이름표는 그림으로 저장해 다시 쓴다
           tagCells[mp.cx + ',' + mp.cy] = 1;
           var bhN = ty.name === '심연의 거룡' && !ty.chaos && !!(wbInfo ? wbInfo.bh : wbWasBh); // [2026-11-23] 베히모스 -- 몬스터 칸은 거룡 것을 같이 쓴다
-          var nm = ty.dummy ? '🎯 ' + (ELEM_ICON[ty.el] || '') + ty.name + (ty.sim != null && ty.lv ? ' Lv.' + ty.lv : '') : (ty.champ ? '🏅 챔피언 ' : ty.boss ? (awkOn() ? '⚡ 각성 ' : '👑 보스 ') : ty.demon ? '😈 ' : '') + (mb.r === 2 ? '⭐' : '') + (ELEM_ICON[bhN ? 5 : ty.el] || '') + (bhN ? '하늘고래 베히모스' : ty.name) + ' Lv.' + (ty.chaos ? myLv() + 20 : ty.boss && awkOn() ? (awkSt.lv || 150) /* [2026-12-06] 각성 보스 150/155/160 */ : ty.name === '최강다람쥐' && sqLvNow ? sqLvNow : Math.max(1, (ty.lv || (1 + 4 * (ty.tier - 1))) + RANK_LV[mb.r == null ? 1 : mb.r])); // [2026-11-24] 혼돈 몬스터 = 내 레벨 + 20(서버 MINE_CHAOS_LV_ADD) // [2026-10-28] 얼음 여왕은 서버가 준 레벨(95), [2026-10-29] 속성 아이콘
+          var nm = ty.dummy ? '🎯 ' + (ELEM_ICON[ty.el] || '') + ty.name + (ty.sim != null && ty.lv ? ' Lv.' + ty.lv : '') : (ty.champ ? '🏅 챔피언 ' : ty.boss ? (awkOn() ? '⚡ 각성 ' : '👑 보스 ') : ty.demon ? '😈 ' : '') + (mb.r === 2 ? '⭐' : '') + (ELEM_ICON[bhN ? 5 : ty.el] || '') + (bhN ? '하늘고래 베히모스' : ty.name) + ' Lv.' + (ty.chaos ? myLv() + 20 : ty.boss && awkOn() ? (awkSt.lv || 150) /* [2026-12-06] 각성 보스 150/155/160 */ : ty.name === '타락한 성기사' && awkOn() && awkSt.mlv ? awkSt.mlv /* [2026-12-07] 각성 수하 */ : ty.name === '최강다람쥐' && sqLvNow ? sqLvNow : Math.max(1, (ty.lv || (1 + 4 * (ty.tier - 1))) + RANK_LV[mb.r == null ? 1 : mb.r])); // [2026-11-24] 혼돈 몬스터 = 내 레벨 + 20(서버 MINE_CHAOS_LV_ADD) // [2026-10-28] 얼음 여왕은 서버가 준 레벨(95), [2026-10-29] 속성 아이콘
           drawTextImg(textImg(nm, 'bold ' + Math.round(11 * dpr) + 'px sans-serif', ty.boss ? '#ff4a4a' : ty.sea && ty.first ? '#ff5a5a' : mb.r === 2 ? '#ffb347' : mb.r === 0 ? '#c8c8c8' : ty.tier >= 7 ? '#ff8a8a' : ty.tier >= 4 ? '#ffd27a' : '#ffffff', 3 * dpr, true), mx + (ty.boss ? TS * (ty.foot || 2) / 2 : TS / 2), my - (ty.boss ? 11 : 6) * scale); // [2026-10-28] 보스 이름이 두 줄로 보이던 문제 -- 테두리도 글자와 같은 높이
         }
       }
