@@ -2267,6 +2267,16 @@ var TowerMine = (function () {
     if (awkSt.msg && awkSt.msgAt !== awkMsgSeen) { awkMsgSeen = awkSt.msgAt; if (nowSrv() - awkSt.msgAt < 5000) { flashT0 = performance.now(); msg(awkSt.msg, 3400); } }
   }
   var AWK_DV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  // [2026-12-07] 얼음 거울 분신 -- 서버가 1초 턴마다 옮긴 자리로 부드럽게 걸어간다(초당 약 4칸), 때린 순간(awkMirHitT) 앞으로 덤빈다
+  var awkMirPos = [], awkMirHitT = [], awkMirLast = 0;
+  function awkMirLerp(i, m) {
+    var pn = performance.now(), dt = Math.min(200, pn - (awkMirLast || pn)) / 1000, p = awkMirPos[i];
+    if (i === 0) awkMirLast = pn;
+    if (!p || Math.abs(p[0] - m[0]) + Math.abs(p[1] - m[1]) > 6) { awkMirPos[i] = [m[0], m[1]]; return awkMirPos[i]; }
+    var sp = 4.5 * dt;
+    p[0] += Math.max(-sp, Math.min(sp, m[0] - p[0])); p[1] += Math.max(-sp, Math.min(sp, m[1] - p[1]));
+    return p;
+  }
   function awkPilAt(x, y) { return (awkSt.pil || []).some(function (p) { return p[0] === x && p[1] === y; }); }
   /** [2026-12-07] "기둥이 반짝이기만 하고 부서지지 않아" -- 바라보는 칸이 기둥이면 그쪽, 아니면 바로 옆(상하좌우) 기둥 쪽. 없으면 null. */
   function awkPillarDir() {
@@ -2318,7 +2328,9 @@ var TowerMine = (function () {
     });
     if (A.mir && map.mobs) { // 얼음 거울 -- 여왕과 똑같은 그림(살짝 푸르게 일렁)
       var bm = map.mobs[map.mobs.length - 1];
-      if (bm) A.mir.forEach(function (m, i) {
+      if (bm) A.mir.forEach(function (m0, i) {
+        var m = awkMirLerp(i, m0), lq = awkMirHitT[i] ? (performance.now() - awkMirHitT[i]) / 260 : 1, lj = lq < 1 ? Math.sin(lq * Math.PI) * 0.35 : 0; // [2026-12-07] 걸어오기 + 때릴 때 덤비기
+        if (lj) { m = [m[0] + Math.sign(P.x - m[0] - 0.5) * lj, m[1] + Math.sign(P.y - m[1] - 0.5) * lj]; }
         var mx = m[0] * TS - camX, my = m[1] * TS - camY, bw = TS * 1.2 * 2, bdx = Math.round(mx + TS - bw / 2), bdy = Math.round(my + 2 * TS - bw);
         ctx.fillStyle = 'rgba(150,220,255,' + (0.16 + 0.08 * Math.sin(now / 200 + i)) + ')'; ctx.beginPath(); ctx.arc(mx + TS, my + TS, TS * 1.4, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 0.82 + 0.12 * Math.sin(now / 160 + i * 2);
@@ -7993,6 +8005,7 @@ var TowerMine = (function () {
           else { for (var zi = 0; zi < 6; zi++) { var za = zi * Math.PI / 3; zapAdd(bcx, bcy, bcx + Math.cos(za) * 3.5, bcy + Math.sin(za) * 3.5); } flashT0 = t; floats.push({ x: P.x, y: P.y - 0.3, text: '💥 -' + h.dmg, color: '#ffe94a', big: true, t0: t }); }
           return;
         }
+        if (h.mir != null) { awkMirHitT[h.mir] = t; floats.push({ x: P.x, y: P.y - 0.3 - 0.3 * (k % 3), text: h.dodge ? '💨 회피' : '🪞 분신 -' + h.dmg, color: h.dodge ? '#c8c8ff' : '#a8e8ff', big: true, t0: t + k * 120 }); return; } // [2026-12-07] 얼음 거울 분신의 공격
         if (h.krk) { krkSwingAdd(h.kx, h.ky, P.x, P.y); floats.push({ x: P.x, y: P.y - 0.3, text: h.dodge ? '💨 회피' : '🐙 -' + h.dmg, color: h.dodge ? '#c8c8ff' : '#ff4a6a', big: true, t0: t + KRK_SWING_MS * KRK_SWING_HIT }); return; } // [2026-11-19] 크라켄 -- 촉수가 내려친 순간에 피해 숫자
         if (h.sq != null && !h.dodge) { floats.push({ x: P.x, y: P.y - 0.3 - 0.32 * h.sq, text: '👊 -' + h.dmg, color: '#ff4a4a', big: true, t0: t + h.sq * 90 }); return; } // [2026-11-23] 최강다람쥐 주먹 7번 -- 숫자가 위로 쭉
         if (h.dodge) { floats.push({ x: P.x, y: P.y - 0.3, text: '💨 회피', color: '#c8c8ff', big: true, t0: t + k * 160 }); return; } // [2026-10-30] 자객의 목걸이 은신
