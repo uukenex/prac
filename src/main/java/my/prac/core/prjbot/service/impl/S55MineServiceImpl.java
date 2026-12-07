@@ -3851,7 +3851,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static double mineAwkAtkOf(S5MineMobs.Type t) { return MINE_AWK_ATK_FIX * Math.pow(2.0, (mineAwkLv(t) - MINE_AWK_BOSS_LV) / 10.0); }
     static final int MINE_ZK_AWK_WAVE = 39, MINE_ZK_AWK_METEOR = 40, MINE_ZK_AWK_FROST = 41, MINE_ZK_AWK_ZERO = 42, MINE_ZK_AWK_SURGE = 43, MINE_ZK_AWK_REFLECT = 44;
     static final int MINE_AWK_SURGE_R = 10;
-    static final int MINE_AWK_SURGE_PUSH = 8; // [2026-12-07] "불 보스는 불 파도에 밀리는 걸로" -- 피해 대신 파도 방향으로 최대 8칸(막히면 거기까지) 밀려난다, 바위 뒤는 그대로 안전
+    static final int MINE_AWK_SURGE_PUSH = 8; // [2026-12-07] "불 보스는 불 파도에 밀리는 걸로"(같은 날 "불 피해도 같이" -- 피해 35%도) -- 파도 방향으로 최대 8칸(막히면 거기까지) 밀려난다, 바위 뒤는 그대로 안전
     static final boolean MINE_AWK_MIRROR_ON = false; // [2026-12-07] "분신술은 없애줘" -- 얼음 거울을 쓰지 않는다
     // [2026-12-07] "설산 보스는 보스 주변 30x30을 얼음 장막으로 못 나가게, 10초당 1칸씩 보스에 가까워지고 보스에 닿으면 맵 전체 폭발(500만), 곡괭이로 부술 수 있게, 성공하면 1분마다 다시"
     //  처음 R0 = 14(보스 2x2 + 양쪽 14 = 30x30), 10초마다 -1, 0이 되면 대폭발. 테두리 칸을 곡괭이(⛏️ 또는 ⚔️)로 모두 합쳐 MINE_AWK_WALL_HITS번 치면 깨진다(성공).
@@ -4187,6 +4187,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                             int sx = dir == 0 ? 1 : dir == 1 ? -1 : 0, sy = dir == 2 ? 1 : dir == 3 ? -1 : 0, qx = x, qy = y;
                             for (int k = 0; k < MINE_AWK_SURGE_PUSH; k++) { int nx = qx + sx, ny = qy + sy; if (!map.inside(nx, ny) || !map.walkable(nx, ny)) break; qx = nx; qy = ny; }
                             if (qx != x || qy != y) { try { dao.updateMinePos(userName, map.id, qx, qy, now); } catch (Exception ignore) { } out.put("awkSurgePush", new int[] { qx, qy }); x = qx; y = qy; }
+                            zk = MINE_ZK_AWK_SURGE; permil = 350; // [2026-12-07] 같은 날 "불 피해도 같이" -- 예전 피해(최대 체력 35%) + 밀림
                         }
                     }
                 }
@@ -10586,7 +10587,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         return o;
     }
-    /** 각성 보스 처치 -- MINE_TS_DROP_PCT%(2%)로 그 속성 진 장비 한 부위. 이미 가진 부위면 그 속성의 진 심장 1개로. */
+    /** 각성 보스 처치 -- MINE_TS_DROP_PCT%(2%)로 그 속성 진 장비 한 부위. 이미 가진 부위면 없음([2026-12-07] 진 심장 2개 안 나오게). */
     void mineTsDrop(String userName, int e, List<HashMap<String, Object>> drops, StringBuilder msg) {
         if (RND.nextInt(100) >= MINE_TS_DROP_PCT) return; // [2026-12-07] 관리자 x10 뺌(시험 때 여러 개 나와 보였다)
         int p = MINE_TS_PARTS[RND.nextInt(MINE_TS_PARTS.length)]; // [2026-12-07] 목걸이 없음
@@ -10604,7 +10605,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         if (dup) {
             String hc = e == S5MineMobs.EL_DARK ? S5MineMap.TRUE_DARK_HEART_CODE : e == S5MineMobs.EL_ICE ? S5MineMap.TRUE_ICE_HEART_CODE : e == S5MineMobs.EL_FIRE ? S5MineMap.TRUE_VOLCANO_HEART_CODE : null;
-            if (hc != null) { dao.addUserOre(userName, hc, 1); drops.add(mineDrop(mineCodeGrade(hc), mineCodeName(hc), 1)); msg.append(" · 🧩 ").append(nm).append("이(가) 또 나와 ").append(mineCodeName(hc)).append("(으)로!"); }
+            msg.append(" · 🧩 ").append(nm).append("이(가) 또 나왔지만 이미 가지고 있어요"); // [2026-12-07] "보상 심장 2개는 안 나오게" -- 겹친 부위를 진 심장으로 바꿔 주던 것 뺌(hc 안 씀)
             return;
         }
         msg.append(" · ⚜️ ").append(nm).append("!!! (인벤토리 장비 칸에서 장착)");
