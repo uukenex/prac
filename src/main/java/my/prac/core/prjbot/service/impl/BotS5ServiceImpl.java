@@ -6458,7 +6458,7 @@ public class BotS5ServiceImpl extends S55MineServiceImpl implements BotS5Service
         }
         return (created ? "🎉 " + userName + " 님의 계정을 새로 만들었어요!" + NL : "")
                 + "⛏️ 람쥐 광산(웹앱): https://rgb-tns.dev-apc.com/mine/" // [2026-11-04] 시즌 5.5 전용 주소(안내 문구는 웹앱에서)
-                + NL + "👥 지금 " + mineOnlineCount() + "명 플레이 중 (/광산현황)"; // [2026-12-07] "/광산 입력 시 지금 몇 명 플레이 중인지도"
+                + NL + NL + mineStatusChat(); // [2026-12-07] "/광산 입력 시 /광산현황이 나오게" (예전: 지금 몇 명 플레이 중 한 줄)
     }
 
     @Override
