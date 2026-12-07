@@ -119,6 +119,14 @@ public final class S5MineMap {
     /** [2026-11-18] 망망대해 -- 남쪽 바닷가 아래 부두 끝에서 배로. 나가는 문이 없고 머무는 동안 배가 초당 2.4%씩(10초에 24%, [2026-11-19] 예전 5%) 부서지며, 10초를 버티면 남쪽 바닷가/다도해 본섬/해상도시 중 하나로 떠밀려 간다(S55MineServiceImpl.mineVastTick). 지금은 관리자만. */
     public static final String VAST_SEA = "vastsea";
     public static final String DEMON_VILLAGE = "demonvillage"; // [2026-11-17] 마계 마을 -- 마계 입구 포털로 가끔, 3초만 머문다
+    /** [2026-12-07] "신규 맵 -- 가라앉은 왕국(바다 밑 도시), 용궁하고 이어지게": 바닷길 북쪽 끝 닫혀 있던 용궁 문 -> 용궁(물속 궁궐 마을, 안전지대)
+     *  -> 용궁 뒷문 -> 가라앉은 왕국 1층(물에 잠긴 저잣거리) -> 2층(무너진 왕궁) -> 3층(심해 골짜기, 어두움) -> 이무기의 굴(보스방).
+     *  이야기: 이무기가 용이 되려고 용왕의 여의주를 훔쳐 갔고, 그 바람에 용궁 바깥의 왕국이 바다 밑으로 가라앉았다. 지금은 관리자만(S55MineServiceImpl.MINE_YG_OPEN). */
+    public static final String YONGGUNG = "yonggung", SUNKEN1 = "sunken1", SUNKEN2 = "sunken2", SUNKEN3 = "sunken3", IMUGI_LAIR = "imugilair";
+    public static final List<String> YG_MAPS = Collections.unmodifiableList(Arrays.asList(YONGGUNG, SUNKEN1, SUNKEN2, SUNKEN3, IMUGI_LAIR));
+    public static boolean isYgZone(String id) { return YG_MAPS.contains(id); }
+    /** 가라앉은 왕국 층(1~3), 이무기의 굴 4, 그 밖 0. */
+    public static int sunkenFloor(String id) { return SUNKEN1.equals(id) ? 1 : SUNKEN2.equals(id) ? 2 : SUNKEN3.equals(id) ? 3 : IMUGI_LAIR.equals(id) ? 4 : 0; }
     /** 악마의 들판(동/서, 1~3) 단계 0~2, 최후의 방어선 3, 그 밖 -1. */
     public static int demonTier(String id) {
         if (id == null) return -1;
@@ -339,7 +347,7 @@ public final class S5MineMap {
     /** 지금 있는 맵 ID. 포탈 대상이 여기 없으면 잠긴 입구로 본다. */
     private static final List<String> IDS = withForest(Arrays.asList(FIELD, CAVE1, DESERT, BEACH, DUNGEON, CASTLE, ISLAND, NORTH, STEPPE, CITY, CAVE2, SEAROAD, CAVE3, SNOW1, SNOW2, SNOW3, SNOWTOWN, ROYALROAD, RUINS,
             ARCHI, SHRINE, ARCHISEA, ISLE1, ISLE2, ISLE3, ISLE4, ISLE5, ISLE6, ISLE7, SNOWROAD, PEAK, SHRINE2, SHRINE3, SHRINE_BOSS,
-            ANTNEST, PYRAMID, SNOWCAVE, SNOWCAVE2, CAVE4, PYRAMID_UNDER, WESTROAD, FOREST, HARPY_NEST, WB_ARENA, TOWER_CITY, TOWER_GATE, DEMON_EAST, DEMON_WEST, DEMON_EAST2, DEMON_EAST3, DEMON_WEST2, DEMON_WEST3, LAST_LINE, ABYSS_GATE, CHAOS, DEMON_VILLAGE, SEA_CITY, OPEN_SEA, VAST_SEA, LAKE, MITHRIL, MITHRIL2)); // [2026-11-30] + 호수, 미스릴 광산(1 · 2층) // [2026-11-18] + 해상도시, 바다 위, 망망대해 // [2026-11-17] + 로드맵 // [2026-11-16] + 악마의 들판(동/서) // [2026-11-15] + 월드보스 전장, 탑의 도시(탑 층은 withForest에서) // [2026-11-11] + 미궁 방/끝방/나루터(withForest) // [2026-10-28] 여기 없으면 그 맵으로 가는 포탈이 잠긴 것으로 나온다(Portal.locked)
+            ANTNEST, PYRAMID, SNOWCAVE, SNOWCAVE2, CAVE4, PYRAMID_UNDER, WESTROAD, FOREST, HARPY_NEST, WB_ARENA, TOWER_CITY, TOWER_GATE, DEMON_EAST, DEMON_WEST, DEMON_EAST2, DEMON_EAST3, DEMON_WEST2, DEMON_WEST3, LAST_LINE, ABYSS_GATE, CHAOS, DEMON_VILLAGE, SEA_CITY, OPEN_SEA, VAST_SEA, LAKE, MITHRIL, MITHRIL2, YONGGUNG, SUNKEN1, SUNKEN2, SUNKEN3, IMUGI_LAIR)); // [2026-12-07] + 용궁, 가라앉은 왕국 1~3층, 이무기의 굴 // [2026-11-30] + 호수, 미스릴 광산(1 · 2층) // [2026-11-18] + 해상도시, 바다 위, 망망대해 // [2026-11-17] + 로드맵 // [2026-11-16] + 악마의 들판(동/서) // [2026-11-15] + 월드보스 전장, 탑의 도시(탑 층은 withForest에서) // [2026-11-11] + 미궁 방/끝방/나루터(withForest) // [2026-10-28] 여기 없으면 그 맵으로 가는 포탈이 잠긴 것으로 나온다(Portal.locked)
     /** [2026-10-28] 특수 재료 -- 빙석(설산에서 캘 때/설산 몬스터, 등급 값 19), 타락한 대주교 보상 인장(31). 같은 날 성유물 조각(30)은 없앴다. */
     public static final String ICE_STONE_CODE = "ICE_STONE";
     public static final String ICE_STONE_NAME = "빙석";
@@ -764,7 +772,7 @@ public final class S5MineMap {
         { "shrine", "3", ARCHI, "p:" + SHRINE, "신궁 입구" }, { "ninja", "3", ARCHI, "p:" + SHRINE_BOSS, "닌자 두목의 방 입구" },
         { "tcity", "4", TOWER_CITY, "g", "요새 도시 엘리시온" }, { "tgate", "4", TOWER_GATE, "s", "거대한 탑 입구" }, { "deast", "4", DEMON_EAST, "s", "동쪽 악마의 들판" },
         { "dwest", "4", DEMON_WEST, "s", "서쪽 악마의 들판" }, { "lastline", "4", LAST_LINE, "s", "최후의 방어선" },
-        { "seacity", "5", SEA_CITY, "v", "바다마을 윤슬항" } };
+        { "seacity", "5", SEA_CITY, "v", "바다마을 윤슬항" }, { "yonggung", "5", YONGGUNG, "v", "용궁" } /* [2026-12-07] 맨 뒤 */ };
     private static volatile List<Waypoint> waypoints = Collections.emptyList();
     public static List<Waypoint> waypoints() { if (world == null) get(FIELD); return waypoints; } // 맵을 아직 안 만들었으면 만든다
     public static Waypoint waypoint(String id) { for (Waypoint w : waypoints) if (w.id.equals(id)) return w; return null; }
@@ -914,7 +922,7 @@ public final class S5MineMap {
 
     public static boolean walkable(char c) {
         // [2026-10-24] 나무(T)도 지나갈 수 있다("나무가 너무 많아") -- 광석은 없음(assignOre). s 성 바닥 / n 눈밭 / Y 눈 덮인 소나무(T처럼 통과, 광석 없음)
-        return ".,:VHcrdbPTsnYupeX".indexOf(c) >= 0; // [2026-10-24] u 바다 모래 / p 용궁 길 / e 해초(통과, 광석 없음), [2026-11-18] X 워프 포인트("지나가다 자꾸 멈춘다" -- 위를 걸어 다닌다)
+        return ".,:VHcrdbPTsnYupeXa".indexOf(c) >= 0; // [2026-12-07] a 공기 방울(가라앉은 왕국 -- 숨을 채우는 자리) // [2026-10-24] u 바다 모래 / p 용궁 길 / e 해초(통과, 광석 없음), [2026-11-18] X 워프 포인트("지나가다 자꾸 멈춘다" -- 위를 걸어 다닌다)
     }
 
     public static boolean portalChar(char c) {
@@ -964,7 +972,7 @@ public final class S5MineMap {
     /** 지형/포탈/NPC 내용의 해시 -- 화면이 지형을 브라우저에 저장해 두고 바뀌었을 때(리셋 포함)만 다시 받는다. */
     /** [2026-10-28] 화면은 맵 정보(/api/tower-mine-map)를 버전으로 브라우저에 저장해 둔다. 지형/포탈이 그대로여도 맵 정보에 항목이 늘면
      *  (배 목적지 shipTo, 다도해, noDig/vein/noMap 등) 이 숫자를 올려야 옛 정보를 버린다 -- "운영자로 남쪽 섬에서 다도해 못 감"(배 목록에 다도해가 없는 옛 정보). */
-    static final int PAYLOAD_REV = 58; // [2026-12-07] 57: 왕도 속성 강화사 // [2026-12-07] 56: 성당 옛터 각성 수하 자리 +6 // [2026-12-07] 55: 성당 옛터 각성 대주교의 환영 자리(몬스터 종류 + 4) // [2026-11-30] 54: 미스릴 광산 어둠(dark, darkLv) // [2026-11-30] 53: 동쪽 성곽 북쪽 문 · 미스릴 광산 입구 · 광산지기 다람쥐 // [2026-11-24] 52: 탑 51층~ 몬스터 체력/공격 낮춤(화면이 옛 최대 체력을 버리게) // [2026-11-24] 51: 윤슬항 조선공(화포선) // [2026-11-23] 50: 윤슬항 낚시 용품 상인 // [2026-11-23] 49: 다람쥐 굴(미궁 숨은 통로) // [2026-11-23] 48: 탑 51층~ 체력/공격/원거리 // 47: 왕도 햇빛 대장장이 // 46: 탑 39/49층 수문장 속성(불/얼음) // [2026-11-20] 45: 왕도 미용실, 44: 워프 포인트 관리인 대사(거룡의 심장 조각), 43: 윤슬항 -> 바다마을 윤슬항(맵 이름), 42: 왕도·요새 도시 연금술사, 41: 최후의 방어선 태초의 보석 세공사, [2026-11-19] 40: 방어구 강화사 왕도로, 39: 등대 대사, [2026-11-18] 38: 다도해 본섬/일곱 섬 내 배로, 37: // [2026-11-18] 37: 남쪽 섬/북쪽 끝 설원/다도해 본섬 배로(sail) + 맵 끝 길, 36: // [2026-11-18] 36: 연안 뱃길 없앰, 35: 연안 뱃길, 34: // [2026-11-18] 34: 윤슬항 이름, 바다 위 몬스터 2.7배, 33: 바닷가 7시/5시 끝, 좌우로 긴 바다 위 + 등대, 32: // [2026-11-18] 32: 배 맵 boat를 모든 맵에, 바다 위 맨 아래 = 망망대해, 31: // [2026-11-18] 31: 남쪽 바닷가 물가 칸(o), 30: // [2026-11-18] 30: 바다 길(물가 판자/망망대해), 봉우리 길 워프 포인트 하나, 29: // [2026-11-18] 29: 바다 위 몬스터/크라켄/화약통/신호 부표, 낚시 // // [2026-11-18] 28: 다도해 뱃길 왼쪽 아래 남쪽 바닷가 부두, 바다 위, 해상도시 워프 포인트, 27: 다도해 뱃길 북쪽 끝 해상도시 부두, 26: 요새 도시 늘 밤(alwaysNight), 워프 포인트 // // [2026-11-17] 25: 보로네오(몬스터 번호가 뒤로 하나씩) // // [2026-11-17] 24: 왕도 하피 여왕 허수아비(몬스터 번호가 뒤로 하나씩) // // [2026-11-17] 23: 마계 입구(abyss), 혼돈 몬스터(chaos/src), 악마의 땅 광석 // // [2026-11-17] 탑 층마다 몬스터 종류가 바뀌어(층별 생성) 저장해 둔 맵 정보를 다시 받게 // [2026-11-16] 21: 탑 계단방에서 아래 계단 없앰
+    static final int PAYLOAD_REV = 59; // [2026-12-07] 59: 바닷길 용궁 문이 열림(용궁 · 가라앉은 왕국) // [2026-12-07] 57: 왕도 속성 강화사 // [2026-12-07] 56: 성당 옛터 각성 수하 자리 +6 // [2026-12-07] 55: 성당 옛터 각성 대주교의 환영 자리(몬스터 종류 + 4) // [2026-11-30] 54: 미스릴 광산 어둠(dark, darkLv) // [2026-11-30] 53: 동쪽 성곽 북쪽 문 · 미스릴 광산 입구 · 광산지기 다람쥐 // [2026-11-24] 52: 탑 51층~ 몬스터 체력/공격 낮춤(화면이 옛 최대 체력을 버리게) // [2026-11-24] 51: 윤슬항 조선공(화포선) // [2026-11-23] 50: 윤슬항 낚시 용품 상인 // [2026-11-23] 49: 다람쥐 굴(미궁 숨은 통로) // [2026-11-23] 48: 탑 51층~ 체력/공격/원거리 // 47: 왕도 햇빛 대장장이 // 46: 탑 39/49층 수문장 속성(불/얼음) // [2026-11-20] 45: 왕도 미용실, 44: 워프 포인트 관리인 대사(거룡의 심장 조각), 43: 윤슬항 -> 바다마을 윤슬항(맵 이름), 42: 왕도·요새 도시 연금술사, 41: 최후의 방어선 태초의 보석 세공사, [2026-11-19] 40: 방어구 강화사 왕도로, 39: 등대 대사, [2026-11-18] 38: 다도해 본섬/일곱 섬 내 배로, 37: // [2026-11-18] 37: 남쪽 섬/북쪽 끝 설원/다도해 본섬 배로(sail) + 맵 끝 길, 36: // [2026-11-18] 36: 연안 뱃길 없앰, 35: 연안 뱃길, 34: // [2026-11-18] 34: 윤슬항 이름, 바다 위 몬스터 2.7배, 33: 바닷가 7시/5시 끝, 좌우로 긴 바다 위 + 등대, 32: // [2026-11-18] 32: 배 맵 boat를 모든 맵에, 바다 위 맨 아래 = 망망대해, 31: // [2026-11-18] 31: 남쪽 바닷가 물가 칸(o), 30: // [2026-11-18] 30: 바다 길(물가 판자/망망대해), 봉우리 길 워프 포인트 하나, 29: // [2026-11-18] 29: 바다 위 몬스터/크라켄/화약통/신호 부표, 낚시 // // [2026-11-18] 28: 다도해 뱃길 왼쪽 아래 남쪽 바닷가 부두, 바다 위, 해상도시 워프 포인트, 27: 다도해 뱃길 북쪽 끝 해상도시 부두, 26: 요새 도시 늘 밤(alwaysNight), 워프 포인트 // // [2026-11-17] 25: 보로네오(몬스터 번호가 뒤로 하나씩) // // [2026-11-17] 24: 왕도 하피 여왕 허수아비(몬스터 번호가 뒤로 하나씩) // // [2026-11-17] 23: 마계 입구(abyss), 혼돈 몬스터(chaos/src), 악마의 땅 광석 // // [2026-11-17] 탑 층마다 몬스터 종류가 바뀌어(층별 생성) 저장해 둔 맵 정보를 다시 받게 // [2026-11-16] 21: 탑 계단방에서 아래 계단 없앰
     //  20: // [2026-11-16] 20: 탑 마을에 아래 계단
     //  19: // [2026-11-16] 19: 요새 도시 + 악마의 들판(몬스터 종류 demon)
     //  18: // [2026-11-16] 18: 탑의 도시 이동 안내원 + 동굴 3층 챔피언(몬스터 종류 champ)
@@ -1542,6 +1550,30 @@ public final class S5MineMap {
             { List<Portal> mp1 = new ArrayList<>(mt1.portals); mp1.add(new Portal(st1[0], st1[1], 'S', MITHRIL2, mt2.spawnX, mt2.spawnY, "미스릴 광산 2층으로 내려가기")); mt1.portals = Collections.unmodifiableList(mp1); }
             out.put(MITHRIL, mt1);
             out.put(MITHRIL2, mt2);
+        }
+        { // [2026-12-07] 바닷길 용궁 문을 열어 용궁으로, 용궁 뒷문 -> 가라앉은 왕국 1 -> 2 -> 3층 -> 이무기의 굴(맨 뒤 -- 앞 맵들의 몬스터 배치 시드가 안 바뀌게)
+            int ygc = YG_W / 2, ygBack = 6 + 2, ygFront = YG_H - 7 - 2; // 용궁 뒷문 안쪽 칸 / 아래 문 안쪽 칸
+            S5MineMap sk1 = generateSunken(1, seed + 9201, new Portal(SK_W / 2, SK_H - 1, 'U', YONGGUNG, ygc, ygBack, "용궁으로 돌아가기"));
+            int[] kd1 = sunkenDown(sk1);
+            S5MineMap sk2 = generateSunken(2, seed + 9202, new Portal(SK_W / 2, SK_H - 1, 'U', SUNKEN1, kd1[2], kd1[3], "가라앉은 왕국 1층으로 올라가기"));
+            int[] kd2 = sunkenDown(sk2);
+            S5MineMap sk3 = generateSunken(3, seed + 9203, new Portal(SK_W / 2, SK_H - 1, 'U', SUNKEN2, kd2[2], kd2[3], "가라앉은 왕국 2층으로 올라가기"));
+            int[] kd3 = sunkenDown(sk3);
+            S5MineMap lair = generateImugiLair(new Portal(IMG_W / 2, IMG_H - 1, 'U', SUNKEN3, kd3[2], kd3[3], "가라앉은 왕국 3층으로 돌아가기"));
+            { List<Portal> l = new ArrayList<>(sk1.portals); l.add(new Portal(kd1[0], kd1[1], 'M', SUNKEN2, sk2.spawnX, sk2.spawnY, "더 깊은 곳으로 -- 가라앉은 왕국 2층")); sk1.portals = Collections.unmodifiableList(l); }
+            { List<Portal> l = new ArrayList<>(sk2.portals); l.add(new Portal(kd2[0], kd2[1], 'M', SUNKEN3, sk3.spawnX, sk3.spawnY, "더 깊은 곳으로 -- 가라앉은 왕국 3층")); sk2.portals = Collections.unmodifiableList(l); }
+            { List<Portal> l = new ArrayList<>(sk3.portals); l.add(new Portal(kd3[0], kd3[1], 'M', IMUGI_LAIR, lair.spawnX, lair.spawnY, "이무기의 굴")); sk3.portals = Collections.unmodifiableList(l); }
+            S5MineMap sr0 = out.get(SEAROAD);
+            if (sr0 != null) {
+                List<Portal> l = new ArrayList<>();
+                for (Portal p : sr0.portals) l.add(p.kind == 'G' && p.target == null ? new Portal(p.x, p.y, 'G', YONGGUNG, ygc, ygFront, "용궁") : p);
+                out.put(SEAROAD, relink(sr0, l, sr0.npcs));
+            }
+            out.put(YONGGUNG, generateYonggung(sk1.spawnX, sk1.spawnY));
+            out.put(SUNKEN1, sk1);
+            out.put(SUNKEN2, sk2);
+            out.put(SUNKEN3, sk3);
+            out.put(IMUGI_LAIR, lair);
         }
         placeWaypoints(out, seed); // [2026-11-18] 워프 포인트(몬스터 배치 전에 -- 그 칸엔 몬스터가 안 선다), 이동 안내원은 워프 포인트로 바뀐다
         { // [2026-11-24] "떠돌아다니는 NPC 많이 -- 왕도는 지금의 3배, 큰길가로만. 다른 데는 면적에 따라(시작 마을, 바다마을, 요새 도시)" (맵을 다 만든 뒤 -- 'N' 칸은 피해 간다)
@@ -4221,6 +4253,166 @@ public final class S5MineMap {
         }
         S5MineMap m = new S5MineMap(SEAROAD, "바닷길", false, w, h, sx, sy, t, o, portals);
         m.underwater = true;
+        return m;
+    }
+
+    // ---- [2026-12-07] 용궁 + 가라앉은 왕국(1~3층) + 이무기의 굴 ----
+    static final int YG_W = 72, YG_H = 60, SK_W = 100, SK_H = 100, IMG_W = 56, IMG_H = 48;
+    static final int SEAROAD_GATE_X = 45, SEAROAD_GATE_Y = 22; // 바닷길 용궁 문(generateSearoad: c = 90 / 2, py1 = 22)
+
+    /** [2026-12-07] 용궁(72x60, 물속 궁궐 마을 -- 안전지대, 몬스터/광석 없음): 성벽(W) 안 옥돌 마당(s), 가운데 큰길(p)과 해파리 등(i),
+     *  북쪽 정전(Q, 앞에 용왕), 양옆 기와집 네 채(K), 산호 나무(T)/해초(e) 정원. 아래 문 = 바닷길, 위 문(정전 뒤로 돌아서) = 가라앉은 왕국 1층.
+     *  성벽 밖은 바다 밑 풍경(들어갈 수 없음). 지형은 맵 초기화와 상관없이 같다. */
+    static S5MineMap generateYonggung(int skx, int sky) {
+        int w = YG_W, h = YG_H, c = w / 2;
+        Random r = new Random(20261207L);
+        Noise weed = new Noise(7711), coral = new Noise(7712);
+        char[][] t = new char[h][w];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            double cr = coral.fbm(x / 7.0, y / 7.0), wd = weed.fbm(x / 6.0, y / 6.0);
+            t[y][x] = x < 2 || y < 2 || x >= w - 2 || y >= h - 2 || cr > 0.66 ? 'O' : (wd > 0.6 && r.nextDouble() < 0.6) ? 'e' : 'u';
+        }
+        int x0 = 8, x1 = w - 9, y0 = 6, y1 = h - 7; // 성벽(위/아래 두 줄)
+        for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) t[y][x] = (y <= y0 + 1 || y >= y1 - 1 || x == x0 || x == x1) ? 'W' : 's';
+        int hx0 = c - 9, hx1 = c + 9, hy0 = y0 + 5, hy1 = y0 + 12; // 정전(y 11~18)
+        for (int y = hy0; y <= hy1; y++) for (int x = hx0; x <= hx1; x++) t[y][x] = 'Q';
+        for (int y = y0 + 2; y <= hy1 + 2; y++) for (int dx = -1; dx <= 1; dx++) { t[y][hx0 - 3 + dx] = 'p'; t[y][hx1 + 3 + dx] = 'p'; } // 정전 양옆 길
+        for (int x = hx0 - 3; x <= hx1 + 3; x++) { t[y0 + 2][x] = 'p'; t[y0 + 3][x] = 'p'; } // 정전 뒤 길
+        for (int y = hy1 + 1; y <= hy1 + 4; y++) for (int x = hx0 - 3; x <= hx1 + 3; x++) t[y][x] = 'p'; // 정전 앞 마당
+        for (int y = hy1 + 1; y <= y1 - 2; y++) for (int dx = -2; dx <= 2; dx++) t[y][c + dx] = 'p'; // 큰길
+        int[][] houses = { { x0 + 4, hy1 + 7 }, { x0 + 4, hy1 + 18 }, { x1 - 14, hy1 + 7 }, { x1 - 14, hy1 + 18 } };
+        for (int[] hs : houses) for (int y = hs[1]; y < hs[1] + 6; y++) for (int x = hs[0]; x < hs[0] + 11; x++) t[y][x] = 'K';
+        for (int y = hy1 + 6; y < y1 - 3; y += 5) { t[y][c - 4] = 'i'; t[y][c + 4] = 'i'; } // 해파리 등
+        for (int y = y0 + 2; y < y1 - 1; y++) for (int x = x0 + 1; x < x1; x++) { // 정원: 산호 나무 / 해초
+            if (t[y][x] != 's') continue;
+            boolean nearHouse = false;
+            for (int[] hs : houses) if (x >= hs[0] - 1 && x <= hs[0] + 11 && y >= hs[1] - 1 && y <= hs[1] + 6) nearHouse = true;
+            if (nearHouse || Math.abs(x - c) < 7) continue;
+            double q = r.nextDouble();
+            if (q < 0.045) t[y][x] = 'T'; else if (q < 0.08) t[y][x] = 'e';
+        }
+        t[y0][c] = 'G'; t[y0 + 1][c] = 'p';
+        t[y1][c] = 'G'; t[y1 - 1][c] = 'p';
+        List<Portal> ps = new ArrayList<>();
+        ps.add(new Portal(c, y1, 'G', SEAROAD, SEAROAD_GATE_X, SEAROAD_GATE_Y + 2, "바닷길로 나가기"));
+        ps.add(new Portal(c, y0, 'G', SUNKEN1, skx, sky, "용궁 뒷문 -- 가라앉은 왕국으로"));
+        S5MineMap m = new S5MineMap(YONGGUNG, "용궁", false, w, h, c, y1 - 3, t, new byte[h][w], ps);
+        m.underwater = true;
+        m.villageX = c; m.villageY = y1 - 10;
+        m.safe.add(new int[] { c, h / 2, 60 });
+        placeNpcAt(m, c, hy1 + 2, "yongwang", "용왕", "어서 오게, 뭍의 용사여. 이무기 놈이 내 여의주를 훔쳐 간 뒤로 용궁 바깥 왕국이 모두 바다 밑으로 가라앉고 말았네. 뒷문으로 나가면 그 왕국이 있다네.");
+        placeNpcAt(m, c + 7, y1 - 4, "byeoljubu", "별주부", "에헴, 용궁에 오신 걸 환영하오. 용궁 안은 여의주 기운이 남아 숨 쉬기가 편하지만, 뒷문 밖은 사정이 다르니 공기 방울을 놓치지 마시구려.");
+        return m;
+    }
+
+    /** [2026-12-07] 가라앉은 왕국 한 층(100x100, 바다 밑 -- 위로 숨 기믹 자리 공기 방울 a). 1층 물에 잠긴 저잣거리(격자 옛길 , + 무너진 기와집 K + 돌탑 A),
+     *  2층 무너진 왕궁(군데군데 무너진 성벽 W 두 겹 + 돌바닥 안뜰 + 쓰러진 정전 Q), 3층 심해 골짜기(산호초 바위 O가 빽빽하고 어둡다, 뼈 더미 :).
+     *  아래 가운데 U = 위층(용궁), 입구에서 걸어서 가장 먼 칸 M = 아래층(3층은 이무기의 굴). 걸을 수 있는데 입구에서 못 가는 칸은 바위로. */
+    static S5MineMap generateSunken(int fl, long seed, Portal up) {
+        int w = SK_W, h = SK_H, c = w / 2;
+        Random r = new Random(seed);
+        Noise reef = new Noise(seed * 31 + 91), weed = new Noise(seed * 31 + 92);
+        double cut = fl == 1 ? 0.72 : fl == 2 ? 0.7 : 0.6;
+        char[][] t = new char[h][w];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            double rf = reef.fbm(x / 9.0, y / 9.0), wd = weed.fbm(x / 7.0, y / 7.0);
+            t[y][x] = x < 2 || y < 2 || x >= w - 2 || y >= h - 2 || rf > cut ? 'O' : (wd > 0.6 && r.nextDouble() < 0.5) ? 'e' : (fl == 3 && r.nextDouble() < 0.025) ? ':' : 'u';
+        }
+        if (fl == 1) { // 저잣거리 -- 14칸 격자 옛길, 칸마다 무너진 기와집 또는 돌탑
+            int step = 14;
+            for (int g = 8; g < h - 6; g += step) for (int k = 3; k < w - 3; k++) { t[g][k] = ','; t[g + 1][k] = ','; t[k][g] = ','; t[k][g + 1] = ','; }
+            for (int by = 8; by + step < h - 4; by += step) for (int bx = 8; bx + step < w - 4; bx += step) {
+                if (r.nextDouble() < 0.72) {
+                    int hw = 5 + r.nextInt(3), hh = 4, hx = bx + 3 + r.nextInt(step - hw - 4), hy = by + 3 + r.nextInt(step - hh - 4);
+                    for (int y = hy; y < hy + hh; y++) for (int x = hx; x < hx + hw; x++) t[y][x] = 'K';
+                } else t[by + 7][bx + 7] = 'A';
+            }
+        } else if (fl == 2) { // 무너진 왕궁 -- 성벽 두 겹(문 네 곳 + 무너진 곳), 안뜰 돌바닥 + 쓰러진 돌기둥, 가운데 무너진 정전
+            for (int k = 0; k < 2; k++) {
+                int m0 = 12 + k * 14, a0 = m0, a1 = w - 1 - m0;
+                for (int i = a0; i <= a1; i++) {
+                    boolean gate = Math.abs(i - c) <= 2, broken = ((i / 3) * 7 + k * 5 + (int) (seed % 13)) % 9 == 0;
+                    if (gate || broken) continue;
+                    t[a0][i] = 'W'; t[a1][i] = 'W'; t[i][a0] = 'W'; t[i][a1] = 'W';
+                }
+            }
+            int in0 = 12 + 14 + 1, in1 = w - 1 - in0;
+            for (int y = in0; y <= in1; y++) for (int x = in0; x <= in1; x++) t[y][x] = ((x - in0) % 6 == 3 && (y - in0) % 6 == 3) ? 'A' : ',';
+            for (int y = c - 9; y <= c - 4; y++) for (int x = c - 7; x <= c + 7; x++) t[y][x] = 'Q';
+        }
+        // 입구(아래 가운데)에서 위로 구불구불한 길 하나(산호초에 막혀 못 지나가는 일이 없게)
+        for (int y = h - 2, x = c; y > 3; y--) {
+            for (int dx = -1; dx <= 1; dx++) { char q = t[y][x + dx]; if (q == 'O' || q == 'K' || q == 'W' || q == 'A' || q == 'Q') t[y][x + dx] = 'u'; }
+            if (r.nextInt(3) == 0) x = Math.max(6, Math.min(w - 7, x + (r.nextBoolean() ? 1 : -1)));
+        }
+        for (int y = h - 6; y < h - 1; y++) for (int dx = -1; dx <= 1; dx++) t[y][c + dx] = 'u';
+        t[h - 1][c] = 'U';
+        int sx = c, sy = h - 3;
+        boolean[][] reach = reachable(t, sx, sy);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (walkable(t[y][x]) && !reach[y][x]) t[y][x] = 'O';
+        ventsOn(t, reach, r, sx, sy, 16);
+        List<Portal> ps = new ArrayList<>();
+        ps.add(up);
+        S5MineMap m = new S5MineMap(fl == 1 ? SUNKEN1 : fl == 2 ? SUNKEN2 : SUNKEN3, "가라앉은 왕국 " + fl + "층", fl == 3, w, h, sx, sy, t, new byte[h][w], ps);
+        m.underwater = true;
+        return m;
+    }
+    /** 공기 방울(a) -- 격자(gap칸)마다 가까운 빈 바닥 한 칸(입구 둘레는 뺀다). */
+    private static void ventsOn(char[][] t, boolean[][] reach, Random r, int sx, int sy, int gap) {
+        int h = t.length, w = t[0].length;
+        for (int gy = gap / 2 + 2; gy < h - 4; gy += gap) for (int gx = gap / 2 + 2; gx < w - 4; gx += gap) {
+            int cx = gx + r.nextInt(7) - 3, cy = gy + r.nextInt(7) - 3;
+            search:
+            for (int d = 0; d <= 4; d++) for (int dy = -d; dy <= d; dy++) for (int dx = -d; dx <= d; dx++) {
+                int x = cx + dx, y = cy + dy;
+                if (x < 3 || y < 3 || x >= w - 3 || y >= h - 3 || !reach[y][x] || (t[y][x] != 'u' && t[y][x] != ',')) continue;
+                if (Math.abs(x - sx) + Math.abs(y - sy) < 6) continue;
+                t[y][x] = 'a';
+                break search;
+            }
+        }
+    }
+    /** 입구에서 걸어서 가장 먼 칸을 M(아래로 가는 길)으로 -- {M x, y, 그 앞 칸 x, y}. */
+    static int[] sunkenDown(S5MineMap m) {
+        int w = m.w, h = m.h, sx = m.spawnX, sy = m.spawnY;
+        int[][] prev = new int[h * w][];
+        boolean[] seen = new boolean[h * w];
+        ArrayDeque<int[]> q = new ArrayDeque<>();
+        q.add(new int[] { sx, sy }); seen[sy * w + sx] = true;
+        int[] last = { sx, sy };
+        while (!q.isEmpty()) {
+            int[] cc = q.poll(); last = cc;
+            for (int[] d : new int[][] { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) {
+                int nx = cc[0] + d[0], ny = cc[1] + d[1];
+                if (nx < 2 || ny < 2 || nx >= w - 2 || ny >= h - 2 || seen[ny * w + nx] || !walkable(m.terrain[ny][nx])) continue;
+                seen[ny * w + nx] = true; prev[ny * w + nx] = cc; q.add(new int[] { nx, ny });
+            }
+        }
+        int[] p = prev[last[1] * w + last[0]];
+        if (p == null) p = new int[] { sx, sy };
+        m.terrain[last[1]][last[0]] = 'M';
+        return new int[] { last[0], last[1], p[0], p[1] };
+    }
+    /** [2026-12-07] 이무기의 굴(56x48, 어두운 바다 밑 동굴 -- 보스방): 울퉁불퉁한 둥근 굴(바위 O), 아래에서 들어오는 좁은 길, 둘레에 공기 방울 여섯, 가운데 이무기 자리. */
+    static S5MineMap generateImugiLair(Portal up) {
+        int w = IMG_W, h = IMG_H, cx = w / 2, cy = h / 2 - 3;
+        Random r = new Random(8812);
+        Noise nz = new Noise(8811);
+        char[][] t = new char[h][w];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            double dx = (x - cx) / 23.0, dy = (y - cy) / 17.0, d = Math.sqrt(dx * dx + dy * dy) + (nz.fbm(x / 5.0, y / 5.0) - 0.5) * 0.3;
+            t[y][x] = x < 1 || y < 1 || x >= w - 1 || y >= h - 1 || d >= 1 ? 'O' : r.nextDouble() < 0.03 ? ':' : r.nextDouble() < 0.04 ? 'e' : 'u';
+        }
+        for (int y = cy + 10; y < h - 1; y++) for (int dx = -1; dx <= 1; dx++) t[y][cx + dx] = 'u';
+        for (int y = cy - 3; y <= cy + 3; y++) for (int x = cx - 6; x <= cx + 6; x++) if (Math.abs(x - cx) / 6.5 + Math.abs(y - cy) / 3.5 < 1.2) t[y][x] = ','; // 가운데 깨진 돌바닥(이무기가 똬리를 트는 자리 -- 여의주가 놓여 있던 옛 제단)
+        t[h - 1][cx] = 'U';
+        for (int k = 0; k < 6; k++) { double a = Math.PI * 2 * k / 6 + Math.PI / 6; int vx = cx + (int) Math.round(Math.cos(a) * 16), vy = cy + (int) Math.round(Math.sin(a) * 11); if (t[vy][vx] != 'O') t[vy][vx] = 'a'; }
+        boolean[][] reach = reachable(t, cx, h - 3);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (walkable(t[y][x]) && !reach[y][x]) t[y][x] = 'O';
+        List<Portal> ps = new ArrayList<>();
+        ps.add(up);
+        S5MineMap m = new S5MineMap(IMUGI_LAIR, "이무기의 굴", true, w, h, cx, h - 3, t, new byte[h][w], ps);
+        m.underwater = true; // 이무기(보스)는 다음 단계에서 -- bossX를 두면 기본 보스가 서 버린다
         return m;
     }
 

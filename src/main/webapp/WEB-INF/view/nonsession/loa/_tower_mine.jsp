@@ -13,7 +13,7 @@
 var TowerMine = (function () {
   var T = 16, STEP_MS = 140, SAVE_MS = 2500; // [2026-10-24] 위치 저장 4초 -> 2.5초(걷는 중에도 저장)
   // [2026-10-23] 사막(d 모래, R 사암, C 선인장, 모래바람), 바닷가(b 모래사장, P 부두, q 배, B 배에 오르는 판자), NPC(N: 대장장이/선장)
-  var WALK = '.,:VHcrdbPTsnYupeX', PORTALS = 'GMUSBXZo'; // [2026-11-18] o = 바다로 나가는 물가(물처럼 보임) // [2026-11-18] X 워프 포인트 -- 위를 걸어 다닌다(멈춰 서서 1.5초 / 공격 버튼이면 창) // [2026-10-24] 나무(T)도 지나갈 수 있다(광석은 없음), s 성 바닥 / n 눈밭 / Y 눈 덮인 소나무
+  var WALK = '.,:VHcrdbPTsnYupeXa', PORTALS = 'GMUSBXZo'; // [2026-11-18] o = 바다로 나가는 물가(물처럼 보임) // [2026-11-18] X 워프 포인트 -- 위를 걸어 다닌다(멈춰 서서 1.5초 / 공격 버튼이면 창) // [2026-10-24] 나무(T)도 지나갈 수 있다(광석은 없음), s 성 바닥 / n 눈밭 / Y 눈 덮인 소나무
   var WIND_MS = 900; // 모래바람에 한 칸 밀리는 간격(가만히 있을 때)
   var ORE_NAME = ['', '구리 광석', '철광석', '은광석', '금광석', '미스릴 원석', '별빛석'];
   var ORE_COL = [null, ['#b8652e', '#f0a066'], ['#7d8790', '#c9d1d8'], ['#cfd9e3', '#ffffff'], ['#f2b705', '#fff1a1'], ['#20c9b8', '#b9fff6'], ['#f23fd0', '#ffffff']];
@@ -92,7 +92,7 @@ var TowerMine = (function () {
                    'T': [47, 125, 50], '^': [90, 78, 68], 'c': [107, 91, 75], 'r': [125, 109, 92], '#': [30, 24, 20],
                    'h': [190, 140, 60], 'j': [190, 140, 60], 'k': [190, 140, 60], 'l': [190, 140, 60],
                    'd': [227, 196, 122], 'R': [184, 135, 90], 'C': [63, 143, 58], 'b': [236, 217, 160], 'P': [139, 90, 43], 'q': [107, 66, 32], 'o': [58, 120, 212], 'N': [64, 120, 255],
-                   's': [169, 164, 154], 'W': [74, 69, 64], 'n': [242, 246, 250], 'Y': [47, 93, 74], 'K': [168, 68, 58], 'Q': [223, 230, 242], 'A': [217, 180, 74], 'i': [122, 216, 255], 'g': [226, 120, 160], 'X': [122, 92, 255], 'u': [111, 159, 192], 'p': [184, 72, 58], 'e': [47, 122, 106], 'O': [224, 122, 138], 'L': [138, 30, 30], 'Z': [58, 120, 212], 'I': [127, 208, 240] };
+                   's': [169, 164, 154], 'W': [74, 69, 64], 'n': [242, 246, 250], 'Y': [47, 93, 74], 'K': [168, 68, 58], 'Q': [223, 230, 242], 'A': [217, 180, 74], 'i': [122, 216, 255], 'g': [226, 120, 160], 'X': [122, 92, 255], 'u': [111, 159, 192], 'p': [184, 72, 58], 'e': [47, 122, 106], 'O': [224, 122, 138], 'L': [138, 30, 30], 'Z': [58, 120, 212], 'I': [127, 208, 240], 'a': [190, 240, 255] }; // [2026-12-07] a 공기 방울(가라앉은 왕국)
 
   var cfg = null, map = null, st = null, portalAt = {}, npcAt = {}, ship = null, lastWindT = 0, talkBubble = null, smithOpen = false;
   var el = {}, ctx = null, miniCtx = null, miniBase = null, scale = 3, dpr = 1;
@@ -668,6 +668,182 @@ var TowerMine = (function () {
         else px(g, '#e07a8a', 5, 5, 2, 2); // 산호 조각
       });
     });
+    // ---- [2026-12-07] 용궁 + 가라앉은 왕국(테마 6) ----
+    //  용궁: 옥돌 마당(s), 붉은 담 + 청기와(W), 청기와 기와집(K), 정전(Q -- 두 겹 지붕 + 단청 띠 + 붉은 문 + 돌계단), 해파리 등(i), 산호 나무(T), 붉은 대문(G).
+    //  가라앉은 왕국(1~3층, 이무기의 굴 = 4): 층이 깊을수록 어두운 바다 밑 모래(u)/해초(e)/바위(O), 갈라진 옛 돌길(,), 무너진 기와집·정전(K/Q),
+    //  이끼 낀 돌탑(A), 뼈 더미(:), 공기 방울(a -- 숨을 채우는 자리, 거품이 오른다), 더 깊은 곳(M -- 깜깜한 구멍).
+    var Yg = tiles.yg = {};
+    Yg.jade = [0, 1].map(function (s) {
+      return tile('#a8d8cc', [['#98ccc0', 10], ['#c0e8de', 6]], 1200 + s, function (g) {
+        px(g, '#82b8ac', 0, 7, T, 1); px(g, '#82b8ac', 0, 15, T, 1); px(g, '#82b8ac', s ? 4 : 11, 0, 1, 7); px(g, '#82b8ac', s ? 11 : 4, 8, 1, 7);
+        px(g, '#dcf6ee', 0, 0, T, 1); px(g, '#dcf6ee', 0, 8, T, 1);
+        if (s) { px(g, '#e8c25a', 7, 3); px(g, '#e8c25a', 3, 11); }
+      });
+    });
+    function ygTiles(g, base, dk, lt, holes, r, hole) { // 청기와 지붕결(가로 기와 골 + 둥근 수키와 줄)
+      g.fillStyle = base; g.fillRect(0, 0, T, T);
+      for (var yy = 0; yy < T; yy += 4) { px(g, dk, 0, yy + 3, T, 1); for (var xx = (yy >> 2) % 2 ? 1 : 3; xx < T; xx += 4) { px(g, lt, xx, yy, 1, 3); px(g, dk, xx + 1, yy + 1, 1, 2); } }
+      for (var k = 0; k < holes; k++) if (r() < 0.6) { var hx = Math.floor(r() * 11), hy = Math.floor(r() * 11), hw = 2 + Math.floor(r() * 4), hh = 2 + Math.floor(r() * 3); px(g, hole[0], hx, hy, hw, hh); px(g, hole[1], hx, hy, hw, 1); px(g, hole[2], hx + 1, hy + hh - 1, 2, 1); }
+    }
+    // 기와집 한 벌(역할 ridge/roof/eave/face x 가장자리 0 왼/1 가운데/2 오른) -- o.broken이면 무너진 집(구멍, 부러진 기둥, 빈 문, 해초)
+    function ygHouseSet(o, seed) {
+      function mkT(role, e, s) {
+        var c = mk(T, T), g = c.getContext('2d'), r = rng(seed + s * 7 + e * 3 + role.length);
+        if (role === 'face') {
+          g.fillStyle = o.wall; g.fillRect(0, 0, T, T);
+          px(g, o.beam, 0, 0, T, 2); px(g, o.beamD, 0, 2, T, 1);
+          if (o.broken) {
+            px(g, o.dark, 3, 4, 10, 10); px(g, o.wallD, 3, 4, 10, 1);
+            if (r() < 0.5) { px(g, o.beam, 4, 6, 2, 1); px(g, o.beam, 9, 9, 3, 1); }
+            for (var k = 0; k < 3; k++) { var wx = 4 + Math.floor(r() * 8); for (var yy = 7 + k; yy < 15; yy++) px(g, (yy % 3) ? o.weed : o.weedL, wx + ((yy >> 1) % 2), yy); }
+          } else {
+            px(g, o.door, 3, 4, 10, 10); px(g, o.paper, 4, 5, 8, 8);
+            for (var gx = 6; gx < 12; gx += 2) px(g, o.door, gx, 5, 1, 8);
+            for (var gy = 7; gy < 13; gy += 2) px(g, o.door, 4, gy, 8, 1);
+          }
+          var pl = e === 0 ? 2 : 1, pr = e === 2 ? 2 : 1;
+          px(g, o.pillar, 0, 2, pl, 12); px(g, o.pillar, T - pr, 2, pr, 12);
+          if (o.broken && e === 2) { px(g, o.dark, T - 2, 2, 2, 5); }
+          px(g, o.base, 0, 14, T, 2); px(g, o.baseD, 0, 15, T, 1);
+          return c;
+        }
+        ygTiles(g, o.tile[0], o.tile[1], o.tile[2], o.broken ? 3 : 0, r, o.hole);
+        if (role === 'ridge') {
+          px(g, o.ridge, 0, 0, T, 4); px(g, o.ridgeD, 0, 4, T, 1); px(g, o.ridgeL, 0, 0, T, 1);
+          if (o.broken) { var bx = 2 + Math.floor(r() * 10); g.clearRect(bx, 0, 3, 4); px(g, o.hole[0], bx, 0, 3, 4); }
+          if (e === 0) { px(g, o.tip, 0, 0, 2, 2); px(g, o.tip, 0, 2, 1, 1); }
+          if (e === 2) { px(g, o.tip, T - 2, 0, 2, 2); px(g, o.tip, T - 1, 2, 1, 1); }
+        }
+        if (role === 'roofTop') { px(g, o.ridgeD, 0, 0, T, 1); px(g, o.tile[2], 0, 1, T, 1); }
+        if (role === 'eave') { px(g, o.eave, 0, 11, T, 5); for (var rx = 1; rx < T; rx += 3) { px(g, o.rafter, rx, 12, 2, 2); px(g, o.rafterL, rx, 12); } px(g, o.tile[1], 0, 10, T, 1); }
+        if (e === 0) { px(g, o.tile[1], 0, 0, 1, T); if (role === 'eave') { px(g, o.tip, 0, 9, 2, 2); } }
+        if (e === 2) { px(g, o.tile[1], T - 1, 0, 1, T); if (role === 'eave') { px(g, o.tip, T - 2, 9, 2, 2); } }
+        return c;
+      }
+      var set = {};
+      ['ridge', 'roof', 'roofTop', 'eave', 'face'].forEach(function (role) { set[role] = [0, 1, 2].map(function (e) { return mkT(role, e, 1); }); });
+      return set;
+    }
+    Yg.house = ygHouseSet({ tile: ['#2f7f8c', '#1a5560', '#5ab4bc'], ridge: '#e8e4d8', ridgeD: '#3a4a50', ridgeL: '#ffffff', tip: '#e8c25a', eave: '#163e46', rafter: '#b8483a', rafterL: '#e8c25a',
+      wall: '#e8dcc0', wallD: '#c8bca0', beam: '#2f8a5a', beamD: '#1a5a3a', pillar: '#b8483a', door: '#8a3a2a', paper: '#f0e6cc', base: '#a8aca8', baseD: '#7a7e7a' }, 1300);
+    // 정전 -- 집보다 한 단 크게: 단청 띠(band), 금 장식 용마루, 가운데 붉은 큰문(door 0~2), 돌계단(steps)
+    Yg.hall = ygHouseSet({ tile: ['#2a7584', '#164c58', '#62c0c8'], ridge: '#f0ece0', ridgeD: '#3a4a50', ridgeL: '#ffffff', tip: '#ffd24a', eave: '#123840', rafter: '#c8303a', rafterL: '#ffd24a',
+      wall: '#c8303a', wallD: '#8a1a22', beam: '#2f8a5a', beamD: '#1a5a3a', pillar: '#8a1a22', door: '#e8c25a', paper: '#c8303a', base: '#c8ccc8', baseD: '#8a8e8a' }, 1320);
+    Yg.hall.band = [0, 1, 2].map(function (e) {
+      return tile('#2f8a5a', null, 1340 + e, function (g) {
+        for (var bx = 0; bx < T; bx += 4) { px(g, '#b8483a', bx, 2, 2, 10); px(g, '#e8c25a', bx + 2, 4, 2, 6); px(g, '#4a7ac8', bx + 2, 6, 2, 2); }
+        px(g, '#1a5a3a', 0, 0, T, 2); px(g, '#ffd24a', 0, 12, T, 1); px(g, '#1a5a3a', 0, 13, T, 3);
+        if (e === 0) px(g, '#1a5a3a', 0, 0, 1, T); if (e === 2) px(g, '#1a5a3a', T - 1, 0, 1, T);
+      });
+    });
+    Yg.hall.base = [0, 1, 2].map(function (e) {
+      return tile('#b8bcb8', [['#a8aca8', 8], ['#c8ccc8', 5]], 1350 + e, function (g) { px(g, '#d8dcd8', 0, 0, T, 2); px(g, '#8a8e8a', 0, 7, T, 1); px(g, '#7a7e7a', 0, 15, T, 1); px(g, '#8a8e8a', e === 1 ? 7 : 3, 8, 1, 7); });
+    });
+    Yg.hall.steps = tile('#c8ccc8', null, 1360, function (g) { for (var sy = 0; sy < T; sy += 3) { px(g, '#e0e4e0', 0, sy, T, 1); px(g, '#8a8e8a', 0, sy + 2, T, 1); } });
+    Yg.hall.door = [0, 1, 2].map(function (k) {
+      return tile('#c8303a', null, 1370 + k, function (g) {
+        px(g, '#2f8a5a', 0, 0, T, 2); px(g, '#1a5a3a', 0, 2, T, 1);
+        px(g, '#8a1a22', 0, 3, T, 11); px(g, '#d8383f', 1, 4, T - 2, 9);
+        for (var sx = 2; sx < T - 1; sx += 3) for (var sy = 5; sy < 13; sy += 3) px(g, '#ffd24a', sx, sy);
+        if (k === 1) { px(g, '#5a0a10', 7, 4, 2, 9); px(g, '#ffd24a', 5, 8, 2, 2); px(g, '#ffd24a', 9, 8, 2, 2); }
+        px(g, '#c8ccc8', 0, 14, T, 2); px(g, '#8a8e8a', 0, 15, T, 1);
+      });
+    });
+    Yg.wallTop = [0, 1].map(function (s) { var c = mk(T, T), g = c.getContext('2d'); ygTiles(g, '#2f7f8c', '#1a5560', '#5ab4bc', 0, rng(1380 + s), null); px(g, '#e8e4d8', 0, 6, T, 3); px(g, '#3a4a50', 0, 9, T, 1); return c; });
+    Yg.wallFace = [0, 1].map(function (s) {
+      return tile('#e8dcc0', [['#dccfb0', 6]], 1390 + s, function (g) {
+        px(g, '#2f7f8c', 0, 0, T, 3); px(g, '#5ab4bc', 0, 0, T, 1); px(g, '#163e46', 0, 3, T, 1);
+        px(g, '#b8483a', 0, 4, T, 2); px(g, '#b8483a', 0, 13, T, 1); px(g, '#8a8e8a', 0, 14, T, 2);
+        if (s) { px(g, '#b8483a', 7, 4, 2, 10); px(g, '#8a2a22', 8, 4, 1, 10); }
+        else { px(g, '#c8bca0', 3, 8, 3, 3); px(g, '#c8bca0', 10, 8, 3, 3); px(g, '#2f8a5a', 4, 9); px(g, '#2f8a5a', 11, 9); }
+      });
+    });
+    Yg.gate = over(Yg.jade[0], function (g) {
+      px(g, '#2f7f8c', 0, 0, T, 3); px(g, '#5ab4bc', 0, 0, T, 1); px(g, '#163e46', 0, 3, T, 1);
+      px(g, '#8a1a22', 1, 4, 14, 12); px(g, '#c8303a', 2, 5, 12, 11); px(g, '#5a0a10', 7, 5, 2, 11);
+      for (var sy = 6; sy < 16; sy += 3) { px(g, '#ffd24a', 3, sy); px(g, '#ffd24a', 5, sy); px(g, '#ffd24a', 10, sy); px(g, '#ffd24a', 12, sy); }
+      px(g, '#ffd24a', 5, 10, 2, 1); px(g, '#ffd24a', 9, 10, 2, 1);
+    });
+    Yg.lamp = [0, 1].map(function (f) {
+      return over(Yg.jade[0], function (g) {
+        px(g, 'rgba(0,0,0,.25)', 4, 14, 8, 2); px(g, '#7a8a88', 7, 8, 2, 7); px(g, '#5a6a68', 6, 14, 4, 1);
+        if (f) { px(g, 'rgba(255,170,240,.35)', 2, 0, 12, 9); }
+        px(g, '#c86ac8', 4, 2, 8, 4); px(g, '#f0a8f0', 5, 1, 6, 2); px(g, '#ffe0ff', 6, 1, 2, 1); px(g, '#a84aa8', 4, 5, 8, 1);
+        for (var tx = 4; tx < 12; tx += 2) px(g, f ? '#f0a8f0' : '#c86ac8', tx + (f && tx % 4 === 0 ? 1 : 0), 6, 1, 2 + (tx % 3));
+      });
+    });
+    Yg.coralTree = [0, 1].map(function (s) {
+      return over(Yg.jade[s], function (g) {
+        var a = s ? '#f08a3a' : '#e0506a', b = s ? '#ffc07a' : '#ff9aaa', d = s ? '#a8501a' : '#a02840';
+        px(g, 'rgba(0,0,0,.22)', 3, 13, 10, 3);
+        px(g, d, 7, 8, 2, 7); px(g, a, 7, 7, 2, 7);
+        px(g, a, 4, 4, 1, 5); px(g, a, 5, 8, 2, 1); px(g, a, 11, 3, 1, 6); px(g, a, 9, 8, 2, 1); px(g, a, 7, 1, 2, 6); px(g, a, 2, 6, 2, 1); px(g, a, 12, 5, 2, 1);
+        px(g, b, 4, 3); px(g, b, 11, 2); px(g, b, 7, 0, 2, 1); px(g, b, 2, 5); px(g, b, 13, 4);
+      });
+    });
+    // 가라앉은 왕국 -- 층(1~3, 굴 = 4)마다 더 어둡게
+    var YGC = [null,
+      { sand: ['#56829e', '#4a7490', '#6a94ae'], rock: ['#4a6478', '#36506a', '#62809a', '#8aa8be', '#1e2e3c'], flag: ['#6e7e88', '#5e6e78', '#86969e', '#4a5862'], dim: 0 },
+      { sand: ['#4a6e88', '#40627a', '#5a7e96'], rock: ['#3e566a', '#2e4456', '#56728a', '#7a98ae', '#16222e'], flag: ['#5e6e78', '#4e5e68', '#76868e', '#3e4c56'], dim: 0.12 },
+      { sand: ['#34506a', '#2a465e', '#406078'], rock: ['#34495c', '#243848', '#4a6680', '#6a8aa2', '#0c1620'], flag: ['#4a5862', '#3e4c56', '#5e6c76', '#2e3a44'], dim: 0.24 },
+      { sand: ['#2a3e52', '#223446', '#34485c'], rock: ['#2c3e50', '#1c2c3a', '#405a72', '#5e7c94', '#080e16'], flag: ['#3e4c56', '#323e48', '#4e5c66', '#262f38'], dim: 0.32 }];
+    Yg.sandF = []; Yg.weedF = []; Yg.reefF = []; Yg.flagF = []; Yg.ruinF = []; Yg.pagoda = []; Yg.bones = []; Yg.vent = []; Yg.abyss = [];
+    for (var yf = 1; yf <= 4; yf++) (function (fl, C) {
+      var sand = Yg.sandF[fl] = [0, 1].map(function (s) { return tile(C.sand[0], [[C.sand[1], 10], [C.sand[2], 6], ['rgba(255,255,255,.12)', s ? 2 : 0]], 1400 + fl * 10 + s); });
+      Yg.weedF[fl] = [0, 1].map(function (s) { return over(sand[s], function (g) { for (var k = 0; k < 3; k++) { var bx = 3 + k * 4 + s; for (var y = 4 + k; y < 15; y++) px(g, (y % 3) ? '#1f5a4a' : '#3a8a6a', bx + ((y >> 1) % 2), y); } }); });
+      Yg.reefF[fl] = [0, 1, 2].map(function (s) {
+        return tile(C.rock[0], null, 1450 + fl * 10 + s, function (g, r) {
+          var ox = s === 1 ? 0.8 : s === 2 ? -0.6 : 0;
+          for (var yy = 0; yy < T; yy++) for (var xx = 0; xx < T; xx++) {
+            var dx = (xx - 7.5 - ox) / 7.6, dy = (yy - 7.5) / 7.2, d = dx * dx + dy * dy;
+            px(g, d > 1 ? C.rock[4] : (xx + yy < 11 ? C.rock[2] : xx + yy > 21 ? C.rock[1] : C.rock[0]), xx, yy);
+          }
+          px(g, C.rock[3], 3, 3, 4, 1); px(g, C.rock[3], 3, 4, 1, 2); px(g, C.rock[1], 9, 9, 3, 1); px(g, C.rock[1], 6, 11, 1, 2);
+          if (s === 1) { px(g, '#d8e4e0', 4, 11, 2, 1); px(g, '#d8e4e0', 12, 9); px(g, '#c8d4d0', 13, 10); } // 따개비
+          if (s === 2 && fl < 3) { px(g, '#a8485a', 6, 3, 2, 3); px(g, '#c86a7a', 6, 3); } // 죽은 산호
+          if (s === 2 && fl >= 3) { px(g, '#2a8a9a', 7, 5); px(g, '#5ad8e8', 7, 4); } // 심해 빛 이끼
+        });
+      });
+      Yg.flagF[fl] = [0, 1, 2].map(function (s) {
+        return tile(C.flag[0], [[C.flag[1], 8], [C.flag[2], 5]], 1500 + fl * 10 + s, function (g) {
+          px(g, C.flag[3], 0, 7, T, 1); px(g, C.flag[3], 7, 0, 1, 7); px(g, C.flag[3], 3, 8, 1, 8); px(g, C.flag[3], 12, 8, 1, 8); px(g, C.flag[2], 0, 0, 7, 1); px(g, C.flag[2], 8, 8, 4, 1);
+          if (s === 1) { px(g, C.flag[3], 9, 2, 1, 2); px(g, C.flag[3], 10, 4, 2, 1); px(g, C.flag[3], 11, 5, 1, 2); px(g, C.sand[1], 13, 10, 3, 4); }
+          if (s === 2) { px(g, '#3f7a5a', 1, 9, 2, 2); px(g, '#4f9a6a', 2, 9); px(g, '#3f7a5a', 13, 1, 2, 1); px(g, '#3f7a5a', 8, 13, 3, 1); }
+        });
+      });
+      Yg.ruinF[fl] = ygHouseSet({ broken: true, tile: fl >= 3 ? ['#1e4048', '#102830', '#2e5a62'] : ['#24505a', '#143840', '#3a7078'], ridge: fl >= 3 ? '#7a8288' : '#9aa2a8', ridgeD: '#2a3438', ridgeL: '#b8c0c4', tip: '#8a8448',
+        hole: [C.sand[0], C.sand[1], C.sand[2]], eave: '#0e242a', rafter: '#5a2a22', rafterL: '#7a4a32',
+        wall: fl >= 3 ? '#6a6a5e' : '#8a8676', wallD: '#5a5a4e', beam: '#2a4a3a', beamD: '#1a2e24', pillar: '#5a2a22', dark: '#0e1a22', weed: '#1f5a4a', weedL: '#3a8a6a', base: C.flag[0], baseD: C.flag[3] }, 1550 + fl * 10);
+      Yg.pagoda[fl] = over(sand[0], function (g) {
+        px(g, 'rgba(0,0,0,.3)', 3, 13, 11, 3);
+        px(g, '#7a847c', 3, 11, 10, 3); px(g, '#5a645c', 3, 13, 10, 1); px(g, '#9aa49c', 3, 11, 10, 1);
+        px(g, '#7a847c', 4, 7, 8, 3); px(g, '#9aa49c', 3, 7, 10, 1); px(g, '#5a645c', 4, 9, 8, 1);
+        px(g, '#7a847c', 5, 3, 6, 3); px(g, '#9aa49c', 4, 3, 8, 1); px(g, '#5a645c', 5, 5, 6, 1);
+        px(g, '#7a847c', 7, 0, 2, 3); px(g, '#9aa49c', 7, 0, 1, 1);
+        px(g, '#3f7a5a', 4, 12, 2, 1); px(g, '#3f7a5a', 10, 8, 2, 1); px(g, '#4f9a6a', 6, 4); px(g, '#3f7a5a', 9, 12, 3, 1);
+      });
+      Yg.bones[fl] = [0, 1].map(function (s) {
+        return over(sand[s], function (g) {
+          var b = '#d8d4c4', bd = '#9a968a';
+          if (s) { px(g, b, 5, 6, 6, 4); px(g, b, 6, 10, 4, 2); px(g, '#1a1a1a', 6, 7, 2, 2); px(g, '#1a1a1a', 9, 7, 1, 2); px(g, bd, 6, 11, 4, 1); px(g, '#1a1a1a', 7, 11); px(g, '#1a1a1a', 9, 11); px(g, b, 1, 13, 5, 1); px(g, b, 0, 12, 1, 3); px(g, b, 6, 12, 1, 3); }
+          else { px(g, b, 2, 4, 9, 1); px(g, b, 1, 3, 1, 3); px(g, b, 11, 3, 1, 3); px(g, b, 5, 10, 8, 1); px(g, b, 4, 9, 1, 3); px(g, b, 13, 9, 1, 3); px(g, bd, 2, 5, 9, 1); px(g, bd, 5, 11, 8, 1); }
+        });
+      });
+      Yg.vent[fl] = [0, 1].map(function (f) {
+        return over(sand[0], function (g) {
+          for (var y = 0; y < T; y++) for (var x = 0; x < T; x++) { var dx = x - 7.5, dy = (y - 10) * 1.4, d = Math.sqrt(dx * dx + dy * dy); if (d < 6.5) px(g, d > 5 ? C.rock[2] : d > 3.6 ? C.rock[1] : d > 2 ? '#1a3a52' : '#9fe8ff', x, y); }
+          px(g, 'rgba(180,240,255,.35)', 5, 0, 6, 9);
+          var bb = f ? [[7, 1, 2], [5, 5, 1], [10, 3, 1], [8, 7, 1]] : [[6, 2, 1], [9, 0, 2], [10, 5, 1], [6, 7, 1]];
+          bb.forEach(function (q) { px(g, '#e8fbff', q[0], q[1], q[2], q[2]); px(g, '#ffffff', q[0], q[1]); });
+        });
+      });
+      Yg.abyss[fl] = over(sand[0], function (g) {
+        for (var y = 0; y < T; y++) for (var x = 0; x < T; x++) { var dx = x - 7.5, dy = (y - 8) * 1.15, d = Math.sqrt(dx * dx + dy * dy); if (d < 7.6) px(g, d > 6.4 ? C.rock[2] : d > 5 ? '#0e2232' : d > 3 ? '#081420' : '#02060c', x, y); }
+        px(g, '#2a5a7a', 4, 5, 3, 1); px(g, '#2a5a7a', 9, 10, 3, 1); px(g, '#1a3a52', 10, 4, 1, 2);
+      });
+      if (C.dim) [Yg.sandF, Yg.weedF, Yg.reefF, Yg.flagF].forEach(function (arr) { arr[fl] = arr[fl].map(function (c) { return over(c, function (g) { g.fillStyle = 'rgba(4,10,24,' + C.dim + ')'; g.fillRect(0, 0, T, T); }); }); });
+    })(yf, YGC[yf]);
+
     // ---- [2026-11-17] 최후의 방어선(테마 3에 더) -- 진지 바닥(다진 흙 + 널빤지), 무너진 돌 성벽, 해자 널다리, 화톳불 ----
     Dm.camp = [0, 1].map(function (s) { return tile('#5e4b3c', [['#544234', 12], ['#6a5646', 6]], 660 + s, function (g) { if (s) { px(g, '#7a5c3a', 1, 5, 14, 3); px(g, '#4a3624', 1, 8, 14, 1); px(g, '#8a6a46', 1, 5, 14, 1); px(g, '#4a3624', 6, 5, 1, 3); px(g, '#4a3624', 11, 5, 1, 3); } }); });
     Dm.ruin = [0, 1].map(function (s) {
@@ -732,6 +908,7 @@ var TowerMine = (function () {
     tiles.npc = { smith: npcSprite('smith'), captain: npcSprite('captain'), boutique: npcSprite('boutique'), barber: npcSprite('barber') /* [2026-11-20] 미용실 */, priest: npcSprite('priest'), guide: npcSprite('guide'),
       blackmarket: blackSprite(), furrier: furrierSprite(), stall: stallSprite(), daykeeper: keeperSprite(), // [2026-10-26], [2026-10-28] 요일 동굴 문지기
       ninjaquest: npcSprite('ninjaquest'), boatwright: npcSprite('boatwright'), ferry: npcSprite('ferry'), chest: chestSprite(), antchest: chestSprite(), smelter: npcSprite('smelter'), gemcutter: npcSprite('gemcutter'), mgsmith: npcSprite('mgsmith'), fishshop: npcSprite('fishshop') /* [2026-11-23] 낚시 용품 상인 */, shipwright: npcSprite('shipwright') /* [2026-11-24] 조선공 */, artisan: npcSprite('artisan'), archishop: npcSprite('archishop'), elementalist: npcSprite('gemcutter'), refiner: npcSprite('refiner'), primalsmith: npcSprite('gemcutter'), alchemist: npcSprite('smelter'), /* [2026-11-20] 연금술사 */ /* [2026-11-20] 태초의 보석 세공사 */ demonfolk: demonfolkSprite(), wbboard: wbBoardSprite(), mailbox: npcSprite('ferry'), /* [2026-11-17] 우체부(파란 제복) */ wallguard: keeperSprite(), swordmaster: npcSprite('artisan'), elemforge: npcSprite('blackmarket'), /* [2026-12-07] 속성 강화사 */ basecamp: furrierSprite(), forestguard: keeperSprite(), citymerchant: npcSprite('archishop'), mercenary: keeperSprite(), enhancer: npcSprite('smith'), armorer: npcSprite('artisan'), /* [2026-11-18] 방어구 강화사 */ whirlmaster: npcSprite('ferry'), ultmaster: npcSprite('ninjaquest'), riverferry: npcSprite('ferry'), seaferry: npcSprite('ferry'), /* [2026-11-18] 바닷가 뱃사람/해상도시 부두지기 */ seabuoy: seaBuoySprite(), /* [2026-11-18] 신호 부표 */ wpkeeper: npcSprite('guide'), /* [2026-11-18] 워프 포인트 관리인 */ guard: npcSprite('guard'), knight: npcSprite('knight'), towergate: npcSprite('guide'), tokenshop: npcSprite('archishop') }; // [2026-11-15] 강 뱃사공, 탑 관리인 // [2026-10-28] 개미굴 보물 상자 // [2026-10-28] 피라미드 보상 상자 // [2026-10-28] 다도해 NPC(목록에 없으면 그림 없이 이름표만 나왔다)
+    tiles.npc.yongwang = ygKingSprite(); tiles.npc.byeoljubu = ygTurtleSprite(); // [2026-12-07] 용왕 / 별주부(용궁)
     hole = mk(T, T);
     var hg = hole.getContext('2d');
     for (var y = 0; y < T; y++) for (var x = 0; x < T; x++) {
@@ -844,7 +1021,7 @@ var TowerMine = (function () {
   // [2026-11-23] "NPC도 64x64로(시안 없이)" -- 캐릭터 그림 옵션(64x64, charHD)이 켜져 있으면 사람 NPC는 플레이어 64x64 그림(MineChar.sprite)으로 그린다.
   //  종류마다 옷/모자/머리를 정해 두고(NPC_LOOK), 상자·노점·게시판·부표·등대는 원래 그림 그대로(NPC_NOHD). 외형을 안 정한 새 종류도 기본 외형으로 늘 보이게.
   //  같은 날 "NPC 작업할 때마다 안 나오던 것 잘 확인" -- 새 NPC를 만들면 여기(NPC_LOOK)와 tiles.npc 둘 다 넣고, 맵에 실제로 섰는지(서버 맵 생성) 확인한다.
-  var NPC_NOHD = { chest: 1, antchest: 1, stall: 1, wbboard: 1, seabuoy: 1, lighthouse: 1, mithrilsq: 1 }; // [2026-11-30] 광산지기 다람쥐는 최강다람쥐(귀여운 모습) 그림으로
+  var NPC_NOHD = { chest: 1, antchest: 1, stall: 1, wbboard: 1, seabuoy: 1, lighthouse: 1, mithrilsq: 1, byeoljubu: 1 }; // [2026-12-07] 별주부(자라)는 16x16 그림으로 // [2026-11-30] 광산지기 다람쥐는 최강다람쥐(귀여운 모습) 그림으로
   var NPC_LOOK_DEF = { gender: 0, hair: '#3a2a1a', hairStyle: 'boy', top: '#8a6a3a', hat: '', bottom: '#3a2b22', shoes: '', weapon: 'none' };
   var NPC_LOOK = {
     smith: { gender: 0, hair: '#3a2a1a', hairStyle: 'boy', top: '#7a4a1f', hat: '', bottom: '#3a2b22', shoes: '', weapon: 'none' },
@@ -890,6 +1067,7 @@ var TowerMine = (function () {
     archishop: { gender: 0, hair: '#7a4a26', hairStyle: 'boy', top: '#2a7ac8', hat: '#e8c84a|straw', bottom: '#e8e4da', shoes: '', weapon: 'none' },
     citymerchant: { gender: 0, hair: '#2b1d16', hairStyle: 'boy', top: '#e0b030|tux', hat: '', bottom: '#1f1f24', shoes: '', weapon: 'none' },
     tokenshop: { gender: 1, hair: '#3a3a3a', hairStyle: 'ponytail', top: '#2a7ac8|tux', hat: '', bottom: '#1f1f24', shoes: '', weapon: 'none' },
+    yongwang: { gender: 0, hair: '#f4f4f4', hairStyle: 'boy', top: '#b8202a|hanbok', hat: '#d9b44a|crown', bottom: '#7a1a1a', shoes: '', weapon: 'staff' }, // [2026-12-07] 용왕
     demonfolk: { gender: 0, hair: '#1a1a1a', hairStyle: 'spiky', top: '#6a1424|bat', hat: '#3a1a1a|horn', bottom: '#1a1010', shoes: '', weapon: 'none' }
   };
   var npcHdC = {};
@@ -966,7 +1144,7 @@ var TowerMine = (function () {
   function hashXY(x, y) { var h = (x * 374761393 + y * 668265263) >>> 0; h = ((h ^ (h >>> 13)) * 1274126177) >>> 0; return h; }
   // [2026-11-15] 요새 도시 엘리시온 / 탑 입구(테마 1), 탑 안(테마 2) -- 같은 바닥 글자를 전용 그림으로 바꿔 그린다(없으면 null = 보통 그림).
   //  탑 입구의 탑 정면(Q 덩어리)은 한 장의 큰 그림(faceBuild)을 칸마다 잘라 쓴다 -- 하늘까지 솟은 돌벽, 금빛 띠, 불 켜진 아치 창, 한가운데 빛나는 큰 문.
-  function themeOf() { var id = map && map.id; return !map ? 0 : id === 'towercity' || id === 'towergate' ? 1 : /^tw\d/.test(id) ? 2 : /^demon(east|west)/.test(id) || id === 'lastline' || id === 'abyssgate' ? 3 : id === 'chaos' ? 4 : id === 'demonvillage' ? 5 : 0; } // [2026-11-17] 들판 2·3, 최후의 방어선, 마계 입구 = 3, 혼돈스러운 마계 = 4 // [2026-11-16] 3 = 악마의 들판
+  function themeOf() { var id = map && map.id; return !map ? 0 : id === 'towercity' || id === 'towergate' ? 1 : /^tw\d/.test(id) ? 2 : /^demon(east|west)/.test(id) || id === 'lastline' || id === 'abyssgate' ? 3 : id === 'chaos' ? 4 : id === 'demonvillage' ? 5 : id === 'yonggung' || id === 'imugilair' || /^sunkend$/.test(id) ? 6 : 0; } // [2026-12-07] 6 = 용궁 + 가라앉은 왕국 // [2026-11-17] 들판 2·3, 최후의 방어선, 마계 입구 = 3, 혼돈스러운 마계 = 4 // [2026-11-16] 3 = 악마의 들판
   var faceCache = null;
   function faceInfo() {
     var key = map.id + '|' + map.w + 'x' + map.h;
@@ -1105,8 +1283,82 @@ var TowerMine = (function () {
     for (y = 0; y < Math.round(h * 0.07); y++) { g.fillStyle = 'rgba(236,241,255,' + (0.5 * (1 - y / (h * 0.07))) + ')'; g.fillRect(0, y, w, 1); }
     return c;
   }
+  // [2026-12-07] 용궁/가라앉은 왕국(테마 6) -- 층(0 용궁, 1~3 가라앉은 왕국, 4 이무기의 굴)
+  function ygFloor() { var id = map.id; return id === 'yonggung' ? 0 : id === 'imugilair' ? 4 : (+id.charAt(6) || 1); }
+  /** 기와집/정전 칸 -- 위에서부터 용마루(ridge) / 지붕(roof) / 처마(eave, 앞면 바로 위) / 앞면(face). 정전(용궁 Q)은 두 겹 지붕 + 단청 띠 + 큰문 + 돌계단. */
+  function ygHouseTile(S, x, y, ch, hall) {
+    var ku = 0; while (ku < 8 && cellAt(x, y - ku - 1) === ch) ku++;
+    var kd = 0; while (kd < 3 && cellAt(x, y + kd + 1) === ch) kd++;
+    var e = cellAt(x - 1, y) !== ch ? 0 : cellAt(x + 1, y) !== ch ? 2 : 1;
+    if (hall) { // 위 네 줄은 가운데(좌우 6칸)만 윗지붕, 바깥은 아랫지붕이 보인다(두 겹 지붕)
+      var hdx = x - (map.w >> 1), mid = Math.abs(hdx) <= 1, en = hdx === -6 ? 0 : hdx === 6 ? 2 : 1;
+      if (kd === 0) return mid ? S.steps : S.base[e];
+      if (kd === 1) return mid ? S.door[hdx + 1] : S.face[e];
+      if (kd === 2) return S.eave[e];
+      if (ku <= 3 && Math.abs(hdx) > 6) return ku === 0 ? S.roofTop[e] : S.roof[e];
+      if (ku === 3) return S.band[en];
+      return ku === 0 ? S.ridge[en] : S.roof[en];
+    }
+    return S[kd === 0 ? 'face' : kd === 1 ? 'eave' : ku === 0 ? 'ridge' : 'roof'][e];
+  }
+  // 용왕(붉은 곤룡포 + 금관 + 작은 뿔 + 긴 흰 수염, 여의주 없는 빈 지팡이) / 별주부(검은 갓을 쓴 자라 + 두루마리)
+  function ygKingSprite() {
+    var c = mk(T, T), g = c.getContext('2d'), skin = '#f2c194';
+    px(g, '#7a1a1a', 4, 12, 8, 3); px(g, '#2a1d10', 5, 15, 2, 1); px(g, '#2a1d10', 9, 15, 2, 1);
+    px(g, '#b8202a', 3, 7, 10, 6); px(g, '#8a1418', 3, 7, 1, 6); px(g, '#8a1418', 12, 7, 1, 6); px(g, '#b8202a', 2, 8, 1, 4); px(g, '#b8202a', 13, 8, 1, 4);
+    px(g, '#e8c25a', 6, 9, 4, 3); px(g, '#2f8a9a', 7, 10, 2, 1);
+    px(g, '#e8c25a', 3, 12, 10, 1);
+    px(g, skin, 2, 11, 1, 1); px(g, skin, 13, 11, 1, 1);
+    px(g, skin, 4, 2, 8, 5);
+    px(g, '#1a1a1a', 6, 4); px(g, '#1a1a1a', 9, 4);
+    px(g, '#f4f4f4', 4, 5, 8, 2); px(g, '#f4f4f4', 5, 7, 6, 2); px(g, '#f4f4f4', 6, 9, 4, 1); px(g, '#d0d0d0', 7, 8, 2, 2);
+    px(g, '#d9b44a', 4, 0, 8, 2); px(g, '#fff0a0', 5, 0); px(g, '#e0304a', 7, 0, 2, 1); px(g, '#a8842a', 4, 2, 8, 1);
+    px(g, '#9ad8c8', 3, 0, 1, 2); px(g, '#9ad8c8', 12, 0, 1, 2); px(g, '#c8f0e4', 2, 0); px(g, '#c8f0e4', 13, 0);
+    px(g, '#6b4220', 14, 4, 1, 11); px(g, '#d9b44a', 13, 2, 3, 2); px(g, '#13202a', 14, 2);
+    return outline(c, '#140d0a');
+  }
+  function ygTurtleSprite() {
+    var c = mk(T, T), g = c.getContext('2d');
+    px(g, '#2f6a2f', 3, 6, 10, 8); px(g, '#4a8a3a', 3, 6, 10, 1); px(g, '#1f4a1f', 3, 13, 10, 1);
+    px(g, '#e8d48a', 5, 7, 6, 6); px(g, '#c8b46a', 5, 9, 6, 1); px(g, '#c8b46a', 7, 7, 1, 6); px(g, '#c8b46a', 5, 11, 6, 1);
+    px(g, '#7aa85a', 4, 14, 2, 2); px(g, '#7aa85a', 10, 14, 2, 2);
+    px(g, '#7aa85a', 2, 8, 1, 3); px(g, '#7aa85a', 13, 8, 1, 2);
+    px(g, '#f0e8d0', 13, 10, 3, 3); px(g, '#c8b890', 13, 10, 3, 1); px(g, '#8a3a2a', 13, 12, 3, 1);
+    px(g, '#8ab86a', 5, 2, 6, 4); px(g, '#6a984a', 5, 5, 6, 1); px(g, '#8ab86a', 7, 6, 2, 1);
+    px(g, '#1a1a1a', 6, 3); px(g, '#1a1a1a', 9, 3);
+    px(g, '#1a1a1a', 3, 1, 10, 1); px(g, '#1a1a1a', 6, 0, 4, 1); px(g, '#3a3a3a', 6, 0, 1, 1);
+    px(g, '#1a1a1a', 4, 2, 1, 3); px(g, '#1a1a1a', 11, 2, 1, 3);
+    return outline(c, '#0a140a');
+  }
+
   function themeTile(th, c, x, y, v, wf) {
     var E = tiles.ely, R = tiles.twr, below;
+    if (th === 6) { // [2026-12-07] 용궁 + 가라앉은 왕국
+      var Y = tiles.yg, yfl = ygFloor();
+      if (!yfl) switch (c) { // 용궁(바다 모래/해초/산호/붉은 길은 바닷길 그림 그대로)
+        case 's': return Y.jade[v % 5 === 0 ? 1 : 0];
+        case 'W': return cellAt(x, y + 1) === 'W' ? Y.wallTop[v % 2] : Y.wallFace[x % 4 === 0 ? 1 : 0];
+        case 'K': return ygHouseTile(Y.house, x, y, 'K', false);
+        case 'Q': return ygHouseTile(Y.hall, x, y, 'Q', true);
+        case 'i': return Y.lamp[wf];
+        case 'T': return Y.coralTree[v % 2];
+        case 'G': return Y.gate;
+        default: return null;
+      }
+      switch (c) {
+        case 'u': return Y.sandF[yfl][v % 2];
+        case 'e': return Y.weedF[yfl][v % 2];
+        case 'O': return Y.reefF[yfl][v % 3];
+        case ',': return Y.flagF[yfl][v % 3];
+        case 'K': case 'Q': return ygHouseTile(Y.ruinF[yfl], x, y, c, false);
+        case 'W': return tiles.palaceWall[v % 2];
+        case 'A': return Y.pagoda[yfl];
+        case ':': return Y.bones[yfl][v % 2];
+        case 'a': return Y.vent[yfl][wf];
+        case 'M': return Y.abyss[yfl];
+      }
+      return null;
+    }
     if (th === 1) {
       switch (c) {
         case 's': return E.marble[v % 7 === 0 ? 1 : 0];
@@ -3774,7 +4026,7 @@ var TowerMine = (function () {
     }
     g.putImageData(img, 0, 0);
   }
-  var NPC_MINI_COL = { elemforge: '#c88aff', /* [2026-12-07] */ mithrilsq: '#d08a48', smith: '#ff9a2a', boutique: '#c06bff', priest: '#ffffff', guide: '#3fdc6a', captain: '#5ad8ff', furrier: '#ffd27a', blackmarket: '#3a3a3a',
+  var NPC_MINI_COL = { yongwang: '#ffd24a', byeoljubu: '#7ac05a', /* [2026-12-07] */ elemforge: '#c88aff', /* [2026-12-07] */ mithrilsq: '#d08a48', smith: '#ff9a2a', boutique: '#c06bff', priest: '#ffffff', guide: '#3fdc6a', captain: '#5ad8ff', furrier: '#ffd27a', blackmarket: '#3a3a3a',
     refiner: '#ff8a5a', primalsmith: '#fff4b0', mgsmith: '#ffd24a', fishshop: '#5ad8ff', shipwright: '#c9a050', alchemist: '#b8f06a', demonfolk: '#ff6a8a', wbboard: '#ffd27a', mailbox: '#7ab8ff', daykeeper: '#ffe14d', wallguard: '#ffe14d', swordmaster: '#ff6a3a', basecamp: '#bfefff', forestguard: '#ff8a5a', citymerchant: '#7cf08a', mercenary: '#ffb04a', enhancer: '#ff8a3a', armorer: '#9fd0ff', whirlmaster: '#8ef08e', ultmaster: '#ffd27a', ninjaquest: '#ff4a4a', boatwright: '#c8964a', ferry: '#3a8aff', chest: '#ffd23f', smelter: '#ff8a3a', gemcutter: '#3ad8d8', artisan: '#c84a4a', archishop: '#3a9aff' };
   function drawMini() {
     var v = miniView(), ox = v.x0, oy = v.y0; // [2026-10-28] 긴 맵은 플레이어 주변 창만
