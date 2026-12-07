@@ -528,6 +528,7 @@ public interface BotS5Service {
 
     /** [2026-10-28] /광산 -- 광산 바로 들어가기 링크(계정이 없으면 지금 이름으로 만든다). */
     String mineLink(String userName);
+    String mineStatusChat(); // [2026-12-07] /광산현황
 
     /** [2026-11-28] /용병 -- 내 광산 용병 정보(이름·직업·레벨·속성·장비·3차 스킬 열림). */
     String mineMercChat(String userName);

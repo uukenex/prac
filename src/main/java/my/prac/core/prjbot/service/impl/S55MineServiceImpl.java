@@ -12456,6 +12456,79 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         m.put("mode", mineMercPreModeK(items, k) ? 1 : 0); // [2026-11-06] 선공/협공, [2026-11-18] 용병마다
         return m;
     }
+    // ---- [2026-12-07] "/광산현황 -- 지금 누가 어디서 누구와 싸우고 있는지 글로" + "/광산에 지금 몇 명 플레이 중인지" ----
+    //  서버 메모리만 읽는다(MINE_PRESENCE = 최근 MINE_PRESENCE_TTL_MS 안에 위치를 알린 사람, MINE_ENGAGE = 지금 나를 인식한 몬스터). DB는 안 건드린다.
+    static int mineOnlineCount() {
+        long now = System.currentTimeMillis();
+        int n = 0;
+        for (MinePresence p : MINE_PRESENCE.values()) if (p != null && p.mapId != null && now - p.at <= MINE_PRESENCE_TTL_MS) n++;
+        return n;
+    }
+    public String mineStatusChat() {
+        final String NL = "♬";
+        long now = System.currentTimeMillis();
+        java.util.LinkedHashMap<String, List<String>> byMap = new java.util.LinkedHashMap<>(); // 맵 id -> 접속한 사람
+        for (Map.Entry<String, MinePresence> en : MINE_PRESENCE.entrySet()) {
+            MinePresence p = en.getValue();
+            if (p == null || p.mapId == null || now - p.at > MINE_PRESENCE_TTL_MS) continue;
+            byMap.computeIfAbsent(p.mapId, q -> new ArrayList<>()).add(en.getKey());
+        }
+        int total = 0;
+        for (List<String> l : byMap.values()) total += l.size();
+        if (total == 0) return "⛏️ 광산 현황" + NL + "지금 광산에서 플레이 중인 사람이 없어요.";
+        StringBuilder fightTxt = new StringBuilder(), idleTxt = new StringBuilder();
+        int fighters = 0;
+        List<Map.Entry<String, List<String>>> maps = new ArrayList<>(byMap.entrySet());
+        maps.sort((a, b) -> b.getValue().size() - a.getValue().size());
+        for (Map.Entry<String, List<String>> me : maps) {
+            S5MineMap map = S5MineMap.get(me.getKey());
+            String mapName = map != null ? map.name : me.getKey();
+            java.util.LinkedHashMap<Integer, List<String>> bossFoes = new java.util.LinkedHashMap<>(); // 보스 몬스터 id -> 싸우는 사람
+            List<String> mobLines = new ArrayList<>(), idle = new ArrayList<>();
+            List<String> users = new ArrayList<>(me.getValue());
+            java.util.Collections.sort(users);
+            for (String u : users) {
+                MineEngage e = MINE_ENGAGE.get(u);
+                java.util.TreeMap<String, Integer> foes = new java.util.TreeMap<>();
+                boolean boss = false;
+                if (map != null && e != null && now - e.at <= MINE_ENGAGE_TTL_MS && map.version().equals(e.mapVer)) {
+                    for (Integer id : e.mobs.keySet()) {
+                        if (id == null || id < 0 || id >= map.mobs().size()) continue;
+                        MobState ms = MINE_MOB_STATE.get(mineMobKey(map, id));
+                        if (ms != null && ms.deadUntil > now) continue; // 이미 쓰러진 몬스터
+                        S5MineMobs.Type t = S5MineMobs.TYPES.get(map.mobs().get(id).type);
+                        if (t.boss) { bossFoes.computeIfAbsent(id, q -> new ArrayList<>()).add(u); boss = true; }
+                        else foes.merge(t.name, 1, Integer::sum);
+                    }
+                }
+                if (!foes.isEmpty() && !boss) {
+                    List<String> fl = new ArrayList<>();
+                    for (Map.Entry<String, Integer> f : foes.entrySet()) fl.add(f.getKey() + (f.getValue() > 1 ? " " + f.getValue() + "마리" : ""));
+                    mobLines.add(" · " + u + " -- " + String.join(", ", fl));
+                }
+                if (foes.isEmpty() && !boss) idle.add(u);
+                else fighters++;
+            }
+            if (!bossFoes.isEmpty() || !mobLines.isEmpty()) {
+                fightTxt.append(NL).append("📍 ").append(mapName);
+                for (Map.Entry<Integer, List<String>> bf : bossFoes.entrySet()) {
+                    S5MineMap.Mob bm = map.mobs().get(bf.getKey());
+                    S5MineMobs.Type bt = S5MineMobs.TYPES.get(bm.type);
+                    MobState bs = MINE_MOB_STATE.get(mineMobKey(map, bm.id));
+                    int max = S5MineMobs.hp(bt, bm.rank);
+                    String hp = bs != null && max > 0 ? " (남은 체력 " + Math.max(1, Math.min(100, (int) Math.ceil(bs.hp * 100.0 / max))) + "%)" : "";
+                    fightTxt.append(NL).append(" 👑 ").append(map.isAwkCopy() && mineAwkType(bm.type) ? "각성한 " : "").append(bt.name).append(hp).append(" vs ").append(String.join(", ", bf.getValue()));
+                }
+                for (String l : mobLines) fightTxt.append(NL).append(l);
+            }
+            if (!idle.isEmpty()) idleTxt.append(NL).append(" · ").append(mapName).append(": ").append(String.join(", ", idle));
+        }
+        StringBuilder sb = new StringBuilder("⛏️ 광산 현황 -- 지금 " + total + "명 플레이 중");
+        sb.append(NL).append(NL).append("⚔️ 싸우는 중 ").append(fighters).append("명");
+        if (fighters == 0) sb.append(NL).append(" (없음)"); else sb.append(fightTxt);
+        if (idleTxt.length() > 0) sb.append(NL).append(NL).append("🚶 돌아다니는 중 ").append(total - fighters).append("명").append(idleTxt);
+        return sb.toString();
+    }
     /** [2026-11-28] 채팅 "/용병" -- 내 광산 용병(이름 · 직업 · 레벨 · 속성 · 장비 · 3차 스킬 열림)을 글로. 읽기만 한다(계정이 없으면 만들지 않는다). */
     public String mineMercChat(String userName) { return mineMercChat(userName, null); }
     /** [2026-11-28] "/용병 로스" -- 다른 사람 것도(이름 앞부분만 써도 -- /탑현황과 같은 resolveUserName). 남의 것은 읽기만. */

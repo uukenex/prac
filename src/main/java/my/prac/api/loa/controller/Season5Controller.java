@@ -135,6 +135,11 @@ public class Season5Controller {
         return s5Service.mineLink(userNameOf(map));
     }
 
+    /** [2026-12-07] /광산현황 -- 지금 누가 어디서 무엇과 싸우는지(서버 메모리만 읽는다). */
+    public String mineStatus(HashMap<String, Object> map) {
+        return s5Service.mineStatusChat();
+    }
+
     /** [2026-11-28] /용병 -- 내 광산 용병 정보. */
     public String mineMerc(HashMap<String, Object> map) {
         return s5Service.mineMercChat(userNameOf(map), param1Of(map)); // [2026-11-28] /용병 이름 -- 다른 사람 것도
