@@ -1554,7 +1554,38 @@ public final class S5MineMap {
         // [2026-10-24] 몬스터 배치(맵마다 시드로) -- 위치는 시각으로 정해지므로 여기서는 집 칸과 돌아다닐 칸만 정한다.
         int k = 0;
         for (S5MineMap m : out.values()) m.mobs = Collections.unmodifiableList(S5MineMobs.spawn(m, seed * 13 + 101 + k++));
+        for (String b : AWK_BASES) { S5MineMap bm = out.get(b); if (bm != null) out.put(awkId(b), bm.awkCopy()); } // [2026-12-07] 각성 보스 전용 전투 장소(맨 뒤 -- 앞 맵 시드와 무관)
         return Collections.unmodifiableMap(out);
+    }
+
+    // ---- [2026-12-07] "각성 보스를 소환하면 전용 보스 전투 장소로 -- 맵 자체를 복사해서 똑같은 장소지만 복사본으로 이동, 일반 보스를 상대하는 사람은 거기서 부딪힐 일 없어"
+    //  성당 옛터 · 설산 봉우리 · 용암섬의 복사본(id = 원래 id + AWK_SUFFIX). 지형 · 포탈 · NPC · 몬스터 자리는 원래 맵과 같고(몬스터 목록도 같은 것을 쓴다),
+    //  맵 버전(id가 들어간다)이 달라 몬스터 상태 · 접속 인원 · 소환은 따로다. IDS에는 넣지 않는다(포탈로는 못 가고 소환사 창으로만 -- 화면이 미리 받지도 않는다).
+    //  맵 규칙(대주교 기둥 · 얼음 장막 · 용암 등)은 baseId()로 원래 맵처럼 돈다.
+    public static final String AWK_SUFFIX = "_awk";
+    static final String[] AWK_BASES = { RUINS, PEAK, ISLE7 };
+    String base; // 복사본이면 원래 맵 id
+    /** 원래 맵 id(복사본이 아니면 자기 id). */
+    public String baseId() { return base != null ? base : id; }
+    public boolean isAwkCopy() { return base != null; }
+    public static boolean isAwkCopy(String id) { return id != null && id.endsWith(AWK_SUFFIX); }
+    /** 그 맵의 각성 전투 장소 id(복사본이 없는 맵이면 null). */
+    public static String awkId(String baseId) { for (String b : AWK_BASES) if (b.equals(baseId)) return b + AWK_SUFFIX; return null; }
+    /** 원래 맵의 모든 값을 옮겨 담은 복사본(지형/광석 배열은 새로). 캐시(version 등)는 비운 채로. */
+    private S5MineMap awkCopy() {
+        char[][] t = new char[h][]; for (int y = 0; y < h; y++) t[y] = terrain[y].clone();
+        byte[][] o = new byte[h][]; for (int y = 0; y < h; y++) o[y] = ore[y].clone();
+        S5MineMap c = new S5MineMap(id + AWK_SUFFIX, name + " (각성)", dark, w, h, spawnX, spawnY, t, o, new ArrayList<>(portals));
+        for (java.lang.reflect.Field f : S5MineMap.class.getDeclaredFields()) {
+            int md = f.getModifiers();
+            if (java.lang.reflect.Modifier.isStatic(md) || java.lang.reflect.Modifier.isFinal(md)) continue;
+            String fn = f.getName();
+            if (fn.equals("version") || fn.equals("hasOre") || fn.equals("noOreRuns") || fn.equals("soloFlag") || fn.equals("portals") || fn.equals("base")) continue;
+            try { f.setAccessible(true); f.set(c, f.get(this)); } catch (Exception ignore) { }
+        }
+        c.chestRich.putAll(chestRich);
+        c.base = id;
+        return c;
     }
 
     private static S5MineMap relink(S5MineMap m, List<Portal> portals, List<Npc> npcs) {

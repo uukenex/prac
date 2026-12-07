@@ -2271,7 +2271,9 @@ var TowerMine = (function () {
   var NB_ZN = { 28: '🔱 할버드 내려찍기', 29: '🌙 반달 베기', 30: '🐎 돌진 찌르기', 31: '💀 죽음의 휩쓸기', 32: '🌋 지진 💫', 33: '💦 물대포', 34: '🌊 꼬리 물벼락', 35: '〰️ 수염 휘두르기', 36: '👄 통째로 삼키기', 37: '🫧 소화액', 38: '🔱 할버드 후려치기', /* [2026-12-06] 각성 보스 */ 39: '⚡ 각성 파동', 40: '☄️ 화산탄', 41: '🪞 거울 서리 💫', 42: '🧊 절대영도 💫', 43: '🌋 용암 해일', 44: '🛡️ 반사', 45: '💥 얼음 장막 대폭발' };
   // ---- [2026-12-06] 각성 보스 -- 위치 알림 awk(서버 mineAwkState): 광폭화(rage), 어둠의 기둥(pil), 얼음 거울(mir), 눈보라(bliz/fires), 절대영도(zero), 용암 해일(surge), 분노의 갑주(armor), 소식(msg)
   var awkSt = null, awkMsgSeen = 0, awkPilFx = [], awkZeroFlash = 0, AWK_MAPS = { ruins: 1, snowpeak: 1, isle7: 1 };
-  function awkOn() { return !!(awkSt && map && AWK_MAPS[map.id]); }
+  function awkOn() { return !!(awkSt && map && AWK_MAPS[mapBase()]); }
+  /** [2026-12-07] 각성 전투 장소(맵 복사본)는 원래 맵 id(서버 base)로 -- 기둥 · 장막 · 용암 같은 규칙과 그림. */
+  function mapBase() { return map ? (map.base || map.id) : ''; }
   function awkNotice() {
     if (!awkOn()) return;
     if (awkSt.msg && awkSt.msgAt !== awkMsgSeen) { awkMsgSeen = awkSt.msgAt; if (nowSrv() - awkSt.msgAt < 5000) { flashT0 = performance.now(); msg(awkSt.msg, 3400); } }
@@ -2290,7 +2292,7 @@ var TowerMine = (function () {
   function awkPilAt(x, y) { return (awkSt.pil || []).some(function (p) { return p[0] === x && p[1] === y; }); }
   /** [2026-12-07] "기둥이 반짝이기만 하고 부서지지 않아" -- 바라보는 칸이 기둥이면 그쪽, 아니면 바로 옆(상하좌우) 기둥 쪽. 없으면 null. */
   function awkPillarDir() {
-    if (!awkOn() || !map || map.id !== 'ruins' || !(awkSt.pil || []).length) return null;
+    if (!awkOn() || !map || mapBase() !== 'ruins' || !(awkSt.pil || []).length) return null;
     var dv = AWK_DV[P.dir];
     if (dv && awkPilAt(P.x + dv[0], P.y + dv[1])) return P.dir;
     for (var k in AWK_DV) if (awkPilAt(P.x + AWK_DV[k][0], P.y + AWK_DV[k][1])) return k;
@@ -2298,7 +2300,7 @@ var TowerMine = (function () {
   }
   function awkPillarHere() { return !!awkPillarDir(); }
   // [2026-12-07] 얼음 장막(설산 봉우리) -- wall = [상자 x0, y0, x1, y1, 거리 r, 다음 좁혀질 시각, 친 수, 깨질 수]. 상자에서 체비셰프 거리 r인 칸이 얼음벽(못 지나감, 곡괭이로 친다)
-  function awkWall() { return awkOn() && map.id === 'snowpeak' && awkSt.wall ? awkSt.wall : null; }
+  function awkWall() { return awkOn() && mapBase() === 'snowpeak' && awkSt.wall ? awkSt.wall : null; }
   function awkWallD(w, x, y) { var dx = 2 * x + 1 - (w[0] + w[2] + 1), dy = 2 * y + 1 - (w[1] + w[3] + 1); return Math.floor(Math.sqrt(dx * dx + dy * dy) / 2); } // [2026-12-07] 둥글게(서버 mineAwkWallD와 같은 식)
   function awkWallAt(x, y) { var w = awkWall(); return !!(w && awkWallD(w, x, y) === w[4]); }
   function awkWallDir() {
@@ -2346,7 +2348,7 @@ var TowerMine = (function () {
       if (zl <= 0 && zl > -700 && awkZeroFlash !== z[4]) awkZeroFlash = z[4];
     }
     if (A.surge) awkSurgeDraw(A.surge, tn, now, TS, camX, camY);
-    if (A.wall && map.id === 'snowpeak') awkWallDraw(A.wall, tn, now, TS, camX, camY); // [2026-12-07] 얼음 장막
+    if (A.wall && mapBase() === 'snowpeak') awkWallDraw(A.wall, tn, now, TS, camX, camY); // [2026-12-07] 얼음 장막
     if (A.bliz > tn && A.fires) A.fires.forEach(function (f, i) { awkFireDraw(f[0] * TS - camX, f[1] * TS - camY, TS, now + i * 137); });
     (A.pil || []).forEach(function (p) { awkPillarDraw(p, TS, camX, camY, now); });
     awkPilFx = awkPilFx.filter(function (f) { return performance.now() - f.t0 < 900; });
@@ -2513,7 +2515,7 @@ var TowerMine = (function () {
   }
   /** 보스 앞 -- 분노의 갑주(반사) 동안 주황 육각 방패가 일렁인다. */
   function awkAuraFront(mx, my, TS, bf, now, camX, camY) {
-    if ((awkSt.pil || []).length && map && map.id === 'ruins') { // [2026-12-07] 어둠의 기둥이 대주교를 지킨다 -- 기둥마다 보랏빛 줄기 + 방패 글씨
+    if ((awkSt.pil || []).length && map && mapBase() === 'ruins') { // [2026-12-07] 어둠의 기둥이 대주교를 지킨다 -- 기둥마다 보랏빛 줄기 + 방패 글씨
       var bcx = mx + TS * bf / 2, bcy = my + TS * bf / 2 - TS * 0.2;
       ctx.save(); ctx.lineWidth = 2.5 * dpr; ctx.setLineDash([6 * dpr, 5 * dpr]); ctx.lineDashOffset = -now / 20;
       awkSt.pil.forEach(function (p, i) { var px = (p[0] + 0.5) * TS - (camX || 0), py = (p[1] - 0.3) * TS - (camY || 0); ctx.strokeStyle = 'rgba(190,110,255,' + (0.45 + 0.3 * Math.sin(now / 150 + i)) + ')'; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(bcx, bcy); ctx.stroke(); });
@@ -2800,8 +2802,8 @@ var TowerMine = (function () {
     }
     if (nbDk && nbDk.on && map && map.id === nbDk.host) band('💀 몰락한 용병왕' + (nbDk.mounted ? ' 🐎 기마' : '') + (nbDk.shield > 0 ? ' · 🛡️ 보호막 ' + nbDk.shield + '% -- 피해 무효! (언데드 용병 15마리마다 -20%)' : nbDk.shieldBack ? ' · 💥 보호막이 깨졌다! ' + Math.max(0, Math.ceil((nbDk.shieldBack - nowSrv()) / 1000)) + '초 뒤 다시' : '') + ' · 남은 ' + nbClock((nbDk.move || nbDk.end) - tn), '#d8c8ff', top);
     if (awkWall()) { var aw = awkWall(), awl = Math.max(0, Math.ceil((aw[5] - tn) / 1000)), aws = 2 * aw[4]; band('🧊 얼음 장막 지름 ' + aws + ' · ' + awl + '초 뒤 좁혀져요 · 여왕에게 닿으면 대폭발(약 ' + (Math.max(0, aw[4] - 1) * 10 + awl) + '초 뒤) · 벽 옆에서 ⛏️/⚔️로 부수기 ' + aw[6] + ' / ' + aw[7], aw[4] <= 3 ? '#ffd0d0' : '#d0f0ff'); } // [2026-12-07]
-    if (awkOn() && map.id === 'ruins' && (awkSt.pil || []).length) band('🕯️ 어둠의 기둥 ' + awkSt.pil.length + '개 -- ' + (awkSt.pilUntil ? Math.max(0, Math.ceil((awkSt.pilUntil - tn) / 1000)) + '초 안에 못 부수면 대주교의 환영이 돼요 · ' : '') + '서 있는 동안 대주교 피해 1/10 · 기둥 옆에서 ⛏️/⚔️로 ' + ((awkSt.pil[0] || [])[3] || 4) + '번', awkSt.pilUntil && awkSt.pilUntil - tn < 8000 ? '#ffb0d0' : '#e0c0ff');
-    if (awkOn() && map.id === 'ruins' && awkSt.cloneUntil > tn) band('👤 대주교의 환영 -- 본체와 같은 힘 · 체력 절반 · ' + Math.ceil((awkSt.cloneUntil - tn) / 1000) + '초 뒤 사라져요(본체가 쓰러져도)', '#d8b8ff'); // [2026-12-07] // [2026-12-07]
+    if (awkOn() && mapBase() === 'ruins' && (awkSt.pil || []).length) band('🕯️ 어둠의 기둥 ' + awkSt.pil.length + '개 -- ' + (awkSt.pilUntil ? Math.max(0, Math.ceil((awkSt.pilUntil - tn) / 1000)) + '초 안에 못 부수면 대주교의 환영이 돼요 · ' : '') + '서 있는 동안 대주교 피해 1/10 · 기둥 옆에서 ⛏️/⚔️로 ' + ((awkSt.pil[0] || [])[3] || 4) + '번', awkSt.pilUntil && awkSt.pilUntil - tn < 8000 ? '#ffb0d0' : '#e0c0ff');
+    if (awkOn() && mapBase() === 'ruins' && awkSt.cloneUntil > tn) band('👤 대주교의 환영 -- 본체와 같은 힘 · 체력 절반 · ' + Math.ceil((awkSt.cloneUntil - tn) / 1000) + '초 뒤 사라져요(본체가 쓰러져도)', '#d8b8ff'); // [2026-12-07] // [2026-12-07]
     if (nbDk && nbDk.on && map && map.id === nbDk.host) { } else if (nbGroundHere()) band('💀 언데드 땅 -- 초당 체력 1% + 3만 · 모든 회복 -50% · 용병 공격 속도 -50% · ' + nbClock(nbGround()[3] - tn) + ' 뒤 사라져요', '#b8ffe8', top); // [2026-12-02]
     if (!lakeOn()) return;
     var L = lakeSt;
@@ -3908,7 +3910,7 @@ var TowerMine = (function () {
     var mmb = $('mineMercMenu'), mmShow = st && st.mercs ? '' : 'none'; // [2026-11-06] 용병 관리 메뉴(지금은 관리자만)
     if (mmb && mmb.style.display !== mmShow) mmb.style.display = mmShow;
     // [2026-10-28] "광석 캐기가 불가능한 지역에서는 캐기 버튼을 없애도" -- 캘 칸 없는 맵은 ⛏️와 자동채광 숨김(⚔️는 그대로)
-    var digShow = map.noDig && !map.trees && !FISH_MAPS[map.id] && !awkPillarHere() && !awkWall() && !(awkOn() && map.id === 'ruins' && (awkSt.pil || []).length) ? 'none' : ''; // [2026-12-07] 성당 옛터는 캘 광석이 없어 ⛏️가 숨겨져 기둥을 못 쳤다 // [2026-11-11] 하피의 둥지 -- 캐기 버튼 = 곡괭이로 나무 찍기 // [2026-11-20] "나루터는 낚시가 안 돼" -- 낚시 지역이면 버튼(낚시)
+    var digShow = map.noDig && !map.trees && !FISH_MAPS[map.id] && !awkPillarHere() && !awkWall() && !(awkOn() && mapBase() === 'ruins' && (awkSt.pil || []).length) ? 'none' : ''; // [2026-12-07] 성당 옛터는 캘 광석이 없어 ⛏️가 숨겨져 기둥을 못 쳤다 // [2026-11-11] 하피의 둥지 -- 캐기 버튼 = 곡괭이로 나무 찍기 // [2026-11-20] "나루터는 낚시가 안 돼" -- 낚시 지역이면 버튼(낚시)
     if (el.dig.style.display !== digShow) el.dig.style.display = digShow;
     if (el.auto) { var autoShow = map.noDig || map.vein ? 'none' : ''; if (el.auto.style.display !== autoShow) { el.auto.style.display = autoShow; if ((map.noDig || map.vein) && auto) setAuto(false); } } // [2026-10-28] 설산 동굴은 자동채광 없음
     if (now - hpShownT > 500) { hpShownT = now; renderHp(); }
@@ -4063,18 +4065,25 @@ var TowerMine = (function () {
     var left = (d.readyAt || 0) - nowSrv(), can = !d.up && left <= 0;
     h += '<div class="mine-smith-say">👑 <b>' + escAttr(d.boss) + '</b> -- ' + (d.up ? '지금 나와 있어요!' : can ? '지금 불러낼 수 있어요.' : callHhmm(d.readyAt) + '부터 다시 부를 수 있어요 (' + callLeftTxt(left) + ' 뒤).')
         + '<br><small>한 번 부르면 ' + Math.round((d.cdMin || 120) / 60) + '시간 뒤에 다시 부를 수 있어요. 사람마다 따로예요.</small></div>';
+    if (d.awkLive) h += '<div class="mine-smith-say" style="border:1px solid #c88aff">⚡ <b>각성 전투 진행 중</b>' + (d.awkBy ? ' -- ' + escAttr(d.awkBy) + ' 님이 불렀어요' : '') + '<br><small>' + (d.awkJoin ? '같은 장소의 각성 전투 장소로 따라 들어갈 수 있어요(일반 보스와 따로).' : '진환생 ' + (d.awkLv || 150) + '레벨부터 들어갈 수 있어요.') + '</small></div>'; // [2026-12-07]
     if (d.awkOk) h += '<div class="mine-smith-say" style="border:1px solid #c88aff">⚡ <b>각성 소환</b> -- Lv.' + (d.awkBossLv || 150) + ', 호수 대왕 메기 이상으로 강하고 광폭화와 새로운 기술을 써요(여럿이 함께!). 쓰러뜨리면 <b>진 ' + (d.boss === '타락한 대주교' ? '어둠' : d.boss === '얼음 여왕' ? '얼음' : '화산') + '의 심장</b>(진환생 ' + (d.awkLv || 150) + '레벨부터)!'
         + '<br><small>' + (d.awkCan ? '보통 소환과 같은 쿨타임을 써요.' : '진환생 ' + (d.awkLv || 150) + '레벨부터 부를 수 있어요.') + '</small></div>'; // [2026-12-06]
     return h + '<div class="mine-smith-menu"><button type="button" ' + (can && !bossCallBusy ? '' : 'disabled ') + 'onclick="TowerMine.bossCall()">👑 보스 소환</button>'
-      + (d.awkOk ? '<button type="button" ' + (can && d.awkCan && !bossCallBusy ? '' : 'disabled ') + 'onclick="TowerMine.bossCall(\'awake\')">⚡ 각성 소환</button>' : '') + '</div>';
+      + (d.awkOk && !d.awkLive ? '<button type="button" ' + (left <= 0 && d.awkCan && !bossCallBusy ? '' : 'disabled ') + 'onclick="TowerMine.bossCall(\'awake\')">⚡ 각성 소환</button>' : '') /* [2026-12-07] 각성은 일반 보스와 따로(나와 있어도 부를 수 있다) */
+      + (d.awkLive && d.awkJoin ? '<button type="button" ' + (!bossCallBusy ? '' : 'disabled ') + 'onclick="TowerMine.bossCall(\'awakejoin\')">⚡ 들어가기</button>' : '') + '</div>';
   }
   function bossCallGo(act) {
     if (bossCallBusy) return;
     bossCallBusy = true;
     if (smithOpen && smithView === 'bosscall') renderSmith(smithNpc);
-    api('/api/tower-mine-bosscall?action=' + (act === 'awake' ? 'awake' : 'call')).then(function (d) { // [2026-12-06] 각성 소환
+    api('/api/tower-mine-bosscall?action=' + (act === 'awake' || act === 'awakejoin' ? act : 'call')).then(function (d) { // [2026-12-06] 각성 소환 // [2026-12-07] 들어가기
       bossCallBusy = false;
       if (!d || d.tooFast) return;
+      if (d.ok && d.awkGo) { // [2026-12-07] 각성 전투 장소로 옮겨 감
+        closeSmith(); busy = true; var amsg = d.message;
+        api('/api/tower-mine').then(enterState).then(function () { fadeIn(null); flashT0 = performance.now(); msg(amsg, 4500); }).catch(function () { busy = false; fadeIn(null); });
+        return;
+      }
       if (d.ok) {
         closeSmith();
         if (bossNpc && map && bossNpc.m === map.id) bossNpc.at = d.at;
@@ -12148,7 +12157,7 @@ var TowerMine = (function () {
   }
   function dig(auto) { // [2026-11-20] auto = 자동채광 -- "자동채광 시 채광만(갑자기 낚시를 한대)": 물을 바라봐도 낚시하지 않고, 서버에도 낚시 말라고(dir 끝 !)
     if (el.menu && el.menu.classList.contains('open')) setMenu(false); // [2026-11-05]
-    if (map && !auto && ((map.id === 'ruins' && awkPillarHere()) || awkWallDir())) { awkDig(); return; } // [2026-12-07] + 얼음 장막 // [2026-12-06] 각성 대주교 -- 어둠의 기둥 부수기
+    if (map && !auto && ((mapBase() === 'ruins' && awkPillarHere()) || awkWallDir())) { awkDig(); return; } // [2026-12-07] + 얼음 장막 // [2026-12-06] 각성 대주교 -- 어둠의 기둥 부수기
     if (map && !auto && map.id === 'lake' && lakeDigHere()) { lakeDig(); return; } // [2026-12-01] 흔들바위 밀기 / 수염 붙잡기
     if (map && !auto && fishHere()) { fishCast(); return; } // [2026-11-18] 바다에선 채광 대신 낚시, [2026-11-19] 모두에게, 같은 날 물가에서 물을 바라보면 어디서나
     if (map && map.trees) { chopTree(); return; } // [2026-11-11] 하피의 둥지
