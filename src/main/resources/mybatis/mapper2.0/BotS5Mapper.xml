@@ -1302,7 +1302,7 @@
     <!-- [2026-11-18] 워프 포인트 내구도: 모든 유저가 함께 쓰는 값, 줄이 없으면 가득(200) -->
     <!-- [2026-11-20] DB 우편: 이 표에 한 줄 넣으면 배포 없이 우편함에(ddl/S55_MAIL.sql) -->
     <select id="selectS55Mails" resultType="hashmap">
-        SELECT MAIL_ID, TITLE, BODY, ITEMS, RECIPIENTS FROM TBOT_S55_MAIL WHERE USE_YN = 'Y' ORDER BY CREATED_AT, MAIL_ID
+        SELECT MAIL_ID, TITLE, BODY, ITEMS, RECIPIENTS FROM TBOT_S55_MAIL WHERE USE_YN = 'Y' AND CREATED_AT > SYSDATE - 3 ORDER BY CREATED_AT, MAIL_ID
     </select>
     <!-- [2026-11-27] 월드보스 보상 우편: 받는 사람 한 명, 받으면 줄을 지운다 -->
     <insert id="insertS55Mail">
@@ -1311,6 +1311,10 @@
     </insert>
     <delete id="deleteS55Mail">
         DELETE FROM TBOT_S55_MAIL WHERE MAIL_ID = #{mailId} AND RECIPIENTS = #{recipient, jdbcType=NVARCHAR}
+    </delete>
+    <!-- [2026-12-08] 안 받은 우편은 3일 뒤에 없어진다 -->
+    <delete id="deleteS55MailExpired">
+        DELETE FROM TBOT_S55_MAIL WHERE CREATED_AT &lt;= SYSDATE - 3
     </delete>
     <select id="selectS55WpDur" resultType="hashmap">
         SELECT WP_ID, DUR FROM TBOT_S55_WP_DUR

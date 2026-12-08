@@ -1748,6 +1748,10 @@ public class BotS5ServiceImpl extends S55MineServiceImpl implements BotS5Service
         return out;
     }
 
+    /** [2026-12-08] /광산현황 전체 순위에서도 같은 제외 목록을. */
+    @Override
+    List<String> mineRankExclude() { return rankExcludeUsers(); }
+
     @Override
     public String ranking(String userName) {
         List<String> ex = rankExcludeUsers(); // [2026-10-22] 관리자(테스트) 계정은 랭킹 집계에서 제외

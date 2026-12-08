@@ -2925,7 +2925,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 MINE_REWARD_FX.add(u);
                 MINE_SHRINE_REWARD_MSG.merge(u, "🎁 " + boss + "에게서 " + mgName(mp, 9, g) + "을(를) 얻었어요!! (" + mgEffText(mp, g) + ")", (a, b) -> a + " / " + b);
                 mineGossipAdd(mineNick(u) + " 님이 " + boss + "에게서 " + g + "성 용병 장비를 얻었대요!");
-                if (!isMineAdmin(u)) try { my.prac.core.util.S55AdminPush.notify("🎁 월드보스 용병 장비", mineNick(u) + " -- " + boss + "에게서 " + mgName(mp, 9, g)); } catch (Exception ignore) { }
+                if (!isMineAdmin(u) && !mineWbBagOn() /* [2026-12-08] 우편이면 보낼 때 한꺼번에 */) try { my.prac.core.util.S55AdminPush.notify("🎁 월드보스 용병 장비", mineNick(u) + " -- " + boss + "에게서 " + mgName(mp, 9, g)); } catch (Exception ignore) { }
             } catch (Exception e) { System.out.println("[광산] 월드보스 용병 장비 지급 실패: " + e.getMessage()); }
         }
     }
@@ -2948,6 +2948,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         java.util.LinkedHashMap<String, java.util.LinkedHashMap<String, Integer>> b = MINE_WB_BAG.get();
         MINE_WB_BAG.remove();
         if (b == null) return;
+        try { mineWbMailAlert(title, b); } catch (Exception ignore) { } // [2026-12-08]
         for (Map.Entry<String, java.util.LinkedHashMap<String, Integer>> e : b.entrySet()) {
             String u = e.getKey();
             if (e.getValue().isEmpty()) continue;
@@ -2962,6 +2963,24 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 for (Map.Entry<String, Integer> x : e.getValue().entrySet()) try { mineMailGive(u, x.getKey(), x.getValue()); } catch (Exception ignore) { }
             }
         }
+    }
+    /** [2026-12-08] "거룡/베히모스 처치 보상 및 참가 보상 획득 알림을 우편 받을 때 말고 보낼 때" -- 우편 한 번(처치 하나, 구간 하나)마다 관리자 알림 한 통.
+     *  같은 내용을 받는 사람끼리 묶는다(예: 햇빛석 1 -- 14명). 관리자 계정은 뺀다. */
+    void mineWbMailAlert(String title, java.util.LinkedHashMap<String, java.util.LinkedHashMap<String, Integer>> b) {
+        java.util.LinkedHashMap<String, List<String>> grp = new java.util.LinkedHashMap<>();
+        for (Map.Entry<String, java.util.LinkedHashMap<String, Integer>> e : b.entrySet()) {
+            if (e.getValue().isEmpty() || isMineAdmin(e.getKey())) continue;
+            StringBuilder its = new StringBuilder();
+            for (Map.Entry<String, Integer> x : e.getValue().entrySet()) its.append(its.length() > 0 ? " · " : "").append(mineMailItemName(x.getKey())).append(' ').append(x.getValue());
+            grp.computeIfAbsent(its.toString(), k -> new ArrayList<>()).add(mineNick(e.getKey()));
+        }
+        if (grp.isEmpty()) return;
+        StringBuilder body = new StringBuilder();
+        for (Map.Entry<String, List<String>> g : grp.entrySet()) {
+            List<String> who = g.getValue();
+            body.append(body.length() > 0 ? "\n" : "").append(who.size() > 5 ? String.join(", ", who.subList(0, 5)) + " 외 " + (who.size() - 5) + "명" : String.join(", ", who)).append(" -- ").append(g.getKey());
+        }
+        my.prac.core.util.S55AdminPush.notify("📮 " + title + " 우편 보냄", body.toString());
     }
     static boolean mineWbGearCode(String code) { return mineWeaponOf(code) != null || mineArmorOf(code) != null || MINE_ITEM_BH_PEARL.equals(code) || MINE_ITEM_BH_ORB.equals(code); }
     /** 우편 아이템 이름(장비 코드도). */
@@ -3578,7 +3597,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         { // [2026-11-24] "거룡이나 베히모스 장비 드랍되면 알려줘" -- 관리자 알림(관리자 본인 것은 빼고)
             MineWeapon aw = mineWeaponOf(code); if (aw == null) aw = mineArmorOf(code);
             String an = aw != null ? aw.name : MINE_ITEM_BH_PEARL.equals(code) ? "베히모스의 진주목걸이" : "베히모스의 수정구슬";
-            if (!isMineAdmin(u)) try { my.prac.core.util.S55AdminPush.notify("🗡️ 월드보스 장비", mineNick(u) + " -- " + boss + "에게서 " + an); } catch (Exception ignore) { }
+            if (!isMineAdmin(u) && !mineWbBagOn() /* [2026-12-08] 우편이면 보낼 때 한꺼번에(mineWbMailAlert) */) try { my.prac.core.util.S55AdminPush.notify("🗡️ 월드보스 장비", mineNick(u) + " -- " + boss + "에게서 " + an); } catch (Exception ignore) { }
         }
         int gb = MINE_ITEM_WYRM_TOOTH.equals(code) ? 1 : MINE_ITEM_WYRM_SKIN.equals(code) ? 2 : 0; // [2026-11-24] 게시판 -- 거룡 장비 기록(베히모스는 비공개라 안 남긴다)
         if (gb > 0 && !MINE_WB_POOL.test) try { String gk = MINE_ITEM_WBG + MINE_WB_POOL.cycle; dao.upsertMineItem(u, gk, it.getOrDefault(gk, 0) | gb); MINE_WB_BOARD_AT = 0; } catch (Exception ignore) { }
@@ -3716,10 +3735,15 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static boolean mineMailFor(String userName, Object[] q) { return q.length < 5 || q[4] == null || java.util.Arrays.asList((String[]) q[4]).contains(userName); }
     /** [2026-11-20] "우편 보내는 게 배포가 필요하니? 앞으로 DB로도" -- 코드 우편(MINE_MAILS) + DB 우편(TBOT_S55_MAIL, 60초 공유 캐시 -- /갱신으로 바로).
      *  DB 줄: ITEMS = "코드:개수,코드:개수", RECIPIENTS = "이름|이름"(비우면 모두). 같은 MAIL_ID가 코드에도 있으면 코드 것만. 읽기 실패해도 코드 우편은 그대로. */
+    // [2026-12-08] "우편함에 계속 남아 있는 건 지워 줘, 안 받으면 3일 뒤에 없어지게" -- DB 우편은 만든 지 3일(CREATED_AT)이 지나면 목록에서 빠지고(쿼리),
+    //  한 시간에 한 번 지운다(deleteS55MailExpired). 코드 우편(MINE_MAILS)은 모두 3일이 지나 더는 싣지 않는다(같은 번호의 DB 우편을 막는 데만 쓴다). 받은 우편은 목록에서 바로 빠진다(mineMailList).
+    static volatile long MINE_MAIL_PURGE_AT = 0;
     List<Object[]> mineMails() {
-        List<Object[]> l = new ArrayList<>(java.util.Arrays.asList(MINE_MAILS));
+        List<Object[]> l = new ArrayList<>();
         java.util.Set<String> ids = new java.util.HashSet<>();
         for (Object[] q : MINE_MAILS) ids.add((String) q[0]);
+        long pn = System.currentTimeMillis();
+        if (pn - MINE_MAIL_PURGE_AT > 3_600_000L) { MINE_MAIL_PURGE_AT = pn; try { int dn = dao.deleteS55MailExpired(); if (dn > 0) System.out.println("[광산] 3일 지난 우편 " + dn + "통 지움"); } catch (Exception e) { System.out.println("[광산] 지난 우편 지우기 실패: " + e.getMessage()); } }
         try {
             for (HashMap<String, Object> r : dao.selectS55Mails()) {
                 String id = strVal(r.get("MAIL_ID"), "").trim(), items = strVal(r.get("ITEMS"), "").trim(), rc = strVal(r.get("RECIPIENTS"), "").trim();
@@ -3737,7 +3761,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     List<HashMap<String, Object>> mineMailList(String userName, Map<String, Integer> items) {
         List<HashMap<String, Object>> l = new ArrayList<>();
         for (Object[] q : mineMails()) {
-            if (!mineMailFor(userName, q)) continue;
+            if (!mineMailFor(userName, q) || mineMailGot(q, items)) continue; // [2026-12-08] 받은 우편은 빼고
             HashMap<String, Object> m = new HashMap<>();
             m.put("id", q[0]); m.put("title", q[1]); m.put("body", q[2]); m.put("got", mineMailGot(q, items));
             List<HashMap<String, Object>> its = new ArrayList<>();
@@ -10872,6 +10896,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             dup = it.getOrDefault(code, 0) > 0;
             if (!dup) dao.upsertMineItem(userName, code, 1);
         }
+        if (!isMineAdmin(userName)) try { my.prac.core.util.S55AdminPush.notify("⚜️ 진 보스 장비", mineNick(userName) + " -- " + nm + (dup ? " (이미 있음)" : "")); } catch (Exception ignore) { } // [2026-12-08] "진보스 장비 획득 시 알림도"
         if (dup) {
             String hc = e == S5MineMobs.EL_DARK ? S5MineMap.TRUE_DARK_HEART_CODE : e == S5MineMobs.EL_ICE ? S5MineMap.TRUE_ICE_HEART_CODE : e == S5MineMobs.EL_FIRE ? S5MineMap.TRUE_VOLCANO_HEART_CODE : null;
             msg.append(" · 🧩 ").append(nm).append("이(가) 또 나왔지만 이미 가지고 있어요"); // [2026-12-07] "보상 심장 2개는 안 나오게" -- 겹친 부위를 진 심장으로 바꿔 주던 것 뺌(hc 안 씀)
@@ -12734,7 +12759,49 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         sb.append(NL).append(NL).append("⚔️ 싸우는 중 ").append(fighters).append("명");
         if (fighters == 0) sb.append(NL).append(" (없음)"); else sb.append(fightTxt);
         if (idleTxt.length() > 0) sb.append(NL).append(NL).append("🚶 돌아다니는 중 ").append(total - fighters).append("명").append(idleTxt);
-        return sb.toString();
+        return sb.toString() + mineRankChat(NL);
+    }
+    // ---- [2026-12-08] "/광산현황으로 전체 유저 레벨이랑 종합점수를 리스트로" -- 광산 유저 모두(Lv.1이고 처치 0인 사람, 랭킹 제외 관리자 빼고)를 종합점수 순으로.
+    //  종합점수 = 공격력(무기 포함, 화면 캐릭터 창과 같은 값) + 최대 체력(갑옷 포함) / 10 + 기술 단계 합(검기 · 돌개베기 8속성 + 필살기 3종, 각 최대 5) x 1,000 + 용병 레벨 합 x 100.
+    //  사람마다 아이템을 읽으니 60초 동안 글을 들고 있는다(/광산 · /광산현황이 함께 쓴다).
+    static volatile String MINE_RANK_TXT = null;
+    static volatile long MINE_RANK_AT = 0;
+    /** 랭킹에서 뺄 유저(BotS5ServiceImpl이 RANK_EXCLUDE_USERS로 덮는다). */
+    List<String> mineRankExclude() { return java.util.Collections.emptyList(); }
+    String mineRankChat(String NL) {
+        long now = System.currentTimeMillis();
+        String c = MINE_RANK_TXT;
+        if (c != null && now - MINE_RANK_AT < 60_000L) return c;
+        List<Object[]> rows = new ArrayList<>(); // {이름, 환생, 레벨, 점수}
+        try {
+            List<String> ex = mineRankExclude();
+            for (HashMap<String, Object> r : dao.selectAllMineUsers()) {
+                String u = strVal(r.get("USER_NAME"), "").trim();
+                int lv = mineLv(r);
+                if (u.isEmpty() || ex.contains(u) || (lv <= 1 && intVal(r.get("M_KILLS"), 0) <= 0)) continue;
+                Map<String, Integer> items = mineItems(u);
+                int rb = mineRebirth(items);
+                long atk = Math.round(mineAtkP(lv, items) * mineAtkMul(items) + mineWeaponFlat(items));
+                long hp = (long) mineHpMax(lv, rb) + MINE_ARMOR_HP_OF.getOrDefault(u, 0);
+                int sk = 0, ml = 0;
+                for (int e = 1; e <= 8; e++) sk += Math.max(0, Math.min(MINE_AURA_MAX, items.getOrDefault(mineAuraKey(false, e), 0))) + Math.max(0, Math.min(MINE_AURA_MAX, items.getOrDefault(mineWhirlKey(false, e), 0)));
+                for (int k = 0; k < 3; k++) sk += mineUltLv(items, k);
+                for (int k = 0; k <= MINE_MERC_K3; k++) ml += mineMercLv(items, k);
+                rows.add(new Object[] { u, rb, lv, atk + hp / 10 + sk * 1_000L + ml * 100L });
+            }
+        } catch (Exception e) { System.out.println("[광산] 순위 만들기 실패: " + e.getMessage()); return ""; }
+        rows.sort((a, b) -> Long.compare((Long) b[3], (Long) a[3]));
+        StringBuilder sb = new StringBuilder(NL).append(NL).append("📊 광산 전체 순위 (").append(rows.size()).append("명)");
+        String[] medal = { "🥇", "🥈", "🥉" };
+        for (int i = 0; i < rows.size(); i++) {
+            Object[] r = rows.get(i);
+            int rb = (Integer) r[1];
+            sb.append(NL).append(i < 3 ? medal[i] : (i + 1) + ".").append(' ').append(r[0]).append(" · ").append(rb > 0 ? mineRbName(rb) + " " : "").append("Lv.").append(r[2])
+              .append(" · ").append(String.format("%,d", (Long) r[3])).append("점");
+        }
+        sb.append(NL).append("※ 종합점수 = 공격력 + 최대 체력÷10 + 기술 단계×1,000 + 용병 레벨×100");
+        MINE_RANK_TXT = sb.toString(); MINE_RANK_AT = now;
+        return MINE_RANK_TXT;
     }
     /** [2026-11-28] 채팅 "/용병" -- 내 광산 용병(이름 · 직업 · 레벨 · 속성 · 장비 · 3차 스킬 열림)을 글로. 읽기만 한다(계정이 없으면 만들지 않는다). */
     public String mineMercChat(String userName) { return mineMercChat(userName, null); }

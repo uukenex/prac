@@ -302,6 +302,7 @@ public interface BotS5DAO {
     List<HashMap<String, Object>> selectS55Mails();
     int insertS55Mail(@Param("mailId") String mailId, @Param("title") String title, @Param("body") String body, @Param("items") String items, @Param("recipient") String recipient); // [2026-11-27] 월드보스 보상 우편
     int deleteS55Mail(@Param("mailId") String mailId, @Param("recipient") String recipient); // [2026-11-27] 받으면 지운다(한 번만)
+    int deleteS55MailExpired(); // [2026-12-08] 3일 지난 우편
     int mergeS55WpDur(@Param("wpId") String wpId, @Param("dur") int dur);
     int deleteOldS55FishLog(@Param("keepDays") int keepDays, @Param("batch") int batch); // [2026-11-18] DB 점검 5번
     /** [2026-12-01] 이번 맵 귀한 기록 -- 내가 캔 별빛석/달빛석 자리, 얻은 신화 장비(맵 리셋 때 비움). */
