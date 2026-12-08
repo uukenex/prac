@@ -1519,7 +1519,7 @@ var TowerMine = (function () {
     api('/api/tower-mine-archi?action=fishinv').then(function (d) { if (d && d.ok) { fishInvD = d; fishInvAt = Date.now(); } if (smithOpen && smithView === 'cook') renderSmith(smithNpc); }).catch(function () { });
   }
   function cookHtml() {
-    var h = npcHead('🍳 물고기 요리', false) + '<div class="mine-smith-say">한 종류 물고기 ' + FEAST_FISH + '마리로 만찬(10인분)을 차려요. 1시간 동안 놓여 있고, 먹으면 1시간 동안 공격력 · 최대 체력 · 경험치 · 드랍률 중 하나가 +20%(대성공 20% 확률이면 +30%). 만찬마다 효과가 무작위예요.<br><small>근처 빈자리(2x2)에 차려져요 · 보석물고기는 요리할 수 없어요</small></div>';
+    var h = npcHead('🍳 물고기 요리', false) + '<div class="mine-smith-say">한 종류 물고기 ' + FEAST_FISH + '마리로 만찬(10인분)을 차려요. 10분 동안 놓여 있고, 먹으면 1시간 동안 공격력 · 최대 체력 · 경험치 · 드랍률 중 하나가 +20%(대성공 20% 확률이면 +30%). 만찬마다 효과가 무작위예요.<br><small>근처 빈자리(2x2)에 차려져요 · 보석물고기는 요리할 수 없어요</small></div>';
     if (!fishInvD) return h + '<div class="mine-smith-say">🎣 어망을 여는 중...</div>';
     var rows = '';
     (fishInvD.fishInv || []).forEach(function (g) {
@@ -1585,6 +1585,15 @@ var TowerMine = (function () {
       ctx.drawImage(feastArt(f.great), sx, sy, w, w);
       for (var i = 0; i < 3; i++) { var ph = ((now / 1400 + i / 3) % 1), x = sx + w * (0.38 + i * 0.12) + Math.sin(now / 300 + i) * TS * 0.05, y = sy + w * 0.42 - ph * TS * 0.9; ctx.fillStyle = 'rgba(255,255,255,' + (0.45 * (1 - ph)).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(x, y, TS * (0.07 + ph * 0.08), 0, Math.PI * 2); ctx.fill(); } // 김
       if (f.great) { for (var j = 0; j < 4; j++) { var a = now / 700 + j * 1.6, r = w * 0.55; ctx.fillStyle = 'rgba(255,230,120,' + (0.5 + 0.4 * Math.sin(now / 200 + j)).toFixed(2) + ')'; ctx.fillRect(sx + w / 2 + Math.cos(a) * r, sy + w / 2 + Math.sin(a) * r * 0.6, Math.max(2, TS / 12), Math.max(2, TS / 12)); } }
+      var rem = Math.max(0, f.until - nowSrv()), rr = Math.min(1, rem / (f.ms || 600000)), gw = Math.round(w * 0.78), gh = Math.max(3, Math.round(TS * 0.12)), gx = Math.round(sx + (w - gw) / 2), gy = Math.round(sy - gh - TS * 0.06); // [2026-12-08] "만찬 위에 게이지 -- 사라지는 때"
+      if (rem > 0) {
+        ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(gx - 1, gy - 1, gw + 2, gh + 2);
+        ctx.fillStyle = rem < 60000 && Math.floor(now / 250) % 2 ? '#ff4a3a' : rr > 0.5 ? '#6ad86a' : rr > 0.2 ? '#ffd24a' : '#ff7a3a'; ctx.fillRect(gx, gy, Math.max(1, Math.round(gw * rr)), gh);
+        ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(gx, gy, Math.max(1, Math.round(gw * rr)), Math.max(1, Math.floor(gh / 3)));
+        var rs = Math.ceil(rem / 1000), rl = Math.floor(rs / 60) + ':' + ('0' + rs % 60).slice(-2), rfs = Math.max(9, Math.round(TS * 0.22));
+        ctx.font = 'bold ' + rfs + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)';
+        ctx.strokeText('⏳ ' + rl, sx + w / 2, gy - 1); ctx.fillStyle = rem < 60000 ? '#ff9a8a' : '#fff4e0'; ctx.fillText('⏳ ' + rl, sx + w / 2, gy - 1);
+      }
       var lb = f.icon + ' +' + f.pct + '% ' + f.left + '/10' + (f.ate ? ' ✓' : ''), fs = Math.max(10, Math.round(TS * 0.26));
       ctx.font = 'bold ' + fs + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)';
       ctx.strokeText(lb, sx + w / 2, sy + w * 0.2); ctx.fillStyle = f.great ? '#ffd24a' : '#ffe8c8'; ctx.fillText(lb, sx + w / 2, sy + w * 0.2);

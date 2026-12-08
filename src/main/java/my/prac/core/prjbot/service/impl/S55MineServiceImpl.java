@@ -14107,7 +14107,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_FEAST_ATK = 1, MINE_FEAST_HP = 2, MINE_FEAST_EXP = 3, MINE_FEAST_DROP = 4;
     static final String[] MINE_FEAST_NAME = { "", "공격력", "최대 체력", "경험치", "드랍률" }, MINE_FEAST_ICON = { "", "⚔️", "❤️", "✨", "🍀" };
     static final int MINE_FEAST_FISH = 20, MINE_FEAST_SERVE = 10, MINE_FEAST_PCT = 20, MINE_FEAST_GREAT_PCT = 20, MINE_FEAST_WP_R = 6;
-    static final long MINE_FEAST_MS = 60 * 60_000L, MINE_FEAST_BUFF_MS = 60 * 60_000L;
+    static final long MINE_FEAST_MS = 10 * 60_000L /* [2026-12-08] "깔아 둔 만찬은 10분"(1시간에서) */, MINE_FEAST_BUFF_MS = 60 * 60_000L;
     static final String MINE_ITEM_FEAST_EF = "FEAST_EF", MINE_ITEM_FEAST_PCT = "FEAST_PCT", MINE_ITEM_FEAST_UNTIL = "FEAST_UNTIL";
     static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_FEAST_HP_OF = new java.util.concurrent.ConcurrentHashMap<>(); // 유저 -> {%, 끝 ms}
     static final class Feast {
@@ -14142,7 +14142,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (!f.mapId.equals(mapId)) continue;
             HashMap<String, Object> m = new HashMap<>();
             m.put("id", f.id); m.put("x", f.x); m.put("y", f.y); m.put("ef", f.ef); m.put("name", MINE_FEAST_NAME[f.ef]); m.put("icon", MINE_FEAST_ICON[f.ef]);
-            m.put("pct", f.pct); m.put("great", f.great); m.put("left", f.left); m.put("until", f.until); m.put("cook", f.cook); m.put("fish", f.fish);
+            m.put("pct", f.pct); m.put("great", f.great); m.put("left", f.left); m.put("until", f.until); m.put("ms", MINE_FEAST_MS); m.put("cook", f.cook); m.put("fish", f.fish);
             if (userName != null && f.ate.contains(userName)) m.put("ate", true);
             l.add(m);
         }
@@ -14198,7 +14198,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             MINE_FEASTS.put(nf.id, nf);
         }
         HashMap<String, Object> out = mineGearResult(userName, true, (nf.great ? "🎉 대성공! " : "") + "🍲 " + fname + " " + MINE_FEAST_FISH + "마리로 만찬을 차렸어요! "
-                + MINE_FEAST_ICON[nf.ef] + " " + MINE_FEAST_NAME[nf.ef] + " +" + nf.pct + "% · " + MINE_FEAST_SERVE + "인분 · 1시간 동안 놓여 있어요. 눌러서 먹어요(먹으면 1시간).");
+                + MINE_FEAST_ICON[nf.ef] + " " + MINE_FEAST_NAME[nf.ef] + " +" + nf.pct + "% · " + MINE_FEAST_SERVE + "인분 · " + (MINE_FEAST_MS / 60_000L) + "분 동안 놓여 있어요. 눌러서 먹어요(먹으면 1시간).");
         out.put("feasts", mineFeastList(mapId, userName, now));
         out.put("feastGreat", nf.great);
         if (nf.great) out.put("rewardFlash", true);
