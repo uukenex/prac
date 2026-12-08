@@ -871,6 +871,12 @@
     .eq-pop-h small{ font-weight:600; opacity:.7; }
     .eq-pop-h button{ border:2px solid #f4f0e6; background:#a33a3a; color:#fff; cursor:pointer; padding:2px 8px; }
     .inv-head .eq-tabs{ flex-basis:100%; margin:8px 0 0; gap:4px; }
+    .inv-head .eq-tabs + .eq-tabs{ margin-top:4px; } /* [2026-12-09] 인벤토리 탭 두 줄 */
+    .ship-inv{ display:flex; align-items:center; gap:10px; margin:4px 0 8px; padding:8px; border:2px solid rgba(201,160,80,.6); border-radius:6px; background:linear-gradient(#244a6a, #16314a); }
+    .ship-inv-img{ width:184px; height:140px; image-rendering:pixelated; flex:none; max-width:55%; object-fit:contain; }
+    .ship-inv-info{ display:flex; flex-direction:column; gap:4px; min-width:0; flex:1; }
+    .ship-inv-info b{ font-size:15px; color:#ffe08a; }
+    .ship-inv-info small{ font-size:12px; color:#e8f2ff; }
     .minv-cat{ margin:0 0 10px; }
     .minv-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(128px, 1fr)); gap:6px; }
     .minv-item{ display:flex; align-items:center; gap:4px; padding:5px 6px; font-size:12px; background:rgba(255,255,255,.06); border:1px solid rgba(244,240,230,.25); }

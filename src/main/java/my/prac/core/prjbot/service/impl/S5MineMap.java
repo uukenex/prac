@@ -433,7 +433,7 @@ public final class S5MineMap {
      *  사막 = 토파즈 5% / 가넷 1%, 광산 동굴 = 스피넬 5% / 루비 1%. 요일 던전은 지역 보석 없음(요일석 + 다이아몬드만). */
     private static final Map<String, int[][]> GEM_DROPS = new LinkedHashMap<>();
     static {
-        GEM_DROPS.put(FIELD, new int[][] { { 0, 50 }, { 7, 10 } });
+        GEM_DROPS.put(FIELD, new int[][] { { 0, 50 }, { 7, 10 }, { 4, 50 }, { 5, 10 } }); // [2026-12-09] "사막에서 나오던 건 중앙 평원에서" -- 토파즈 5% · 가넷 1%(사막은 이제 유적 발굴만)
         GEM_DROPS.put(BEACH, new int[][] { { 3, 50 }, { 2, 10 } });
         GEM_DROPS.put(DESERT, new int[][] { { 4, 50 }, { 5, 10 } });
         GEM_DROPS.put(CAVE1, new int[][] { { 6, 50 }, { 1, 10 } });

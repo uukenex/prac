@@ -1278,7 +1278,7 @@ public class Season5ViewController {
     public ResponseEntity<?> apiTowerMineRuin(@RequestParam(value = "userName", defaultValue = "") String userName, @RequestParam(value = "action", defaultValue = "state") String action) {
         if (userName.trim().isEmpty()) return ResponseEntity.ok(new HashMap<String, Object>());
         HashMap<String, Object> out = s5Service.mineRuin(userName, action);
-        if (!"state".equals(action) && Boolean.TRUE.equals(out.get("ok"))) mineLog(userName, "[웹] 광산 사막 유적 " + action, String.valueOf(out.get("message")));
+        if (!"state".equals(action) && Boolean.TRUE.equals(out.get("ok")) && (!action.startsWith("dig") || Boolean.TRUE.equals(out.get("found")))) mineLog(userName, "[웹] 광산 사막 유적 " + action, String.valueOf(out.get("message"))); // [2026-12-09] 발굴은 입구가 나왔을 때만 기록(1초마다 쌓이지 않게)
         return ResponseEntity.ok(out);
     }
 

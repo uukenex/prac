@@ -1470,10 +1470,27 @@ var TowerMine = (function () {
     px(g, '#e0c890', 0, 12, 4, 2); px(g, '#e0c890', 12, 11, 4, 3); // 모래
     return outline(c, '#1a1410');
   }
-  /** [2026-12-07] 사막 유적 입구(판 사람에게만 -- ruinOpen {x, y, until}) -- 모래 속 사암 테두리 + 아래로 난 어두운 계단 + 금빛 숨결. */
-  var ruinOpen = null, ruinImg = null;
+  /** [2026-12-07] 사막 유적 입구(판 사람에게만 -- ruinOpen {x, y, until, map}) -- 모래 속 사암 테두리 + 아래로 난 어두운 계단 + 금빛 숨결. */
+  // [2026-12-09] "거대한 사막도 유적, 사막 지형은 땅 파기 대신 유적 발굴(돋보기) -- 횟수 제한 없이": 두 사막에선 ⛏️ 대신 🔍(ruinDig), 자동채광도 제자리 발굴
+  var RUIN_MAPS = { desert: 1, greatdesert: 1 }, ruinOpen = null, ruinImg = null, ruinBusyT = 0;
+  function ruinMapOf(r) { return (r && r.map) || 'desert'; }
+  function ruinDig(auto) {
+    if (!opened || busy || !map || P.moving) return;
+    var nw = performance.now();
+    if (nw - ruinBusyT < 950) return;
+    ruinBusyT = nw; busy = true; el.dig.disabled = true; P.digT0 = nw; P.swing = false;
+    var x = P.x, y = P.y;
+    api('/api/tower-mine-ruin?action=' + encodeURIComponent('dig:' + x + ':' + y + ':' + P.dir)).then(function (d) {
+      busy = false;
+      if (!d) return;
+      if (d.ruin) { ruinOpen = d.ruin; if (d.found) { flashT0 = performance.now(); setAuto(false); banner = { text: '🏺 유적 입구 발견!', t0: performance.now() }; } msg(d.message, 3600); return; }
+      if (d.tooFast) return;
+      if (d.ok) floats.push({ x: x, y: y - 0.3, text: '🔍 …', color: '#f4e2b8', t0: performance.now() });
+      else if (!auto) msg(d.message || '발굴하지 못했어요.');
+    }).catch(function () { busy = false; if (!auto) msg('요청 실패 -- 다시 시도해주세요.'); });
+  }
   function ruinDraw(now, TS, camX, camY) {
-    if (!ruinOpen || !map || map.id !== 'desert') return;
+    if (!ruinOpen || !map || map.id !== ruinMapOf(ruinOpen)) return;
     if (nowSrv() > ruinOpen.until) { ruinOpen = null; return; }
     if (!ruinImg) {
       ruinImg = mk(T, T); var g = ruinImg.getContext('2d');
@@ -1578,6 +1595,62 @@ var TowerMine = (function () {
     feastCv[k] = c;
     return c;
   }
+  // [2026-12-09] 바다 보급품 -- "바다 지형 맵에 지나가면 얻는 떠다니는 아이템(공격력 · 공속 2배 · 체력 회복 등 배 관련)": 서버가 1초 위치 알림으로 [id, x, y, 종류]를 보낸다.
+  //  1 💥 화약통(1분 화포 피해 +50%) / 2 🌬️ 순풍 깃발(1분 장전 2배) / 3 🧰 수리 상자(배 · 내 체력 30%) / 4 🛡️ 선체 방패(1분 배가 받는 피해 -50%). 물결 위에서 까딱이고 빛 고리가 돈다.
+  var seaItems = [], seaArtC = {}, SEA_ITEM_NAME = ['', '💥 화약통', '🌬️ 순풍 깃발', '🧰 수리 상자', '🛡️ 선체 방패'], SEA_ITEM_GLOW = ['', '255,150,60', '150,220,255', '140,240,150', '200,210,255'];
+  function seaItemArt(k) {
+    if (seaArtC[k]) return seaArtC[k];
+    var c = mk(32, 32), g = c.getContext('2d'), P = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w || 1, h || 1); };
+    if (k === 1) { // 화약통 -- 나무 통 + 쇠테 + 붉은 해골 딱지 + 불붙은 심지
+      P('#5a3418', 9, 9, 14, 19); P('#7a4a22', 8, 11, 16, 15); P('#8a5a2a', 10, 9, 12, 19); P('#a8743a', 12, 10, 3, 17); P('#4a2a12', 21, 10, 2, 17);
+      P('#3a3a44', 8, 12, 16, 2); P('#6a6a78', 9, 12, 14, 1); P('#3a3a44', 8, 22, 16, 2); P('#6a6a78', 9, 22, 14, 1);
+      P('#5a3418', 10, 8, 12, 2); P('#2a1a0c', 11, 8, 10, 1);
+      P('#c83a2a', 12, 15, 8, 6); P('#f0ead8', 14, 16, 4, 3); P('#2a1a0c', 14, 17, 1, 1); P('#2a1a0c', 17, 17, 1, 1); P('#f0ead8', 15, 19, 2, 1);
+      P('#2a2a2a', 16, 4, 1, 4); P('#2a2a2a', 17, 3, 1, 2); P('#ffd24a', 17, 1, 2, 2); P('#ff7a2a', 18, 0, 1, 1); P('#fff4b0', 17, 2, 1, 1); P('#ff7a2a', 19, 2, 1, 1);
+    } else if (k === 2) { // 순풍 깃발 -- 붉고 흰 부표 + 장대 + 바람에 펄럭이는 하늘색 깃발 + 바람 줄기
+      P('#c83a2a', 9, 20, 14, 4); P('#f4f0e6', 9, 24, 14, 3); P('#c83a2a', 10, 27, 12, 2); P('#e85a44', 10, 20, 4, 4); P('#ffffff', 10, 24, 4, 2);
+      P('#5a4a3a', 15, 4, 2, 17); P('#8a7a5a', 15, 4, 1, 17); P('#ffd24a', 15, 2, 2, 2);
+      P('#4ab0e8', 17, 5, 9, 2); P('#4ab0e8', 17, 7, 11, 2); P('#4ab0e8', 17, 9, 9, 2); P('#2a80c0', 17, 10, 7, 1); P('#bfe8ff', 18, 6, 6, 1); P('#ffffff', 20, 7, 2, 2);
+      P('#e8f8ff', 3, 6, 6, 1); P('#e8f8ff', 2, 9, 8, 1); P('#e8f8ff', 4, 12, 5, 1); P('#bfe8ff', 8, 5, 1, 1); P('#bfe8ff', 9, 8, 1, 1);
+    } else if (k === 3) { // 수리 상자 -- 나무 상자(판자 + 모서리 쇠) + 붉은 바탕 흰 십자 + 망치
+      P('#6a4428', 6, 10, 20, 17); P('#8a5a32', 7, 11, 18, 15); P('#a8743a', 7, 11, 18, 2); P('#5a3418', 7, 17, 18, 1); P('#5a3418', 7, 22, 18, 1);
+      P('#3a3a44', 6, 10, 3, 3); P('#3a3a44', 23, 10, 3, 3); P('#3a3a44', 6, 24, 3, 3); P('#3a3a44', 23, 24, 3, 3);
+      P('#d83a3a', 12, 13, 8, 9); P('#ffffff', 15, 14, 2, 7); P('#ffffff', 13, 16, 6, 2);
+      P('#8a6a3a', 21, 3, 2, 9); P('#6a6a78', 18, 2, 8, 3); P('#9aa4b0', 18, 2, 8, 1);
+    } else { // 선체 방패 -- 은빛 방패 + 금테 + 닻 문양, 아래 나무 뗏목
+      P('#6a4428', 6, 25, 20, 3); P('#8a5a32', 6, 25, 20, 1);
+      P('#c9a050', 7, 3, 18, 3); P('#c9a050', 6, 5, 20, 12); P('#c9a050', 8, 17, 16, 4); P('#c9a050', 11, 21, 10, 3); P('#c9a050', 14, 24, 4, 2);
+      P('#7a9ac8', 8, 5, 16, 11); P('#7a9ac8', 9, 16, 14, 4); P('#7a9ac8', 12, 20, 8, 3); P('#b8d0f0', 9, 5, 5, 9); P('#4a6a9a', 20, 6, 3, 13);
+      P('#ffe08a', 15, 7, 2, 11); P('#ffe08a', 12, 9, 8, 2); P('#ffe08a', 11, 15, 2, 2); P('#ffe08a', 19, 15, 2, 2); P('#ffe08a', 12, 17, 8, 1); P('#ffe08a', 14, 6, 4, 2);
+    }
+    return (seaArtC[k] = outline(c, '#140d0a'));
+  }
+  function seaItemsDraw(now, TS, camX, camY) {
+    if (!map || !map.boat) return;
+    seaItems.forEach(function (it) {
+      var k = it[3], sx = it[1] * TS - camX, sy = it[2] * TS - camY;
+      if (sx < -TS * 2 || sy < -TS * 2 || sx > el.cv.width + TS || sy > el.cv.height + TS) return;
+      var ph = now / 420 + it[0] * 1.7, bob = Math.sin(ph) * TS * 0.08, cx = sx + TS / 2, cy = sy + TS * 0.62, pl = 0.5 + 0.5 * Math.sin(now / 300 + it[0]);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.35 + 0.25 * pl).toFixed(2) + ')'; ctx.lineWidth = Math.max(1, TS / 18); // 물결 고리
+      ctx.beginPath(); ctx.ellipse(cx, cy + TS * 0.22, TS * (0.42 + 0.06 * pl), TS * 0.13, 0, 0, Math.PI * 2); ctx.stroke();
+      var gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, TS * 0.75); gr.addColorStop(0, 'rgba(' + SEA_ITEM_GLOW[k] + ',' + (0.35 + 0.25 * pl).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(' + SEA_ITEM_GLOW[k] + ',0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, TS * 0.75, 0, Math.PI * 2); ctx.fill();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(seaItemArt(k), Math.round(sx + TS * 0.08), Math.round(sy - TS * 0.12 + bob), Math.round(TS * 0.84), Math.round(TS * 0.84));
+      for (var s = 0; s < 2; s++) { var a = now / 600 + s * Math.PI + it[0]; ctx.fillStyle = 'rgba(255,255,230,' + (0.5 + 0.5 * Math.sin(now / 180 + s)).toFixed(2) + ')'; ctx.fillRect(Math.round(cx + Math.cos(a) * TS * 0.5), Math.round(cy - TS * 0.3 + Math.sin(a) * TS * 0.25), Math.max(1, TS / 16), Math.max(1, TS / 16)); }
+      ctx.restore();
+    });
+  }
+  function seaGot(g) {
+    var t = performance.now();
+    seaItems = seaItems.filter(function (it) { return !(it[1] === g.x && it[2] === g.y); });
+    floats.push({ x: g.x, y: g.y - 0.6, text: SEA_ITEM_NAME[g.k] || '🎁', color: '#fff0a8', big: true, t0: t });
+    msg('🎁 ' + (g.msg || '보급품을 건졌어요!'), 3000); flashT0 = t;
+    if (g.boatHp != null && st && st.archi) { st.archi.boatHp = g.boatHp; st.archi.boatHpMax = g.boatHpMax; }
+    try { luckHud(); } catch (e) { }
+  }
+  function seaBuffOn(k) { var b = st && st.seaBuff; return !!(b && b[k] && b[k] > nowSrv()); }
   function feastDraw(now, TS, camX, camY) {
     feasts.forEach(function (f) {
       var sx = f.x * TS - camX, sy = f.y * TS - camY, w = TS * 2;
@@ -1648,7 +1721,7 @@ var TowerMine = (function () {
   // [2026-12-08] "개미굴 진입 방식 -- 기존 진입 구역을 움직이다 보면 개미굴이 나타나고 늪처럼 구멍으로 빨리는데, 들어가면 진입" --
   //  사막 서쪽(ANT_FALL_X 왼쪽)을 걸으면 한 칸마다 ANT_HOLE_P 확률로 둘레 2~3칸에 개미 구멍(antHole)이 벌어진다. ANT_HOLE_MS 동안 열려 있고,
   //  ANT_PULL_R칸 안이면 ANT_PULL_MS마다 한 칸씩 구멍 쪽으로 끌려간다(걷는 것보다 느려서 벗어날 수 있다 -- 멀어지면 메워진다). 구멍 칸에 닿으면 개미굴로.
-  var ANT_HOLE_P = 0.02, ANT_HOLE_MS = 9000, ANT_PULL_MS = 650, ANT_PULL_R = 4, antHole = null, antPullDir = null;
+  var ANT_HOLE_P = 0.02, ANT_HOLE_MS = 60000 /* [2026-12-09] "개미굴은 한 번 발견되면 1분 정도 지속" (9초 -> 60초, 멀어져도 안 메워진다) */, ANT_PULL_MS = 650, ANT_PULL_R = 4, antHole = null, antPullDir = null;
   function antHoleOpen() {
     var c = [];
     for (var dy = -3; dy <= 3; dy++) for (var dx = -3; dx <= 3; dx++) {
@@ -1668,7 +1741,7 @@ var TowerMine = (function () {
     if (!antHole) return;
     if (!map || map.id !== 'desert' || busy || fade) { if (!map || map.id !== 'desert') antHole = null; return; }
     var dx = antHole.x - P.x, dy = antHole.y - P.y, d = Math.abs(dx) + Math.abs(dy);
-    if (now > antHole.until || d > ANT_PULL_R + 2) { antHole = null; msg('🏜️ 모래 구멍이 스르르 메워졌어요.', 1600); return; }
+    if (now > antHole.until) { antHole = null; if (d <= 12) msg('🏜️ 모래 구멍이 스르르 메워졌어요.', 1600); return; }
     if (d === 0 && !P.moving) { antHole = null; setAuto(false); flashT0 = now; travel('/api/tower-mine-antfall?mapId=desert&x=' + P.x + '&y=' + P.y, '모래가 꺼질 뻔했지만 무사했어요.'); return; }
     if (d > 0 && d <= ANT_PULL_R && !P.moving && now >= antHole.pullT && !smithOpen && !stunnedMe() && !frozenMe()) {
       var dir = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
@@ -4817,7 +4890,7 @@ var TowerMine = (function () {
     // [2026-10-24] 오른쪽 위 안내는 맵 리셋 시각만(대장장이 안내/보석 목록은 뺐다)
     regenText();
     el.dig.disabled = busy; // 내구도가 없어도 누를 수 있다(캐기는 dig()가 안내)
-    if (el.dig.firstChild && el.dig.firstChild.nodeType === 3) el.dig.firstChild.nodeValue = map && (fishHere() || (map.noDig && !map.trees && FISH_MAPS[map.id])) ? '🎣' : '⛏️'; // [2026-11-18] 바다에선 낚시, [2026-11-19] 모두에게
+    if (el.dig.firstChild && el.dig.firstChild.nodeType === 3) el.dig.firstChild.nodeValue = map && (fishHere() || (map.noDig && !map.trees && FISH_MAPS[map.id])) ? '🎣' : map && RUIN_MAPS[map.id] ? '🔍' : '⛏️'; // [2026-12-09] 사막 = 유적 발굴 // [2026-11-18] 바다에선 낚시, [2026-11-19] 모두에게
     if (el.atk) el.atk.disabled = busy;
   }
   // [2026-10-24] 광산 레벨/체력/경험치(체력은 서버가 준 시각부터 60초에 다 차게 화면도 같이 올린다)
@@ -5133,9 +5206,9 @@ var TowerMine = (function () {
     var mmb = $('mineMercMenu'), mmShow = st && st.mercs ? '' : 'none'; // [2026-11-06] 용병 관리 메뉴(지금은 관리자만)
     if (mmb && mmb.style.display !== mmShow) mmb.style.display = mmShow;
     // [2026-10-28] "광석 캐기가 불가능한 지역에서는 캐기 버튼을 없애도" -- 캘 칸 없는 맵은 ⛏️와 자동채광 숨김(⚔️는 그대로)
-    var digShow = map.noDig && !map.trees && !FISH_MAPS[map.id] && !awkPillarHere() && !awkWall() && !(awkOn() && mapBase() === 'ruins' && (awkSt.pil || []).length) ? 'none' : ''; // [2026-12-07] 성당 옛터는 캘 광석이 없어 ⛏️가 숨겨져 기둥을 못 쳤다 // [2026-11-11] 하피의 둥지 -- 캐기 버튼 = 곡괭이로 나무 찍기 // [2026-11-20] "나루터는 낚시가 안 돼" -- 낚시 지역이면 버튼(낚시)
+    var digShow = map.noDig && !map.trees && !FISH_MAPS[map.id] && !RUIN_MAPS[map.id] && !awkPillarHere() && !awkWall() && !(awkOn() && mapBase() === 'ruins' && (awkSt.pil || []).length) ? 'none' : ''; // [2026-12-07] 성당 옛터는 캘 광석이 없어 ⛏️가 숨겨져 기둥을 못 쳤다 // [2026-11-11] 하피의 둥지 -- 캐기 버튼 = 곡괭이로 나무 찍기 // [2026-11-20] "나루터는 낚시가 안 돼" -- 낚시 지역이면 버튼(낚시)
     if (el.dig.style.display !== digShow) el.dig.style.display = digShow;
-    if (el.auto) { var autoShow = map.noDig || map.vein ? 'none' : ''; if (el.auto.style.display !== autoShow) { el.auto.style.display = autoShow; if ((map.noDig || map.vein) && auto) setAuto(false); } } // [2026-10-28] 설산 동굴은 자동채광 없음
+    if (el.auto) { var autoShow = (map.noDig && !RUIN_MAPS[map.id]) || map.vein ? 'none' : ''; if (el.auto.style.display !== autoShow) { el.auto.style.display = autoShow; if ((map.noDig || map.vein) && auto) setAuto(false); } } // [2026-10-28] 설산 동굴은 자동채광 없음
     if (now - hpShownT > 500) { hpShownT = now; renderHp(); }
     var twLk = twLocked(); // [2026-11-16] 탑 전투방 문 -- 막 열렸으면 문 앞에 알림
     if (twDoorWas && !twLk && map.tower && st && st.twRun && st.twRun.type === 'C') { flashT0 = now; floats.push({ x: map.w - 3, y: Math.floor(map.h / 2) - 0.8, text: '🚪 문이 열렸어요!', color: '#9fe0ff', big: true, t0: now }); }
@@ -5149,7 +5222,7 @@ var TowerMine = (function () {
       P.moving = false; P.x = P.tx; P.y = P.ty;
       showCoord(); drawMini();
       antFallCheck(); // [2026-10-28] 사막 서쪽 -- 개미굴
-      if (ruinOpen && map && map.id === 'desert' && P.x === ruinOpen.x && P.y === ruinOpen.y && !busy && !fade) { var ro0 = ruinOpen; ruinOpen = null; setAuto(false); travel('/api/tower-mine-ruin?action=' + encodeURIComponent('enter:' + P.x + ':' + P.y), '🏺 유적에 들어가지 못했어요.', function (d) { if (!d || (!d.ok && !d.gone)) ruinOpen = ro0; }); } // [2026-12-09] 밟은 칸을 함께 보내고, 못 들어가면(입구가 묻힌 게 아니면) 입구를 다시 보인다 // [2026-12-07] 유적 입구를 밟으면
+      if (ruinOpen && map && map.id === ruinMapOf(ruinOpen) && P.x === ruinOpen.x && P.y === ruinOpen.y && !busy && !fade) { var ro0 = ruinOpen; ruinOpen = null; setAuto(false); travel('/api/tower-mine-ruin?action=' + encodeURIComponent('enter:' + P.x + ':' + P.y), '🏺 유적에 들어가지 못했어요.', function (d) { if (!d || (!d.ok && !d.gone)) ruinOpen = ro0; }); } // [2026-12-09] 밟은 칸을 함께 보내고, 못 들어가면(입구가 묻힌 게 아니면) 입구를 다시 보인다 // [2026-12-07] 유적 입구를 밟으면
       if (twSpikeCell(P.x, P.y)) twSpikeStep(now); // [2026-11-16] 탑 함정방 가시
     }
     if (!P.moving && !busy && now - P.digT0 > 380) {
@@ -5169,6 +5242,7 @@ var TowerMine = (function () {
         d = null;
       }
       if (!d && auto && !smithOpen && !fade && !helmetBlocked()) { // [2026-10-24] 자동채광
+        if (RUIN_MAPS[map.id]) { dig(true); return; } // [2026-12-09] 사막 -- 자동 발굴(제자리, 내구도 안 씀)
         if (st.durability < 1) setAuto(false, '⛏️ 곡괭이 내구도가 다 닳아 자동채광을 멈췄어요.');
         else if (minable(P.x, P.y) && autoFar(P.x, P.y)) { dig(true); return; }
         else {
@@ -8210,7 +8284,9 @@ var TowerMine = (function () {
   function equipHtml() {
     var tab = function (id, label) { return '<button type="button" class="' + (equipTab === id ? 'on' : '') + '" onclick="TowerMine.equipTab(\'' + id + '\')">' + label + '</button>'; };
     var h = '<div class="mine-smith-head inv-head">🎒 인벤토리 <span><button type="button" class="mine-close" onclick="TowerMine.closeSmith()">✖ 닫기</button></span>'
-        + '<div class="eq-tabs">' + tab('gear', '⚔️ 장비') + tab('look', '👗 치장') + tab('skill', '🌀 스킬') + tab('fish', '🎣 낚시') + tab('etc', '📦 기타') + '</div></div>';
+        + '<div class="eq-tabs">' + tab('gear', '⚔️ 장비') + tab('look', '👗 치장') + tab('skill', '🌀 스킬') + '</div>' // [2026-12-09] "인벤토리 탭을 두 줄로 -- 장비 치장 스킬 / 배 낚시 기타"
+        + '<div class="eq-tabs">' + tab('ship', '⛵ 배') + tab('fish', '🎣 낚시') + tab('etc', '📦 기타') + '</div></div>';
+    if (equipTab === 'ship') return h + shipInvHtml(); // [2026-12-09] 내 배(그림 + 강화)
     if (equipTab === 'fish') return h + fishInvHtml(); // [2026-11-19] 낚시(성급별)
     if (equipTab === 'etc') return h + invEtcHtml();
     if (equipTab === 'skill') return h + skillHtml(); // [2026-11-04] 검기
@@ -8255,6 +8331,19 @@ var TowerMine = (function () {
     return '<div class="doll-slot on" style="cursor:default"><b>🎣 낚시</b><span><span style="color:' + (fc[g.rodG] || '#fff') + '">' + escAttr(g.rod) + '</span> · <span style="color:' + (fc[g.bobG] || '#fff') + '">' + escAttr(g.bob) + '</span>'
         + (st.fishDur != null ? '<br><small>내구도 ' + st.fishDur + ' / ' + (st.fishDurMax || 100) + '</small>' : '') + '</span></div>';
   }
+  /** [2026-12-09] "장비에 세트 장비 일괄 착용 버튼" -- 진 속성 장비(검 · 갑주 · 장갑 · 반지)를 2개 이상 가진 속성마다 한 줄: 가진 수 / 낀 수, 누르면 서버가 안 낀 것만 차례로 낀다. */
+  function tsSetHtml() {
+    var own = {}, worn = {};
+    (st.equip || []).forEach(function (q) { var m = /^TS_([WAGR])([1-8])$/.exec(q.code || ''); if (!m) return; var e = +m[2]; own[e] = (own[e] | 0) + 1; if (q.worn) worn[e] = (worn[e] | 0) + 1; });
+    var h = '';
+    for (var e = 1; e <= 8; e++) {
+      if ((own[e] | 0) < 2) continue;
+      var w = worn[e] | 0, all = w >= own[e];
+      h += '<div class="mine-smith-row"><span class="nm">' + ELEM_ICON[e] + ' 진 ' + ELEM_NAME[e] + ' 세트<small>가진 ' + own[e] + ' / 4부위 · 끼고 있는 ' + w + '개' + (own[e] >= 2 ? ' · 세트 ' + Math.min(4, own[e]) + '개 효과' : '') + '</small></span>'
+          + (all ? '<span class="mine-worn">모두 착용 중</span>' : '<button type="button" onclick="TowerMine.equipRing(\'tsset:' + e + '\')">일괄 착용</button>') + '</div>';
+    }
+    return h ? '<div class="mine-smith-say" style="margin-top:8px">🧩 세트 장비 일괄 착용</div>' + h : '';
+  }
   function dollHtml() {
     var slot = function (sl) {
       var rows = (st.equip || []).filter(function (e) { return e.slot === sl.id; }), w = rows.filter(function (e) { return e.worn; })[0];
@@ -8265,7 +8354,7 @@ var TowerMine = (function () {
     var h = '<div class="doll"><div class="doll-col">' + ['weapon', 'armor', 'ring', 'gloves'].map(function (k) { return slot(by[k]); }).join('') + '</div>' // [2026-11-06] 갑옷 칸 -- 좌우 4칸씩
         + '<div class="doll-char"><img src="' + lookImg(st.look || {}, 'down') + '" alt="내 캐릭터"><small>Lv.' + myLv() + '</small></div>'
         + '<div class="doll-col">' + ['necklace', 'boots', 'tool'].map(function (k) { return slot(by[k]); }).join('') + fishSlotHtml() + '</div></div>'
-        + '<div class="mine-smith-say">칸을 누르면 그 부위에 장착할 수 있는 장비가 나와요.</div>';
+        + '<div class="mine-smith-say">칸을 누르면 그 부위에 장착할 수 있는 장비가 나와요.</div>' + tsSetHtml();
     if (eqPop && by[eqPop]) {
       var sl = by[eqPop], rows = (st.equip || []).filter(function (e) { return e.slot === sl.id; });
       var verb = ['장착', '해제']; // [2026-10-30] "들기, 걸기 대신 장착/해제로"
@@ -8624,6 +8713,30 @@ var TowerMine = (function () {
     }).catch(function () { fishShopBusy = false; msg('요청 실패 -- 다시 시도해주세요.'); });
   }
   // [2026-12-08] 화포선 강화(윤슬항 조선공) -- 서버 archi.sea {gun/range/hull 단계 · 최대 · 다음 비용, gunDmg, rangeCells, hullAdd, powder/scope/plank 보유}
+  /** [2026-12-09] "배는 현재 내 배 정보(이미지)와 어느 정도 강화되었는지" -- 인벤토리 배 탭: 배 그림(화포선 / 1인용 배, 바다에서 그리는 그림 그대로) + 체력 + 화포선 강화 단계. */
+  var shipImgC = {};
+  function shipInvImg(ship) {
+    var k = ship ? 's' : 'b';
+    if (shipImgC[k]) return shipImgC[k];
+    var c = mk(184, 140), oc = ctx, os = scale;
+    try {
+      ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false; scale = 2;
+      var u = T * scale / 16, x = 40 * u, y = 42 * u;
+      if (ship) { drawShip(x, y, 0, false); drawShipFront(x, y, 0, false, 0); } else { drawBoat(x, y, 0, false); drawBoatFront(x, y, 0, false); }
+    } catch (e) { } finally { ctx = oc; scale = os; }
+    return (shipImgC[k] = c.toDataURL());
+  }
+  function shipInvHtml() {
+    var a = st && st.archi;
+    if (!a || (!a.boat && !a.ship)) return '<div class="mine-eq-empty">아직 배가 없어요.<br>다도해 본섬 배 목수에게서 ⛵ 1인용 배를, 윤슬항 조선공에게서 ⚓ 화포선을 만들 수 있어요.</div>';
+    var hp = a.boatHp | 0, mx = Math.max(1, a.boatHpMax | 0), pc = Math.round(hp * 100 / mx);
+    var h = '<div class="ship-inv"><img class="ship-inv-img" src="' + shipInvImg(a.ship) + '" alt="내 배"><div class="ship-inv-info"><b>' + (a.ship ? '⚓ 화포선' : '⛵ 1인용 배') + '</b>'
+        + '<small>배 체력 ' + fmtN(hp) + ' / ' + fmtN(mx) + '</small><span class="mine-bar hp"><i style="width:' + pc + '%;background:' + (pc > 30 ? '#4fc3f7' : '#ff6b5a') + '"></i></span>'
+        + (a.ship && a.sea ? '<small>💥 화포 한 방 ' + fmtN(a.sea.gunDmg) + ' · 🔭 사거리 ' + a.sea.rangeCells + '칸</small>' : '') + '</div></div>';
+    if (a.ship) h += seaLvHtml(a, false);
+    else h += '<div class="mine-smith-say">윤슬항 조선공에게 1인용 배와 재료를 가져가면 ⚓ 화포선으로 바꿔 줘요. 화포선은 화포 · 사거리 · 선체를 강화할 수 있어요.</div>';
+    return h;
+  }
   function seaLvHtml(a, btn) {
     var s = a && a.sea;
     if (!s) return '';
@@ -8633,7 +8746,7 @@ var TowerMine = (function () {
         + '<span class="mine-bar hp" style="margin-top:2px"><i style="width:' + pc + '%;background:' + col + '"></i></span></span>'
         + (btn && cost ? '<button type="button" ' + (can ? '' : 'data-lack="1" ') + 'onclick="TowerMine.archiAct(\'' + act + '\')">강화</button>' : '') + '</div>';
     }
-    return '<div class="mine-smith-say">⚓ 화포선 강화' + (btn ? '' : ' -- 강화는 윤슬항 조선공에게서') + '<br><small>💥 해적의 화약: 북쪽 바다 해적(자주) · 바다 몬스터 / 🔭 망원 조준경: 보스(가끔) / 🪸 용궁 산호 판자: 가라앉은 왕국 몬스터</small></div>'
+    return '<div class="mine-smith-say">⚓ 화포선 강화' + (btn ? '' : ' -- 강화는 윤슬항 조선공에게서') + '<br><small>💥 해적의 화약: 북쪽 바다 해적(자주) · 바다 몬스터 / 🔭 망원 조준경: 이무기(가끔) / 🪸 용궁 산호 판자: 가라앉은 왕국 몬스터</small></div>'
       + row('💥', '화포 강화', s.gun, s.gunMax, s.gunCost, '화포 한 방 ' + fmtN(s.gunDmg) + ' (단계마다 +' + fmtN(s.gunStep) + ')', '💥 해적의 화약', s.powder | 0, 'shipgun', '#ffb04a')
       + row('🔭', '사거리 강화', s.range, s.rangeMax, s.rangeCost, '화포 사거리 ' + s.rangeCells + '칸 (단계마다 +1칸)', '🔭 망원 조준경', s.scope | 0, 'shiprange', '#bfe8ff')
       + row('🛡️', '선체 강화', s.hull, s.hullMax, s.hullCost, '배 최대 체력 +' + fmtN(s.hullAdd) + ' (단계마다 +' + fmtN(s.hullStep) + ')', '🪸 용궁 산호 판자', s.plank | 0, 'shiphull', '#4fc3f7');
@@ -11028,6 +11141,7 @@ var TowerMine = (function () {
       if (d.bossFx && d.bossFx.at !== bossFxSeen) { bossFxSeen = d.bossFx.at; bossLoot(d.bossFx); } // [2026-11-16] 보스가 막 쓰러졌다 -- 전리품이 쏟아진다
       bossNpc = d.bossCall ? { m: mid, x: d.bossCall.x, y: d.bossCall.y, at: d.bossCall.at || (bossNpc && bossNpc.m === mid && bossNpc.at > nowSrv() ? bossNpc.at : 0) } : null; // [2026-11-13] 보스 소환사(at = 카운트가 끝나 보스가 나오는 시각)
       feasts = d.feasts || []; try { cookBtnSync(); } catch (e) { } // [2026-12-08] 만찬
+      seaItems = d.seaItems || []; if (st) st.seaBuff = d.seaBuff || null; if (d.seaGot) seaGot(d.seaGot); // [2026-12-09] 바다 보급품
       if (d.hermitAdmin && d.hermitAdmin !== hermitAdminSaid) { hermitAdminSaid = d.hermitAdmin; msg('🕵️ 관리자 안내: 은둔한 대장장이 ' + d.hermitAdmin, 5000); }
       var now = performance.now(), seen = {};
       (d.others || []).forEach(function (o) {
@@ -11946,7 +12060,7 @@ var TowerMine = (function () {
   function shipGunTick(now) {
     if (shipGunBusy || !opened || !map || busy || fade || !myShip() || !(map.boat || map.sail) || cellAt(P.x, P.y) !== '~' || !map.mobs) return;
     var pkM = pirateNear(), SHIP_GUN_R = shipGunR(); // [2026-12-08] 해적 · 화포 존 몬스터가 사거리 안이면 3초마다
-    if (now - shipGunTry < (pkM ? PK_GUN_MS : SHIP_GUN_MS)) return;
+    if (now - shipGunTry < (pkM ? PK_GUN_MS : SHIP_GUN_MS) / (seaBuffOn('spd') ? 2 : 1)) return; // [2026-12-09] 순풍 깃발
     if (pkM) { shipGunTry = now; attack({ m: pkM, dir: P.dir }, true); return; }
     var best = null, bd = 1e9;
     for (var gy = -SHIP_GUN_R; gy <= SHIP_GUN_R; gy++) for (var gx = -SHIP_GUN_R; gx <= SHIP_GUN_R; gx++) { // 화면에 서 있는 몬스터(mobOcc -- 살아 있고 보이는 칸)
@@ -11977,7 +12091,8 @@ var TowerMine = (function () {
     var pk = pirateNear();
     if (!pk) { if (zone) { msg('💣 화포 사거리(' + shipGunR() + '칸) 안에 적이 없어요.', 900); return true; } return false; }
     var nw = performance.now();
-    if (shipGunBusy || nw - shipGunTry < PK_GUN_MS) { msg('💣 대포 장전 중... ' + Math.max(1, Math.ceil((PK_GUN_MS - (nw - shipGunTry)) / 1000)) + '초', 700); return true; }
+    var pkMs = PK_GUN_MS / (seaBuffOn('spd') ? 2 : 1); // [2026-12-09] 순풍 깃발 -- 장전 2배
+    if (shipGunBusy || nw - shipGunTry < pkMs) { msg('💣 대포 장전 중... ' + Math.max(1, Math.ceil((pkMs - (nw - shipGunTry)) / 1000)) + '초', 700); return true; }
     shipGunTry = nw;
     attack({ m: pk, dir: P.dir }, true);
     return true;
@@ -12302,6 +12417,7 @@ var TowerMine = (function () {
     if (antHole) { try { antHoleDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-08] 개미 구멍
     if (map.gunZone) { try { gunZoneDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-08] 화포 존 테두리
     if (feasts.length) { try { feastDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-08] 만찬
+    if (seaItems.length) { try { seaItemsDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-09] 바다 보급품
     // [2026-10-28] 다도해 그늘(야자수) -- 시원한 그늘 둘레 + 가운데 야자수
     if (map.archi && map.safe) {
       map.safe.forEach(function (z) {
@@ -13147,6 +13263,8 @@ var TowerMine = (function () {
     var mt = map && /^mithrilmine/.test(map.id) && st && st.mthUntil ? st.mthUntil - nowSrv() : 0; // [2026-11-30] 미스릴 광산 남은 시간
     if (mt > 0) ta = (ta ? ta + ' · ' : '') + '⛏️ 미스릴 광산 ' + mmss(mt);
     var fb = st && st.feast, fl = fb && fb.until ? fb.until - nowSrv() : 0, tf = fl > 0 ? fb.icon + ' 만찬 ' + fb.name + ' +' + fb.pct + '% ' + mmss(fl) : ''; // [2026-12-08] 만찬 효과
+    var sb = st && st.seaBuff, sbT = []; if (sb) { if (sb.atk > nowSrv()) sbT.push('💥 화포 +50% ' + mmss(sb.atk - nowSrv())); if (sb.spd > nowSrv()) sbT.push('🌬️ 장전 2배 ' + mmss(sb.spd - nowSrv())); if (sb.shield > nowSrv()) sbT.push('🛡️ 선체 방패 ' + mmss(sb.shield - nowSrv())); } // [2026-12-09] 바다 보급품
+    if (sbT.length) tf = (tf ? tf + ' · ' : '') + sbT.join(' · ');
     var key = tx + '|' + ta + '|' + tf;
     if (lu._t !== key) { lu._t = key; lu.innerHTML = (tx ? '<div>' + tx + '</div>' : '') + (ta ? '<div style="color:#ffb04a' + (tx ? ';margin-top:3px' : '') + '">' + ta + '</div>' : '') + (tf ? '<div style="color:#ffd8a0' + (tx || ta ? ';margin-top:3px' : '') + '">' + tf + '</div>' : ''); lu.style.display = tx || ta || tf ? 'block' : 'none'; }
   }
@@ -13363,7 +13481,7 @@ var TowerMine = (function () {
   }
   /** 서버 상태(맵/위치/캔 칸)로 화면을 다시 맞춘다 -- 처음 들어올 때, 포탈을 탄 뒤, 다른 곳에서 위치가 바뀌었을 때. */
   function enterState(s) {
-    ruinOpen = null; setTimeout(function () { if (map && map.id === 'desert') api('/api/tower-mine-ruin?action=state').then(function (d) { if (d && d.ruin) ruinOpen = d.ruin; }).catch(function () { }); }, 1500); // [2026-12-07] 다시 들어와도 드러난 유적 입구
+    ruinOpen = null; setTimeout(function () { if (map && RUIN_MAPS[map.id]) api('/api/tower-mine-ruin?action=state').then(function (d) { if (d && d.ruin) ruinOpen = d.ruin; }).catch(function () { }); }, 1500); // [2026-12-07] 다시 들어와도 드러난 유적 입구
     st = s; mgInv = null; // [2026-12-02] 재접속 -- 용병 장비 목록도 새로
     if (s.opt) optApply(s.opt); // [2026-11-21] 계정에 저장한 화면 옵션
     STEP_MS = s.stepMs || 140; // [2026-10-24] 신속의 장화
@@ -13573,6 +13691,7 @@ var TowerMine = (function () {
     if (map && !auto && map.id === 'lake' && lakeDigHere()) { lakeDig(); return; } // [2026-12-01] 흔들바위 밀기 / 수염 붙잡기
     if (map && !auto && fishHere()) { fishCast(); return; } // [2026-11-18] 바다에선 채광 대신 낚시, [2026-11-19] 모두에게, 같은 날 물가에서 물을 바라보면 어디서나
     if (map && map.trees) { chopTree(); return; } // [2026-11-11] 하피의 둥지
+    if (map && RUIN_MAPS[map.id]) { ruinDig(auto); return; } // [2026-12-09] 사막 = 🔍 유적 발굴(물을 바라보면 위에서 낚시)
     if (map && map.noDig && FISH_MAPS[map.id]) { msg('🎣 물을 바라보고 누르면 낚싯대를 던져요.', 2000); return; } // [2026-11-20] 캘 광석이 없는 낚시 지역(나루터/요새 도시/탑 입구)
     if (map && map.vein) { veinDig(); return; } // [2026-10-28] 설산 동굴
     if (map && map.id === 'demonvillage') { msg('😈 마계 마을의 땅은 파낼 수 없어요. (정제된 마석은 들어올 때 1개)', 2200); return; } // [2026-11-20] 채광 금지
