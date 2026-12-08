@@ -140,6 +140,11 @@ public class Season5Controller {
         return s5Service.mineStatusChat();
     }
 
+    /** [2026-12-08] /광산랭킹 -- 접속하지 않은 사람도 포함해 항목별(종합점수 · 레벨 · 공격력 · 체력 · 기술 · 용병 · 처치) 5위까지. */
+    public String mineRank(HashMap<String, Object> map) {
+        return s5Service.mineRankTopChat();
+    }
+
     /** [2026-11-28] /용병 -- 내 광산 용병 정보. */
     public String mineMerc(HashMap<String, Object> map) {
         return s5Service.mineMercChat(userNameOf(map), param1Of(map)); // [2026-11-28] /용병 이름 -- 다른 사람 것도

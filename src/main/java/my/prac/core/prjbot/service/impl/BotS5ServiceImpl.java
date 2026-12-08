@@ -2167,6 +2167,7 @@ public class BotS5ServiceImpl extends S55MineServiceImpl implements BotS5Service
         sb.append("/탑현황 [닉네임]").append(NL);
         sb.append("/광산 (광산 게임 바로 들어가기)").append(NL); // [2026-10-28]
         sb.append("/광산현황 (지금 누가 어디서 무엇과 싸우는지)").append(NL); // [2026-12-07]
+        sb.append("/광산랭킹 (종합점수 · 레벨 등 항목별 5위)").append(NL); // [2026-12-08]
         sb.append("/파티편성 [N]").append(NL);
         sb.append("/동료가리기 N").append(NL);
         sb.append("/동료뽑기N [10]").append(NL);

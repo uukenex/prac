@@ -12768,11 +12768,14 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static volatile long MINE_RANK_AT = 0;
     /** 랭킹에서 뺄 유저(BotS5ServiceImpl이 RANK_EXCLUDE_USERS로 덮는다). */
     List<String> mineRankExclude() { return java.util.Collections.emptyList(); }
-    String mineRankChat(String NL) {
+    // [2026-12-08] 순위 줄을 /광산현황(전체 목록)과 /광산랭킹(항목별 5위)이 함께 쓴다 -- {이름, 환생, 레벨, 종합점수, 공격력, 최대 체력, 기술 단계, 용병 레벨, 처치 수, 경험치}
+    static volatile List<Object[]> MINE_RANK_ROWS = null;
+    static volatile long MINE_RANK_ROWS_AT = 0;
+    List<Object[]> mineRankRows() {
         long now = System.currentTimeMillis();
-        String c = MINE_RANK_TXT;
-        if (c != null && now - MINE_RANK_AT < 60_000L) return c;
-        List<Object[]> rows = new ArrayList<>(); // {이름, 환생, 레벨, 점수}
+        List<Object[]> c = MINE_RANK_ROWS;
+        if (c != null && now - MINE_RANK_ROWS_AT < 60_000L) return c;
+        List<Object[]> rows = new ArrayList<>();
         try {
             List<String> ex = mineRankExclude();
             for (HashMap<String, Object> r : dao.selectAllMineUsers()) {
@@ -12787,21 +12790,62 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 for (int e = 1; e <= 8; e++) sk += Math.max(0, Math.min(MINE_AURA_MAX, items.getOrDefault(mineAuraKey(false, e), 0))) + Math.max(0, Math.min(MINE_AURA_MAX, items.getOrDefault(mineWhirlKey(false, e), 0)));
                 for (int k = 0; k < 3; k++) sk += mineUltLv(items, k);
                 for (int k = 0; k <= MINE_MERC_K3; k++) ml += mineMercLv(items, k);
-                rows.add(new Object[] { u, rb, lv, atk + hp / 10 + sk * 1_000L + ml * 100L });
+                rows.add(new Object[] { u, rb, lv, atk + hp / 10 + sk * 1_000L + ml * 100L, atk, hp, sk, ml, (long) intVal(r.get("M_KILLS"), 0), longOf(r.get("M_EXP"), 0L) });
             }
-        } catch (Exception e) { System.out.println("[광산] 순위 만들기 실패: " + e.getMessage()); return ""; }
+        } catch (Exception e) { System.out.println("[광산] 순위 만들기 실패: " + e.getMessage()); return null; }
         rows.sort((a, b) -> Long.compare((Long) b[3], (Long) a[3]));
+        MINE_RANK_ROWS = rows; MINE_RANK_ROWS_AT = now;
+        return rows;
+    }
+    static String mineRankWho(Object[] r) { int rb = (Integer) r[1]; return r[0] + " · " + (rb > 0 ? mineRbName(rb) + " " : "") + "Lv." + r[2]; }
+    String mineRankChat(String NL) {
+        long now = System.currentTimeMillis();
+        String c = MINE_RANK_TXT;
+        if (c != null && now - MINE_RANK_AT < 60_000L) return c;
+        List<Object[]> rows = mineRankRows();
+        if (rows == null) return "";
         StringBuilder sb = new StringBuilder(NL).append(NL).append("📊 광산 전체 순위 (").append(rows.size()).append("명)");
         String[] medal = { "🥇", "🥈", "🥉" };
         for (int i = 0; i < rows.size(); i++) {
             Object[] r = rows.get(i);
             int rb = (Integer) r[1];
-            sb.append(NL).append(i < 3 ? medal[i] : (i + 1) + ".").append(' ').append(r[0]).append(" · ").append(rb > 0 ? mineRbName(rb) + " " : "").append("Lv.").append(r[2])
-              .append(" · ").append(String.format("%,d", (Long) r[3])).append("점");
+            sb.append(NL).append(i < 3 ? medal[i] : (i + 1) + ".").append(' ').append(mineRankWho(r)).append(" · ").append(String.format("%,d", (Long) r[3])).append("점");
         }
         sb.append(NL).append("※ 종합점수 = 공격력 + 최대 체력÷10 + 기술 단계×1,000 + 용병 레벨×100");
         MINE_RANK_TXT = sb.toString(); MINE_RANK_AT = now;
         return MINE_RANK_TXT;
+    }
+    // [2026-12-08] "/광산랭킹 -- 지금 접속하지 않은 사람도 전체 랭킹 5위까지, 종합점수 · 레벨 등" -- 항목마다 5위까지(관리자 · 순위 제외 목록은 빼고, 60초 묶음).
+    static final int MINE_RANK_TOP = 5;
+    public String mineRankTopChat() {
+        final String NL = "♬";
+        List<Object[]> rows = mineRankRows();
+        if (rows == null || rows.isEmpty()) return "🏆 광산 랭킹" + NL + "아직 순위에 오른 사람이 없어요.";
+        StringBuilder sb = new StringBuilder("🏆 광산 랭킹 (").append(rows.size()).append("명 중 ").append(MINE_RANK_TOP).append("위까지)");
+        String[] medal = { "🥇", "🥈", "🥉" };
+        Object[][] cats = { // {제목, 정렬, 값 글}
+            { "📊 종합점수", (java.util.Comparator<Object[]>) (a, b) -> Long.compare((Long) b[3], (Long) a[3]), (java.util.function.Function<Object[], String>) r -> String.format("%,d", (Long) r[3]) + "점" },
+            { "⭐ 레벨", (java.util.Comparator<Object[]>) (a, b) -> (Integer) b[1] != (int) (Integer) a[1] ? Integer.compare((Integer) b[1], (Integer) a[1]) : (Integer) b[2] != (int) (Integer) a[2] ? Integer.compare((Integer) b[2], (Integer) a[2]) : Long.compare((Long) b[9], (Long) a[9]), (java.util.function.Function<Object[], String>) r -> null },
+            { "⚔️ 공격력", (java.util.Comparator<Object[]>) (a, b) -> Long.compare((Long) b[4], (Long) a[4]), (java.util.function.Function<Object[], String>) r -> String.format("%,d", (Long) r[4]) },
+            { "❤️ 최대 체력", (java.util.Comparator<Object[]>) (a, b) -> Long.compare((Long) b[5], (Long) a[5]), (java.util.function.Function<Object[], String>) r -> String.format("%,d", (Long) r[5]) },
+            { "🌀 기술 단계", (java.util.Comparator<Object[]>) (a, b) -> Integer.compare((Integer) b[6], (Integer) a[6]), (java.util.function.Function<Object[], String>) r -> r[6] + "단계" },
+            { "🛡️ 용병 레벨 합", (java.util.Comparator<Object[]>) (a, b) -> Integer.compare((Integer) b[7], (Integer) a[7]), (java.util.function.Function<Object[], String>) r -> "Lv." + r[7] },
+            { "💀 몬스터 처치", (java.util.Comparator<Object[]>) (a, b) -> Long.compare((Long) b[8], (Long) a[8]), (java.util.function.Function<Object[], String>) r -> String.format("%,d", (Long) r[8]) + "마리" },
+        };
+        for (Object[] cat : cats) {
+            @SuppressWarnings("unchecked") java.util.Comparator<Object[]> cmp = (java.util.Comparator<Object[]>) cat[1];
+            @SuppressWarnings("unchecked") java.util.function.Function<Object[], String> val = (java.util.function.Function<Object[], String>) cat[2];
+            List<Object[]> l = new ArrayList<>(rows);
+            l.sort(cmp);
+            sb.append(NL).append(NL).append(cat[0]);
+            for (int i = 0; i < Math.min(MINE_RANK_TOP, l.size()); i++) {
+                Object[] r = l.get(i);
+                String v = val.apply(r);
+                sb.append(NL).append(i < 3 ? medal[i] : (i + 1) + ".").append(' ').append(mineRankWho(r)).append(v == null ? "" : " · " + v);
+            }
+        }
+        sb.append(NL).append(NL).append("※ 종합점수 = 공격력 + 최대 체력÷10 + 기술 단계×1,000 + 용병 레벨×100 (1분마다 새로)");
+        return sb.toString();
     }
     /** [2026-11-28] 채팅 "/용병" -- 내 광산 용병(이름 · 직업 · 레벨 · 속성 · 장비 · 3차 스킬 열림)을 글로. 읽기만 한다(계정이 없으면 만들지 않는다). */
     public String mineMercChat(String userName) { return mineMercChat(userName, null); }
