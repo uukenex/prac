@@ -1670,11 +1670,17 @@ public final class S5MineMap {
                 List<Portal> scp2 = new ArrayList<>();
                 for (Portal p : scy.portals) scp2.add(NORTH_SEA.equals(p.target) ? new Portal(p.x, p.y, p.kind, NORTH_SEA, nsDock[0], nsDock[1], p.label) : p);
                 scy.portals = Collections.unmodifiableList(scp2);
-                // 이무기의 굴 -- 제단 뒤 소용돌이
-                int wx = IMG_W / 2, wy = lr.bossY - IMG_WHIRL_UP;
+                // 이무기의 굴 -- 소용돌이. [2026-12-08] "전투 중 들어갈 것 같다, 굴 구석에" -- 제단 뒤(이무기 8칸 위) -> 입구 쪽 왼쪽 아래 구석(이무기에게서 15칸 넘게, 입구에서 이무기를 지나지 않고 간다)
                 char[][] lt = lr.terrain;
-                for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (lt[wy + dy][wx + dx] == 'O' || lt[wy + dy][wx + dx] == ':' || lt[wy + dy][wx + dx] == 'e') lt[wy + dy][wx + dx] = 'u';
-                for (int y = wy + 2; y < lr.bossY; y++) if (!walkable(lt[y][wx])) lt[y][wx] = 'u'; // 제단까지 길
+                int wx = -1, wy = -1, tx = IMG_W / 2 - 16, ty = lr.bossY + 12, bd = Integer.MAX_VALUE;
+                for (int y = 2; y < IMG_H - 2; y++) for (int x = 2; x < IMG_W - 2; x++) {
+                    boolean ok = true;
+                    for (int dy = -1; dy <= 1 && ok; dy++) for (int dx = -1; dx <= 1; dx++) if (!walkable(lt[y + dy][x + dx]) || lt[y + dy][x + dx] == 'a') { ok = false; break; }
+                    int d = (x - tx) * (x - tx) + (y - ty) * (y - ty);
+                    if (ok && d < bd) { bd = d; wx = x; wy = y; }
+                }
+                if (wx < 0) { wx = IMG_W / 2; wy = lr.bossY - IMG_WHIRL_UP; }
+                for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) lt[wy + dy][wx + dx] = 'u';
                 lt[wy][wx] = 'w';
                 List<Portal> lp = new ArrayList<>(lr.portals);
                 lp.add(new Portal(wx, wy, 'w', NORTH_SEA, ns.spawnX, ns.spawnY, "바다 위로 올라가는 소용돌이"));
