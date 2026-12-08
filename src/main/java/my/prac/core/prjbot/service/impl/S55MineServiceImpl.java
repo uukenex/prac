@@ -12707,7 +12707,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         int total = 0;
         for (List<String> l : byMap.values()) total += l.size();
-        if (total == 0) return "⛏️ 광산 현황" + NL + "지금 광산에서 플레이 중인 사람이 없어요.";
+        if (total == 0) return "⛏️ 광산 현황" + NL + "지금 광산에서 플레이 중인 사람이 없어요." + mineRankChat(NL); // [2026-12-08] 아무도 없을 때도 전체 순위
         StringBuilder fightTxt = new StringBuilder(), idleTxt = new StringBuilder();
         int fighters = 0;
         List<Map.Entry<String, List<String>>> maps = new ArrayList<>(byMap.entrySet());
