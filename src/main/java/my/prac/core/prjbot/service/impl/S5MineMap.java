@@ -136,6 +136,15 @@ public final class S5MineMap {
     /** [2026-12-07] 고대 유물(등급 값 94) -- 모래에 묻힌 유적 유물 상자, 엘프 고고학자가 감정하면 무작위 보상. */
     public static final String RELIC_CODE = "ANCIENT_RELIC", RELIC_NAME = "고대 유물";
     public static final int RELIC_GRADE = 94;
+    /** [2026-12-08] 해적의 금화(등급 값 95) -- 해적왕 처치 보상(쓰임새는 다음에). */
+    public static final String PIRATE_COIN_CODE = "PIRATE_COIN", PIRATE_COIN_NAME = "해적의 금화";
+    public static final int PIRATE_COIN_GRADE = 95;
+    /** [2026-12-08] 선박 부품(등급 값 96) -- 바다 몬스터가 20%로 떨어뜨린다, 윤슬항 조선공 화포선 강화 재료. */
+    public static final String SHIP_PART_CODE = "SHIP_POWDER", SHIP_PART_NAME = "해적의 화약";
+    public static final int SHIP_PART_GRADE = 96;
+    /** [2026-12-08] 화포선 강화 재료 셋으로 나눔 -- 위 선박 부품(96)은 "해적의 화약"(화포 피해, 북쪽 바다 해적/몬스터), 망원 조준경(97, 사거리 -- 보스), 용궁 산호 판자(98, 선체 -- 가라앉은 왕국). */
+    public static final String SHIP_SCOPE_CODE = "SHIP_SCOPE", SHIP_SCOPE_NAME = "망원 조준경", SHIP_PLANK_CODE = "SHIP_PLANK", SHIP_PLANK_NAME = "용궁 산호 판자";
+    public static final int SHIP_SCOPE_GRADE = 97, SHIP_PLANK_GRADE = 98;
     public static int sunkenFloor(String id) { return SUNKEN1.equals(id) ? 1 : SUNKEN2.equals(id) ? 2 : SUNKEN3.equals(id) ? 3 : IMUGI_LAIR.equals(id) ? 4 : 0; }
     /** 악마의 들판(동/서, 1~3) 단계 0~2, 최후의 방어선 3, 그 밖 -1. */
     public static int demonTier(String id) {
@@ -4579,6 +4588,13 @@ public final class S5MineMap {
      *  떠오르는 곳(처음 자리), 그 옆 소용돌이(w -- 다시 이무기의 굴로). 부두 넷(b 판자 + B 배에서 내리는 칸): 위 = 요새 도시 엘리시온, 오른쪽 위 = 마물의 숲 나루터,
      *  오른쪽 아래 = 사막 나루터, 아래 = 바다마을 윤슬항(사용자 지도 그림, 2026-12-08). 부두 칸의 대상 좌표는 buildWorld에서 정한다. */
     static final int NS_DOCK_HARPY_Y = 33, NS_DOCK_DESERT_Y = 74;
+    /** [2026-12-08] 해적왕 뱃길(가운데 칸, 고리) -- 부두와 자갈 섬을 비켜 북쪽 바다 안쪽을 크게 돈다. */
+    //  같은 날 "일정 구역은 화포 존 -- 화포만 쏘게, 맵에 살짝 테두리" -- 해적왕은 화포 존 NS_GUN_ZONE {x0, y0, x1, y1} 안만 돈다(예전엔 바다 전체).
+    public static final int[] NS_GUN_ZONE = { 38, 40, 70, 68 };
+    public static final int[][] NS_PIRATE_ROUTE = { { 46, 46 }, { 62, 46 }, { 64, 54 }, { 62, 62 }, { 46, 62 }, { 44, 54 } };
+    /** [2026-12-08] 해적 배 자리(화포 존 안, 해적왕 뱃길 고리 안쪽과 바깥 테두리 -- 세 척마다 하나는 포격선). */
+    public static final int[][] NS_PIRATE_SPOTS = { { 52, 52 }, { 57, 55 }, { 51, 57 }, { 40, 42 }, { 68, 42 }, { 40, 66 }, { 68, 66 }, { 55, 41 }, { 55, 67 } };
+    public static boolean inGunZone(String mapId, int x, int y) { return NORTH_SEA.equals(mapId) && x >= NS_GUN_ZONE[0] && x <= NS_GUN_ZONE[2] && y >= NS_GUN_ZONE[1] && y <= NS_GUN_ZONE[3]; }
     static S5MineMap generateNorthSea() {
         int w = NSEA_W, h = NSEA_H, cx = w / 2;
         Noise isle = new Noise(2026120808L);
@@ -4606,7 +4622,14 @@ public final class S5MineMap {
         ps.add(new Portal(w - 2, NS_DOCK_HARPY_Y, 'B', HARPY_FERRY, 0, 0, "마물의 숲 나루터에 내리기"));
         ps.add(new Portal(w - 2, NS_DOCK_DESERT_Y, 'B', DESERT_DOCK, 0, 0, "사막 나루터에 내리기"));
         ps.add(new Portal(ax + 4, ay, 'w', IMUGI_LAIR, IMG_W / 2, IMG_H / 2 - 4 - IMG_WHIRL_UP + 1, "이무기의 굴로 내려가는 소용돌이"));
+        for (int i = 0; i < NS_PIRATE_ROUTE.length; i++) { // [2026-12-08] 해적왕 뱃길 -- 둘레를 물로(해적선 4x4 + 1칸)
+            int[] a = NS_PIRATE_ROUTE[i], b = NS_PIRATE_ROUTE[(i + 1) % NS_PIRATE_ROUTE.length];
+            int steps = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+            for (int s = 0; s <= steps; s++) { int px = a[0] + (b[0] - a[0]) * s / steps, py = a[1] + (b[1] - a[1]) * s / steps; for (int dy = -3; dy <= 3; dy++) for (int dx = -3; dx <= 3; dx++) { int xx = px + dx, yy = py + dy; if (xx > 0 && yy > 0 && xx < w - 1 && yy < h - 1 && t[yy][xx] == '^') t[yy][xx] = '~'; } }
+        }
+        for (int[] p : NS_PIRATE_SPOTS) for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) t[p[1] + dy][p[0] + dx] = '~'; // [2026-12-08] 해적 배 자리
         S5MineMap m = new S5MineMap(NORTH_SEA, "윤슬항 북쪽 바다", false, w, h, ax, ay, t, new byte[h][w], ps);
+        m.bossX = NS_PIRATE_ROUTE[0][0] - 2; m.bossY = NS_PIRATE_ROUTE[0][1] - 2; // [2026-12-08] 해적왕(4x4 왼쪽 위)
         m.boat = true;
         m.requireItem = BOAT_ITEM;
         return m;

@@ -2167,7 +2167,7 @@ public class BotS5ServiceImpl extends S55MineServiceImpl implements BotS5Service
         sb.append("/탑현황 [닉네임]").append(NL);
         sb.append("/광산 (광산 게임 바로 들어가기)").append(NL); // [2026-10-28]
         sb.append("/광산현황 (지금 누가 어디서 무엇과 싸우는지)").append(NL); // [2026-12-07]
-        sb.append("/광산랭킹 (종합점수 · 레벨 등 항목별 5위)").append(NL); // [2026-12-08]
+        sb.append("/광산랭킹 (종합점수 · 레벨 등 항목별 10위 · 최근 7일 접속자)").append(NL); // [2026-12-08]
         sb.append("/파티편성 [N]").append(NL);
         sb.append("/동료가리기 N").append(NL);
         sb.append("/동료뽑기N [10]").append(NL);
@@ -6463,7 +6463,7 @@ public class BotS5ServiceImpl extends S55MineServiceImpl implements BotS5Service
         }
         return (created ? "🎉 " + userName + " 님의 계정을 새로 만들었어요!" + NL : "")
                 + "⛏️ 람쥐 광산(웹앱): https://rgb-tns.dev-apc.com/mine/" // [2026-11-04] 시즌 5.5 전용 주소(안내 문구는 웹앱에서)
-                + NL + NL + mineStatusChat(); // [2026-12-07] "/광산 입력 시 /광산현황이 나오게" (예전: 지금 몇 명 플레이 중 한 줄)
+                + NL + NL + mineStatusChat(false); // [2026-12-08] 순위는 빼고(/광산랭킹 · /광산현황에서) // [2026-12-07] "/광산 입력 시 /광산현황이 나오게" (예전: 지금 몇 명 플레이 중 한 줄)
     }
 
     @Override

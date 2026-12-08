@@ -451,6 +451,8 @@ public final class S5MineMobs {
     /** [2026-12-07] 각성 대주교의 환영(기둥 수만큼 -- 성당 옛터 몬스터 목록에 자리를 미리 둔다). */
     public static final int AWK_CLONE_TYPE = indexOf("타락한 대주교의 환영");
     public static final int IMUGI_TYPE = indexOf("이무기"); // [2026-12-07] 이무기의 굴
+    public static final int PIRATE_TYPE = indexOf("해적왕"); // [2026-12-08] 윤슬항 북쪽 바다
+    public static final int PIRATE_SKIFF = indexOf("해적 쾌속선"), PIRATE_GUNBOAT = indexOf("해적 포격선"); // [2026-12-08] 해적왕 둘레 해적(화포로만)
     public static final int AWK_CLONE_SLOTS = 4;
     /** [2026-10-28] 보스가 돌아다니는 거리(집에서 마름모 칸 수). */
     static final int BOSS_ROAM = 3;
@@ -561,6 +563,11 @@ public final class S5MineMobs {
         l.add(new Type("모래바람 도적", 26, "human", "#b8783a", S5MineMap.GREAT_DESERT).fix(2_200_000, 36_000).expx(28).showLv(102).el(5).respawn(60_000L));
         l.add(new Type("거대 독전갈", 26, "crab", "#a8501a", S5MineMap.GREAT_DESERT).fix(2_900_000, 38_000).expx(31).showLv(104).el(1).respawn(60_000L));
         l.add(new Type("모래 벌레", 26, "snake", "#c8a060", S5MineMap.GREAT_DESERT).fix(3_400_000, 40_000).expx(34).showLv(106).el(1).respawn(60_000L));
+        // [2026-12-08] "북쪽 바다에 해적왕이 출몰 -- 해상전투, 화포선으로만 공격" -- 해적선을 탄 해적왕(4x4, 북쪽 바다를 돈다, 쓰러지면 1시간 뒤 다시)
+        l.add(new Type("해적왕", 26, "human", "#2a2a3a").asBoss().asStay().foot(4).fix(250_000_000, 260_000).expx(60).showLv(118).el(3).asRanged().respawn(60 * 60_000L)); // [2026-12-08] 체력 = 15단계 화포(140만) x 3명 x 60방(3분)
+        // [2026-12-08] "해적왕 주변 해적들도 배 탄 해적들로, 화포로만 피격" -- 화포 존(S5MineMap.NS_GUN_ZONE) 안 제자리에서 총을 쏜다(3분 뒤 다시)
+        l.add(new Type("해적 쾌속선", 26, "human", "#5a3a22").asStay().asRanged().fix(5_000_000, 42_000).expx(40).showLv(113).respawn(180_000L));
+        l.add(new Type("해적 포격선", 26, "human", "#3a2a1a").asStay().asRanged().fix(8_000_000, 52_000).expx(60).showLv(116).respawn(180_000L));
         return l;
     }
     private static List<Type> withTowerFloors(List<Type> base) {
@@ -856,7 +863,8 @@ public final class S5MineMobs {
             return fm;
         }
         if (S5MineMap.OPEN_SEA.equals(m.id)) return spawnSea(m, seed); // [2026-11-18] 바다 위
-        if (S5MineMap.NORTH_SEA.equals(m.id) || S5MineMap.DESERT_DOCK.equals(m.id)) return new ArrayList<>(); // [2026-12-08] 윤슬항 북쪽 바다 · 사막 나루터 -- 몬스터 없음
+        if (S5MineMap.DESERT_DOCK.equals(m.id)) return new ArrayList<>(); // [2026-12-08] 사막 나루터 -- 몬스터 없음
+        if (S5MineMap.NORTH_SEA.equals(m.id)) return spawnNorthSea(m, seed); // [2026-12-08] 해적 + 바다 몬스터(화포 존 밖) + 해적왕(맨 뒤)
         if (S5MineMap.SEAROAD.equals(m.id)) return new ArrayList<>(); // [2026-10-28] "바닷길에 몬스터 없게" (바닷길 몬스터 종류는 순번 때문에 목록에 남겨 둔다)
         char[][] t = m.terrainGrid();
         Random r = new Random(seed);
@@ -1003,6 +1011,42 @@ public final class S5MineMobs {
             }
         }
         if (bx >= 0) out.add(new S5MineMap.Mob(out.size(), KRAKEN_TYPE, bx, by, new int[] { by * m.w + bx }));
+        return out;
+    }
+    /** [2026-12-08] 윤슬항 북쪽 바다 -- 화포 존 안 해적 배(S5MineMap.NS_PIRATE_SPOTS), 존 밖 바다 몬스터(부두/자갈 섬 비켜서, 무리), 해적왕은 맨 뒤(mineBossOf). */
+    static List<S5MineMap.Mob> spawnNorthSea(S5MineMap m, long seed) {
+        char[][] t = m.terrainGrid();
+        Random r = new Random(seed ^ 0x5EA5EAL);
+        List<S5MineMap.Mob> out = new ArrayList<>();
+        boolean[][] taken = new boolean[m.h][m.w];
+        for (int i = 0; i < S5MineMap.NS_PIRATE_SPOTS.length; i++) {
+            int[] p = S5MineMap.NS_PIRATE_SPOTS[i];
+            int type = i % 3 == 2 ? PIRATE_GUNBOAT : PIRATE_SKIFF;
+            taken[p[1]][p[0]] = true;
+            out.add(new S5MineMap.Mob(out.size(), type, p[0], p[1], new int[] { p[1] * m.w + p[0] }, rankOf(seed, out.size(), TYPES.get(type))));
+        }
+        int[] z = S5MineMap.NS_GUN_ZONE;
+        for (int gy = 10; gy < m.h - 10; gy += 11) for (int gx = 6; gx < m.w - 8; gx += 12) {
+            int x = gx + r.nextInt(8), y = gy + r.nextInt(7);
+            if (!seaCell(t, x, y) || (x >= z[0] - 3 && x <= z[2] + 3 && y >= z[1] - 3 && y <= z[3] + 3)) continue;
+            boolean near = Math.abs(x - m.spawnX) + Math.abs(y - m.spawnY) < 12;
+            for (S5MineMap.Portal p : m.portals) if (Math.abs(x - p.x) + Math.abs(y - p.y) < 12) near = true;
+            if (near) continue;
+            int roll = r.nextInt(100), type = roll < 34 ? SEA_OCTO : roll < 60 ? SEA_RAY : roll < 88 ? SEA_SHARK : SEA_WHALE;
+            int n = type == SEA_RAY || type == SEA_SHARK ? 2 + r.nextInt(2) : 1;
+            for (int k = 0; k < n; k++) {
+                int mx = x + (k == 0 ? 0 : r.nextInt(5) - 2), my = y + (k == 0 ? 0 : r.nextInt(5) - 2);
+                if (!seaCell(t, mx, my) || taken[my][mx] || (mx >= z[0] - 2 && mx <= z[2] + 2 && my >= z[1] - 2 && my <= z[3] + 2)) continue;
+                taken[my][mx] = true;
+                List<Integer> cells = new ArrayList<>();
+                cells.add(my * m.w + mx);
+                for (int[] dv : new int[][] { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } }) if (seaCell(t, mx + dv[0], my + dv[1])) cells.add((my + dv[1]) * m.w + mx + dv[0]);
+                int[] ca = new int[cells.size()];
+                for (int i = 0; i < ca.length; i++) ca[i] = cells.get(i);
+                out.add(new S5MineMap.Mob(out.size(), type, mx, my, ca, rankOf(seed, out.size(), TYPES.get(type))));
+            }
+        }
+        out.add(new S5MineMap.Mob(out.size(), PIRATE_TYPE, m.bossX(), m.bossY(), new int[] { m.bossY() * m.w + m.bossX() }));
         return out;
     }
     private static boolean seaCell(char[][] t, int x, int y) { return y > 0 && x > 0 && y < t.length - 1 && x < t[0].length - 1 && t[y][x] == '~'; }
