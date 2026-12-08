@@ -1511,8 +1511,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final String MINE_LAVA_KEY = "MINE_LAVA_KILLED";
     // [2026-11-04] 피라미드 지하 파라오 미라 -- 보스 공통(2시간 뒤 다시). 붕대 감기 = 원거리 공격에 맞으면 MINE_STUN_MS 동안 못 움직이고 못 때린다(화면 + 공격/캐기 서버도 막음).
     static final String MINE_PHARAOH_KEY = "MINE_PHARAOH_KILLED";
-    static final boolean MINE_ELF_OPEN = false; // [2026-12-07] 엘프 마을 · 모래에 묻힌 유적 · 사막 유적 발견(false면 관리자만)
-    static final boolean MINE_YG_OPEN = false; // [2026-12-07] 용궁 · 가라앉은 왕국 1~3층 · 이무기의 굴(false면 관리자만 -- 바닷길 용궁 문에서 막힌다)
+    static final boolean MINE_ELF_OPEN = true; // [2026-12-08] 일반 유저 공개 // [2026-12-07] 엘프 마을 · 모래에 묻힌 유적 · 사막 유적 발견(false면 관리자만)
+    static final boolean MINE_YG_OPEN = true; // [2026-12-08] 일반 유저 공개 // [2026-12-07] 용궁 · 가라앉은 왕국 1~3층 · 이무기의 굴(false면 관리자만 -- 바닷길 용궁 문에서 막힌다)
     static final boolean MINE_FOREST_OPEN = true; // [2026-11-11] "일반 유저에게 오픈" -- 마물의 숲 미궁/끝방/하피의 둥지/나루터(false면 관리자만)
     static final String MINE_HARPY_KEY = "MINE_HARPY_KILLED"; // [2026-11-08] 하피 -- 쓰러지고 2시간 뒤 다시
     static final long MINE_STUN_MS = 2_000L;
@@ -6393,7 +6393,6 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // [2026-11-05] "보스들이 달빛석이나 별빛석을 확률 드랍" -- 모든 보스 공통 덤(각 보스 원래 보상과 별개): MINE_BOSS_SHINE_PCT%로 둘 중 하나 1개(반반).
     static final int MINE_BOSS_SHINE_PCT = 30;
     void mineBossShine(String userName, List<HashMap<String, Object>> drops, StringBuilder msg) {
-        mineShipScopeDrop(userName, drops, msg); // [2026-12-08] 화포 사거리 강화 재료(보스)
         if (RND.nextInt(100) >= MINE_BOSS_SHINE_PCT) return;
         if (RND.nextBoolean()) {
             dao.addUserOre(userName, S5MineMap.MOON_STONE_CODE, 1);
@@ -7835,6 +7834,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         dao.addUserOre(userName, S5MineMap.PEARL_SHARD_CODE, 1);
         drops.add(mineDrop(S5MineMap.PEARL_SHARD_GRADE, S5MineMap.PEARL_SHARD_NAME, 1));
         msg.append(" · 🔮 ").append(S5MineMap.PEARL_SHARD_NAME).append(" 1개!!");
+        mineShipScopeDrop(userName, drops, msg); // [2026-12-08] "망원 조준경은 이무기한테만" -- 화포 사거리 강화 재료(예전: 모든 보스)
         int[] cnt = new int[S5MineMap.SEA_GEM_CODES.length];
         for (int i = 3 + RND.nextInt(3); i > 0; i--) cnt[S5MineMap.seaGemFor(RND.nextInt(100))]++;
         for (int g = 0; g < cnt.length; g++) {
@@ -15270,7 +15270,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  "화포 사거리 초기 4칸, +1칸씩 업그레이드(최대 9칸) / 화포 데미지 초기 20만, 업그레이드당 8만(최대 30강) / 선체 체력 +2만씩(최대 30회)
     //   사거리는 중간보스를 잡아서(확률), 데미지는 북쪽 바다 해적들(확률 높음)·북쪽 바다 몬스터, 체력은 용궁 사냥터에서"
     //  재료: 💥 해적의 화약(SHIP_PART_CODE) -- 북쪽 바다 해적 배 MINE_POWDER_PIRATE_PCT%, 북쪽 바다 몬스터 MINE_POWDER_MOB_PCT%
-    //        🔭 망원 조준경(SHIP_SCOPE) -- 보스(월드보스·진 보스·해적왕 빼고, mineBossShine을 받는 보스) MINE_SCOPE_PCT%
+    //        🔭 망원 조준경(SHIP_SCOPE) -- 이무기만 MINE_SCOPE_PCT%(mineImugiDrops, [2026-12-08] 예전: mineBossShine을 받는 모든 보스)
     //        🪸 용궁 산호 판자(SHIP_PLANK) -- 가라앉은 왕국 1~3층 몬스터 MINE_PLANK_PCT%
     //  화포 한 방 = MINE_GUN_BASE + 단계 x MINE_GUN_STEP(내 공격력과 상관없이, ±10%), 사거리 = MINE_GUN_RANGE0 + 단계, 선체 = 배 최대 체력 + 단계 x MINE_HULL_STEP(받는 % 피해는 강화 전 체력 기준).
     //  비용: 화포/선체 n -> n+1단계 재료 1 + n/5개(15단계까지 30개, 30단계까지 105개), 사거리 MINE_RANGE_COST[n]개. 화포선이 있어야 강화할 수 있다.
