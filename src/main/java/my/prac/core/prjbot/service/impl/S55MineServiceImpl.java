@@ -15137,7 +15137,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final String MINE_ITEM_GUN_LV = "SEA_GUN_LV", MINE_ITEM_HULL_LV = "SEA_HULL_LV", MINE_ITEM_RANGE_LV = "SEA_RANGE_LV";
     static final int MINE_SEA_LV_MAX = 30, MINE_GUN_RANGE0 = 4, MINE_RANGE_LV_MAX = 5;
     static final int[] MINE_RANGE_COST = { 1, 1, 2, 2, 3 };
-    static final int MINE_POWDER_PIRATE_PCT = 40, MINE_POWDER_MOB_PCT = 15, MINE_SCOPE_PCT = 20, MINE_PLANK_PCT = 15, MINE_POWDER_OPENSEA_PCT = 5;
+    static final int MINE_POWDER_PIRATE_PCT = 40, MINE_POWDER_MOB_PCT = 15, MINE_SCOPE_PCT = 20, MINE_PLANK_PCT = 15;
     static final long MINE_GUN_BASE = 200_000L, MINE_GUN_STEP = 80_000L, MINE_HULL_STEP = 20_000L;
     static int mineSeaCost(int lv) { return 1 + lv / 5; }
     static int mineSeaLvOf(Map<String, Integer> items, String code) { return Math.max(0, Math.min(MINE_ITEM_RANGE_LV.equals(code) ? MINE_RANGE_LV_MAX : MINE_SEA_LV_MAX, items.getOrDefault(code, 0))); }
@@ -15155,8 +15155,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** 몬스터 처치 재료 -- 북쪽 바다(해적의 화약) / 가라앉은 왕국 1~3층(용궁 산호 판자). */
     void mineShipPartDrop(String userName, S5MineMap map, S5MineMobs.Type t, StringBuilder msg, List<HashMap<String, Object>> drops) {
         if (t == null || map == null) return;
-        if (!MINE_ELF_OPEN && t.sea && S5MineMap.OPEN_SEA.equals(map.id)) { // [2026-12-08] "그래 해줘" -- 북쪽 바다를 열기 전까지는 바다 위 몬스터도 조금(일반 유저가 화포를 올릴 수 있게)
-            if (RND.nextInt(100) >= MINE_POWDER_OPENSEA_PCT) return;
+        if (t.sea && S5MineMap.OPEN_SEA.equals(map.id)) { // [2026-12-08] "바다 위도 똑같이" -- 바다 위 몬스터도 북쪽 바다 몬스터와 같은 확률로(늘)
+            if (RND.nextInt(100) >= MINE_POWDER_MOB_PCT) return;
             dao.addUserOre(userName, S5MineMap.SHIP_PART_CODE, 1);
             drops.add(mineDrop(S5MineMap.SHIP_PART_GRADE, S5MineMap.SHIP_PART_NAME, 1));
             msg.append(" · 💥 ").append(S5MineMap.SHIP_PART_NAME).append(" 1개!");
