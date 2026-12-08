@@ -1511,8 +1511,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final String MINE_LAVA_KEY = "MINE_LAVA_KILLED";
     // [2026-11-04] 피라미드 지하 파라오 미라 -- 보스 공통(2시간 뒤 다시). 붕대 감기 = 원거리 공격에 맞으면 MINE_STUN_MS 동안 못 움직이고 못 때린다(화면 + 공격/캐기 서버도 막음).
     static final String MINE_PHARAOH_KEY = "MINE_PHARAOH_KILLED";
-    static final boolean MINE_ELF_OPEN = false; // [2026-12-08] "배포 후에 신지역 갈 수 있게" -- 이번 배포는 닫아 두고 다음에 연다 // [2026-12-07] 엘프 마을 · 모래에 묻힌 유적 · 사막 유적 발견(false면 관리자만)
-    static final boolean MINE_YG_OPEN = false; // [2026-12-08] "배포 후에 신지역 갈 수 있게" -- 이번 배포는 닫아 두고 다음에 연다 // [2026-12-07] 용궁 · 가라앉은 왕국 1~3층 · 이무기의 굴(false면 관리자만 -- 바닷길 용궁 문에서 막힌다)
+    static final boolean MINE_ELF_OPEN = true; // [2026-12-08] 일반 유저 공개("지금 먼저 다 열어줘") // [2026-12-07] 엘프 마을 · 모래에 묻힌 유적 · 사막 유적 발견(false면 관리자만)
+    static final boolean MINE_YG_OPEN = true; // [2026-12-08] 일반 유저 공개("지금 먼저 다 열어줘") // [2026-12-07] 용궁 · 가라앉은 왕국 1~3층 · 이무기의 굴(false면 관리자만 -- 바닷길 용궁 문에서 막힌다)
     static final boolean MINE_FOREST_OPEN = true; // [2026-11-11] "일반 유저에게 오픈" -- 마물의 숲 미궁/끝방/하피의 둥지/나루터(false면 관리자만)
     static final String MINE_HARPY_KEY = "MINE_HARPY_KILLED"; // [2026-11-08] 하피 -- 쓰러지고 2시간 뒤 다시
     static final long MINE_STUN_MS = 2_000L;
