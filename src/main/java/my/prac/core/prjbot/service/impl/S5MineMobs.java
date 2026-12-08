@@ -556,6 +556,11 @@ public final class S5MineMobs {
         l.add(new Type("모래 스카라베", 26, "crab", "#2a6a8a", S5MineMap.SAND_RUIN).fix(1_200_000, 22_000).expx(18).showLv(90).el(1).respawn(60_000L));
         l.add(new Type("유적 수호 석상", 26, "human", "#b8a070", S5MineMap.SAND_RUIN).fix(1_800_000, 24_000).expx(22).showLv(92).el(1).respawn(60_000L));
         l.add(new Type("붕대 미라 병사", 26, "human", "#d8ccaa", S5MineMap.SAND_RUIN).fix(1_500_000, 26_000).expx(20).showLv(94).el(7).respawn(60_000L));
+        // [2026-12-08] 거대한 사막(엘프 마을 서쪽 사냥터) -- Lv.100~106(모래에 묻힌 유적 90~94와 가라앉은 왕국 120~ 사이), 1분 뒤 다시
+        l.add(new Type("선인장 괴물", 26, "blob", "#3a8a3a", S5MineMap.GREAT_DESERT).fix(2_400_000, 30_000).expx(26).showLv(100).el(1).respawn(60_000L));
+        l.add(new Type("모래바람 도적", 26, "human", "#b8783a", S5MineMap.GREAT_DESERT).fix(2_200_000, 36_000).expx(28).showLv(102).el(5).respawn(60_000L));
+        l.add(new Type("거대 독전갈", 26, "crab", "#a8501a", S5MineMap.GREAT_DESERT).fix(2_900_000, 38_000).expx(31).showLv(104).el(1).respawn(60_000L));
+        l.add(new Type("모래 벌레", 26, "snake", "#c8a060", S5MineMap.GREAT_DESERT).fix(3_400_000, 40_000).expx(34).showLv(106).el(1).respawn(60_000L));
         return l;
     }
     private static List<Type> withTowerFloors(List<Type> base) {
@@ -709,7 +714,7 @@ public final class S5MineMobs {
                 double d = Math.hypot(x - m.spawnX, (y - m.spawnY) * 0.5);
                 return 14 + Math.min(9, (int) (d * 10 / (m.w - 4)));
             }
-            case S5MineMap.SUNKEN1: case S5MineMap.SUNKEN2: case S5MineMap.SUNKEN3: case S5MineMap.SAND_RUIN: return 26; // [2026-12-07] 가라앉은 왕국 · 모래에 묻힌 유적(층마다 종류가 다르다 -- 단계는 같고 능력치는 fix)
+            case S5MineMap.SUNKEN1: case S5MineMap.SUNKEN2: case S5MineMap.SUNKEN3: case S5MineMap.SAND_RUIN: case S5MineMap.GREAT_DESERT /* [2026-12-08] */: return 26; // [2026-12-07] 가라앉은 왕국 · 모래에 묻힌 유적(층마다 종류가 다르다 -- 단계는 같고 능력치는 fix)
             case S5MineMap.SNOWROAD: return y > m.h * 0.5 ? 20 : 21; // [2026-10-28] 설산 봉우리 가는 길 -- 봉우리(북쪽) 쪽일수록 강하다. 봉우리는 보스만(0)
             default: return 0;
         }
@@ -735,7 +740,8 @@ public final class S5MineMobs {
             case S5MineMap.SNOW1: case S5MineMap.SNOW2: case S5MineMap.SNOW3: return 48; // [2026-10-26] 설산은 빽빽하게
             case S5MineMap.SNOWROAD: return 48; // [2026-10-28] 설산 봉우리 가는 길
             case S5MineMap.SUNKEN1: case S5MineMap.SUNKEN2: case S5MineMap.SUNKEN3: return 56; // [2026-12-07] 가라앉은 왕국
-            case S5MineMap.SAND_RUIN: return 22; // [2026-12-07] 모래에 묻힌 유적(방이 작아 빽빽하게)
+            case S5MineMap.SAND_RUIN: return 22;
+            case S5MineMap.GREAT_DESERT: return 60; // [2026-12-08] 거대한 사막(넓어서 약 170마리) // [2026-12-07] 모래에 묻힌 유적(방이 작아 빽빽하게)
             case S5MineMap.WESTROAD: return 18; // [2026-11-05] 왕도 서쪽길 -- 지금까지 중 가장 많이(무리 지어 -- spawnHerd)
             case S5MineMap.ANTNEST: return 45; // [2026-10-28] 개미굴은 굴이 좁아 빽빽하게
             case S5MineMap.SNOWCAVE: return 50; // [2026-10-28] 설산 동굴 박쥐
@@ -850,6 +856,7 @@ public final class S5MineMobs {
             return fm;
         }
         if (S5MineMap.OPEN_SEA.equals(m.id)) return spawnSea(m, seed); // [2026-11-18] 바다 위
+        if (S5MineMap.NORTH_SEA.equals(m.id) || S5MineMap.DESERT_DOCK.equals(m.id)) return new ArrayList<>(); // [2026-12-08] 윤슬항 북쪽 바다 · 사막 나루터 -- 몬스터 없음
         if (S5MineMap.SEAROAD.equals(m.id)) return new ArrayList<>(); // [2026-10-28] "바닷길에 몬스터 없게" (바닷길 몬스터 종류는 순번 때문에 목록에 남겨 둔다)
         char[][] t = m.terrainGrid();
         Random r = new Random(seed);

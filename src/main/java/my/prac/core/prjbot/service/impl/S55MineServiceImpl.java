@@ -8594,7 +8594,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 e.put("sy", m.spawnY);
                 maps.add(e);
             }
-            if (isMineAdmin(userName)) for (String id : new String[] { S5MineMap.OPEN_SEA, S5MineMap.SEA_CITY, S5MineMap.VAST_SEA, S5MineMap.LAKE, S5MineMap.MITHRIL, S5MineMap.MITHRIL2, S5MineMap.YONGGUNG, S5MineMap.SUNKEN1, S5MineMap.SUNKEN2, S5MineMap.SUNKEN3, S5MineMap.IMUGI_LAIR, S5MineMap.ELF_VILLAGE, S5MineMap.SAND_RUIN }) { // [2026-12-07] + 엘프 마을, 모래에 묻힌 유적 // [2026-12-07] + 용궁, 가라앉은 왕국, 이무기의 굴 // [2026-11-30] + 호수, 미스릴 광산 // [2026-11-18] 바다 위, 해상도시, 망망대해(관리자만)
+            if (isMineAdmin(userName)) for (String id : new String[] { S5MineMap.OPEN_SEA, S5MineMap.SEA_CITY, S5MineMap.VAST_SEA, S5MineMap.LAKE, S5MineMap.MITHRIL, S5MineMap.MITHRIL2, S5MineMap.YONGGUNG, S5MineMap.SUNKEN1, S5MineMap.SUNKEN2, S5MineMap.SUNKEN3, S5MineMap.IMUGI_LAIR, S5MineMap.ELF_VILLAGE, S5MineMap.SAND_RUIN, S5MineMap.NORTH_SEA, S5MineMap.GREAT_DESERT, S5MineMap.DESERT_DOCK /* [2026-12-08] */ }) { // [2026-12-07] + 엘프 마을, 모래에 묻힌 유적 // [2026-12-07] + 용궁, 가라앉은 왕국, 이무기의 굴 // [2026-11-30] + 호수, 미스릴 광산 // [2026-11-18] 바다 위, 해상도시, 망망대해(관리자만)
                 S5MineMap m = S5MineMap.get(id);
                 HashMap<String, Object> e = new HashMap<>();
                 e.put("id", m.id); e.put("name", m.name); e.put("w", m.w); e.put("h", m.h); e.put("sx", m.spawnX); e.put("sy", m.spawnY);

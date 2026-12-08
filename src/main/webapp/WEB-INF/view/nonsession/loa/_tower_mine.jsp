@@ -13,7 +13,7 @@
 var TowerMine = (function () {
   var T = 16, STEP_MS = 140, SAVE_MS = 2500; // [2026-10-24] 위치 저장 4초 -> 2.5초(걷는 중에도 저장)
   // [2026-10-23] 사막(d 모래, R 사암, C 선인장, 모래바람), 바닷가(b 모래사장, P 부두, q 배, B 배에 오르는 판자), NPC(N: 대장장이/선장)
-  var WALK = '.,:VHcrdbPTsnYupeXa', PORTALS = 'GMUSBXZo'; // [2026-11-18] o = 바다로 나가는 물가(물처럼 보임) // [2026-11-18] X 워프 포인트 -- 위를 걸어 다닌다(멈춰 서서 1.5초 / 공격 버튼이면 창) // [2026-10-24] 나무(T)도 지나갈 수 있다(광석은 없음), s 성 바닥 / n 눈밭 / Y 눈 덮인 소나무
+  var WALK = '.,:VHcrdbPTsnYupeXa', PORTALS = 'GMUSBXZow'; // [2026-11-18] o = 바다로 나가는 물가(물처럼 보임) // [2026-11-18] X 워프 포인트 -- 위를 걸어 다닌다(멈춰 서서 1.5초 / 공격 버튼이면 창) // [2026-10-24] 나무(T)도 지나갈 수 있다(광석은 없음), s 성 바닥 / n 눈밭 / Y 눈 덮인 소나무
   var WIND_MS = 900; // 모래바람에 한 칸 밀리는 간격(가만히 있을 때)
   var ORE_NAME = ['', '구리 광석', '철광석', '은광석', '금광석', '미스릴 원석', '별빛석'];
   var ORE_COL = [null, ['#b8652e', '#f0a066'], ['#7d8790', '#c9d1d8'], ['#cfd9e3', '#ffffff'], ['#f2b705', '#fff1a1'], ['#20c9b8', '#b9fff6'], ['#f23fd0', '#ffffff']];
@@ -87,11 +87,11 @@ var TowerMine = (function () {
   var TERR_NAME = { '.': '풀밭', ',': '흙길', ':': '바위 지대', 'V': '마을', 'H': '다리', '~': '물', 'T': '숲', '^': '바위산',
                     'c': '동굴 바닥', 'r': '자갈 바닥', '#': '동굴 벽', 'h': '초가집', 'j': '초가집', 'k': '초가집', 'l': '초가집', 'G': '지역 통로', 'I': '얼음 광맥', 'F': '울창한 숲', 'M': '동굴 입구', 'U': '나가는 길', 'S': '지하로 가는 문',
                     'd': '모래', 'R': '사암', 'C': '선인장', 'b': '모래사장', 'P': '부두', 'q': '배', 'B': '배에 오르는 판자', 'N': 'NPC',
-                    's': '성 바닥', 'W': '성벽', 'n': '눈밭', 'Y': '눈 덮인 숲', 'K': '건물', 'Q': '성당', 'A': '조각상', 'i': '수정 가로등', 'g': '꽃밭', 'X': '텔레포트 게이트', 'u': '바다 모래', 'p': '용궁 길', 'e': '해초', 'O': '산호', 'L': '용궁 기둥', 'Z': '물' };
+                    's': '성 바닥', 'W': '성벽', 'n': '눈밭', 'Y': '눈 덮인 숲', 'K': '건물', 'Q': '성당', 'A': '조각상', 'i': '수정 가로등', 'g': '꽃밭', 'X': '텔레포트 게이트', 'u': '바다 모래', 'p': '용궁 길', 'e': '해초', 'O': '산호', 'L': '용궁 기둥', 'Z': '물', 'w': '소용돌이' };
   var MINI_COL = { 'F': [24, 58, 30], '.': [95, 174, 69], ',': [201, 164, 106], ':': [143, 133, 120], 'V': [232, 215, 168], 'H': [139, 90, 43], '~': [58, 120, 212],
                    'T': [47, 125, 50], '^': [90, 78, 68], 'c': [107, 91, 75], 'r': [125, 109, 92], '#': [30, 24, 20],
                    'h': [190, 140, 60], 'j': [190, 140, 60], 'k': [190, 140, 60], 'l': [190, 140, 60],
-                   'd': [227, 196, 122], 'R': [184, 135, 90], 'C': [63, 143, 58], 'b': [236, 217, 160], 'P': [139, 90, 43], 'q': [107, 66, 32], 'o': [58, 120, 212], 'N': [64, 120, 255],
+                   'w': [70, 150, 215] /* [2026-12-08] 소용돌이 */, 'd': [227, 196, 122], 'R': [184, 135, 90], 'C': [63, 143, 58], 'b': [236, 217, 160], 'P': [139, 90, 43], 'q': [107, 66, 32], 'o': [58, 120, 212], 'N': [64, 120, 255],
                    's': [169, 164, 154], 'W': [74, 69, 64], 'n': [242, 246, 250], 'Y': [47, 93, 74], 'K': [168, 68, 58], 'Q': [223, 230, 242], 'A': [217, 180, 74], 'i': [122, 216, 255], 'g': [226, 120, 160], 'X': [122, 92, 255], 'u': [111, 159, 192], 'p': [184, 72, 58], 'e': [47, 122, 106], 'O': [224, 122, 138], 'L': [138, 30, 30], 'Z': [58, 120, 212], 'I': [127, 208, 240], 'a': [190, 240, 255] }; // [2026-12-07] a 공기 방울(가라앉은 왕국)
 
   var cfg = null, map = null, st = null, portalAt = {}, npcAt = {}, ship = null, lastWindT = 0, talkBubble = null, smithOpen = false;
@@ -1488,6 +1488,103 @@ var TowerMine = (function () {
     ctx.strokeText(lb, sx + TS / 2, sy - 4); ctx.fillStyle = '#ffe08a'; ctx.fillText(lb, sx + TS / 2, sy - 4);
   }
 
+  // [2026-12-08] "용궁 던전 보스방에서 바다로 올라가는 소용돌이" -- 소용돌이 포탈(w)을 크게: 바깥 물결 고리 + 안으로 감겨 드는 나선 팔 넷 + 가운데 깊은 구멍 + 거품.
+  //  물속(이무기의 굴)에선 위로 솟는 물방울, 바다 위(북쪽 바다)에선 둘레 흰 물보라. 칸 하나가 문(그 칸으로 들어가면 이동).
+  var whirlList = [];
+  function whirlDraw(now, TS, camX, camY) {
+    for (var i = 0; i < whirlList.length; i++) {
+      var p = whirlList[i], cx = p.x * TS - camX + TS / 2, cy = p.y * TS - camY + TS / 2, R = TS * 1.35;
+      if (cx < -R * 2 || cy < -R * 2 || cx > el.cv.width + R * 2 || cy > el.cv.height + R * 2) continue;
+      var uw = !!map.underwater, rot = now / (uw ? 520 : 640);
+      ctx.save();
+      var gr = ctx.createRadialGradient(cx, cy, TS * 0.08, cx, cy, R);
+      gr.addColorStop(0, uw ? 'rgba(4,14,30,.95)' : 'rgba(6,26,52,.95)'); gr.addColorStop(0.45, uw ? 'rgba(20,70,110,.75)' : 'rgba(24,96,150,.7)'); gr.addColorStop(1, 'rgba(60,150,210,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+      ctx.lineCap = 'round';
+      for (var a = 0; a < 4; a++) { // 나선 팔
+        ctx.beginPath();
+        for (var s = 0; s <= 24; s++) { var q = s / 24, ang = rot + a * Math.PI / 2 + q * 3.2, rr = R * (1 - q * 0.88); var xx = cx + Math.cos(ang) * rr, yy = cy + Math.sin(ang) * rr * 0.92; if (s === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy); }
+        ctx.strokeStyle = a % 2 ? 'rgba(190,240,255,.75)' : 'rgba(120,200,240,.6)'; ctx.lineWidth = Math.max(1.5, TS * (a % 2 ? 0.07 : 0.1)); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(220,248,255,.55)'; ctx.lineWidth = Math.max(1, TS * 0.05); ctx.beginPath(); ctx.arc(cx, cy, R * (0.92 + 0.04 * Math.sin(now / 300)), 0, Math.PI * 2); ctx.stroke();
+      for (var b = 0; b < 10; b++) { // 물방울(물속은 위로 솟고, 바다 위는 둘레를 돈다)
+        var ph = ((now / (uw ? 1400 : 1800)) + b / 10) % 1, ba = b * 2.39 + rot * (uw ? 0.3 : 1);
+        var bx = uw ? cx + Math.cos(ba) * R * 0.5 * (1 - ph) : cx + Math.cos(ba) * R * (0.95 - ph * 0.6), by = uw ? cy - ph * TS * 2.2 + Math.sin(ba) * R * 0.3 : cy + Math.sin(ba) * R * (0.95 - ph * 0.6) * 0.92;
+        ctx.globalAlpha = (1 - ph) * 0.85; ctx.fillStyle = '#e8fbff'; ctx.beginPath(); ctx.arc(bx, by, Math.max(1, TS * (uw ? 0.07 : 0.05) * (1 - ph * 0.5)), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.font = 'bold ' + Math.round(11 * (TS / T / 2 + 0.5)) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000';
+      var lb = uw ? '🌀 바다 위로' : '🌀 이무기의 굴로';
+      ctx.strokeText(lb, cx, cy - R - 4); ctx.fillStyle = '#bfefff'; ctx.fillText(lb, cx, cy - R - 4);
+      ctx.restore();
+    }
+  }
+  // [2026-12-08] "개미굴 진입 방식 -- 기존 진입 구역을 움직이다 보면 개미굴이 나타나고 늪처럼 구멍으로 빨리는데, 들어가면 진입" --
+  //  사막 서쪽(ANT_FALL_X 왼쪽)을 걸으면 한 칸마다 ANT_HOLE_P 확률로 둘레 2~3칸에 개미 구멍(antHole)이 벌어진다. ANT_HOLE_MS 동안 열려 있고,
+  //  ANT_PULL_R칸 안이면 ANT_PULL_MS마다 한 칸씩 구멍 쪽으로 끌려간다(걷는 것보다 느려서 벗어날 수 있다 -- 멀어지면 메워진다). 구멍 칸에 닿으면 개미굴로.
+  var ANT_HOLE_P = 0.02, ANT_HOLE_MS = 9000, ANT_PULL_MS = 650, ANT_PULL_R = 4, antHole = null, antPullDir = null;
+  function antHoleOpen() {
+    var c = [];
+    for (var dy = -3; dy <= 3; dy++) for (var dx = -3; dx <= 3; dx++) {
+      var md = Math.abs(dx) + Math.abs(dy), x = P.x + dx, y = P.y + dy;
+      if (md < 2 || md > 3 || x >= map.w * ANT_FALL_X || PORTALS.indexOf(cellAt(x, y)) >= 0 || npcAt[x + ',' + y] || !walk(x, y)) continue;
+      c.push([x, y]);
+    }
+    if (!c.length) return false;
+    var k = c[Math.floor(Math.random() * c.length)], t0 = performance.now();
+    antHole = { x: k[0], y: k[1], t0: t0, until: t0 + ANT_HOLE_MS, pullT: t0 + 700 };
+    setAuto(false);
+    flashT0 = t0;
+    msg('🕳️ 모래가 꺼지며 개미굴이 입을 벌렸어요! 구멍 쪽으로 빨려 들어가요... (벗어나려면 반대로 걸어요)', 3000);
+    return true;
+  }
+  function antHoleTick(now) {
+    if (!antHole) return;
+    if (!map || map.id !== 'desert' || busy || fade) { if (!map || map.id !== 'desert') antHole = null; return; }
+    var dx = antHole.x - P.x, dy = antHole.y - P.y, d = Math.abs(dx) + Math.abs(dy);
+    if (now > antHole.until || d > ANT_PULL_R + 2) { antHole = null; msg('🏜️ 모래 구멍이 스르르 메워졌어요.', 1600); return; }
+    if (d === 0 && !P.moving) { antHole = null; setAuto(false); flashT0 = now; travel('/api/tower-mine-antfall?mapId=desert&x=' + P.x + '&y=' + P.y, '모래가 꺼질 뻔했지만 무사했어요.'); return; }
+    if (d > 0 && d <= ANT_PULL_R && !P.moving && now >= antHole.pullT && !smithOpen && !stunnedMe() && !frozenMe()) {
+      var dir = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+      var nx = P.x + (dir === 'left' ? -1 : dir === 'right' ? 1 : 0), ny = P.y + (dir === 'up' ? -1 : dir === 'down' ? 1 : 0);
+      if (!walk(nx, ny)) dir = dx !== 0 && dy !== 0 ? (dir === 'left' || dir === 'right' ? (dy < 0 ? 'up' : 'down') : (dx < 0 ? 'left' : 'right')) : null;
+      antPullDir = dir; antHole.pullT = now + ANT_PULL_MS;
+    }
+  }
+  function antHoleDraw(now, TS, camX, camY) {
+    if (!antHole || !map || map.id !== 'desert') return;
+    var cx = antHole.x * TS - camX + TS / 2, cy = antHole.y * TS - camY + TS / 2, age = now - antHole.t0, left = antHole.until - now;
+    var grow = Math.min(1, age / 600) * (left < 700 ? Math.max(0, left / 700) : 1), R = TS * 1.45 * grow, rot = now / 700;
+    if (R < 1) return;
+    ctx.save();
+    var gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    gr.addColorStop(0, 'rgba(18,10,4,1)'); gr.addColorStop(0.28, 'rgba(58,36,14,.95)'); gr.addColorStop(0.62, 'rgba(150,108,52,.8)'); gr.addColorStop(1, 'rgba(214,180,110,0)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(cx, cy, R, R * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.lineCap = 'round';
+    for (var a = 0; a < 5; a++) { // 안으로 감겨 드는 모래 골
+      ctx.beginPath();
+      for (var s = 0; s <= 20; s++) { var q = s / 20, ang = rot + a * Math.PI * 2 / 5 + q * 2.6, rr = R * (0.95 - q * 0.75); var xx = cx + Math.cos(ang) * rr, yy = cy + Math.sin(ang) * rr * 0.8; if (s === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy); }
+      ctx.strokeStyle = a % 2 ? 'rgba(120,84,36,.75)' : 'rgba(236,206,140,.6)'; ctx.lineWidth = Math.max(1.2, TS * 0.06); ctx.stroke();
+    }
+    for (var g = 0; g < 14; g++) { // 빨려 드는 모래알
+      var ph = ((now / 1100) + g / 14) % 1, ga = g * 2.4 + rot * 1.6 + ph * 2.2;
+      ctx.globalAlpha = 1 - ph; ctx.fillStyle = g % 3 ? '#e8cf8e' : '#b88a44';
+      ctx.beginPath(); ctx.arc(cx + Math.cos(ga) * R * (1 - ph), cy + Math.sin(ga) * R * 0.8 * (1 - ph), Math.max(0.8, TS * 0.045), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for (var n = 0; n < 2; n++) { // 구멍 둘레를 도는 개미
+      var aa = -rot * 1.3 + n * Math.PI, axp = cx + Math.cos(aa) * R * 0.9, ayp = cy + Math.sin(aa) * R * 0.72, sc = Math.max(1, TS / 16);
+      ctx.save(); ctx.translate(axp, ayp); ctx.rotate(aa - Math.PI / 2); ctx.fillStyle = '#2a1408';
+      ctx.beginPath(); ctx.ellipse(0, -2.2 * sc, 1.2 * sc, 1.4 * sc, 0, 0, Math.PI * 2); ctx.ellipse(0, 0, 0.9 * sc, 1 * sc, 0, 0, Math.PI * 2); ctx.ellipse(0, 2.4 * sc, 1.5 * sc, 1.8 * sc, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#2a1408'; ctx.lineWidth = Math.max(0.6, 0.5 * sc); ctx.beginPath();
+      for (var l = -1; l <= 1; l++) { ctx.moveTo(-0.6 * sc, l * 0.9 * sc); ctx.lineTo(-2.4 * sc, l * 1.4 * sc + 0.6 * sc); ctx.moveTo(0.6 * sc, l * 0.9 * sc); ctx.lineTo(2.4 * sc, l * 1.4 * sc + 0.6 * sc); }
+      ctx.stroke(); ctx.restore();
+    }
+    ctx.font = 'bold ' + Math.round(11 * (TS / T / 2 + 0.5)) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000';
+    ctx.strokeText('🕳️ 개미굴', cx, cy - R - 4); ctx.fillStyle = '#ffd890'; ctx.fillText('🕳️ 개미굴', cx, cy - R - 4);
+    ctx.restore();
+  }
+
   function themeTile(th, c, x, y, v, wf) {
     var E = tiles.ely, R = tiles.twr, below;
     if (th === 7) { // [2026-12-07] 엘프 마을 엘루안
@@ -1659,6 +1756,7 @@ var TowerMine = (function () {
       case 'e': return tiles.seaweed[v % 2];
       case 'O': return tiles.coral[v % 2];
       case 'L': return tiles.palaceWall[v % 2];
+      case 'w': return map.underwater ? tiles.seaSand[v % 2] : tiles.water[(wf + (x + y) % 2) % 2]; // [2026-12-08] 소용돌이 -- 바닥만(소용돌이는 whirlDraw가 크게)
       case 'Z': return st && st.dragon && st.dragon.has ? tiles.seaGate[wf] : tiles.water[(wf + (x + y) % 2) % 2]; // [2026-10-24] 숨은 입구 -- 물과 똑같이, [2026-10-28] 용왕의 반지를 얻으면 소용돌이로 보인다
       case 'n': return tiles.snow[v % 2];
       case 'I': return dug[x + ',' + y] ? tiles.veinDone : tiles.vein[v % 2]; // [2026-10-28] 설산 동굴 얼음 광맥, [2026-10-29] 빙석을 캔 광맥은 빛을 잃은 바위
@@ -2561,6 +2659,42 @@ var TowerMine = (function () {
   })();
   // [2026-11-23] "탑 51~100층 몬스터 새로 그려줘"(시안 승인) -- 이름별 16칸 그림(종류 기본 그림 대신). e = 눈 자리(밤 붉은 눈).
   var MOB16 = {
+    // [2026-12-08] 거대한 사막(엘프 마을 서쪽 사냥터) 몬스터 -- 이름별 그림
+    '선인장 괴물': { e: [[6, 6], [9, 6]], d: function (g) { // 두 팔 든 선인장, 머리에 분홍 꽃, 성난 눈썹, 들쭉날쭉 입, 가시
+      px(g, 'rgba(0,0,0,.22)', 4, 15, 8, 1);
+      px(g, '#2f7a32', 5, 3, 6, 12); px(g, '#4fae52', 6, 3, 1, 12); px(g, '#226026', 10, 3, 1, 12);
+      px(g, '#2f7a32', 2, 7, 3, 2); px(g, '#2f7a32', 2, 3, 2, 5); px(g, '#4fae52', 2, 3, 1, 5);
+      px(g, '#2f7a32', 11, 9, 3, 2); px(g, '#2f7a32', 12, 5, 2, 5); px(g, '#4fae52', 12, 5, 1, 5);
+      px(g, '#ff7fa8', 7, 1, 2, 2); px(g, '#ff9fc0', 6, 2, 1, 1); px(g, '#ff9fc0', 9, 2, 1, 1); px(g, '#ffe060', 7, 2, 2, 1);
+      px(g, '#1a1a1a', 6, 6); px(g, '#1a1a1a', 9, 6); px(g, '#8a1a1a', 5, 5, 2, 1); px(g, '#8a1a1a', 9, 5, 2, 1);
+      px(g, '#1a1a1a', 6, 9, 4, 1); px(g, '#f4f0e6', 6, 9); px(g, '#f4f0e6', 8, 9);
+      px(g, '#f0f0d0', 5, 11); px(g, '#f0f0d0', 10, 7); px(g, '#f0f0d0', 2, 4); px(g, '#f0f0d0', 13, 6); px(g, '#f0f0d0', 7, 12); px(g, '#f0f0d0', 9, 13);
+    } },
+    '모래바람 도적': { e: [[6, 5], [9, 5]], d: function (g) { // 흰 터번, 붉은 복면, 모래빛 웃옷, 가죽 띠, 휜 칼(시미터)
+      px(g, '#6a4a2a', 5, 12, 2, 3); px(g, '#6a4a2a', 9, 12, 2, 3); px(g, '#3a2a1a', 5, 15, 2, 1); px(g, '#3a2a1a', 9, 15, 2, 1);
+      px(g, '#b8783a', 4, 7, 8, 5); px(g, '#d8984a', 5, 7, 2, 4); px(g, '#5a3a1a', 4, 10, 8, 1); px(g, '#d8b040', 7, 10, 2, 1);
+      px(g, '#b8783a', 3, 8, 1, 3); px(g, '#b8783a', 12, 8, 1, 2);
+      px(g, '#d8a878', 5, 3, 6, 4); px(g, '#e8dcc0', 4, 1, 8, 3); px(g, '#fff4e0', 5, 1, 3, 1); px(g, '#c8b898', 11, 3, 2, 2);
+      px(g, '#1a1a1a', 6, 5); px(g, '#1a1a1a', 9, 5); px(g, '#9a2a1a', 5, 6, 6, 2); px(g, '#c83a2a', 5, 6, 6, 1);
+      px(g, '#d8dce0', 13, 4, 1, 5); px(g, '#d8dce0', 14, 3, 1, 2); px(g, '#ffffff', 13, 5); px(g, '#d8b040', 12, 9, 3, 1); px(g, '#6a4a2a', 13, 10, 1, 2);
+    } },
+    '거대 독전갈': { e: [[6, 8], [8, 8]], d: function (g) { // 붉은 갑각, 큰 집게 둘, 위로 휜 꼬리 끝 독침(초록 독방울)
+      px(g, 'rgba(0,0,0,.22)', 3, 14, 10, 1);
+      px(g, '#a8501a', 4, 8, 8, 5); px(g, '#c8702a', 5, 8, 6, 1); px(g, '#7a3a12', 4, 12, 8, 1);
+      px(g, '#c8602a', 1, 6, 3, 3); px(g, '#e8803a', 1, 6, 1, 1); px(g, '#a8501a', 3, 9, 2, 1); px(g, '#1a1a1a', 2, 7);
+      px(g, '#c8602a', 12, 6, 3, 3); px(g, '#e8803a', 14, 6, 1, 1); px(g, '#a8501a', 11, 9, 2, 1); px(g, '#1a1a1a', 13, 7);
+      px(g, '#a8501a', 11, 6, 2, 2); px(g, '#a8501a', 12, 4, 2, 2); px(g, '#a8501a', 11, 2, 2, 2); px(g, '#c8702a', 12, 4, 1, 1);
+      px(g, '#3a1a0a', 10, 1, 2, 1); px(g, '#3a1a0a', 9, 2, 1, 1); px(g, '#7aff5a', 8, 3, 1, 1);
+      px(g, '#1a1a1a', 6, 8); px(g, '#1a1a1a', 8, 8);
+      px(g, '#3a1a0a', 3, 13, 1, 2); px(g, '#3a1a0a', 5, 13, 1, 2); px(g, '#3a1a0a', 10, 13, 1, 2); px(g, '#3a1a0a', 12, 13, 1, 2);
+    } },
+    '모래 벌레': { e: [], d: function (g) { // 모래 언덕에서 솟은 마디 벌레, 둥근 입에 이빨이 빙 둘러 있다
+      px(g, '#e3c47a', 2, 13, 12, 3); px(g, '#cfa857', 3, 13, 10, 1); px(g, '#f0d896', 4, 15, 3, 1);
+      px(g, '#c8a060', 5, 8, 6, 6); px(g, '#a07a40', 5, 10, 6, 1); px(g, '#a07a40', 5, 12, 6, 1); px(g, '#d8b878', 6, 8, 1, 5);
+      px(g, '#c8a060', 4, 2, 8, 7); px(g, '#a07a40', 4, 7, 8, 1); px(g, '#d8b878', 5, 2, 2, 5);
+      px(g, '#3a1a10', 6, 3, 4, 4); px(g, '#5a2a18', 7, 4, 2, 2);
+      px(g, '#f0e8d0', 6, 3); px(g, '#f0e8d0', 9, 3); px(g, '#f0e8d0', 6, 6); px(g, '#f0e8d0', 9, 6); px(g, '#f0e8d0', 7, 3); px(g, '#f0e8d0', 8, 6);
+    } },
     // [2026-12-07] 가라앉은 왕국(용궁) 몬스터 -- 이름별 그림
     '물에 잠긴 도깨비': { e: [[6, 4], [9, 4]], d: function (g) { // 푸른 살갗, 해초 머리, 뿔 하나, 이빨 드러낸 웃음, 도깨비방망이
       px(g, '#2a5a7a', 5, 12, 2, 3); px(g, '#2a5a7a', 9, 12, 2, 3); px(g, '#c8a040', 5, 10, 6, 2); px(g, '#1a1a1a', 6, 10, 1, 2); px(g, '#1a1a1a', 9, 10, 1, 2);
@@ -4490,6 +4624,7 @@ var TowerMine = (function () {
     var twLk = twLocked(); // [2026-11-16] 탑 전투방 문 -- 막 열렸으면 문 앞에 알림
     if (twDoorWas && !twLk && map.tower && st && st.twRun && st.twRun.type === 'C') { flashT0 = now; floats.push({ x: map.w - 3, y: Math.floor(map.h / 2) - 0.8, text: '🚪 문이 열렸어요!', color: '#9fe0ff', big: true, t0: now }); }
     twDoorWas = twLk;
+    antHoleTick(now); // [2026-12-08] 개미 구멍
     bossTick(now); // [2026-10-24] 동굴 3층 보스 선공 + [2026-10-25] 몬스터 인식 중 전투 턴
     coldTick(now); coldWarn(); // [2026-10-26] 한기/눈바람
     scanTick(); // [2026-10-24] 탐지 곡괭이
@@ -4502,7 +4637,7 @@ var TowerMine = (function () {
       if (twSpikeCell(P.x, P.y)) twSpikeStep(now); // [2026-11-16] 탑 함정방 가시
     }
     if (!P.moving && !busy && now - P.digT0 > 380) {
-      var d = heldDir() || tapDir;
+      var d = antPullDir || heldDir() || tapDir; antPullDir = null; // [2026-12-08] 개미 구멍에 끌려가는 한 칸
       if (d && el.menu && el.menu.classList.contains('open')) setMenu(false); // [2026-11-05] 움직이면 메뉴 창 닫힘
       tapDir = null;
       if (smithOpen || surfPos(now) || dkFlyPos(now) || lakeBelly()) d = null; // [2026-12-02] 메기 뱃속에선 못 움직인다(공격으로 약점만) // 대장간 창이 열려 있는 동안은 움직이지 않는다([2026-11-24] 파도에 실려 가는 동안도)
@@ -11461,11 +11596,10 @@ var TowerMine = (function () {
     var wx = Math.floor(map.w * ANT_FALL_X);
     return x < wx && P.x >= wx && myLv() < ANT_GATE_LV && !(st && st.combat && (st.combat.rebirth | 0) > 0); // [2026-11-18] "사막 입장 레벨 -- 환생자는 제한 없이"
   }
-  function antFallCheck() {
-    if (!map || map.id !== 'desert' || busy || fade || smithOpen || P.x >= map.w * ANT_FALL_X || Math.random() >= ANT_FALL_P) return;
-    setAuto(false);
-    flashT0 = performance.now();
-    travel('/api/tower-mine-antfall?mapId=desert&x=' + P.x + '&y=' + P.y, '모래가 꺼질 뻔했지만 무사했어요.');
+  function antFallCheck() { // [2026-12-08] 바로 떨어지지 않고 둘레에 개미 구멍이 벌어진다(antHoleOpen) -- 구멍 칸에 닿으면 개미굴로(antHoleTick)
+    if (!map || map.id !== 'desert' || busy || fade || smithOpen || P.x >= map.w * ANT_FALL_X || antHole) return;
+    if (myLv() < ANT_GATE_LV && !(st && st.combat && (st.combat.rebirth | 0) > 0)) return;
+    if (Math.random() < ANT_HOLE_P) antHoleOpen();
   }
   /** 이동 요청 공통 -- 성공하면 새 상태로 바꾼 뒤 페이드 인, 실패하면 원래 화면으로 페이드 인. */
   function travel(path, failText) {
@@ -11541,6 +11675,8 @@ var TowerMine = (function () {
     }
     if (map.abyss) { try { abyssDraw(now, TS, camX, camY); } catch (e) { } } // [2026-11-17] 마계 입구 포털
     if (ruinOpen) { try { ruinDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-07] 사막 유적 입구(판 사람에게만)
+    if (whirlList.length) { try { whirlDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-08] 소용돌이
+    if (antHole) { try { antHoleDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-08] 개미 구멍
     // [2026-10-28] 다도해 그늘(야자수) -- 시원한 그늘 둘레 + 가운데 야자수
     if (map.archi && map.safe) {
       map.safe.forEach(function (z) {
@@ -12622,6 +12758,7 @@ var TowerMine = (function () {
       setTimeout(function () { try { var seen = {}; (m.mobs || []).forEach(function (mb) { if (seen[mb.k] || map !== m) return; seen[mb.k] = 1; mobSprite(mb.k); }); } catch (e) { } }, 0); // [2026-11-06] 몬스터 그림은 종류마다 한 번 그려 두고 다시 쓴다 -- 맵에 들어올 때 미리(처음 마주칠 때 멈칫하지 않게)
       portalAt = {};
       (m.portals || []).forEach(function (p) { portalAt[p.x + ',' + p.y] = p; });
+      whirlList = (m.portals || []).filter(function (p) { return p.kind === 'w'; }); antHole = null; // [2026-12-08]
       npcAt = {};
       (m.npcs || []).forEach(function (n) { npcAt[n.x + ',' + n.y] = n; });
       // 배(q) 칸 묶음 -> 한 장 그림

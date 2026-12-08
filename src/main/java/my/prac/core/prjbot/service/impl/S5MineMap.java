@@ -130,7 +130,9 @@ public final class S5MineMap {
      *  엘프 마을 엘루안(오아시스 마을, 안전지대 -- 엘프 장로 · 엘프 고고학자). 사막에서 캐다가 가끔 판 사람에게만 유적 입구가 드러나고(S55MineServiceImpl.mineRuinRoll),
      *  들어가면 혼자 탐사하는 모래에 묻힌 유적(1인 -- solo) -- 맨 안쪽 유물 상자에서 고대 유물, 엘프 고고학자가 감정. 지금은 관리자만(MINE_ELF_OPEN). */
     public static final String ELF_VILLAGE = "elfvillage", SAND_RUIN = "sandruin";
-    public static boolean isElfZone(String id) { return ELF_VILLAGE.equals(id) || SAND_RUIN.equals(id); }
+    public static final String NORTH_SEA = "northsea"; // [2026-12-08] 윤슬항 북쪽 바다(이무기의 굴 소용돌이로 떠오르는 곳, 배로 사막 나루터까지)
+    public static final String GREAT_DESERT = "greatdesert", DESERT_DOCK = "desertdock"; // [2026-12-08] 엘프 마을 서쪽 거대한 사막(사냥터), 그 서쪽 사막 나루터
+    public static boolean isElfZone(String id) { return ELF_VILLAGE.equals(id) || SAND_RUIN.equals(id) || NORTH_SEA.equals(id) || GREAT_DESERT.equals(id) || DESERT_DOCK.equals(id); } // [2026-12-08] + 북쪽 바다 · 거대한 사막 · 사막 나루터(엘프 마을과 같이 연다)
     /** [2026-12-07] 고대 유물(등급 값 94) -- 모래에 묻힌 유적 유물 상자, 엘프 고고학자가 감정하면 무작위 보상. */
     public static final String RELIC_CODE = "ANCIENT_RELIC", RELIC_NAME = "고대 유물";
     public static final int RELIC_GRADE = 94;
@@ -358,7 +360,7 @@ public final class S5MineMap {
     /** 지금 있는 맵 ID. 포탈 대상이 여기 없으면 잠긴 입구로 본다. */
     private static final List<String> IDS = withForest(Arrays.asList(FIELD, CAVE1, DESERT, BEACH, DUNGEON, CASTLE, ISLAND, NORTH, STEPPE, CITY, CAVE2, SEAROAD, CAVE3, SNOW1, SNOW2, SNOW3, SNOWTOWN, ROYALROAD, RUINS,
             ARCHI, SHRINE, ARCHISEA, ISLE1, ISLE2, ISLE3, ISLE4, ISLE5, ISLE6, ISLE7, SNOWROAD, PEAK, SHRINE2, SHRINE3, SHRINE_BOSS,
-            ANTNEST, PYRAMID, SNOWCAVE, SNOWCAVE2, CAVE4, PYRAMID_UNDER, WESTROAD, FOREST, HARPY_NEST, WB_ARENA, TOWER_CITY, TOWER_GATE, DEMON_EAST, DEMON_WEST, DEMON_EAST2, DEMON_EAST3, DEMON_WEST2, DEMON_WEST3, LAST_LINE, ABYSS_GATE, CHAOS, DEMON_VILLAGE, SEA_CITY, OPEN_SEA, VAST_SEA, LAKE, MITHRIL, MITHRIL2, YONGGUNG, SUNKEN1, SUNKEN2, SUNKEN3, IMUGI_LAIR, ELF_VILLAGE, SAND_RUIN)); // [2026-12-07] + 엘프 마을, 모래에 묻힌 유적 // [2026-12-07] + 용궁, 가라앉은 왕국 1~3층, 이무기의 굴 // [2026-11-30] + 호수, 미스릴 광산(1 · 2층) // [2026-11-18] + 해상도시, 바다 위, 망망대해 // [2026-11-17] + 로드맵 // [2026-11-16] + 악마의 들판(동/서) // [2026-11-15] + 월드보스 전장, 탑의 도시(탑 층은 withForest에서) // [2026-11-11] + 미궁 방/끝방/나루터(withForest) // [2026-10-28] 여기 없으면 그 맵으로 가는 포탈이 잠긴 것으로 나온다(Portal.locked)
+            ANTNEST, PYRAMID, SNOWCAVE, SNOWCAVE2, CAVE4, PYRAMID_UNDER, WESTROAD, FOREST, HARPY_NEST, WB_ARENA, TOWER_CITY, TOWER_GATE, DEMON_EAST, DEMON_WEST, DEMON_EAST2, DEMON_EAST3, DEMON_WEST2, DEMON_WEST3, LAST_LINE, ABYSS_GATE, CHAOS, DEMON_VILLAGE, SEA_CITY, OPEN_SEA, VAST_SEA, LAKE, MITHRIL, MITHRIL2, YONGGUNG, SUNKEN1, SUNKEN2, SUNKEN3, IMUGI_LAIR, ELF_VILLAGE, SAND_RUIN, NORTH_SEA, GREAT_DESERT, DESERT_DOCK)); // [2026-12-08] + 윤슬항 북쪽 바다, 거대한 사막, 사막 나루터 // [2026-12-07] + 엘프 마을, 모래에 묻힌 유적 // [2026-12-07] + 용궁, 가라앉은 왕국 1~3층, 이무기의 굴 // [2026-11-30] + 호수, 미스릴 광산(1 · 2층) // [2026-11-18] + 해상도시, 바다 위, 망망대해 // [2026-11-17] + 로드맵 // [2026-11-16] + 악마의 들판(동/서) // [2026-11-15] + 월드보스 전장, 탑의 도시(탑 층은 withForest에서) // [2026-11-11] + 미궁 방/끝방/나루터(withForest) // [2026-10-28] 여기 없으면 그 맵으로 가는 포탈이 잠긴 것으로 나온다(Portal.locked)
     /** [2026-10-28] 특수 재료 -- 빙석(설산에서 캘 때/설산 몬스터, 등급 값 19), 타락한 대주교 보상 인장(31). 같은 날 성유물 조각(30)은 없앴다. */
     public static final String ICE_STONE_CODE = "ICE_STONE";
     public static final String ICE_STONE_NAME = "빙석";
@@ -937,7 +939,7 @@ public final class S5MineMap {
     }
 
     public static boolean portalChar(char c) {
-        return "GMUSBXZo".indexOf(c) >= 0; // X = 텔레포트 게이트(왕도), Z = 숨은 입구(물처럼 보임), [2026-11-18] o = 바다로 나가는 물가(물처럼 보임, 닿으면 배를 타고 다음 맵)
+        return "GMUSBXZow".indexOf(c) >= 0; // [2026-12-08] w = 소용돌이(이무기의 굴 -> 북쪽 바다) // X = 텔레포트 게이트(왕도), Z = 숨은 입구(물처럼 보임), [2026-11-18] o = 바다로 나가는 물가(물처럼 보임, 닿으면 배를 타고 다음 맵)
     }
 
     public boolean inside(int x, int y) {
@@ -1600,6 +1602,75 @@ public final class S5MineMap {
                 out.put(DESERT, relink(ed0, edp, ed0.npcs));
                 out.put(ELF_VILLAGE, generateElfVillage(1, edgy));
                 out.put(SAND_RUIN, generateSandRuin());
+            }
+        }
+        { // [2026-12-08] "용궁 던전 보스방에서 바다로 올라가는 소용돌이 -> 윤슬항 위쪽 맵, 거기서 배 타고 엘프 마을로"(맨 뒤 -- 앞 맵들의 몬스터 배치 시드가 안 바뀌게)
+            //  이무기의 굴 제단 뒤 소용돌이(w) -> 윤슬항 북쪽 바다의 자갈 섬. 북쪽 바다: 아래 부두 판자(B) = 바다마을 윤슬항(윤슬항 시청 데크 위로 새 부두),
+            //  왼쪽 끝(배로 닿으면) = 엘프 마을 엘루안 서쪽 물가(새로 판 작은 만). 엘프 마을은 그 만만 배로 다닌다(sail).
+            S5MineMap ev = out.get(ELF_VILLAGE), scy = out.get(SEA_CITY), lr = out.get(IMUGI_LAIR);
+            if (ev != null && scy != null && lr != null) {
+                S5MineMap ns = generateNorthSea();
+                // [2026-12-08] 같은 날 "엘프 마을 왼쪽에 거대한 사막(사냥터 -- 선인장, 사막 도적 등), 그 왼쪽에 사막 나루터(윤슬항 위쪽 바다와 연결)" --
+                //  엘프 마을 서쪽 문(G) <-> 거대한 사막 동쪽 문, 거대한 사막 서쪽 문 <-> 사막 나루터 동쪽 문, 사막 나루터 부두 판자(B) <-> 북쪽 바다 서쪽 부두(B).
+                S5MineMap gd = generateGreatDesert(), dk = generateDesertDock();
+                char[][] et = ev.terrain;
+                int eg = ELF_W_GATE_Y;
+                et[eg][0] = 'G'; et[eg][1] = ',';
+                for (int x = 2; x < 9; x++) if (!walkable(et[eg][x])) et[eg][x] = 'd';
+                List<Portal> evp = new ArrayList<>(ev.portals), nsp = new ArrayList<>(ns.portals);
+                evp.add(new Portal(0, eg, 'G', GREAT_DESERT, gd.w - 3, gd.h / 2, "서쪽 끝 -- 거대한 사막"));
+                ev.portals = Collections.unmodifiableList(evp);
+                List<Portal> gdp = new ArrayList<>(gd.portals), dkp = new ArrayList<>(dk.portals);
+                gdp.add(new Portal(gd.w - 1, gd.h / 2, 'G', ELF_VILLAGE, 2, eg, "동쪽 -- 엘프 마을 엘루안"));
+                gdp.add(new Portal(0, GD_W_GATE_Y, 'G', DESERT_DOCK, dk.w - 3, dk.h / 2, "서쪽 끝 -- 사막 나루터"));
+                dkp.add(new Portal(dk.w - 1, dk.h / 2, 'G', GREAT_DESERT, 2, GD_W_GATE_Y, "동쪽 -- 거대한 사막"));
+                gd.portals = Collections.unmodifiableList(gdp);
+                // 북쪽 바다 서쪽 부두(사막 나루터 배가 닿는 곳) <-> 사막 나루터 부두 끝 판자
+                // [2026-12-08] 같은 날 지도 그림 -- 북쪽 바다(맨 서쪽, 세로)의 위 = 요새 도시, 오른쪽 위 = 마물의 숲 나루터, 오른쪽 아래 = 사막 나루터, 아래 = 윤슬항
+                S5MineMap tc = out.get(TOWER_CITY), hf = out.get(HARPY_FERRY);
+                int[] tcPier = null; // 요새 도시 남쪽 물 위 선착장(H) 맨 끝 칸
+                for (int y = tc.h - 1; y > tc.h / 2 && tcPier == null; y--) for (int x = tc.w / 2 - 6; x <= tc.w / 2 + 6; x++) if (tc.terrain[y][x] == 'H' && y + 1 < tc.h && tc.terrain[y + 1][x] == '~') { tcPier = new int[] { x, y }; break; }
+                int hfx = hf.w / 2 - 1; // 마물의 숲 나루터 선착장(H 두 줄, 위쪽 끝 y = 2)
+                hf.terrain[1][hfx] = 'B';
+                tc.terrain[tcPier[1] + 1][tcPier[0]] = 'B';
+                List<Portal> tcp = new ArrayList<>(tc.portals), hfp = new ArrayList<>(hf.portals);
+                List<Portal> nsp2 = new ArrayList<>();
+                for (Portal p : nsp) {
+                    if (TOWER_CITY.equals(p.target)) nsp2.add(new Portal(p.x, p.y, p.kind, TOWER_CITY, tcPier[0], tcPier[1], p.label));
+                    else if (HARPY_FERRY.equals(p.target)) nsp2.add(new Portal(p.x, p.y, p.kind, HARPY_FERRY, hfx, 2, p.label));
+                    else if (DESERT_DOCK.equals(p.target)) nsp2.add(new Portal(p.x, p.y, p.kind, DESERT_DOCK, DK_PIER_X0 + 1, dk.h / 2, p.label));
+                    else nsp2.add(p);
+                }
+                ns.portals = Collections.unmodifiableList(nsp2);
+                tcp.add(new Portal(tcPier[0], tcPier[1] + 1, 'B', NORTH_SEA, landBeside(ns, TOWER_CITY)[0], landBeside(ns, TOWER_CITY)[1], "배를 띄워 윤슬항 북쪽 바다로"));
+                hfp.add(new Portal(hfx, 1, 'B', NORTH_SEA, landBeside(ns, HARPY_FERRY)[0], landBeside(ns, HARPY_FERRY)[1], "배를 띄워 윤슬항 북쪽 바다로"));
+                dkp.add(new Portal(DK_PIER_X0 - 1, dk.h / 2, 'B', NORTH_SEA, landBeside(ns, DESERT_DOCK)[0], landBeside(ns, DESERT_DOCK)[1], "배를 띄워 윤슬항 북쪽 바다로"));
+                tc.portals = Collections.unmodifiableList(tcp);
+                hf.portals = Collections.unmodifiableList(hfp);
+                dk.portals = Collections.unmodifiableList(dkp);
+                out.put(GREAT_DESERT, gd);
+                out.put(DESERT_DOCK, dk);
+                // 바다마을 윤슬항 -- 시청 데크(위쪽) 한가운데에서 위로 부두, 끝에 배에 오르는 판자
+                char[][] st = scy.terrain;
+                for (int y = 1; y <= 5; y++) { st[y][SC_NPIER_X] = 'P'; st[y][SC_NPIER_X + 1] = 'P'; }
+                st[1][SC_NPIER_X] = 'B';
+                List<Portal> scp = new ArrayList<>(scy.portals);
+                scp.add(new Portal(SC_NPIER_X, 1, 'B', NORTH_SEA, 0, 0, "배를 띄워 북쪽 바다로"));
+                scy.portals = Collections.unmodifiableList(scp);
+                int[] nsDock = landBeside(ns, SEA_CITY);
+                List<Portal> scp2 = new ArrayList<>();
+                for (Portal p : scy.portals) scp2.add(NORTH_SEA.equals(p.target) ? new Portal(p.x, p.y, p.kind, NORTH_SEA, nsDock[0], nsDock[1], p.label) : p);
+                scy.portals = Collections.unmodifiableList(scp2);
+                // 이무기의 굴 -- 제단 뒤 소용돌이
+                int wx = IMG_W / 2, wy = lr.bossY - IMG_WHIRL_UP;
+                char[][] lt = lr.terrain;
+                for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (lt[wy + dy][wx + dx] == 'O' || lt[wy + dy][wx + dx] == ':' || lt[wy + dy][wx + dx] == 'e') lt[wy + dy][wx + dx] = 'u';
+                for (int y = wy + 2; y < lr.bossY; y++) if (!walkable(lt[y][wx])) lt[y][wx] = 'u'; // 제단까지 길
+                lt[wy][wx] = 'w';
+                List<Portal> lp = new ArrayList<>(lr.portals);
+                lp.add(new Portal(wx, wy, 'w', NORTH_SEA, ns.spawnX, ns.spawnY, "바다 위로 올라가는 소용돌이"));
+                lr.portals = Collections.unmodifiableList(lp);
+                out.put(NORTH_SEA, ns);
             }
         }
         placeWaypoints(out, seed); // [2026-11-18] 워프 포인트(몬스터 배치 전에 -- 그 칸엔 몬스터가 안 선다), 이동 안내원은 워프 포인트로 바뀐다
@@ -4441,6 +4512,103 @@ public final class S5MineMap {
         S5MineMap m = new S5MineMap(IMUGI_LAIR, "이무기의 굴", true, w, h, cx, h - 3, t, new byte[h][w], ps);
         m.underwater = true;
         m.bossX = cx - 1; m.bossY = cy - 1; // [2026-12-07] 이무기 -- 가운데 옛 제단, 소환사로 부른다. [2026-12-08] 3x3(cx-1..cx+1) -- 깨진 돌바닥 안
+        return m;
+    }
+
+    // ---- [2026-12-08] 윤슬항 북쪽 바다 ----
+    static final int NSEA_W = 80, NSEA_H = 110, SC_NPIER_X = 55, IMG_WHIRL_UP = 8, ELF_W_GATE_Y = 29;
+    // ---- [2026-12-08] 거대한 사막(사냥터) + 사막 나루터 ----
+    static final int GD_W = 150, GD_H = 96, GD_W_GATE_Y = 60, DK_W = 64, DK_H = 44, DK_PIER_X0 = 9;
+    /** [2026-12-08] 거대한 사막(150x96, 사냥터 -- Lv.100~106 선인장 괴물 · 모래바람 도적 · 거대 독전갈 · 모래 벌레): 끝없는 모래 언덕(d)에 사암 바위(R) 무더기,
+     *  선인장(C) 숲, 오아시스 셋(물 + 풀 + 야자수), 무너진 옛 기둥(A). 동쪽 문 = 엘프 마을, 서쪽 문 = 사막 나루터. 두 문 사이로 대상(카라반) 길이 굽이친다. */
+    static S5MineMap generateGreatDesert() {
+        int w = GD_W, h = GD_H, ey = h / 2, wy = GD_W_GATE_Y;
+        Random r = new Random(2026120811L);
+        Noise nz = new Noise(2026120812L), cz = new Noise(2026120813L);
+        char[][] t = new char[h][w];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            double v = nz.fbm(x / 9.0, y / 9.0), c = cz.fbm(x / 5.0, y / 5.0);
+            t[y][x] = x < 2 || y < 2 || x >= w - 2 || y >= h - 2 || v > 0.74 ? 'R' : c > 0.66 && r.nextDouble() < 0.35 ? 'C' : r.nextDouble() < 0.012 ? 'C' : 'd';
+        }
+        int[][] oases = { { w / 4, h / 4 }, { w * 3 / 5, h * 3 / 4 }, { w * 4 / 5, h / 5 } };
+        for (int[] o : oases) for (int y = o[1] - 7; y <= o[1] + 7; y++) for (int x = o[0] - 10; x <= o[0] + 10; x++) {
+            if (x < 3 || y < 3 || x >= w - 3 || y >= h - 3) continue;
+            double dx = (x - o[0]) / 6.0, dy = (y - o[1]) / 4.0, d = Math.sqrt(dx * dx + dy * dy);
+            if (d < 1) t[y][x] = '~'; else if (d < 1.5) t[y][x] = r.nextDouble() < 0.25 ? 'T' : '.'; else if (d < 1.75 && t[y][x] != 'd') t[y][x] = 'd';
+        }
+        for (int k = 0; k < 9; k++) { int ax = 10 + r.nextInt(w - 20), ay = 6 + r.nextInt(h - 12); for (int q = 0; q < 4; q++) { int px = ax + (q % 2) * 4, py = ay + (q / 2) * 3; if (t[py][px] == 'd') t[py][px] = 'A'; } } // 무너진 옛 기둥
+        for (int x = 2; x < w - 2; x++) { // 카라반 길(서쪽 문 줄 -> 동쪽 문 줄, 굽이치며) -- 둘레 1칸을 모래로
+            double q = (double) (x - 2) / (w - 5);
+            int cy = (int) Math.round(wy + (ey - wy) * q + Math.sin(x / 11.0) * 6);
+            for (int dy = -1; dy <= 1; dy++) { int yy = Math.max(3, Math.min(h - 4, cy + dy)); if (t[yy][x] != '~') t[yy][x] = 'd'; }
+        }
+        for (int x = 1; x < 5; x++) { t[wy][x] = 'd'; t[ey][w - 1 - x] = 'd'; }
+        t[wy][0] = 'G'; t[ey][w - 1] = 'G';
+        boolean[][] reach = reachable(t, w - 3, ey);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (walkable(t[y][x]) && !reach[y][x]) t[y][x] = 'R';
+        S5MineMap m = new S5MineMap(GREAT_DESERT, "거대한 사막", false, w, h, w - 3, ey, t, new byte[h][w], new ArrayList<Portal>());
+        return m;
+    }
+    /** [2026-12-08] 사막 나루터(64x44, 안전지대 -- 몬스터 없음): 서쪽은 바다(윤슬항 북쪽 바다로 이어짐), 모래사장(b) 따라 흙벽돌 집(K) 넷과 야자수,
+     *  가운데 사암 광장(V), 바다로 뻗은 나무 부두(P 두 줄) 끝에 배에 오르는 판자(B), 부두 옆에 매어 둔 배(q). 동쪽 문 = 거대한 사막. */
+    static S5MineMap generateDesertDock() {
+        int w = DK_W, h = DK_H, cy = h / 2;
+        Random r = new Random(2026120814L);
+        Noise nz = new Noise(2026120815L);
+        char[][] t = new char[h][w];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            int shore = 20 + (int) Math.round((nz.fbm(0.5, y / 6.0) - 0.5) * 8);
+            t[y][x] = x < shore ? '~' : x < shore + 3 ? 'b' : y < 2 || y >= h - 2 || x >= w - 2 ? 'R' : 'd';
+        }
+        for (int x = DK_PIER_X0; x < 26; x++) { t[cy][x] = 'P'; t[cy + 1][x] = 'P'; } // 부두
+        t[cy][DK_PIER_X0 - 1] = 'B';
+        for (int y = cy - 3; y <= cy - 2; y++) for (int x = DK_PIER_X0 + 2; x <= DK_PIER_X0 + 5; x++) t[y][x] = 'q'; // 매어 둔 배
+        for (int y = cy + 3; y <= cy + 4; y++) for (int x = DK_PIER_X0 + 6; x <= DK_PIER_X0 + 9; x++) t[y][x] = 'q';
+        for (int y = cy - 4; y <= cy + 5; y++) for (int x = 34; x <= 46; x++) t[y][x] = 'V'; // 광장
+        int[][] houses = { { 30, 6 }, { 42, 6 }, { 30, 33 }, { 42, 33 } };
+        for (int[] hs : houses) for (int y = hs[1]; y < hs[1] + 4; y++) for (int x = hs[0]; x < hs[0] + 7; x++) t[y][x] = 'K';
+        for (int k = 0; k < 14; k++) { int x = 27 + r.nextInt(w - 31), y = 3 + r.nextInt(h - 6); if (t[y][x] == 'd') t[y][x] = 'T'; }
+        for (int x = 26; x < w - 1; x++) { t[cy][x] = ','; t[cy + 1][x] = ','; } // 부두 -> 동쪽 문 길
+        t[cy][w - 1] = 'G'; t[cy + 1][w - 1] = 'R';
+        S5MineMap m = new S5MineMap(DESERT_DOCK, "사막 나루터", false, w, h, w - 3, cy, t, new byte[h][w], new ArrayList<Portal>());
+        m.safe.add(new int[] { 40, cy, 40 });
+        m.villageX = 40; m.villageY = cy;
+        return m;
+    }
+    /** [2026-12-08] 윤슬항 북쪽 바다(80x110, 세로로 긴 바다 -- 배로만, 몬스터 없음): 군데군데 바위섬(^), 왼쪽 가운데 작은 자갈 섬(r) = 이무기의 굴 소용돌이로
+     *  떠오르는 곳(처음 자리), 그 옆 소용돌이(w -- 다시 이무기의 굴로). 부두 넷(b 판자 + B 배에서 내리는 칸): 위 = 요새 도시 엘리시온, 오른쪽 위 = 마물의 숲 나루터,
+     *  오른쪽 아래 = 사막 나루터, 아래 = 바다마을 윤슬항(사용자 지도 그림, 2026-12-08). 부두 칸의 대상 좌표는 buildWorld에서 정한다. */
+    static final int NS_DOCK_HARPY_Y = 33, NS_DOCK_DESERT_Y = 74;
+    static S5MineMap generateNorthSea() {
+        int w = NSEA_W, h = NSEA_H, cx = w / 2;
+        Noise isle = new Noise(2026120808L);
+        char[][] t = new char[h][w];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) t[y][x] = x < 6 || y < 8 || x >= w - 8 || y >= h - 8 ? '~' : isle.fbm(x / 6.0, y / 6.0) > 0.77 ? '^' : '~';
+        int ax = w / 3, ay = h / 2; // 떠오르는 자갈 섬
+        for (int y = ay - 6; y <= ay + 6; y++) for (int x = ax - 8; x <= ax + 8; x++) t[y][x] = '~';
+        for (int y = ay; y <= ay + 1; y++) for (int x = ax - 2; x <= ax + 2; x++) t[y][x] = 'r';
+        t[ay - 1][ax - 1] = 'r'; t[ay - 1][ax] = 'r'; t[ay + 2][ax + 1] = 'r';
+        t[ay][ax + 4] = 'w'; // 소용돌이 -- 다시 이무기의 굴로
+        List<Portal> ps = new ArrayList<>();
+        // 아래(윤슬항) / 위(요새 도시)
+        for (int y = h - 9; y < h; y++) for (int x = cx - 5; x <= cx + 5; x++) t[y][x] = '~';
+        for (int y = 0; y < 9; y++) for (int x = cx - 5; x <= cx + 5; x++) t[y][x] = '~';
+        for (int x = cx - 2; x <= cx + 2; x++) { t[h - 1][x] = 'b'; t[0][x] = 'b'; }
+        t[h - 2][cx] = 'B'; t[1][cx] = 'B';
+        ps.add(new Portal(cx, h - 2, 'B', SEA_CITY, SC_NPIER_X, 2, "바다마을 윤슬항에 내리기"));
+        ps.add(new Portal(cx, 1, 'B', TOWER_CITY, 0, 0, "요새 도시 엘리시온에 내리기"));
+        // 오른쪽 위(마물의 숲 나루터) / 오른쪽 아래(사막 나루터)
+        for (int dy : new int[] { NS_DOCK_HARPY_Y, NS_DOCK_DESERT_Y }) {
+            for (int y = dy - 5; y <= dy + 5; y++) for (int x = w - 9; x < w; x++) t[y][x] = '~';
+            for (int y = dy - 2; y <= dy + 2; y++) t[y][w - 1] = 'b';
+            t[dy][w - 2] = 'B';
+        }
+        ps.add(new Portal(w - 2, NS_DOCK_HARPY_Y, 'B', HARPY_FERRY, 0, 0, "마물의 숲 나루터에 내리기"));
+        ps.add(new Portal(w - 2, NS_DOCK_DESERT_Y, 'B', DESERT_DOCK, 0, 0, "사막 나루터에 내리기"));
+        ps.add(new Portal(ax + 4, ay, 'w', IMUGI_LAIR, IMG_W / 2, IMG_H / 2 - 4 - IMG_WHIRL_UP + 1, "이무기의 굴로 내려가는 소용돌이"));
+        S5MineMap m = new S5MineMap(NORTH_SEA, "윤슬항 북쪽 바다", false, w, h, ax, ay, t, new byte[h][w], ps);
+        m.boat = true;
+        m.requireItem = BOAT_ITEM;
         return m;
     }
 
