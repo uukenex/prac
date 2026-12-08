@@ -551,7 +551,7 @@ public final class S5MineMobs {
         l.add(new Type("새끼 이무기", 26, "snake", "#3a6a5a", S5MineMap.SUNKEN3).fix(10_500_000, 80_000).expx(84).showLv(131).el(3).respawn(120_000L));
         l.add(new Type("심연 아귀", 26, "blob", "#141c2a", S5MineMap.SUNKEN3).fix(9_800_000, 88_000).expx(82).showLv(132).el(3).asRanged().respawn(120_000L));
         // [2026-12-07] 이무기의 굴 보스 -- 용이 되려고 용왕의 여의주를 훔친 이무기(물, Lv.140, 소환사로 부른다 -- 보로네오/크라켄처럼)
-        l.add(new Type("이무기", 26, "human", "#2f6a5a").asBoss().fix(350_000_000, 330_000).expx(80).showLv(140).el(3).asRanged().respawn(60 * 60_000L));
+        l.add(new Type("이무기", 26, "human", "#2f6a5a").asBoss().foot(3) /* [2026-12-08] 3x3 */.fix(700_000_000 /* [2026-12-08] 체력 2배(3.5억 -> 7억), 공격력은 그대로 */, 330_000).expx(80).showLv(140).el(3).asRanged().respawn(60 * 60_000L));
         // [2026-12-07] 모래에 묻힌 유적(1인) -- 유적을 지키는 것들(Lv.90~94, 땅 / 어둠), 1분 뒤 다시
         l.add(new Type("모래 스카라베", 26, "crab", "#2a6a8a", S5MineMap.SAND_RUIN).fix(1_200_000, 22_000).expx(18).showLv(90).el(1).respawn(60_000L));
         l.add(new Type("유적 수호 석상", 26, "human", "#b8a070", S5MineMap.SAND_RUIN).fix(1_800_000, 24_000).expx(22).showLv(92).el(1).respawn(60_000L));

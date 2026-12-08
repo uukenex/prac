@@ -60,6 +60,12 @@ public final class S5MinePosBuffer {
         PENDING.computeIfPresent(userName, (k, p) -> p.atMs <= atMs ? null : p);
     }
 
+    /** [2026-12-08] 부활 · 마을로 같은 강제 이동 -- 그 유저의 모아 둔 위치(이동 전 맵)를 버린다. 안 버리면 쓰러지기 직전에 출발한 위치 저장이
+     *  강제 이동보다 늦은 시각으로 쌓여 조회에 덮이고(나중엔 DB에도 써져) 원래 자리로 되돌아갔다("마을에서 깨어났다는데 제자리 부활"). */
+    public static void forget(String userName) {
+        if (userName != null) PENDING.remove(userName);
+    }
+
     static void clear() {
         PENDING.clear();
     }

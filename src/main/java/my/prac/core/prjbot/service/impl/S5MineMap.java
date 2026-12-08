@@ -4440,7 +4440,7 @@ public final class S5MineMap {
         ps.add(up);
         S5MineMap m = new S5MineMap(IMUGI_LAIR, "이무기의 굴", true, w, h, cx, h - 3, t, new byte[h][w], ps);
         m.underwater = true;
-        m.bossX = cx - 1; m.bossY = cy - 1; // [2026-12-07] 이무기(2x2) -- 가운데 옛 제단, 소환사로 부른다
+        m.bossX = cx - 1; m.bossY = cy - 1; // [2026-12-07] 이무기 -- 가운데 옛 제단, 소환사로 부른다. [2026-12-08] 3x3(cx-1..cx+1) -- 깨진 돌바닥 안
         return m;
     }
 

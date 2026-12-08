@@ -5386,6 +5386,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             S5MineMap bm = df <= 0 ? S5MineMap.get(S5MineMap.TOWER_GATE) : S5MineMap.towerBossFloor(df) && S5MineMap.get(S5MineMap.towerStairId(df)) != null ? S5MineMap.get(S5MineMap.towerStairId(df)) : S5MineMap.get(S5MineMap.towerId(df));
             if (df > 0) MINE_TW_RUN.put(userName, new TwRun(df));
             dao.updateMinePos(userName, bm.id, bm.spawnX, bm.spawnY, now);
+            my.prac.core.prjbot.dao.S5MinePosBuffer.forget(userName); // [2026-12-08] 모아 둔 위치가 부활 자리를 덮지 않게
             return df <= 0 ? "거대한 탑 입구에서" : "탑 " + df + "층 " + (S5MineMap.towerBossFloor(df) ? "수문장의 방 입구" : S5MineMap.towerTownFloor(df) ? "마을" : "입구") + "에서";
         }
         if (drow != null && (items == null || items.getOrDefault(MINE_ITEM_HP_LOCK, 0) < MINE_HP_LOCK_MAX)) { MINE_WB_DOWN.put(userName, now + MINE_WB_DOWN_MS); return "10초 뒤 그 자리에서 다시"; }
@@ -5400,6 +5401,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         S5MineMap home = S5MineMap.get(church ? S5MineMap.CITY : S5MineMap.FIELD);
         int[] hp0 = church ? mineCityPlaza(home) : new int[] { home.spawnX, home.spawnY };
         dao.updateMinePos(userName, home.id, hp0[0], hp0[1], now);
+        my.prac.core.prjbot.dao.S5MinePosBuffer.forget(userName); // [2026-12-08] "마을에서 깨어났다는데 제자리 부활" -- 쓰러지기 전 맵의 모아 둔 위치가 이 이동을 덮지 않게
         return church ? "왕도 아스테리아 광장에서" : "중앙 평원 마을에서";
     }
 
@@ -9417,9 +9419,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             out.put("y", fz.y);
             return out;
         }
+        if (mineJustDied(userName)) { out.put("ok", false); out.put("reload", true); out.put("x", pos[0]); out.put("y", pos[1]); return out; } // [2026-12-08] 방금 쓰러져 마을/거점으로 옮겨졌다 -- 쓰러지기 전 자리를 모아 두지 않는다
         if (sameMap && mineWalk(map, x, y, water) && mineMoveOk(pos, longOf(row.get("POS_AT_MS"), 0L), x, y, now, mineStepMs(items))) {
             // [2026-10-28] 성능 -- 걷는 중 2.5초마다 오던 UPDATE를 바로 쓰지 않고 모아서 쓴다(15초마다/멈추면 5초 뒤/나가면/서버 종료 때).
             //  모아 둔 위치는 광산 유저 행 조회에 덮여 나오므로 이동 검사(mineMoveOk)와 다른 요청은 그대로 최신 위치를 본다(S5MinePosBuffer).
+            if (mineJustDied(userName)) { out.put("ok", false); out.put("reload", true); return out; } // [2026-12-08] 위에서 읽은 뒤 그 사이 쓰러졌다
             my.prac.core.prjbot.dao.S5MinePosBuffer.put(userName, map.id, x, y, now);
             out.put("ok", true);
             out.put("x", x);
