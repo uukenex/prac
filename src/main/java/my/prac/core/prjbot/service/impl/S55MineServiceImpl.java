@@ -886,7 +886,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (S5MineMap.TOWER_CITY.equals(map.id)) out.put("alwaysNight", true); // [2026-11-18] "요새 도시는 항상 밤"
         }
         if (map.sail()) out.put("sail", true); // [2026-11-18] 남쪽 바닷가 -- 1인용 배가 있으면 물 위로(지금은 관리자만, 화면)
-        if (S5MineMap.NORTH_SEA.equals(map.id)) out.put("gunZone", S5MineMap.NS_GUN_ZONE); // [2026-12-08] 화포 존(테두리)
+        if (S5MineMap.NORTH_SEA.equals(map.id)) { out.put("gunZone", new int[] { 0, 0, map.w - 1, map.h - 1 }); out.put("gunAll", true); } // [2026-12-08] 화포 존 -- 같은 날 "북쪽 바다는 화포만" 맵 전체(테두리 없음)
         if (map.boat()) out.put("boat", true); // [2026-11-18] "배 이미지가 없다" -- 다도해 맵에만 실려서 바다 위/망망대해는 화면이 배 맵인 줄 몰랐다(배 그림/낚시 버튼/물 위 이동)
         if (map.seaBarrels() != null) out.put("barrels", map.seaBarrels()); // [2026-11-18] 크라켄 해역 화약통(같은 이유로 밖으로)
         if (S5MineMap.isArchi(map.id)) { // [2026-10-28] 다도해 -- 낮 햇빛(초당 %), 배로 다니는 뱃길, 낮밤 계산(화면이 같은 시각으로)
@@ -15292,7 +15292,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int mx = s != null ? s.fx : m.x, my = s != null ? s.fy : m.y;
         return S5MineMap.inGunZone(map.id, mx, my);
     }
-    static final String MINE_GUN_ZONE_MSG = "💣 화포 존이에요! 여기선 화포선의 화포만 쏠 수 있어요.";
+    static final String MINE_GUN_ZONE_MSG = "💣 북쪽 바다에선 화포선의 화포만 쏠 수 있어요.";
     /** 몬스터 처치 재료 -- 북쪽 바다(해적의 화약) / 가라앉은 왕국 1~3층(용궁 산호 판자). */
     void mineShipPartDrop(String userName, S5MineMap map, S5MineMobs.Type t, StringBuilder msg, List<HashMap<String, Object>> drops) {
         if (t == null || map == null) return;

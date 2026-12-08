@@ -1592,6 +1592,7 @@ var TowerMine = (function () {
   }
   // [2026-12-08] "화포 존 -- 맵에 살짝 테두리" -- 옅은 주황 물빛 + 점선 테두리(천천히 흐른다), 위 가운데에 작은 이름표
   function gunZoneDraw(now, TS, camX, camY) {
+    if (map.gunAll) return; // [2026-12-08] "북쪽 바다는 화포만" -- 맵 전체라 테두리 없음
     var z = map.gunZone, x0 = z[0] * TS - camX, y0 = z[1] * TS - camY, w = (z[2] - z[0] + 1) * TS, h = (z[3] - z[1] + 1) * TS;
     if (x0 > el.cv.width || y0 > el.cv.height || x0 + w < 0 || y0 + h < 0) return;
     ctx.save();
@@ -10333,7 +10334,7 @@ var TowerMine = (function () {
     if (!st || !map || map.boat || (!st.merc && !st.merc2 && !st.merc3)) return;
     if (merc.map !== map.id) { merc.map = map.id; merc.x = null; merc.trail = []; merc.tg = null; merc2.x = null; merc2.tg = null; merc3.x = null; merc3.tg = null; }
     if (inGunZone(P.x, P.y)) { // [2026-12-08] "화포 존에서 용병 공격 못 하게, 안쪽으로 공격하려 하면 사라지게" -- 화포 존 안에선 용병이 사라진다(나오면 내 곁에 다시)
-      if (!merc.gz) { merc.gz = 1; [merc, merc2, merc3].forEach(function (q) { if (q.x != null) floats.push({ x: q.x, y: q.y - 0.5, text: '💨', color: '#e8f4ff', t0: performance.now() }); }); msg('🐱 용병은 화포 존 밖에서 기다려요.', 2500); }
+      if (!merc.gz) { merc.gz = 1; [merc, merc2, merc3].forEach(function (q) { if (q.x != null) floats.push({ x: q.x, y: q.y - 0.5, text: '💨', color: '#e8f4ff', t0: performance.now() }); }); msg(map.gunAll ? '🐱 북쪽 바다에선 화포만 -- 용병은 배 안에서 쉬어요.' : '🐱 용병은 화포 존 밖에서 기다려요.', 2500); }
       merc.x = null; merc.tg = null; merc.trail = []; merc2.x = null; merc2.tg = null; merc3.x = null; merc3.tg = null;
       return;
     }
@@ -11833,7 +11834,7 @@ var TowerMine = (function () {
   }
   function pirateFireBtn() {
     var zone = inGunZone(P.x, P.y);
-    if (!myShip() || !map || !(map.boat || map.sail) || cellAt(P.x, P.y) !== '~') { if (zone) { msg('💣 화포 존이에요! 화포선을 타야 싸울 수 있어요.', 1200); return true; } return false; }
+    if (!myShip() || !map || !(map.boat || map.sail) || cellAt(P.x, P.y) !== '~') { if (zone) { msg(map.gunAll ? '💣 북쪽 바다에선 화포선을 타야 싸울 수 있어요.' : '💣 화포 존이에요! 화포선을 타야 싸울 수 있어요.', 1200); return true; } return false; }
     var pk = pirateNear();
     if (!pk) { if (zone) { msg('💣 화포 사거리(' + shipGunR() + '칸) 안에 적이 없어요.', 900); return true; } return false; }
     var nw = performance.now();
