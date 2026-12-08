@@ -5149,7 +5149,7 @@ var TowerMine = (function () {
       P.moving = false; P.x = P.tx; P.y = P.ty;
       showCoord(); drawMini();
       antFallCheck(); // [2026-10-28] 사막 서쪽 -- 개미굴
-      if (ruinOpen && map && map.id === 'desert' && P.x === ruinOpen.x && P.y === ruinOpen.y && !busy && !fade) { ruinOpen = null; setAuto(false); travel('/api/tower-mine-ruin?action=enter', '🏺 유적에 들어가지 못했어요.'); } // [2026-12-07] 유적 입구를 밟으면
+      if (ruinOpen && map && map.id === 'desert' && P.x === ruinOpen.x && P.y === ruinOpen.y && !busy && !fade) { var ro0 = ruinOpen; ruinOpen = null; setAuto(false); travel('/api/tower-mine-ruin?action=' + encodeURIComponent('enter:' + P.x + ':' + P.y), '🏺 유적에 들어가지 못했어요.', function (d) { if (!d || (!d.ok && !d.gone)) ruinOpen = ro0; }); } // [2026-12-09] 밟은 칸을 함께 보내고, 못 들어가면(입구가 묻힌 게 아니면) 입구를 다시 보인다 // [2026-12-07] 유적 입구를 밟으면
       if (twSpikeCell(P.x, P.y)) twSpikeStep(now); // [2026-11-16] 탑 함정방 가시
     }
     if (!P.moving && !busy && now - P.digT0 > 380) {
@@ -12224,9 +12224,10 @@ var TowerMine = (function () {
     if (Math.random() < ANT_HOLE_P) antHoleOpen();
   }
   /** 이동 요청 공통 -- 성공하면 새 상태로 바꾼 뒤 페이드 인, 실패하면 원래 화면으로 페이드 인. */
-  function travel(path, failText) {
+  function travel(path, failText, after) { // [2026-12-09] after(d) -- 결과를 받아 볼 곳(유적 입구)
     busy = true;
     fadeOutThen(function () { return api(path); }).then(function (d) {
+      if (after) { try { after(d); } catch (e) { } }
       if (d.ok && d.state) {
         return enterState(d.state).then(function () { twRoomEnter(d); var twr = map.tower && st.twRun && st.twRun.total ? st.twRun : null; fadeIn(twr && TW_ROOM[twr.type] ? TW_ROOM[twr.type] : twr && twr.step > 0 ? '🚪 빈 방' : '🗺️ ' + map.name); /* [2026-11-16] 탑 방은 무슨 방인지 크게 */ msg(map.wind ? '🌪️ 모래바람이 불어요! 가만히 있어도 옆으로 밀려나요.' : (d.message || ''), 2600); });
       }
@@ -12235,7 +12236,7 @@ var TowerMine = (function () {
       if (d.reload) return reload();
       fadeIn(null);
       msg(d.message || d.error || failText);
-    }).catch(function () { busy = false; fadeIn(null); msg('요청 실패 -- 다시 시도해주세요.'); });
+    }).catch(function () { busy = false; fadeIn(null); if (after) { try { after(null); } catch (e) { } } msg('요청 실패 -- 다시 시도해주세요.'); });
   }
   function enterPortal(px2, py2, now) {
     var p = portalAt[px2 + ',' + py2];

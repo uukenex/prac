@@ -9267,6 +9267,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("ok", false);
         if (!mineAccess(userName) || mineGate() != null) return out;
         long now = System.currentTimeMillis();
+        int cliX = -1, cliY = -1; // [2026-12-09] 화면이 밟은 칸("enter:x:y")
+        if (action != null && action.startsWith("enter:")) { String[] ps = action.split(":"); try { cliX = Integer.parseInt(ps[1]); cliY = Integer.parseInt(ps[2]); } catch (Exception ignore) { } action = "enter"; }
         HashMap<String, Object> row = dao.selectMineUser(userName);
         if (row == null) return out;
         S5MineMap map = mineMapOf(row);
@@ -9279,7 +9281,17 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int[] pos = minePos(row, map, mineWalkMode(items));
         if ("enter".equals(action)) {
             if (r == null || !S5MineMap.DESERT.equals(map.id)) { out.put("gone", true); out.put("message", "🏺 유적 입구가 다시 모래에 묻혔어요."); return out; }
-            if (Math.max(Math.abs(pos[0] - (int) r[0]), Math.abs(pos[1] - (int) r[1])) > 1) { out.put("message", "🏺 유적 입구로 가까이 가야 해요."); return out; }
+            // [2026-12-09] "유적 입구 발견했는데 사라져서 못 간다" -- 걸음은 DB에 바로 안 써져서(캐기 · 공격 때만) 저장된 자리가 입구에서 멀 수 있었다
+            //  (입구가 드러난 뒤 다른 데서 더 캐고 돌아오면 "가까이 가야 해요"로 막히고, 화면은 입구를 먼저 지워 버려 사라진 것처럼 보였다).
+            //  -> 저장된 자리 · 위치 알림(1초) 자리 · 화면이 밟은 칸(위치 알림에서 4칸 안일 때만) 중 하나라도 입구 옆이면 들어간다.
+            boolean near = Math.max(Math.abs(pos[0] - (int) r[0]), Math.abs(pos[1] - (int) r[1])) <= 1;
+            MinePresence rp = MINE_PRESENCE.get(userName);
+            boolean pOk = rp != null && S5MineMap.DESERT.equals(rp.mapId) && now - rp.at <= MINE_PRESENCE_TTL_MS;
+            if (!near && pOk && Math.max(Math.abs(rp.x - (int) r[0]), Math.abs(rp.y - (int) r[1])) <= 2) near = true;
+            if (!near && cliX >= 0 && Math.max(Math.abs(cliX - (int) r[0]), Math.abs(cliY - (int) r[1])) <= 1
+                    && ((pOk && Math.max(Math.abs(rp.x - cliX), Math.abs(rp.y - cliY)) <= 4) || Math.max(Math.abs(pos[0] - cliX), Math.abs(pos[1] - cliY)) <= 4)) near = true;
+            if (!near) { out.put("message", "🏺 유적 입구로 가까이 가야 해요."); return out; }
+            pos = new int[] { (int) r[0], (int) r[1] }; // 나오면 입구 자리로
             S5MineMap rm = S5MineMap.get(S5MineMap.SAND_RUIN);
             MINE_RUIN_OPEN.remove(userName);
             MINE_RUIN_RET.put(userName, new int[] { pos[0], pos[1] });
