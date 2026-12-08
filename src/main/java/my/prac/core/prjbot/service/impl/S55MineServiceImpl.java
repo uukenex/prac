@@ -8645,7 +8645,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             List<HashMap<String, Object>> maps = new ArrayList<>();
             for (String id : new String[] { S5MineMap.FIELD, S5MineMap.CAVE1, S5MineMap.DESERT, S5MineMap.BEACH, S5MineMap.DUNGEON, S5MineMap.CASTLE, S5MineMap.ISLAND, S5MineMap.NORTH, S5MineMap.STEPPE, S5MineMap.CITY, S5MineMap.CAVE2, S5MineMap.CAVE3, S5MineMap.SEAROAD,
                     S5MineMap.SNOW1, S5MineMap.SNOW2, S5MineMap.SNOW3, S5MineMap.SNOWTOWN, S5MineMap.ROYALROAD, S5MineMap.RUINS, S5MineMap.SNOWROAD, S5MineMap.PEAK,
-                    S5MineMap.ANTNEST, S5MineMap.PYRAMID, S5MineMap.SNOWCAVE, S5MineMap.SNOWCAVE2, S5MineMap.CAVE4, S5MineMap.PYRAMID_UNDER, S5MineMap.WESTROAD, S5MineMap.FOREST, S5MineMap.HARPY_NEST, S5MineMap.HARPY_FERRY, S5MineMap.SQ_DENS[0] /* [2026-12-01] 비밀의 숲(다람쥐 굴) */, S5MineMap.TOWER_CITY, S5MineMap.TOWER_GATE, S5MineMap.DEMON_WEST, S5MineMap.DEMON_EAST, S5MineMap.DEMON_WEST2, S5MineMap.DEMON_EAST2, S5MineMap.DEMON_WEST3, S5MineMap.DEMON_EAST3, S5MineMap.LAST_LINE, S5MineMap.ABYSS_GATE, S5MineMap.CHAOS, S5MineMap.DEMON_VILLAGE }) { // [2026-11-08] 마물의 숲 미궁, 하피의 둥지 // [2026-10-28] 개미굴/피라미드/설산 동굴도(전체 지도에서 눌러 이동)
+                    S5MineMap.ANTNEST, S5MineMap.PYRAMID, S5MineMap.SNOWCAVE, S5MineMap.SNOWCAVE2, S5MineMap.CAVE4, S5MineMap.PYRAMID_UNDER, S5MineMap.WESTROAD, S5MineMap.FOREST, S5MineMap.HARPY_NEST, S5MineMap.HARPY_FERRY, S5MineMap.SQ_DENS[0] /* [2026-12-01] 비밀의 숲(다람쥐 굴) */, S5MineMap.TOWER_CITY, S5MineMap.TOWER_GATE, S5MineMap.DEMON_WEST, S5MineMap.DEMON_EAST, S5MineMap.DEMON_WEST2, S5MineMap.DEMON_EAST2, S5MineMap.DEMON_WEST3, S5MineMap.DEMON_EAST3, S5MineMap.LAST_LINE, S5MineMap.ABYSS_GATE, S5MineMap.CHAOS, S5MineMap.DEMON_VILLAGE,
+                    S5MineMap.SEAROAD, S5MineMap.YONGGUNG, S5MineMap.SUNKEN1, S5MineMap.SUNKEN2, S5MineMap.SUNKEN3, S5MineMap.IMUGI_LAIR, S5MineMap.ELF_VILLAGE, S5MineMap.GREAT_DESERT, S5MineMap.DESERT_DOCK, S5MineMap.NORTH_SEA /* [2026-12-08] "용의 반지, 관리자 이동도" -- 신지역(모래에 묻힌 유적은 1인 탐사라 뺀다) */ }) { // [2026-11-08] 마물의 숲 미궁, 하피의 둥지 // [2026-10-28] 개미굴/피라미드/설산 동굴도(전체 지도에서 눌러 이동)
                 S5MineMap m = S5MineMap.get(id);
                 HashMap<String, Object> e = new HashMap<>();
                 e.put("id", m.id);
@@ -9797,7 +9798,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (S5MineMap.CHAOS.equals(mapId) || S5MineMap.DEMON_VILLAGE.equals(mapId)) return false; // [2026-11-17] 혼돈스러운 마계 / 마계 마을은 마계 입구 포털로만(관리자 이동은 따로)
         for (String id : new String[] { S5MineMap.FIELD, S5MineMap.CAVE1, S5MineMap.DESERT, S5MineMap.BEACH, S5MineMap.DUNGEON, S5MineMap.CASTLE, S5MineMap.ISLAND, S5MineMap.NORTH, S5MineMap.STEPPE, S5MineMap.CITY, S5MineMap.CAVE2, S5MineMap.CAVE3, S5MineMap.SEAROAD,
                     S5MineMap.SNOW1, S5MineMap.SNOW2, S5MineMap.SNOW3, S5MineMap.SNOWTOWN, S5MineMap.ROYALROAD, S5MineMap.RUINS, S5MineMap.SNOWROAD, S5MineMap.PEAK,
-                    S5MineMap.ANTNEST, S5MineMap.PYRAMID, S5MineMap.SNOWCAVE, S5MineMap.SNOWCAVE2, S5MineMap.CAVE4, S5MineMap.PYRAMID_UNDER, S5MineMap.WESTROAD, S5MineMap.FOREST, S5MineMap.HARPY_NEST, S5MineMap.HARPY_FERRY, S5MineMap.SQ_DENS[0] /* [2026-12-01] 비밀의 숲(다람쥐 굴) */, S5MineMap.TOWER_CITY, S5MineMap.TOWER_GATE, S5MineMap.DEMON_WEST, S5MineMap.DEMON_EAST, S5MineMap.DEMON_WEST2, S5MineMap.DEMON_EAST2, S5MineMap.DEMON_WEST3, S5MineMap.DEMON_EAST3, S5MineMap.LAST_LINE, S5MineMap.ABYSS_GATE, S5MineMap.CHAOS, S5MineMap.DEMON_VILLAGE }) if (id.equals(mapId)) return true;
+                    S5MineMap.ANTNEST, S5MineMap.PYRAMID, S5MineMap.SNOWCAVE, S5MineMap.SNOWCAVE2, S5MineMap.CAVE4, S5MineMap.PYRAMID_UNDER, S5MineMap.WESTROAD, S5MineMap.FOREST, S5MineMap.HARPY_NEST, S5MineMap.HARPY_FERRY, S5MineMap.SQ_DENS[0] /* [2026-12-01] 비밀의 숲(다람쥐 굴) */, S5MineMap.TOWER_CITY, S5MineMap.TOWER_GATE, S5MineMap.DEMON_WEST, S5MineMap.DEMON_EAST, S5MineMap.DEMON_WEST2, S5MineMap.DEMON_EAST2, S5MineMap.DEMON_WEST3, S5MineMap.DEMON_EAST3, S5MineMap.LAST_LINE, S5MineMap.ABYSS_GATE, S5MineMap.CHAOS, S5MineMap.DEMON_VILLAGE,
+                    S5MineMap.SEAROAD, S5MineMap.YONGGUNG, S5MineMap.SUNKEN1, S5MineMap.SUNKEN2, S5MineMap.SUNKEN3, S5MineMap.IMUGI_LAIR, S5MineMap.ELF_VILLAGE, S5MineMap.GREAT_DESERT, S5MineMap.DESERT_DOCK, S5MineMap.NORTH_SEA /* [2026-12-08] "용의 반지, 관리자 이동도" -- 신지역(모래에 묻힌 유적은 1인 탐사라 뺀다) */ }) if (id.equals(mapId)) return true;
         for (String id : S5MineMap.ARCHI_MAPS) if (id.equals(mapId)) return true;
         return false;
     }
@@ -9817,6 +9819,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (!mineWarpListed(mapId)) { out.put("message", "💍 용의 반지로는 갈 수 없는 곳이에요."); return out; }
             { HashMap<String, Object> rr = dao.selectMineUser(userName); if (rr != null && S5MineMap.CHAOS.equals(strVal(rr.get("MAP_ID"), ""))) { out.put("message", "💍 차원이 뒤틀린 곳이라 용의 반지의 힘이 닿지 않아요."); return out; } } // [2026-11-17] "혼돈스러운 마계는 차원 이동이라 장비 텔레포트를 못 써"
             S5MineMap dm = S5MineMap.get(mapId);
+            if ((S5MineMap.isYgZone(mapId) && !MINE_YG_OPEN) || (S5MineMap.isElfZone(mapId) && !MINE_ELF_OPEN)) { out.put("message", "💍 아직 갈 수 없는 곳이에요. (준비 중)"); return out; } // [2026-12-08] 신지역 -- 열리기 전엔 반지로도
+            if (dm.boat() && rit.getOrDefault(S5MineMap.BOAT_ITEM, 0) < 1) { out.put("message", "⛵ 배가 있어야 갈 수 있는 바다예요."); return out; } // [2026-12-08] 윤슬항 북쪽 바다
             String blk = mineMapBlock(dm, rit, 0);
             if (blk != null) { out.put("message", blk); return out; }
             if (mineFrozen(userName, nowR) != null || mineStunned(userName, nowR) || mineWbDownUntil(userName, nowR) > 0) { out.put("message", "지금은 움직일 수 없어요."); return out; }
