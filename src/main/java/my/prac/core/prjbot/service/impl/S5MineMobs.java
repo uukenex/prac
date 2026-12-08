@@ -542,16 +542,16 @@ public final class S5MineMobs {
     /** [2026-12-07] 맨 끝에 붙이는 종류(가라앉은 왕국 + 이무기 + 모래에 묻힌 유적) -- 앞 종류들의 번호(BRW<종류> 보상 횟수 등 DB에 남는 번호)가 밀리지 않게. */
     private static List<Type> withSunken(List<Type> base) {
         List<Type> l = new ArrayList<>(base);
-        // [2026-12-07] 가라앉은 왕국(최상위 사냥터 -- 층마다 강해진다, 바다 몬스터 Lv.109~112 · 악마 Lv.100~115보다 위). 1층 Lv.120~122 / 2층 125~127 / 3층 130~132, 2분 뒤 다시
-        l.add(new Type("물에 잠긴 도깨비", 26, "human", "#3a7a9a", S5MineMap.SUNKEN1).fix(5_000_000, 62_000).expx(55).showLv(120).el(7).respawn(120_000L));
-        l.add(new Type("해골 수군", 26, "human", "#d8d4c4", S5MineMap.SUNKEN1).fix(4_600_000, 66_000).expx(52).showLv(121).el(7).respawn(120_000L));
-        l.add(new Type("전기뱀장어", 26, "snake", "#e8d84a", S5MineMap.SUNKEN1).fix(4_200_000, 64_000).expx(50).showLv(122).el(2).asRanged().respawn(120_000L));
-        l.add(new Type("왕궁 수문장 망령", 26, "human", "#5a8a7a", S5MineMap.SUNKEN2).fix(7_200_000, 72_000).expx(66).showLv(125).el(7).respawn(120_000L));
-        l.add(new Type("청동 거북 병사", 26, "quad", "#6a8a5a", S5MineMap.SUNKEN2).fix(8_000_000, 68_000).expx(68).showLv(126).el(3).respawn(120_000L));
-        l.add(new Type("심해 아귀", 26, "blob", "#2a3a52", S5MineMap.SUNKEN2).fix(6_600_000, 76_000).expx(64).showLv(127).el(3).asFirstStrike().respawn(120_000L));
-        l.add(new Type("물귀신", 26, "flyer", "#9ad0d8", S5MineMap.SUNKEN3).fix(9_000_000, 84_000).expx(80).showLv(130).el(7).asFirstStrike().respawn(120_000L));
-        l.add(new Type("새끼 이무기", 26, "snake", "#3a6a5a", S5MineMap.SUNKEN3).fix(10_500_000, 80_000).expx(84).showLv(131).el(3).respawn(120_000L));
-        l.add(new Type("심연 아귀", 26, "blob", "#141c2a", S5MineMap.SUNKEN3).fix(9_800_000, 88_000).expx(82).showLv(132).el(3).asRanged().respawn(120_000L));
+        // [2026-12-07] 가라앉은 왕국(최상위 사냥터 -- 층마다 강해진다, 바다 몬스터 Lv.109~112 · 악마 Lv.100~115보다 위). 1층 Lv.150~152 / 2층 155~157 / 3층 160~162([2026-12-08] "용궁 뒷길 몬스터 레벨 +30" -- 120~132에서), 2분 뒤 다시
+        l.add(new Type("물에 잠긴 도깨비", 26, "human", "#3a7a9a", S5MineMap.SUNKEN1).fix(5_000_000, 62_000).expx(55).showLv(150).el(7).respawn(120_000L));
+        l.add(new Type("해골 수군", 26, "human", "#d8d4c4", S5MineMap.SUNKEN1).fix(4_600_000, 66_000).expx(52).showLv(151).el(7).respawn(120_000L));
+        l.add(new Type("전기뱀장어", 26, "snake", "#e8d84a", S5MineMap.SUNKEN1).fix(4_200_000, 64_000).expx(50).showLv(152).el(2).asRanged().respawn(120_000L));
+        l.add(new Type("왕궁 수문장 망령", 26, "human", "#5a8a7a", S5MineMap.SUNKEN2).fix(7_200_000, 72_000).expx(66).showLv(155).el(7).respawn(120_000L));
+        l.add(new Type("청동 거북 병사", 26, "quad", "#6a8a5a", S5MineMap.SUNKEN2).fix(8_000_000, 68_000).expx(68).showLv(156).el(3).respawn(120_000L));
+        l.add(new Type("심해 아귀", 26, "blob", "#2a3a52", S5MineMap.SUNKEN2).fix(6_600_000, 76_000).expx(64).showLv(157).el(3).asFirstStrike().respawn(120_000L));
+        l.add(new Type("물귀신", 26, "flyer", "#9ad0d8", S5MineMap.SUNKEN3).fix(9_000_000, 84_000).expx(80).showLv(160).el(7).asFirstStrike().respawn(120_000L));
+        l.add(new Type("새끼 이무기", 26, "snake", "#3a6a5a", S5MineMap.SUNKEN3).fix(10_500_000, 80_000).expx(84).showLv(161).el(3).respawn(120_000L));
+        l.add(new Type("심연 아귀", 26, "blob", "#141c2a", S5MineMap.SUNKEN3).fix(9_800_000, 88_000).expx(82).showLv(162).el(3).asRanged().respawn(120_000L));
         // [2026-12-07] 이무기의 굴 보스 -- 용이 되려고 용왕의 여의주를 훔친 이무기(물, Lv.140, 소환사로 부른다 -- 보로네오/크라켄처럼)
         l.add(new Type("이무기", 26, "human", "#2f6a5a").asBoss().foot(3) /* [2026-12-08] 3x3 */.fix(700_000_000 /* [2026-12-08] 체력 2배(3.5억 -> 7억), 공격력은 그대로 */, 330_000).expx(80).showLv(140).el(3).asRanged().respawn(60 * 60_000L));
         // [2026-12-07] 모래에 묻힌 유적(1인) -- 유적을 지키는 것들(Lv.90~94, 땅 / 어둠), 1분 뒤 다시

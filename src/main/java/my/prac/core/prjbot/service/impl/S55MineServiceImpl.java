@@ -13120,6 +13120,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             S5MineMobs.Type mt = S5MineMobs.TYPES.get(mb.type);
             if (mt.boss || mt.minion || mt.dummy || mt.clone || mineHidden(map, mt, now)) continue;
             MobState s = MINE_MOB_STATE.get(mineMobKey(map, mb.id));
+            if (mineGunOnlyMob(map, mt, s, mb)) continue; // [2026-12-08] 해적 · 화포 존 -- 용병은 못 친다
             if (s != null && (s.deadUntil > now || (mt.ninja && s.stealth))) continue;
             if (s != null && s.target != null && !userName.equals(s.target) && mineEngaged(s.target, now)) continue; // 다른 사람이 싸우는 몬스터는 두고
             int mx, my;
@@ -13144,7 +13145,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return true;
     }
     static boolean mineMercCan(S5MineMap map, S5MineMobs.Type ot, MobState s, long now) {
-        return s != null && s.deadUntil <= now && !ot.dummy && !ot.clone && !mineHidden(map, ot, now) && !(ot.ninja && s.stealth) && !(ot.nb == 3 && S5MineMobs.CAT_UNDER); // [2026-12-02] "메기가 물속에 숨어 있을 때 용병이 자동 공격 안 하게"
+        return s != null && s.deadUntil <= now && !ot.dummy && !ot.clone && !mineHidden(map, ot, now) && !(ot.ninja && s.stealth) && !(ot.nb == 3 && S5MineMobs.CAT_UNDER) && !mineGunOnlyMob(map, ot, s, null) /* [2026-12-08] 해적 · 화포 존 안 몬스터는 용병이 안 노린다 */; // [2026-12-02] "메기가 물속에 숨어 있을 때 용병이 자동 공격 안 하게"
     }
     /** 전투 턴의 용병 차례 -- {처치 수, 경험치}. 결과는 out.merc(+ 드랍/무기). 둘레/체인으로 맞은 몬스터는 sp = [[칸x, 칸y, 피해], ...](체인은 튕긴 순서). */
     long[] mineMercTurn(String userName, S5MineMap map, Map<String, Integer> items, int x, int y, long now, MineEngage e, HashMap<String, Object> out) {
@@ -13179,6 +13180,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         // [2026-11-19] "용병이 바다 위 맵에선 공격 안 하니? 원거리 공격 계열은 했으면(배 뒤에 타 있는 것처럼)" + "전사도 레벨 높은 전사는 이기어검이 원거리" --
         //  배 맵(boat)에서 궁수/마법사는 평소대로, 전사는 근접 평타/검기 없이 이기어검(2차 스킬, 쿨타임마다)만. 이기어검을 못 쓰면(40레벨 전/끔) 타고만 있다.
         boolean boatSw = map.boat() && cls == 0;
+        if (S5MineMap.inGunZone(map.id, x, y)) return new long[] { 0, 0 }; // [2026-12-08] "화포 존에서 용병 공격 못 하게" -- 내가 화포 존 안이면 용병은 사라진다(화면도 안 그린다)
         if (map.boat() && map.terrainAt(x, y) != '~') return new long[] { 0, 0 }; // 배에서 내려 등대 섬 위에 있으면 용병은 배에 남아(화면에도 안 보인다) 쉬고 있다
         if (boatSw && mineMercSel(items, k, "S2", mineMercStage2(mineMercLv(items, k))) <= 0) return new long[] { 0, 0 };
         // [2026-11-06] "용병을 선공 모드 / 협공 모드로 고르기" -- 협공(기본) = 나와 싸우는 몬스터만, 선공 = 싸우는 몬스터가 칠 수 있는 데 없으면

@@ -10332,6 +10332,12 @@ var TowerMine = (function () {
   function mercDrawMine(now, V) {
     if (!st || !map || map.boat || (!st.merc && !st.merc2 && !st.merc3)) return;
     if (merc.map !== map.id) { merc.map = map.id; merc.x = null; merc.trail = []; merc.tg = null; merc2.x = null; merc2.tg = null; merc3.x = null; merc3.tg = null; }
+    if (inGunZone(P.x, P.y)) { // [2026-12-08] "화포 존에서 용병 공격 못 하게, 안쪽으로 공격하려 하면 사라지게" -- 화포 존 안에선 용병이 사라진다(나오면 내 곁에 다시)
+      if (!merc.gz) { merc.gz = 1; [merc, merc2, merc3].forEach(function (q) { if (q.x != null) floats.push({ x: q.x, y: q.y - 0.5, text: '💨', color: '#e8f4ff', t0: performance.now() }); }); msg('🐱 용병은 화포 존 밖에서 기다려요.', 2500); }
+      merc.x = null; merc.tg = null; merc.trail = []; merc2.x = null; merc2.tg = null; merc3.x = null; merc3.tg = null;
+      return;
+    }
+    merc.gz = 0;
     var tr = merc.trail, l = tr[tr.length - 1];
     if (!l || l[0] !== P.x || l[1] !== P.y) { tr.push([P.x, P.y]); if (tr.length > 3) tr.shift(); } // [2026-11-07] "더 바짝 붙어서" -- 내가 한 걸음 전에 있던 칸([2026-11-18] 두 번째 용병은 두 걸음 전)
     if (st.merc) mercDrawOne(st.merc, merc, now, V, false);
@@ -10373,6 +10379,7 @@ var TowerMine = (function () {
     var q = two === 3 ? ou.m3 : two ? ou.m2 : ou, mk = two === 3 ? 'mp3' : two ? 'mp2' : 'mp', home = two === 3 ? mercSide3 : two ? mercSide : mercBehind; // [2026-11-23] 3 = 세 번째
     if (!q) return;
     var mp = ou[mk] || (ou[mk] = { x: null, y: null, dir: 'down' }), ox = Math.round(op.x), oy = Math.round(op.y), g;
+    if (inGunZone(ox, oy)) { mp.x = null; mp.gk = null; return; } // [2026-12-08] 화포 존 안의 유저 용병은 안 보인다
     var mc = q.mc | 0;
     if (q.mt && !q.mr && mc > 0) { mp.gk = null; g = mp.x != null && Math.abs(Math.round(mp.x) - ox) + Math.abs(Math.round(mp.y) - oy) <= 2 && !(Math.round(mp.x) === ox && Math.round(mp.y) === oy) ? [Math.round(mp.x), Math.round(mp.y)] : home(ox, oy, ou.dir || 'down'); } // [2026-11-06] 원거리 직업
     else if (q.mt && !q.mr) {
