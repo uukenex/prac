@@ -1492,6 +1492,104 @@ var TowerMine = (function () {
 
   // [2026-12-08] "용궁 던전 보스방에서 바다로 올라가는 소용돌이" -- 소용돌이 포탈(w)을 크게: 바깥 물결 고리 + 안으로 감겨 드는 나선 팔 넷 + 가운데 깊은 구멍 + 거품.
   //  물속(이무기의 굴)에선 위로 솟는 물방울, 바다 위(북쪽 바다)에선 둘레 흰 물보라. 칸 하나가 문(그 칸으로 들어가면 이동).
+  // [2026-12-08] 물고기 요리 -- "워프 포인트 근처에서 체력바 위 요리하기 버튼, 한 종류 생선 20마리 -> 근처에 만찬(2x2, 그림), 1시간 · 10인분, 대성공 20%(1.5배)".
+  //  서버: archi action cook:<물고기 id> / eat:<만찬 id>, 위치 알림 p.feasts = [{id, x, y, ef, name, icon, pct, great, left, until, cook, fish, ate}], 상태 st.feast = {icon, name, pct, until}.
+  //  버튼 하나: 먹지 않은 만찬 2칸 안이면 "🍽️ 만찬 먹기", 워프 포인트 6칸 안이면 "🍳 요리하기", 아니면 숨김.
+  var feasts = [], cookBusy = false, FEAST_FISH = 20, FEAST_WP_R = 6;
+  function feastNear() {
+    for (var i = 0; i < feasts.length; i++) { var f = feasts[i]; if (f.ate) continue; var gx = Math.max(f.x, Math.min(f.x + 1, P.x)), gy = Math.max(f.y, Math.min(f.y + 1, P.y)); if (Math.max(Math.abs(gx - P.x), Math.abs(gy - P.y)) <= 2) return f; }
+    return null;
+  }
+  function wpNear() {
+    if (!map) return false;
+    for (var dy = -FEAST_WP_R; dy <= FEAST_WP_R; dy++) for (var dx = -FEAST_WP_R; dx <= FEAST_WP_R; dx++) if (cellAt(P.x + dx, P.y + dy) === 'X') return true;
+    return false;
+  }
+  function cookBtnSync() {
+    var b = el.cook || (el.cook = document.getElementById('mineCookBtn'));
+    if (!b) return;
+    var f = smithOpen ? null : feastNear(), t = smithOpen ? '' : f ? '🍽️ 만찬 먹기 ' + f.icon + ' ' + f.name + ' +' + f.pct + '%' : wpNear() ? '🍳 요리하기' : '';
+    if (b._t !== t) { b._t = t; b.textContent = t; b.style.display = t ? 'block' : 'none'; }
+  }
+  function cookBtn() {
+    var f = feastNear();
+    if (f) { feastEat(f); return; }
+    if (!wpNear()) { msg('🍳 요리는 워프 포인트 근처에서만 할 수 있어요.', 2000); return; }
+    setAuto(false); fishInvAt = 0; openSmith({ name: '물고기 요리', line: '', kind: 'cook' }, 'cook');
+    api('/api/tower-mine-archi?action=fishinv').then(function (d) { if (d && d.ok) { fishInvD = d; fishInvAt = Date.now(); } if (smithOpen && smithView === 'cook') renderSmith(smithNpc); }).catch(function () { });
+  }
+  function cookHtml() {
+    var h = npcHead('🍳 물고기 요리', false) + '<div class="mine-smith-say">한 종류 물고기 ' + FEAST_FISH + '마리로 만찬(10인분)을 차려요. 1시간 동안 놓여 있고, 먹으면 1시간 동안 공격력 · 최대 체력 · 경험치 · 드랍률 중 하나가 +20%(대성공 20% 확률이면 +30%). 만찬마다 효과가 무작위예요.<br><small>근처 빈자리(2x2)에 차려져요 · 보석물고기는 요리할 수 없어요</small></div>';
+    if (!fishInvD) return h + '<div class="mine-smith-say">🎣 어망을 여는 중...</div>';
+    var rows = '';
+    (fishInvD.fishInv || []).forEach(function (g) {
+      if (g.grade >= 99) return;
+      g.fish.forEach(function (f) {
+        if ((f.qty | 0) <= 0) return;
+        var ok = f.qty >= FEAST_FISH;
+        rows += '<div class="mine-smith-row"><span class="nm">' + f.emoji + ' ' + f.name + ' <small>' + g.star + ' · ' + f.qty + '마리</small></span><button type="button" ' + (ok ? '' : 'disabled ') + 'onclick="TowerMine.cookGo(' + f.id + ')">' + (ok ? FEAST_FISH + '마리로 요리' : FEAST_FISH + '마리 필요') + '</button></div>';
+      });
+    });
+    return h + (rows || '<div class="mine-smith-say">🎣 낚은 물고기가 없어요.</div>');
+  }
+  function cookGo(id) {
+    if (cookBusy) return;
+    cookBusy = true;
+    api('/api/tower-mine-archi?action=' + encodeURIComponent('cook:' + id)).then(function (d) {
+      cookBusy = false;
+      if (!d) return;
+      if (d.feasts) feasts = d.feasts;
+      if (d.ok) { fishInvAt = 0; fishInvD = null; closeSmith(); if (d.feastGreat) flashT0 = performance.now(); floats.push({ x: P.x, y: P.y - 1.6, text: d.feastGreat ? '🎉 대성공!' : '🍲 만찬 완성!', color: d.feastGreat ? '#ffd24a' : '#ffe0a8', big: true, t0: performance.now() }); }
+      msg(d.message || '요청 실패', d.ok ? 5000 : 3000);
+      cookBtnSync();
+    }).catch(function () { cookBusy = false; msg('요청 실패 -- 다시 시도해주세요.'); });
+  }
+  function feastEat(f) {
+    if (cookBusy) return;
+    cookBusy = true;
+    api('/api/tower-mine-archi?action=' + encodeURIComponent('eat:' + f.id)).then(function (d) {
+      cookBusy = false;
+      if (!d) return;
+      if (d.feasts) feasts = d.feasts;
+      if (d.feast !== undefined && st) st.feast = d.feast;
+      if (d.ok) { floats.push({ x: P.x, y: P.y - 1.6, text: f.icon + ' ' + f.name + ' +' + f.pct + '%', color: '#ffe0a8', big: true, t0: performance.now() }); try { luckHud(); } catch (e) { } }
+      msg(d.message || '요청 실패', d.ok ? 4000 : 2500);
+      cookBtnSync();
+    }).catch(function () { cookBusy = false; msg('요청 실패 -- 다시 시도해주세요.'); });
+  }
+  /** 만찬 그림(2x2, 64x64 한 번 그려 둔다) -- 붉은 식탁보 깐 나무 상, 가운데 큰 접시에 통구이 생선, 둘레 밥그릇 · 국그릇 · 꼬치, 김. */
+  var feastCv = {};
+  function feastArt(great) {
+    var k = great ? 'g' : 'n';
+    if (feastCv[k]) return feastCv[k];
+    var c = mk(64, 64), g = c.getContext('2d');
+    var E = function (cx, cy, rx, ry, col) { g.fillStyle = col; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
+    E(32, 58, 28, 5, 'rgba(0,0,0,.25)');
+    g.fillStyle = '#6a4424'; g.fillRect(8, 44, 5, 12); g.fillRect(51, 44, 5, 12);
+    g.fillStyle = '#8a5a30'; g.fillRect(3, 24, 58, 22); g.fillStyle = '#a8703c'; g.fillRect(3, 24, 58, 3);
+    g.fillStyle = great ? '#c8961e' : '#b8282a'; g.fillRect(6, 22, 52, 22); g.fillStyle = great ? '#f0c84a' : '#e04848'; g.fillRect(6, 22, 52, 3);
+    g.fillStyle = '#ffffff'; for (var x = 8; x < 58; x += 6) g.fillRect(x, 42, 3, 2);
+    E(32, 31, 18, 8, '#e8e8f0'); E(32, 31, 15, 6, '#d0d8e8');
+    E(31, 30, 12, 4, '#d88a3a'); E(29, 29, 7, 2, '#f0b060'); g.fillStyle = '#c86a2a'; g.beginPath(); g.moveTo(42, 30); g.lineTo(48, 25); g.lineTo(48, 35); g.closePath(); g.fill();
+    g.fillStyle = '#1a1a1a'; g.fillRect(21, 28, 2, 2); g.fillStyle = '#8a4a1a'; for (var s = 25; s < 40; s += 4) g.fillRect(s, 28, 1, 5);
+    g.fillStyle = '#4a8a3a'; g.fillRect(24, 33, 3, 2); g.fillRect(36, 33, 3, 2); g.fillStyle = '#f0d040'; g.fillRect(33, 26, 3, 2);
+    E(11, 30, 5, 4, '#e8e0d0'); E(11, 29, 4, 2, '#ffffff'); E(53, 30, 5, 4, '#5a3a2a'); E(53, 29, 4, 2, '#c8782a'); g.fillStyle = '#4a8a3a'; g.fillRect(52, 28, 2, 1);
+    g.fillStyle = '#e8d0a0'; g.fillRect(14, 38, 12, 2); g.fillStyle = '#c84a2a'; g.fillRect(15, 36, 3, 3); g.fillRect(19, 36, 3, 3); g.fillStyle = '#8a5a2a'; g.fillRect(40, 38, 12, 2); g.fillStyle = '#6aa83a'; g.fillRect(42, 36, 3, 3); g.fillStyle = '#e8a83a'; g.fillRect(46, 36, 3, 3);
+    feastCv[k] = c;
+    return c;
+  }
+  function feastDraw(now, TS, camX, camY) {
+    feasts.forEach(function (f) {
+      var sx = f.x * TS - camX, sy = f.y * TS - camY, w = TS * 2;
+      if (sx < -w || sy < -w || sx > el.cv.width + w || sy > el.cv.height + w) return;
+      ctx.drawImage(feastArt(f.great), sx, sy, w, w);
+      for (var i = 0; i < 3; i++) { var ph = ((now / 1400 + i / 3) % 1), x = sx + w * (0.38 + i * 0.12) + Math.sin(now / 300 + i) * TS * 0.05, y = sy + w * 0.42 - ph * TS * 0.9; ctx.fillStyle = 'rgba(255,255,255,' + (0.45 * (1 - ph)).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(x, y, TS * (0.07 + ph * 0.08), 0, Math.PI * 2); ctx.fill(); } // 김
+      if (f.great) { for (var j = 0; j < 4; j++) { var a = now / 700 + j * 1.6, r = w * 0.55; ctx.fillStyle = 'rgba(255,230,120,' + (0.5 + 0.4 * Math.sin(now / 200 + j)).toFixed(2) + ')'; ctx.fillRect(sx + w / 2 + Math.cos(a) * r, sy + w / 2 + Math.sin(a) * r * 0.6, Math.max(2, TS / 12), Math.max(2, TS / 12)); } }
+      var lb = f.icon + ' +' + f.pct + '% ' + f.left + '/10' + (f.ate ? ' ✓' : ''), fs = Math.max(10, Math.round(TS * 0.26));
+      ctx.font = 'bold ' + fs + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)';
+      ctx.strokeText(lb, sx + w / 2, sy + w * 0.2); ctx.fillStyle = f.great ? '#ffd24a' : '#ffe8c8'; ctx.fillText(lb, sx + w / 2, sy + w * 0.2);
+    });
+  }
   // [2026-12-08] "화포 존 -- 맵에 살짝 테두리" -- 옅은 주황 물빛 + 점선 테두리(천천히 흐른다), 위 가운데에 작은 이름표
   function gunZoneDraw(now, TS, camX, camY) {
     var z = map.gunZone, x0 = z[0] * TS - camX, y0 = z[1] * TS - camY, w = (z[2] - z[0] + 1) * TS, h = (z[3] - z[1] + 1) * TS;
@@ -8925,6 +9023,7 @@ var TowerMine = (function () {
     if (smithView === 'primal') { el.smith.innerHTML = primalHtml(n); return; } // [2026-11-20]
     if (smithView === 'mgsmith') { el.smith.innerHTML = mgsmithHtml(n); return; } // [2026-11-23] 햇빛 대장장이
     if (smithView === 'fishshop') { el.smith.innerHTML = fishShopHtml(n); return; } // [2026-11-23] 낚시 용품 상인
+    if (smithView === 'cook') { el.smith.innerHTML = cookHtml(); return; } // [2026-12-08] 물고기 요리
     if (smithView === 'shipyard') { el.smith.innerHTML = shipyardHtml(n); return; } // [2026-11-24] 조선공
     if (smithView === 'alchemy') { el.smith.innerHTML = alchemyHtml(n); return; } // [2026-11-20]
     if (smithView === 'wbboard') { el.smith.innerHTML = wbBoardHtml(n); return; } // [2026-11-17] 월드보스 게시판
@@ -10781,6 +10880,7 @@ var TowerMine = (function () {
       twRender(); // [2026-11-15] 탑
       if (d.bossFx && d.bossFx.at !== bossFxSeen) { bossFxSeen = d.bossFx.at; bossLoot(d.bossFx); } // [2026-11-16] 보스가 막 쓰러졌다 -- 전리품이 쏟아진다
       bossNpc = d.bossCall ? { m: mid, x: d.bossCall.x, y: d.bossCall.y, at: d.bossCall.at || (bossNpc && bossNpc.m === mid && bossNpc.at > nowSrv() ? bossNpc.at : 0) } : null; // [2026-11-13] 보스 소환사(at = 카운트가 끝나 보스가 나오는 시각)
+      feasts = d.feasts || []; try { cookBtnSync(); } catch (e) { } // [2026-12-08] 만찬
       if (d.hermitAdmin && d.hermitAdmin !== hermitAdminSaid) { hermitAdminSaid = d.hermitAdmin; msg('🕵️ 관리자 안내: 은둔한 대장장이 ' + d.hermitAdmin, 5000); }
       var now = performance.now(), seen = {};
       (d.others || []).forEach(function (o) {
@@ -12053,6 +12153,7 @@ var TowerMine = (function () {
     if (whirlList.length) { try { whirlPortalDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-08] 소용돌이
     if (antHole) { try { antHoleDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-08] 개미 구멍
     if (map.gunZone) { try { gunZoneDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-08] 화포 존 테두리
+    if (feasts.length) { try { feastDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-08] 만찬
     // [2026-10-28] 다도해 그늘(야자수) -- 시원한 그늘 둘레 + 가운데 야자수
     if (map.archi && map.safe) {
       map.safe.forEach(function (z) {
@@ -12897,8 +12998,9 @@ var TowerMine = (function () {
     var am = st && st.antMapUntil ? st.antMapUntil - nowSrv() : 0, ta = am > 0 ? '🔥 개미굴 횃불 ' + mmss(am) : ''; // [2026-11-26] "횃불 남은 시간도 금괴 버프처럼 한 줄 띄워줘"
     var mt = map && /^mithrilmine/.test(map.id) && st && st.mthUntil ? st.mthUntil - nowSrv() : 0; // [2026-11-30] 미스릴 광산 남은 시간
     if (mt > 0) ta = (ta ? ta + ' · ' : '') + '⛏️ 미스릴 광산 ' + mmss(mt);
-    var key = tx + '|' + ta;
-    if (lu._t !== key) { lu._t = key; lu.innerHTML = (tx ? '<div>' + tx + '</div>' : '') + (ta ? '<div style="color:#ffb04a' + (tx ? ';margin-top:3px' : '') + '">' + ta + '</div>' : ''); lu.style.display = tx || ta ? 'block' : 'none'; }
+    var fb = st && st.feast, fl = fb && fb.until ? fb.until - nowSrv() : 0, tf = fl > 0 ? fb.icon + ' 만찬 ' + fb.name + ' +' + fb.pct + '% ' + mmss(fl) : ''; // [2026-12-08] 만찬 효과
+    var key = tx + '|' + ta + '|' + tf;
+    if (lu._t !== key) { lu._t = key; lu.innerHTML = (tx ? '<div>' + tx + '</div>' : '') + (ta ? '<div style="color:#ffb04a' + (tx ? ';margin-top:3px' : '') + '">' + ta + '</div>' : '') + (tf ? '<div style="color:#ffd8a0' + (tx || ta ? ';margin-top:3px' : '') + '">' + tf + '</div>' : ''); lu.style.display = tx || ta || tf ? 'block' : 'none'; }
   }
   /** [2026-11-04] 이 기기에서 고른 통신 방식(localStorage tw-mine-net = ws/http), 없으면 서버 설정(st.ws, TBOT_S5_CONFIG.S55_WS). */
   function netMode() {
@@ -13515,7 +13617,7 @@ var TowerMine = (function () {
     return d.toDateString() === now.toDateString() ? hm : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
   }
 
-  return { mercLvSet: mercLvSet, /* [2026-11-24] */ prefetch: prefetch, prefetchBind: prefetchBind, prefetchOk: function () { return preSt.ok; }, /* [2026-11-24] 앱을 켤 때 미리 받기 */ fishInfo: fishInfo, fishBuy: function (k, g) { fishShopGo('fishbuy:' + k + ':' + g); }, /* [2026-11-23] 낚시 용품 상인 */ primal: primalGo, alchemy: function (f, n) { alchemyGo('alchemy', f, n); }, alchemyBack: function (f, n) { alchemyGo('alchemyBack', f, n); }, barber: function (a, i) { tryLook = null; lookAct(a, String(i)); }, barberTry: barberTry, /* [2026-11-20] 미용실 */ dmgSum: function (on) { dmgSumGo(on); }, /* [2026-11-20] 데미지 합산 */ charRes: function (hd) { charResGo(hd); }, /* [2026-11-20] 캐릭터 그림 16/64 */ /* [2026-11-20] 연금술사 복원 */ /* [2026-11-20] 연금술사 */ /* [2026-11-20] 태초의 보석 */ nbAdmin: function (k) { api('/api/tower-mine-archi?action=nb:' + k).then(function (d) { msg((d && d.message) || '요청 실패', 3500); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, /* [2026-12-01] 관리자 */ mgPlus: function (p, k) { tokenGo('mgplus', p, k); }, /* [2026-12-01] 초신성 조각 */ krkRespawn: function () { api('/api/tower-mine-archi?action=krkrespawn').then(function (d) { msg((d && d.message) || '요청 실패', 3500); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, /* [2026-11-19] 관리자 */ wbTest: function (a) { api('/api/tower-mine-wb?action=' + a).then(function (d) { if (d && d.message) msg(d.message, 3000); if (a === 'stop') { wbInfo = null; wbRender(); } }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, tkGem: function (c, n) { tokenGo('gem', c, n); }, mgShard: function (g) { tokenGo('mgshard', 'x', g); }, mgNova: function (n) { tokenGo('mgnova', 'x', n); } /* [2026-12-06] 용병 장비 조각 */, demonRefine: function (n) { refineGo('refine', n); }, /* [2026-11-18] 예전 이름 refine이 구리 정련(refine: refine)과 겹쳐 정제사 버튼이 구리 정련을 불렀다 */ manaSwap: function (n) { refineGo('mana', n); }, mailGet: function (id) { mailGo('mailGet', id); }, mailAll: function () { mailGo('mailAll', null); } /* [2026-11-27] */, tkTab: function (t) { tokenTab = t; if (smithOpen) renderSmith(smithNpc); }, mgPull: function (k, t, n) { tokenGo(n === 10 ? 'pull10' : 'pull', k, t); }, mgOn: function (c, m) { tokenGo('equip', c, m); }, mgOff: function (p, m) { tokenGo('unequip', p, m); }, mg7: function (c, m) { tokenGo('mg7', c, m); }, u3Open: function (s) { tokenGo('u3open', 'x', s | 0); } /* [2026-11-27] 3차 스킬 열기 */, sqGift: sqGiftGo, sqAppraise: sqAppraise, mgPop: mgPopGo, twRoll: twRoll, twFloors: twFloors, twGo: twGo, twExit: twExit, twFerry: twFerry, wbJoin: wbJoin, bossCall: bossCallGo, worldBoss: function () { worldBossOpen = !worldBossOpen; if (smithOpen && smithView === 'world') renderSmith(smithNpc); if (worldBossOpen) bossListRefresh(); }, hermitGo: hermitGo, open: open, close: close, eqPop: eqPopGo, archiBuy: archiBuy, cityBuy: cityBuy, mercHire: mercHire, wpTab: wpTabGo, mercHireGo: mercHireGo, mercUse: mercUse, mercSkill: mercSkill, mercMode: mercMode, mercView: mercViewGo, mercLv99: mercLv99, mercPay: mercPay, mercAuto: mercAuto, mercSel: mercSelGo, mercTab: mercTabGo, talkNext: talkNext, smelt: smelt, gemCut: gemCut, artisan: artisan, digBtn: digBtn, atkBtn: atkBtn, ult: ultBtn, ultReset: ultReset, ultLearn: ultLearn, ultGift: ultGift, whirlSet: whirlSet, whirlLearn: whirlLearn, elup: function (e) { elupGo('elup', e); }, /* [2026-12-07] 속성 강화사 */ toggleMenu: toggleMenu, menuGo: menuGo, zoom: zoomGo, openEquip: openEquip, eqInfo: eqInfo, equipTab: equipTabGo, auraSet: auraSet, auraLearn: auraLearn, auraGift: auraGift, archiAct: archiAct, sail: sailGo, wpFix: function (id, n) { wpKeepGo('wpfix:' + id + ':' + n); }, wpScale: function (n) { wpKeepGo('wpscale:' + n); } /* [2026-12-07] 비늘 -> 심장 조각 */, boatFix: function (code, n) { gearAct('/api/tower-mine-archi?action=' + encodeURIComponent('boatfix:' + (code || 'PEARL') + ':' + (n || 1))); }, dig: dig, goVillage: goVillage, toggleMini: toggleMini, toggleLog: toggleLog, oreIcon: oreIcon, pickUpgrade: pickUpgrade, helmetUpgrade: helmetUpgrade, closeSmith: closeSmith, smithGo: smithGo, craft: craft, equipRing: equipRing, enhance: enhance, enhanceArmor: enhanceArmor, wbRefine: wbRefine /* [2026-12-06] */, synthGalaxy: synthGalaxy, synth: synth, captain: captain,
+  return { cookBtn: cookBtn, cookGo: cookGo, /* [2026-12-08] 물고기 요리 */ mercLvSet: mercLvSet, /* [2026-11-24] */ prefetch: prefetch, prefetchBind: prefetchBind, prefetchOk: function () { return preSt.ok; }, /* [2026-11-24] 앱을 켤 때 미리 받기 */ fishInfo: fishInfo, fishBuy: function (k, g) { fishShopGo('fishbuy:' + k + ':' + g); }, /* [2026-11-23] 낚시 용품 상인 */ primal: primalGo, alchemy: function (f, n) { alchemyGo('alchemy', f, n); }, alchemyBack: function (f, n) { alchemyGo('alchemyBack', f, n); }, barber: function (a, i) { tryLook = null; lookAct(a, String(i)); }, barberTry: barberTry, /* [2026-11-20] 미용실 */ dmgSum: function (on) { dmgSumGo(on); }, /* [2026-11-20] 데미지 합산 */ charRes: function (hd) { charResGo(hd); }, /* [2026-11-20] 캐릭터 그림 16/64 */ /* [2026-11-20] 연금술사 복원 */ /* [2026-11-20] 연금술사 */ /* [2026-11-20] 태초의 보석 */ nbAdmin: function (k) { api('/api/tower-mine-archi?action=nb:' + k).then(function (d) { msg((d && d.message) || '요청 실패', 3500); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, /* [2026-12-01] 관리자 */ mgPlus: function (p, k) { tokenGo('mgplus', p, k); }, /* [2026-12-01] 초신성 조각 */ krkRespawn: function () { api('/api/tower-mine-archi?action=krkrespawn').then(function (d) { msg((d && d.message) || '요청 실패', 3500); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, /* [2026-11-19] 관리자 */ wbTest: function (a) { api('/api/tower-mine-wb?action=' + a).then(function (d) { if (d && d.message) msg(d.message, 3000); if (a === 'stop') { wbInfo = null; wbRender(); } }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, tkGem: function (c, n) { tokenGo('gem', c, n); }, mgShard: function (g) { tokenGo('mgshard', 'x', g); }, mgNova: function (n) { tokenGo('mgnova', 'x', n); } /* [2026-12-06] 용병 장비 조각 */, demonRefine: function (n) { refineGo('refine', n); }, /* [2026-11-18] 예전 이름 refine이 구리 정련(refine: refine)과 겹쳐 정제사 버튼이 구리 정련을 불렀다 */ manaSwap: function (n) { refineGo('mana', n); }, mailGet: function (id) { mailGo('mailGet', id); }, mailAll: function () { mailGo('mailAll', null); } /* [2026-11-27] */, tkTab: function (t) { tokenTab = t; if (smithOpen) renderSmith(smithNpc); }, mgPull: function (k, t, n) { tokenGo(n === 10 ? 'pull10' : 'pull', k, t); }, mgOn: function (c, m) { tokenGo('equip', c, m); }, mgOff: function (p, m) { tokenGo('unequip', p, m); }, mg7: function (c, m) { tokenGo('mg7', c, m); }, u3Open: function (s) { tokenGo('u3open', 'x', s | 0); } /* [2026-11-27] 3차 스킬 열기 */, sqGift: sqGiftGo, sqAppraise: sqAppraise, mgPop: mgPopGo, twRoll: twRoll, twFloors: twFloors, twGo: twGo, twExit: twExit, twFerry: twFerry, wbJoin: wbJoin, bossCall: bossCallGo, worldBoss: function () { worldBossOpen = !worldBossOpen; if (smithOpen && smithView === 'world') renderSmith(smithNpc); if (worldBossOpen) bossListRefresh(); }, hermitGo: hermitGo, open: open, close: close, eqPop: eqPopGo, archiBuy: archiBuy, cityBuy: cityBuy, mercHire: mercHire, wpTab: wpTabGo, mercHireGo: mercHireGo, mercUse: mercUse, mercSkill: mercSkill, mercMode: mercMode, mercView: mercViewGo, mercLv99: mercLv99, mercPay: mercPay, mercAuto: mercAuto, mercSel: mercSelGo, mercTab: mercTabGo, talkNext: talkNext, smelt: smelt, gemCut: gemCut, artisan: artisan, digBtn: digBtn, atkBtn: atkBtn, ult: ultBtn, ultReset: ultReset, ultLearn: ultLearn, ultGift: ultGift, whirlSet: whirlSet, whirlLearn: whirlLearn, elup: function (e) { elupGo('elup', e); }, /* [2026-12-07] 속성 강화사 */ toggleMenu: toggleMenu, menuGo: menuGo, zoom: zoomGo, openEquip: openEquip, eqInfo: eqInfo, equipTab: equipTabGo, auraSet: auraSet, auraLearn: auraLearn, auraGift: auraGift, archiAct: archiAct, sail: sailGo, wpFix: function (id, n) { wpKeepGo('wpfix:' + id + ':' + n); }, wpScale: function (n) { wpKeepGo('wpscale:' + n); } /* [2026-12-07] 비늘 -> 심장 조각 */, boatFix: function (code, n) { gearAct('/api/tower-mine-archi?action=' + encodeURIComponent('boatfix:' + (code || 'PEARL') + ':' + (n || 1))); }, dig: dig, goVillage: goVillage, toggleMini: toggleMini, toggleLog: toggleLog, oreIcon: oreIcon, pickUpgrade: pickUpgrade, helmetUpgrade: helmetUpgrade, closeSmith: closeSmith, smithGo: smithGo, craft: craft, equipRing: equipRing, enhance: enhance, enhanceArmor: enhanceArmor, wbRefine: wbRefine /* [2026-12-06] */, synthGalaxy: synthGalaxy, synth: synth, captain: captain,
            act: act, toggleAuto: toggleAuto, greet: greet, greetPick: greetPick, sail: sail, lookAct: lookAct, openWarp: openWarp, openWarpForm: openWarpForm, worldWarp: worldWarp, worldTab: worldTabGo, worldZoom: worldZoom, worldGo: worldGo, adminWarp: adminWarp, openWorld: openWorld, tryOn: tryOn, priestAct: priestAct, teleport: teleport, guideGo: guideGo, askYes: askYes, coatAct: coatAct, refine: refine, deliver: deliver, noticeOk: noticeOk, dayGo: dayGo, mthGo: mthGo, ORE_NAME: ORE_NAME, digTime: digTime };
 })();
 </script>

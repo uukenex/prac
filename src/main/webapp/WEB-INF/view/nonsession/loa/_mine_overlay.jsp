@@ -13,6 +13,8 @@
     <button type="button" class="mine-world-btn mpx" onclick="TowerMine.openWorld()">🗺️ 전체 지도</button><%-- [2026-11-05] 지도를 크게 했을 때만 보인다(CSS) --%>
   </div>
   <div class="mine-hp mpx" id="mineHp"></div>
+  <%-- [2026-12-08] 물고기 요리 / 만찬 먹기(워프 포인트 근처 · 만찬 옆에서만 보인다) --%>
+  <button type="button" class="mpx" id="mineCookBtn" style="display:none;position:absolute;left:104px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:5;padding:6px 12px;border-radius:8px;border:1px solid #c8903a;background:rgba(40,24,10,.88);color:#ffe0a8;font:800 13px sans-serif;cursor:pointer" onclick="TowerMine.cookBtn()">🍳 요리하기</button>
   <div class="mine-log mpx" id="mineLog"></div>
   <!-- [2026-10-28] 왼쪽 버튼 다섯 개를 ☰ 메뉴 하나로 -->
   <button type="button" class="mine-btn mine-menu-btn mpx" id="mineMenuBtn" onclick="TowerMine.toggleMenu()" aria-expanded="false" aria-controls="mineMenu">☰ 메뉴</button>

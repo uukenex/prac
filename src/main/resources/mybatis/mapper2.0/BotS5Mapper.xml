@@ -1291,6 +1291,10 @@
         WHEN MATCHED THEN UPDATE SET QTY = QTY + 1
         WHEN NOT MATCHED THEN INSERT (USER_NAME, FISH_ID, QTY, FIRST_CATCH_DATE) VALUES (S.U, S.F, 1, SYSDATE)
     </insert>
+    <!-- [2026-12-08] 물고기 요리: 한 종류 qty마리를 뺀다(모자라면 0행) -->
+    <update id="takeS55FishInv">
+        UPDATE TBOT_S55_FISH_INV SET QTY = QTY - #{qty} WHERE USER_NAME = #{userName} AND FISH_ID = #{fishId} AND QTY &gt;= #{qty}
+    </update>
     <!-- [2026-11-23] 윤슬항 낚시 용품 상인: 낚싯대/찌 등급(줄이 없으면 만든다) -->
     <insert id="mergeS55FishEquip">
         MERGE INTO TBOT_S55_FISH_EQUIP T

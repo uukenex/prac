@@ -294,6 +294,7 @@ public interface BotS5DAO {
     List<HashMap<String, Object>> selectS55FishAll();
     List<HashMap<String, Object>> selectS55FishInvOf(@Param("userName") String userName);
     int upsertS55FishInv(@Param("userName") String userName, @Param("fishId") int fishId);
+    int takeS55FishInv(@Param("userName") String userName, @Param("fishId") int fishId, @Param("qty") int qty); // [2026-12-08] 물고기 요리 -- 모자라면 0
     /** [2026-11-23] 윤슬항 낚시 용품 상인 -- 낚싯대/찌 등급(줄이 없으면 만든다). */
     int mergeS55FishEquip(@Param("userName") String userName, @Param("rod") int rod, @Param("bob") int bob);
     // [2026-11-18] 워프 포인트 내구도(TBOT_S55_WP_DUR, ddl/S55_WP_DUR.sql)

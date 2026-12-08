@@ -205,6 +205,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         for (HashMap<String, Object> r : dao.selectMineItems(userName)) out.put(strVal(r.get("ITEM_CODE"), ""), intVal(r.get("ITEM_LEVEL"), 0));
         for (int k = 0; k <= MINE_MERC_K3; k++) { MercXp mx = MINE_MERC_XP.get(mineMercXpKey(userName, k)); if (mx != null && mx.p > 0) out.put(mineMercKey(k, "XPP"), (int) mx.p); } // [2026-11-18] 아직 DB에 안 쓴 용병 경험치(화면용)
         if (isMineAdminName(userName) && mineShoesGm(out)) mineAdminSkills(out); // [2026-11-23] 고침: isMineAdmin(신발 확인 -> mineItems)을 여기서 부르면 서로 끝없이 불러 관리자 접속이 안 됐다 -- 이름 + 방금 읽은 아이템의 신발로 // [2026-11-07] "관리자는 전부 5레벨" -- 배운 단계만 덮어 읽는다(DB는 그대로, 켜는 단계는 스킬 탭에서)
+        try { long fu = out.getOrDefault(MINE_ITEM_FEAST_UNTIL, 0) * 1000L; if (out.getOrDefault(MINE_ITEM_FEAST_EF, 0) == MINE_FEAST_HP && fu > System.currentTimeMillis()) MINE_FEAST_HP_OF.put(userName, new long[] { out.getOrDefault(MINE_ITEM_FEAST_PCT, 0), fu }); else MINE_FEAST_HP_OF.remove(userName); } catch (Exception ignore) { } // [2026-12-08] 만찬 최대 체력
         try { MineWeapon ar = mineArmorOn(out); MINE_ARMOR_HP_OF.put(userName, ar == null ? 0 : (int) Math.round(mineArmorHpAt(ar.code, mineWeaponGrade(out, ar)) * mineWbrBase(out, ar.code)) /* [2026-12-06] 재련 */ + mineArmorHpEnh(ar.code, mineWeaponGrade(out, ar), mineArmorEnh(out))); } catch (Exception ignore) { } // [2026-11-17] 갑옷 최대 체력(mineHpCap), [2026-11-18] + 갑옷 칸 강화
         return out;
     }
@@ -1075,7 +1076,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** [2026-10-28] 공격력 배수 -- "환생 효과나 다른 공격력 증가와는 합연산": 1 + 환생 0.5 x 회차 + 광전사의 장갑 0.5(곱하지 않고 더한다). 양산은 고정 +10(mineAtkFlat). */
     static double mineAtkMul(Map<String, Integer> items) {
         return mineWbDmgMul(items) * (1 + mineRbPwr(mineRebirth(items)) + (MINE_ITEM_BERSERK_GLOVES.equals(mineGloveCode(items)) ? (items.getOrDefault(MINE_ITEM_BERSERK_GLOVES, 0) >= 2 ? 0.65 : MINE_BERSERK_MULT - 1) + (items.getOrDefault(MINE_LOWHP_FLAG, 0) > 0 ? 0.2 : 0) : 0) // [2026-11-04] 2단계
-                + mineWeaponPct(items) / 100.0); // [2026-12-07] 진 속성 장갑 공격력 +5%는 포격으로 바뀌어 없앴다 // [2026-10-29] 드랍 무기 공격력 %(닌자의 검 영웅부터, 백화검) -- 합연산
+                + mineWeaponPct(items) / 100.0 + mineFeastPct(items, MINE_FEAST_ATK, System.currentTimeMillis()) / 100.0 /* [2026-12-08] 만찬 */); // [2026-12-07] 진 속성 장갑 공격력 +5%는 포격으로 바뀌어 없앴다 // [2026-10-29] 드랍 무기 공격력 %(닌자의 검 영웅부터, 백화검) -- 합연산
     }
     static final double MINE_RB_ATK_BONUS = 0.5;
     /** [2026-11-27] 월드보스 무기(거룡의 이빨 / 베히모스의 전율) -- 피해 증가 +15%(다른 공격력 증가와 곱연산). */
@@ -1200,8 +1201,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_HP_LOCK_MAX = 5;
 
     /** [2026-11-17] 갑옷 체력까지 더한 최대 체력(잠금 전) -- 체력바 100%, 거룡의 최대 체력 % 공격("늘어난 체력만큼 거룡 상향"). */
-    static int mineHpFull(int lv, int rb) { String hu = MINE_CTX.get(); return mineHpMax(lv, rb) + (hu == null ? 0 : MINE_ARMOR_HP_OF.getOrDefault(hu, 0)); }
-    static int mineHpCapN(int lv, int lock, int rb) { String hu = MINE_CTX.get(); return Math.max(1, (mineHpMax(lv, rb) + (hu == null ? 0 : MINE_ARMOR_HP_OF.getOrDefault(hu, 0))) * (10 - Math.max(0, Math.min(MINE_HP_LOCK_MAX, lock))) / 10); }
+    static int mineHpFull(int lv, int rb) { String hu = MINE_CTX.get(); int b = mineHpMax(lv, rb) + (hu == null ? 0 : MINE_ARMOR_HP_OF.getOrDefault(hu, 0)); return b + mineFeastHpAdd(hu, b); } // [2026-12-08] + 만찬
+    static int mineHpCapN(int lv, int lock, int rb) { String hu = MINE_CTX.get(); int b = mineHpMax(lv, rb) + (hu == null ? 0 : MINE_ARMOR_HP_OF.getOrDefault(hu, 0)); return Math.max(1, (b + mineFeastHpAdd(hu, b)) * (10 - Math.max(0, Math.min(MINE_HP_LOCK_MAX, lock))) / 10); }
     /** [2026-11-21] 각성(필살기) 중엔 2배 -- "현재 체력 2배(최대 체력을 잠시 넘는다)": 넘친 체력이 곳곳의 최대 체력 자르기에 잘리지 않게. 회복은 mineHpCapN(원래 최대)까지만. */
     static int mineHpCap(int lv, int lock, int rb) { int c = mineHpCapN(lv, lock, rb); return mineKakOn(MINE_CTX.get()) ? c + c / 2 : c; } // [2026-11-22] 각성 최대 체력 2배 -> 1.5배
     /** [2026-11-21] 회복 -- 원래 최대 체력까지만(각성으로 넘친 체력은 그대로 두고 더 채우지 않는다). */
@@ -8417,7 +8418,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         Map<String, Integer> dit = mineItems(userName);
         int dm = mineLuckOn(dit, System.currentTimeMillis()) ? 2 : 1; // [2026-11-05] 행운의 주문서 -- 드랍률 2배(광석/보석/빙석 확률)
-        if (RND.nextInt(100) < MINE_RANK_ORE_PCT[rank] * dm) {
+        int fdp = mineFeastPct(dit, MINE_FEAST_DROP, System.currentTimeMillis()); // [2026-12-08] 만찬 -- 드랍률 +%
+        if (RND.nextInt(10000) < MINE_RANK_ORE_PCT[rank] * dm * (100 + fdp)) {
             int b = Math.min(5, 1 + (type.tier - 1) / 2), r = RND.nextInt(100), g, qty = 1;
             if (r < 55) { g = Math.max(1, b - 1); qty += RND.nextInt(2); }
             else if (r < 92) g = Math.min(b, 4);
@@ -8428,7 +8430,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             drops.add(mineDrop(g, S5MineMap.ORE_NAMES[g - 1], qty));
             msg.append(" · ").append(S5MineMap.ORE_NAMES[g - 1]).append(' ').append(qty).append("개");
         }
-        int gi = S5MineMap.gemForMob(map.id, (int) (RND.nextInt(1000) / dm / mineHuntGemMul(dit)), 1.3 * MINE_RANK_GEM_MUL[rank]); // [2026-11-13] 사냥꾼의 목걸이
+        int gi = S5MineMap.gemForMob(map.id, (int) (RND.nextInt(1000) / dm / mineHuntGemMul(dit) * 100.0 / (100 + fdp)), 1.3 * MINE_RANK_GEM_MUL[rank]); // [2026-11-13] 사냥꾼의 목걸이
         if (gi >= 0) {
             dao.addUserOre(userName, S5MineMap.GEM_CODES[gi], 1);
             drops.add(mineDrop(S5MineMap.GEM_GRADE_BASE + gi, S5MineMap.GEM_NAMES[gi], 1));
@@ -8613,6 +8615,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("visitedArchi", items.getOrDefault(MINE_ITEM_VISIT_ARCHI, 0) > 0 || isMineAdmin(userName)); // [2026-10-28] 다도해 마을
         out.put("coatDef", mineCoatDef(items)); // [2026-10-26] 입은 방한 외투의 한기 방어 단계(0 = 안 입음)
         out.put("luckUntil", mineLuckUntil(items)); // [2026-11-05] 행운의 주문서
+        out.put("feast", mineFeastBuff(items, System.currentTimeMillis())); // [2026-12-08] 만찬 효과(없으면 null)
         out.put("antMapUntil", mineAntMapUntil(items)); // [2026-11-23] 개미굴 지도
         Object[] nt = mineNotice(); // [2026-10-28] 아직 안 본 광산 소식(확인을 누르면 mineNoticeAck, 글은 /광산공지로)
         if (!((String) nt[1]).isEmpty() && items.getOrDefault(MINE_ITEM_NOTICE, 0) < (Integer) nt[0]) {
@@ -11278,6 +11281,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         MineWeapon dw = null;
         int wp = MINE_WEAPON_RANK_P10K[rank];
         if (java.util.Arrays.asList(type.maps).contains(S5MineMap.WESTROAD)) wp /= 2;
+        wp = wp * (100 + mineFeastPct(items, MINE_FEAST_DROP, System.currentTimeMillis())) / 100; // [2026-12-08] 만찬 -- 드랍률 +%
         if (mineLuckOn(items, System.currentTimeMillis())) wp *= 2; // [2026-11-05] 행운의 주문서 -- 드랍률 2배 // [2026-11-05] "마물의 숲 장비 드랍은 다른 맵의 절반(등급 비율은 같게)"
         boolean admin = isMineAdmin(userName);
         if (admin) wp = Math.min(10000, wp * 10); // [2026-11-05] "관리자 드랍률 자체도 올려줘"(이펙트 시험용) -- 10배
@@ -14090,7 +14094,142 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final String[][] MINE_LUCK_COST = { { S5MineMap.BAR_CODES[3], "1" } }; // 금괴 1개
     static long mineLuckUntil(Map<String, Integer> items) { return mineTrueRebirth(items) ? 0L : items.getOrDefault(MINE_ITEM_LUCK, 0) * 1000L; } // [2026-11-08] 진환생은 행운의 주문서가 듣지 않는다
     static boolean mineLuckOn(Map<String, Integer> items, long now) { return mineLuckUntil(items) > now; }
-    static long mineLuckExp(Map<String, Integer> items, long exp, long now) { return mineLuckOn(items, now) ? exp * 3 : exp; }
+    static long mineLuckExp(Map<String, Integer> items, long exp, long now) { long e = mineLuckOn(items, now) ? exp * 3 : exp; int fp = mineFeastPct(items, MINE_FEAST_EXP, now); return fp > 0 ? e + e * fp / 100 : e; } // [2026-12-08] + 만찬
+    // ---- [2026-12-08] 물고기 요리 -- "물고기로 요리하는 시스템, 1시간 동안 랜덤 강화 만찬(10인분)을 설치. 워프 포인트 근처에서 가능하고,
+    //  체력바 위 요리하기 버튼 -> 한 종류 생선 20개 선택하면 근처에 설치(2x2, 그림), 겹쳐서 설치 못하게, 설치 시 20% 확률로 대성공 효과 1.5배".
+    //  같은 날 고른 것: 재료 = 한 종류 MINE_FEAST_FISH마리(보석물고기 빼고), 효과 = 만찬마다 넷 중 하나(공격력 / 최대 체력 / 경험치 / 드랍률),
+    //  세기 = 고정 +MINE_FEAST_PCT%(대성공 x1.5), 먹은 사람은 먹은 때부터 MINE_FEAST_BUFF_MS(먹던 만찬 효과는 새 것으로 바뀐다).
+    //  만찬은 서버 메모리(MINE_FEASTS)에 MINE_FEAST_MS 동안, MINE_FEAST_SERVE명까지(한 사람 한 번). 자리 = 위치 알림(MINE_PRESENCE)의 내 칸 둘레.
+    //  효과는 아이템 칸 FEAST_EF / FEAST_PCT / FEAST_UNTIL(초)에 두어 서버를 다시 켜도 남는다(만찬 자체는 사라진다).
+    static final int MINE_FEAST_ATK = 1, MINE_FEAST_HP = 2, MINE_FEAST_EXP = 3, MINE_FEAST_DROP = 4;
+    static final String[] MINE_FEAST_NAME = { "", "공격력", "최대 체력", "경험치", "드랍률" }, MINE_FEAST_ICON = { "", "⚔️", "❤️", "✨", "🍀" };
+    static final int MINE_FEAST_FISH = 20, MINE_FEAST_SERVE = 10, MINE_FEAST_PCT = 20, MINE_FEAST_GREAT_PCT = 20, MINE_FEAST_WP_R = 6;
+    static final long MINE_FEAST_MS = 60 * 60_000L, MINE_FEAST_BUFF_MS = 60 * 60_000L;
+    static final String MINE_ITEM_FEAST_EF = "FEAST_EF", MINE_ITEM_FEAST_PCT = "FEAST_PCT", MINE_ITEM_FEAST_UNTIL = "FEAST_UNTIL";
+    static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_FEAST_HP_OF = new java.util.concurrent.ConcurrentHashMap<>(); // 유저 -> {%, 끝 ms}
+    static final class Feast {
+        final long id, until; final String mapId, cook, fish; final int x, y, ef, pct; final boolean great;
+        final java.util.Set<String> ate = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        int left = MINE_FEAST_SERVE;
+        Feast(long id, String mapId, int x, int y, int ef, int pct, boolean great, long until, String cook, String fish) { this.id = id; this.mapId = mapId; this.x = x; this.y = y; this.ef = ef; this.pct = pct; this.great = great; this.until = until; this.cook = cook; this.fish = fish; }
+    }
+    static final java.util.concurrent.ConcurrentHashMap<Long, Feast> MINE_FEASTS = new java.util.concurrent.ConcurrentHashMap<>();
+    static final java.util.concurrent.atomic.AtomicLong MINE_FEAST_SEQ = new java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis() % 100_000L * 100);
+    /** 그 효과(ef)가 켜져 있으면 %, 아니면 0. */
+    static int mineFeastPct(Map<String, Integer> items, int ef, long now) {
+        if (items == null || items.getOrDefault(MINE_ITEM_FEAST_EF, 0) != ef || items.getOrDefault(MINE_ITEM_FEAST_UNTIL, 0) * 1000L <= now) return 0;
+        return Math.max(0, items.getOrDefault(MINE_ITEM_FEAST_PCT, 0));
+    }
+    static int mineFeastHpAdd(String hu, int base) { long[] f = hu == null ? null : MINE_FEAST_HP_OF.get(hu); return f != null && f[1] > System.currentTimeMillis() ? (int) (base * f[0] / 100) : 0; }
+    /** 화면용 {ef, name, icon, pct, until} -- 없으면 null. */
+    static HashMap<String, Object> mineFeastBuff(Map<String, Integer> items, long now) {
+        int ef = items.getOrDefault(MINE_ITEM_FEAST_EF, 0);
+        long until = items.getOrDefault(MINE_ITEM_FEAST_UNTIL, 0) * 1000L;
+        if (ef < 1 || ef > 4 || until <= now) return null;
+        HashMap<String, Object> m = new HashMap<>();
+        m.put("ef", ef); m.put("name", MINE_FEAST_NAME[ef]); m.put("icon", MINE_FEAST_ICON[ef]); m.put("pct", items.getOrDefault(MINE_ITEM_FEAST_PCT, 0)); m.put("until", until);
+        return m;
+    }
+    /** 이 맵의 만찬(끝난 것은 지운다) -- {id, x, y, ef, name, icon, pct, great, left, until, cook, fish, ate(내가 먹었는지)}. */
+    static List<HashMap<String, Object>> mineFeastList(String mapId, String userName, long now) {
+        List<HashMap<String, Object>> l = new ArrayList<>();
+        if (MINE_FEASTS.isEmpty() || mapId == null) return l;
+        for (Feast f : MINE_FEASTS.values()) {
+            if (f.until <= now || f.left <= 0) { MINE_FEASTS.remove(f.id); continue; }
+            if (!f.mapId.equals(mapId)) continue;
+            HashMap<String, Object> m = new HashMap<>();
+            m.put("id", f.id); m.put("x", f.x); m.put("y", f.y); m.put("ef", f.ef); m.put("name", MINE_FEAST_NAME[f.ef]); m.put("icon", MINE_FEAST_ICON[f.ef]);
+            m.put("pct", f.pct); m.put("great", f.great); m.put("left", f.left); m.put("until", f.until); m.put("cook", f.cook); m.put("fish", f.fish);
+            if (userName != null && f.ate.contains(userName)) m.put("ate", true);
+            l.add(m);
+        }
+        return l;
+    }
+    /** 위치 알림의 내 자리(10초 안) -- {맵 id, x, y} 또는 null. */
+    static Object[] mineFeastWhere(String userName, long now) {
+        MinePresence p = MINE_PRESENCE.get(userName);
+        if (p == null || p.mapId == null || now - p.at > MINE_PRESENCE_TTL_MS) return null;
+        return new Object[] { p.mapId, p.x, p.y };
+    }
+    static boolean mineFeastNearWp(String mapId, int x, int y) {
+        for (S5MineMap.Waypoint w : S5MineMap.waypoints()) if (w.map.equals(mapId) && Math.max(Math.abs(w.x - x), Math.abs(w.y - y)) <= MINE_FEAST_WP_R) return true;
+        return false;
+    }
+    /** 2x2(왼쪽 위 tx, ty)를 놓을 수 있나 -- 걸을 수 있는 칸, 포탈 · 워프 포인트 · NPC · 다른 만찬과 겹치지 않게. */
+    static boolean mineFeastFits(S5MineMap m, int tx, int ty, int px, int py) {
+        for (int dy = 0; dy < 2; dy++) for (int dx = 0; dx < 2; dx++) {
+            int cx = tx + dx, cy = ty + dy;
+            if (!m.inside(cx, cy) || !m.walkable(cx, cy) || m.portalAt(cx, cy) != null || (cx == px && cy == py)) return false;
+            for (S5MineMap.Npc n : m.npcs()) if (n.x == cx && n.y == cy) return false;
+        }
+        for (Feast f : MINE_FEASTS.values()) if (f.mapId.equals(m.id) && f.until > System.currentTimeMillis() && f.left > 0 && Math.abs(f.x - tx) < 2 && Math.abs(f.y - ty) < 2) return false;
+        return true;
+    }
+    HashMap<String, Object> mineFeastCook(String userName, int fishId) {
+        long now = System.currentTimeMillis();
+        Object[] wh = mineFeastWhere(userName, now);
+        if (wh == null) return mineGearResult(userName, false, "🍳 지금 자리를 알 수 없어요. 잠시 뒤 다시 해 주세요.");
+        String mapId = (String) wh[0]; int px = (Integer) wh[1], py = (Integer) wh[2];
+        S5MineMap m = S5MineMap.get(mapId);
+        if (m == null || !mineFeastNearWp(mapId, px, py)) return mineGearResult(userName, false, "🍳 요리는 워프 포인트 근처(" + MINE_FEAST_WP_R + "칸 안)에서만 할 수 있어요.");
+        if (fishId >= MINE_GEM_FISH_ID0) return mineGearResult(userName, false, "🍳 보석물고기는 요리할 수 없어요.");
+        String fname = null;
+        for (HashMap<String, Object> f : dao.selectS55FishAll()) if (intVal(f.get("FISH_ID"), 0) == fishId) { fname = strVal(f.get("FISH_NAME"), "물고기"); break; }
+        if (fname == null) return mineGearResult(userName, false, "🍳 그 물고기는 없어요.");
+        int have = 0;
+        for (HashMap<String, Object> r : dao.selectS55FishInvOf(userName)) if (intVal(r.get("FISH_ID"), 0) == fishId) have = intVal(r.get("QTY"), 0);
+        if (have < MINE_FEAST_FISH) return mineGearResult(userName, false, "🍳 " + fname + "이(가) 모자라요. (" + MINE_FEAST_FISH + "마리 필요 · 가진 것 " + have + "마리)");
+        Feast nf;
+        synchronized (MINE_FEASTS) { // 같은 자리에 둘이 동시에 놓지 않게
+            int[] at = null;
+            for (int r = 1; r <= 3 && at == null; r++) for (int dy = -r - 1; dy <= r && at == null; dy++) for (int dx = -r - 1; dx <= r && at == null; dx++) {
+                if (Math.max(Math.abs(dx + 0.5), Math.abs(dy + 0.5)) < r - 0.5) continue; // 고리마다 바깥쪽만
+                if (mineFeastFits(m, px + dx, py + dy, px, py)) at = new int[] { px + dx, py + dy };
+            }
+            if (at == null) return mineGearResult(userName, false, "🍳 근처에 만찬을 차릴 빈자리(2x2)가 없어요. 조금 옮겨서 다시 해 주세요.");
+            if (dao.takeS55FishInv(userName, fishId, MINE_FEAST_FISH) == 0) return mineGearResult(userName, false, "🍳 " + fname + "이(가) 모자라요.");
+            int ef = 1 + RND.nextInt(4);
+            boolean great = RND.nextInt(100) < MINE_FEAST_GREAT_PCT;
+            int pct = great ? MINE_FEAST_PCT * 3 / 2 : MINE_FEAST_PCT;
+            nf = new Feast(MINE_FEAST_SEQ.incrementAndGet(), mapId, at[0], at[1], ef, pct, great, now + MINE_FEAST_MS, mineNick(userName), fname);
+            MINE_FEASTS.put(nf.id, nf);
+        }
+        HashMap<String, Object> out = mineGearResult(userName, true, (nf.great ? "🎉 대성공! " : "") + "🍲 " + fname + " " + MINE_FEAST_FISH + "마리로 만찬을 차렸어요! "
+                + MINE_FEAST_ICON[nf.ef] + " " + MINE_FEAST_NAME[nf.ef] + " +" + nf.pct + "% · " + MINE_FEAST_SERVE + "인분 · 1시간 동안 놓여 있어요. 눌러서 먹어요(먹으면 1시간).");
+        out.put("feasts", mineFeastList(mapId, userName, now));
+        out.put("feastGreat", nf.great);
+        if (nf.great) out.put("rewardFlash", true);
+        mineGossipAdd(mineNick(userName) + " 님이 " + S5MineMap.nameOf(mapId) + "에 " + fname + " 만찬을 차렸대요!" + (nf.great ? " (대성공)" : ""));
+        return out;
+    }
+    HashMap<String, Object> mineFeastEat(String userName, long id) {
+        long now = System.currentTimeMillis();
+        Feast f = MINE_FEASTS.get(id);
+        if (f == null || f.until <= now || f.left <= 0) return mineGearResult(userName, false, "🍽️ 만찬이 이미 끝났어요.");
+        Object[] wh = mineFeastWhere(userName, now);
+        if (wh == null || !f.mapId.equals(wh[0])) return mineGearResult(userName, false, "🍽️ 만찬 가까이 가서 먹어요.");
+        int px = (Integer) wh[1], py = (Integer) wh[2], gx = Math.max(f.x, Math.min(f.x + 1, px)), gy = Math.max(f.y, Math.min(f.y + 1, py));
+        if (Math.max(Math.abs(gx - px), Math.abs(gy - py)) > 2) return mineGearResult(userName, false, "🍽️ 만찬 가까이 가서 먹어요.");
+        synchronized (f) {
+            if (f.left <= 0) return mineGearResult(userName, false, "🍽️ 다 먹고 없어요.");
+            if (!f.ate.add(userName)) return mineGearResult(userName, false, "🍽️ 이 만찬은 이미 먹었어요.");
+            f.left--;
+        }
+        if (f.left <= 0) MINE_FEASTS.remove(f.id);
+        Map<String, Integer> items = mineItems(userName);
+        HashMap<String, Object> old = mineFeastBuff(items, now);
+        int until = (int) ((now + MINE_FEAST_BUFF_MS) / 1000L);
+        dao.upsertMineItem(userName, MINE_ITEM_FEAST_EF, f.ef);
+        dao.upsertMineItem(userName, MINE_ITEM_FEAST_PCT, f.pct);
+        dao.upsertMineItem(userName, MINE_ITEM_FEAST_UNTIL, until);
+        if (f.ef == MINE_FEAST_HP) MINE_FEAST_HP_OF.put(userName, new long[] { f.pct, until * 1000L }); else MINE_FEAST_HP_OF.remove(userName);
+        HashMap<String, Object> out = mineGearResult(userName, true, "🍽️ " + f.cook + " 님의 " + f.fish + " 만찬을 먹었어요! " + MINE_FEAST_ICON[f.ef] + " " + MINE_FEAST_NAME[f.ef] + " +" + f.pct + "% (1시간)"
+                + (old != null ? " -- 먹던 만찬 효과는 새 것으로 바뀌었어요." : ""));
+        Map<String, Integer> ni = mineItems(userName);
+        out.put("feast", mineFeastBuff(ni, now));
+        out.put("feasts", mineFeastList(f.mapId, userName, now));
+        return out;
+    }
     // [2026-11-23] "금괴 NPC가 개미굴 지도를 팔게 -- 금괴 1개면 10분 동안 개미굴 전체 지도의 4분의 1쯤(내 캐릭터 주변)을 밝혀 주게" --
     //  끝나는 시각은 ANTMAP_UNTIL(초), 사면 남은 시간에 10분을 더한다. 화면이 개미굴 미니맵에서 내 둘레 가로·세로 절반 창만 보여 준다(진환생도 살 수 있다).
     static final String MINE_ITEM_ANTMAP = "ANTMAP_UNTIL";
@@ -15380,6 +15519,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (action != null && action.startsWith("sail:")) return mineSail(userName, action.substring(5)); // [2026-11-18] 바닷가 뱃사람 / 해상도시 부두지기
         if (action != null && (action.equals("boatfix") || action.startsWith("boatfix:"))) { String[] ba = action.split(":"); int bn; try { bn = ba.length > 2 ? Integer.parseInt(ba[2]) : 999; } catch (NumberFormatException ex) { bn = 1; } return mineBoatFix(userName, ba.length > 1 ? ba[1] : S5MineMap.SEA_GEM_CODES[0], bn); } // [2026-11-18] 배 수리, [2026-11-19] boatfix:재료:개수
         if ("fishinv".equals(action)) return mineFishInv(userName); // [2026-11-19] 인벤토리 낚시 탭
+        if (action != null && action.startsWith("cook:")) { try { return mineFeastCook(userName, Integer.parseInt(action.substring(5))); } catch (NumberFormatException e) { return mineGearResult(userName, false, "요리할 물고기를 골라 주세요."); } } // [2026-12-08] 물고기 요리
+        if (action != null && action.startsWith("eat:")) { try { return mineFeastEat(userName, Long.parseLong(action.substring(4))); } catch (NumberFormatException e) { return mineGearResult(userName, false, "그 만찬은 없어요."); } } // [2026-12-08] 만찬 먹기
         if ("ship".equals(action)) return mineShipBuild(userName); // [2026-11-24] 윤슬항 조선공 -- 화포선
         if ("shipgun".equals(action) || "shiphull".equals(action) || "shiprange".equals(action)) return mineShipUp(userName, action.substring(4)); // [2026-12-08] 화포선 강화
         if ("fishshop".equals(action) || (action != null && action.startsWith("fishbuy:"))) return mineFishShop(userName, action); // [2026-11-23] 윤슬항 낚시 용품 상인
@@ -16541,6 +16682,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (minePatchId > 0) { out.put("patchId", minePatchId); out.put("patchText", minePatchText); } // [2026-10-28] 패치 전 공지
         String rw = MINE_SHRINE_REWARD_MSG.remove(userName); // [2026-10-28] 닌자 두목을 함께 쓰러뜨린 보상 소식 -- 전투 중이 아니어도 1초 위치 알림으로 받는다
         if (rw != null) { out.put("rewardMsg", rw); if (MINE_REWARD_FX.remove(userName)) out.put("rewardFx", true); } // [2026-11-26] 전설 이상 -- 빛줄기
+        out.put("feasts", mineFeastList(mapId, userName, now)); // [2026-12-08] 이 맵에 차려진 만찬
         return out;
     }
 
