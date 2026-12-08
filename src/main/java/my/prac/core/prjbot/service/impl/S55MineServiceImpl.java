@@ -13410,6 +13410,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
         }
         if (rows.isEmpty()) return new long[] { 0, 0 };
+        // [2026-12-08] "진 대주교를 잡았는데 아무도 진 심장을 못 받았다" -- 첫 대상(hi 0)을 건너뛰고(각성 수하 · 숨은 하피 · 물속 · 이미 쓰러짐) 다른 대상만 맞히면
+        //  tx가 비어 아래 (Integer) 풀기에서 NullPointerException -- 그 앞에서 용병이 보스를 쓰러뜨린 보상(진 심장 · 보상 횟수 · 함께 싸운 보상)이 전투 턴 트랜잭션째 취소되고
+        //  메모리의 보스만 쓰러진 채로 남았다. 첫 대상이 없으면 맞힌 첫 몬스터 자리로.
+        if (!(mo.get("tx") instanceof Integer) || !(mo.get("ty") instanceof Integer)) { long[] r0 = rows.get(0); mo.put("tx", (int) r0[3]); mo.put("ty", (int) r0[4]); }
         mo.put("tg", pick);
         mo.put("row", rows.get(0));
         if (rows.size() > 1) mo.put("rows", rows.subList(1, rows.size()));
