@@ -7331,7 +7331,20 @@ var TowerMine = (function () {
     { id: 'isle7', name: '용암섬', x: 238, y: 675, fill: '#a83a1a', ink: '#fff', sub: true, w: 72 },
     // [2026-11-18] "전체 지도에도 반영" -- 먼 바다(윤슬항/바다 위/망망대해)와 연안 뱃길(내 배로 항구 사이)
     { id: 'seacity', name: '바다마을 윤슬항 ⚓', x: 0, y: 0, fill: '#c8a46a', ink: '#2a1d10', town: true },
-    { id: 'opensea', name: '바다 위 🐙', x: 0, y: 0, fill: '#2f6a9a', ink: '#fff', w: 76 }
+    { id: 'opensea', name: '바다 위 🐙', x: 0, y: 0, fill: '#2f6a9a', ink: '#fff', w: 76 },
+    // [2026-12-08] "신규 맵들은 전체 지도에도" -- 엘프 마을 · 거대한 사막 · 사막 나루터 · 모래에 묻힌 유적(북쪽 사막 서쪽/동쪽), 윤슬항 북쪽 바다(서쪽 바다),
+    //  남쪽 바닷가 숨은 바닷길 -> 용궁 -> 가라앉은 왕국 1~3층 -> 이무기의 굴(바닷속 -- 물 위 칸), 이무기의 굴 소용돌이 -> 북쪽 바다
+    { id: 'elfvillage', name: '엘프 마을 엘루안 🧝', x: 0, y: 0, fill: '#9ac86a', ink: '#14300a', town: true },
+    { id: 'greatdesert', name: '거대한 사막 🦂', x: 0, y: 0, fill: '#d8a850', ink: '#3b2a10' },
+    { id: 'desertdock', name: '사막 나루터', x: 0, y: 0, fill: '#3a6a8a', ink: '#f0f8ff', w: 76 },
+    { id: 'sandruin', name: '모래에 묻힌 유적 🏺', x: 0, y: 0, fill: '#a8884a', ink: '#2a1d10' },
+    { id: 'northsea', name: '윤슬항 북쪽 바다 ☠️', x: 0, y: 0, fill: '#1f4a7a', ink: '#fff' },
+    { id: 'searoad', name: '바닷길 🫧', x: 0, y: 0, fill: '#2a7a9a', ink: '#f0fbff' },
+    { id: 'yonggung', name: '용궁 🐢', x: 0, y: 0, fill: '#b8402a', ink: '#fff4dc', town: true },
+    { id: 'sunken1', name: '가라앉은 왕국 1층', x: 0, y: 0, fill: '#2a5a6a', ink: '#e8fbff' },
+    { id: 'sunken2', name: '가라앉은 왕국 2층', x: 0, y: 0, fill: '#1f4a5c', ink: '#e8fbff' },
+    { id: 'sunken3', name: '가라앉은 왕국 3층', x: 0, y: 0, fill: '#163a4c', ink: '#e8fbff' },
+    { id: 'imugilair', name: '이무기의 굴 🐉', x: 0, y: 0, fill: '#0f2a2a', ink: '#c8fff0' }
   ];
   // [2026-10-28] "전체 지도 보기가 어렵다, 지역 구간별로 나눠 놓으면" -- 네 구간(탭)으로 나눠 그린다. 처음엔 지금 있는 구간.
   //  구간마다 칸 자리(x, y)를 따로 두고(이름/색/폭은 WORLD_NODES), 다른 구간으로 이어지는 곳은 점선 칸(@ -- 누르면 그 구간 탭으로).
@@ -7348,8 +7361,10 @@ var TowerMine = (function () {
       links: [['field', '@desert'], ['field', 'cave1'], ['cave1', 'cave2'], ['cave2', 'cave3'], ['cave3', 'cave4'], ['field', 'dungeon'], ['field', 'castle'], ['castle', 'lake'], ['castle', 'mithrilmine'], ['field', 'beach'], ['beach', '@sea', 'sea'], ['beach', '@snow', 'sea']] },
     { id: 'desert', name: '🏜️ 사막·왕도', vh: 460, tx: 226, // [2026-11-20] 왕도 축소도(실제 맵 그림)가 들어가게 왕도 둘레를 넓혔다
       nodes: [['ruins', 160, 30], ['royalroad', 160, 100], ['@snowtown', 268, 100, 'snow', '❄️ 설산 마을 ▶'], ['city', 160, 195], ['westroad', 44, 195], ['forestmaze', 44, 120], ['harpynest', 44, 50], ['harpyferry', -64, 50], ['steppe', 160, 295], ['desert', 160, 365],
-        ['antnest', 44, 365], ['pyramid', 44, 435], ['@plain', 172, 435, 'plain', '🌾 평원 ▼'], ['sqden1', -64, 120], ['pyramidb', -64, 435]], // [2026-12-01] 비밀의 숲(미궁 옆), 피라미드 지하(개미굴 아래)
-      links: [['royalroad', 'ruins'], ['royalroad', '@snowtown'], ['royalroad', 'city'], ['city', 'westroad'], ['westroad', 'forestmaze'], ['forestmaze', 'harpynest'], ['harpynest', 'harpyferry'], ['city', 'steppe'], ['steppe', 'desert'], ['desert', 'antnest', 'fall', '🕳️'], ['antnest', 'pyramid'], ['desert', '@plain'], ['forestmaze', 'sqden1'], ['antnest', 'pyramidb']] },
+        ['antnest', 44, 365], ['pyramid', 44, 435], ['@plain', 172, 435, 'plain', '🌾 평원 ▼'], ['sqden1', -64, 120], ['pyramidb', -64, 435],
+        ['elfvillage', -64, 290], ['greatdesert', -190, 290], ['desertdock', -310, 290], ['sandruin', 272, 290], ['northsea', -470, 210]], // [2026-12-08] 북쪽 사막 서쪽 끝 -> 엘프 마을 -> 거대한 사막 -> 사막 나루터 -> (배) 북쪽 바다, 북쪽 사막 유적 // [2026-12-01] 비밀의 숲(미궁 옆), 피라미드 지하(개미굴 아래)
+      links: [['royalroad', 'ruins'], ['royalroad', '@snowtown'], ['royalroad', 'city'], ['city', 'westroad'], ['westroad', 'forestmaze'], ['forestmaze', 'harpynest'], ['harpynest', 'harpyferry'], ['city', 'steppe'], ['steppe', 'desert'], ['desert', 'antnest', 'fall', '🕳️'], ['antnest', 'pyramid'], ['desert', '@plain'], ['forestmaze', 'sqden1'], ['antnest', 'pyramidb'],
+        ['desert', 'elfvillage'], ['elfvillage', 'greatdesert'], ['greatdesert', 'desertdock'], ['desertdock', 'northsea', 'sea', '⛵'], ['harpyferry', 'northsea', 'sea', '⛵'], ['desert', 'sandruin', 'fall', '🏺']] },
     { id: 'snow', name: '❄️ 설원·설산', vh: 420,
       nodes: [['snowpeak', 160, 30], ['snowroad', 160, 90], ['snowtown', 160, 150], ['@royal', 46, 150, 'desert', '🏰 왕도 ◀'], ['snowcave', 272, 160], ['snowcave2', 272, 220], ['snow3', 160, 210], ['snow2', 160, 270], ['snow1', 160, 330],
         ['north', 160, 390], ['@beach2', 276, 390, 'plain', '⛵ 바닷가']],
@@ -7364,8 +7379,9 @@ var TowerMine = (function () {
     { id: 'sea', name: '🏝️ 남쪽 바다', vh: 760, cx: 300, channel: { top: 150, isles: ['isle1', 'isle2', 'isle3', 'isle4', 'isle5', 'isle6', 'isle7'] },
       nodes: [['@beach', 60, 28, 'plain', '⛵ 남쪽 바닷가'], ['island', 40, 520], ['archi', 230, 520], ['archisea', 440, 520],
         ['shrine', 200, 711], ['shrine2', 200, 665], ['shrine3', 200, 619], ['shrineboss', 335, 711],
-        ['isle1', 360, 450], ['isle2', 520, 400], ['isle3', 360, 350], ['isle4', 520, 300], ['isle5', 360, 250], ['isle6', 520, 200], ['isle7', 360, 150]],
-      links: [['@beach', 'island', 'sea'], ['island', 'archi', 'sea', '⛵'], ['archi', 'shrine'], ['shrine', 'shrine2'], ['shrine2', 'shrine3'], ['archi', 'shrineboss'], ['archi', 'archisea', 'sea', '⛵']] }
+        ['isle1', 360, 450], ['isle2', 520, 400], ['isle3', 360, 350], ['isle4', 520, 300], ['isle5', 360, 250], ['isle6', 520, 200], ['isle7', 360, 150],
+        ['searoad', 50, 160], ['yonggung', -84, 220], ['sunken1', -218, 280], ['sunken2', -352, 340], ['sunken3', -486, 400], ['imugilair', -620, 460]], // [2026-12-08] 바닷속 -- 바닷가에서 왼쪽 아래로 비스듬히 멀리, 이무기의 굴은 북쪽 바다 바로 아래(소용돌이로 위로 곧게) 용궁, 가라앉은 왕국 1~3층, 이무기의 굴
+      links: [['searoad', 'yonggung'], ['yonggung', 'sunken1'], ['sunken1', 'sunken2'], ['sunken2', 'sunken3'], ['sunken3', 'imugilair'], ['@beach', 'island', 'sea'], ['island', 'archi', 'sea', '⛵'], ['archi', 'shrine'], ['shrine', 'shrine2'], ['shrine2', 'shrine3'], ['archi', 'shrineboss'], ['archi', 'archisea', 'sea', '⛵']] }
   ];
   var worldTab = null;
   function regionOf(id) {
@@ -7377,7 +7393,7 @@ var TowerMine = (function () {
   //  구간 사이 길(사막-평원, 샛길-설산 마을, 바닷가-남쪽 섬/설원)은 구간 밖 점선 칸 대신 실제 칸끼리 잇는다. 처음엔 지금 있는 곳을 가운데로.
   var WORLD_PLACE = { ocean: [-300, 830], fort: [-400, -425], /* [2026-11-20] 엘리시온 강(요새 도시 남쪽 ~ 나루터 북쪽) 자리 -- 45 위로 */ /* [2026-11-17] "나루터 -> 요새 도시 점선이 다른 맵을 뚫는다, 요새 도시를 더 위로" -- 점선이 동쪽 들판 아래로 비스듬히 지나가게 */ desert: [0, 0], snow: [360, 0], plain: [110, 440], sea: [150, 700] } /* [2026-11-11] 남쪽 바다를 오른쪽으로 270 -- 바닷가 -> 남쪽 섬 뱃길이 용암섬/산호섬을 가로지르지 않게 */ /* [2026-11-08] 평원을 오른쪽으로 110 -- 광산 동굴을 왼쪽으로 펼쳐 피라미드 보스 글자와 안 겹치게 */, WORLD_SIZE = [960, 1560]; // [2026-10-30] 남쪽 바다는 동쪽 성곽 옆이 아니라 평원 한참 아래로
   var WORLD_CROSS = [ // [2026-11-18] 먼 바다 -- 바다 위 -> 바닷가, 바닷가 5시 -> 다도해 뱃길(망망대해는 지도에 없다)
-    ['ocean', 'opensea', 'plain', 'beach', 'sea', '⛵'], ['plain', 'beach', 'sea', 'archisea', 'sea', '⛵', [[760, 740], [760, 1220]]],['fort', 'towercity', 'desert', 'harpyferry', 'sea', '⛵'], ['desert', 'desert', 'plain', 'field', 'walk'], ['desert', 'royalroad', 'snow', 'snowtown', 'walk'], ['plain', 'beach', 'sea', 'island', 'sea', '⛵'], ['plain', 'beach', 'snow', 'north', 'sea', '⛵', [[650, 710], [650, 390]]]]; // [2026-11-04] 바닷가 -> 설원 뱃길은 동쪽 바다로 돌아서(성곽/설원 칸을 가로지르지 않게)
+    ['ocean', 'opensea', 'plain', 'beach', 'sea', '⛵'], ['plain', 'beach', 'sea', 'archisea', 'sea', '⛵', [[760, 740], [760, 1220]]],['fort', 'towercity', 'desert', 'northsea', 'sea', '⛵'] /* [2026-12-08] 요새 도시 · 나루터 배는 이제 윤슬항 북쪽 바다로 */, ['ocean', 'seacity', 'desert', 'northsea', 'sea', '⛵'], ['plain', 'beach', 'sea', 'searoad', 'fall', '🫧'], ['sea', 'imugilair', 'desert', 'northsea', 'whirl', '🌀'] /* [2026-12-08] 이무기의 굴 소용돌이 -> 바로 위 북쪽 바다 */, ['desert', 'desert', 'plain', 'field', 'walk'], ['desert', 'royalroad', 'snow', 'snowtown', 'walk'], ['plain', 'beach', 'sea', 'island', 'sea', '⛵'], ['plain', 'beach', 'snow', 'north', 'sea', '⛵', [[650, 710], [650, 390]]]]; // [2026-11-04] 바닷가 -> 설원 뱃길은 동쪽 바다로 돌아서(성곽/설원 칸을 가로지르지 않게)
   // [2026-10-30] "던전 층수는 다르게 표기" -- 층이 있는 곳은 겹친 카드 + 층 표시(B1/1F), 이름에서 "N층"을 빼고 층 사이 길은 노란 점선
   var WORLD_FLOOR = { cave1: 'B1', cave2: 'B2', cave3: 'B3', cave4: 'B4', snowcave: 'B1', snowcave2: 'B2', shrine: '1F', shrine2: '2F', shrine3: '3F', snow1: '1F', snow2: '2F', snow3: '3F' };
   var worldVB = null, wMoved = false;
@@ -7394,7 +7410,7 @@ var TowerMine = (function () {
   //  필터 없는 선 그림이라 확대해도 선명하고 끌 때 가볍다. 구름(미탐사)과 왕도/요새 도시 축소도(실제 맵 칸으로 그림)만 작은 그림. 모두 게임 시작 로딩(preloadExtra)에서 한 번 만든다.
   //  그림으로 그리는 곳(WORLD_GROUP)은 칸 대신 그림 위 띠(층 이름 + 인원) 또는 축소도 -- 같은 그림 안의 길은 안 그리고, 밖에서 오는 길은 그림의 입구(bg.entry)로.
   var worldBg = null, minePrevScheme = '';
-  var WORLD_SEA_IDS = { opensea: 1, archisea: 1, seacity: 1 }; // 물 위 칸(땅을 깔지 않는다 -- 윤슬항은 물 위 항구)
+  var WORLD_SEA_IDS = { opensea: 1, archisea: 1, seacity: 1, northsea: 1, searoad: 1, yonggung: 1, sunken1: 1, sunken2: 1, sunken3: 1, imugilair: 1 }; // [2026-12-08] + 북쪽 바다, 바닷속(바닷길 ~ 이무기의 굴) // 물 위 칸(땅을 깔지 않는다 -- 윤슬항은 물 위 항구)
   var WORLD_GROUP = { shrine: 'shrine', shrine2: 'shrine', shrine3: 'shrine', shrineboss: 'shrine', cave1: 'cave', cave2: 'cave', cave3: 'cave', cave4: 'cave',
     snowcave: 'icecave', snowcave2: 'icecave', towergate: 'tower', city: 'city', towercity: 'fort' };
   var WORLD_BAND = { shrine: '1층', shrine2: '2층', shrine3: '3층', shrineboss: '🥷 보스방', cave1: 'B1', cave2: 'B2', cave3: 'B3', cave4: 'B4', snowcave: 'B1', snowcave2: 'B2', towergate: '🗼 거대한 탑' };
@@ -7408,7 +7424,7 @@ var TowerMine = (function () {
   var WORLD_TRIB = [[-246, -34], [-250, -10], [-256, 18]]; // 요새 도시 해자에서 강으로
   var WORLD_FIRE = [[-112, -600], [-98, -545], [-118, -490], [-100, -430], [-118, -372], [-101, -330], [-118, -290], [-102, -250], [-120, -205], [-104, -160], [-121, -112], [-104, -72], [-108, -52]];
   var WORLD_LAKES = [[325, 556, 24, 10], [256, 374, 14, 7]];
-  var WORLD_WATERS = [['엘리시온 강', -330, 38, -3, 13], ['불의 강', -84, -200, 82, 13, '#b8401a'], ['북쪽 바다', 735, 360, 0, 22], ['남쪽 바다', 40, 1110, 0, 30], ['다 도 해', 395, 1080, 0, 22], ['중앙 평원 호수', 330, 536, 0, 9], ['사막 오아시스', 262, 357, 0, 9]]; // [2026-11-20] 오아시스 글씨가 북쪽 사막 칸과 겹쳐 오른쪽으로
+  var WORLD_WATERS = [['엘리시온 강', -330, 38, -3, 13], ['불의 강', -84, -200, 82, 13, '#b8401a'], ['동쪽 바다', 735, 360, 0, 22] /* [2026-12-08] 윤슬항 북쪽 바다(서쪽)와 헷갈리지 않게 */, ['남쪽 바다', 40, 1110, 0, 30], ['다 도 해', 395, 1080, 0, 22], ['중앙 평원 호수', 330, 536, 0, 9], ['사막 오아시스', 262, 357, 0, 9]]; // [2026-11-20] 오아시스 글씨가 북쪽 사막 칸과 겹쳐 오른쪽으로
   var WORLD_MOUNTS = [[-140, -628], [-112, -642], [-84, -626], [-160, -604], [-62, -604], [-122, -590], [-420, -470], [-446, -452], [-620, -390], [-300, -540], [-700, -610], [-520, -720], [300, -430], [330, -410], [130, -330], [160, -345]];
   var WORLD_UNEXP = [[-690, -640, 170, 12], [300, -420, 140, 10], [560, -380, 110, 8], [1040, 160, 130, 10], [1000, 520, 110, 8], [1300, 900, 110, 8], [-690, 330, 150, 10], [-640, 620, 90, 6],
     [-640, 1300, 140, 10], [-480, 1560, 90, 6], [1120, 1450, 140, 10], [240, 1750, 160, 11], [720, 1800, 110, 8]];
@@ -7861,6 +7877,40 @@ var TowerMine = (function () {
     return cv;
   }
   /** 전체 지도 바탕을 한 번 만든다(게임 시작 로딩에서 -- preloadExtra). 땅/강/산/그림은 선 그림 문자열, 구름/축소도는 그림 주소. */
+  /** [2026-12-08] "북쪽 바다는 세로로 길게, 해적 마크와 배 그림도" -- 전체 지도의 윤슬항 북쪽 바다: 세로로 긴 거친 물(점선 테 -- 화포 바다), 위에 해골 깃발, 가운데 검은 돛 해적선, 아래 해적 쪽배. */
+  function worldPirateSvg(x, y) {
+    var s = '', bone = '#f0ead8', blk = '#17141c', wood = '#5a3a22', woodD = '#2a1a0c', red = '#c0281e';
+    s += '<path d="' + worldBlob(x, y, 42, 114, 31) + '" fill="#5f8aa0" fill-opacity=".5" stroke="#2e5568" stroke-width="1.5" stroke-dasharray="6 4"/>'; // 거친 바다
+    [[-22, -60], [14, -70], [-26, 30], [22, 22], [-8, 90], [24, 96], [-28, 74], [18, -46], [-14, 50]].forEach(function (w) { s += '<path d="M' + (x + w[0] - 6) + ',' + (y + w[1]) + 'q3,-3 6,0t6,0" fill="none" stroke="#eef8f8" stroke-width="1.1" opacity=".85"/>'; }); // 물결
+    // 해골 깃발(위)
+    var fy = y - 92;
+    s += '<path d="M' + (x - 15) + ',' + (fy - 12) + 'V' + (fy + 26) + '" stroke="#4a3020" stroke-width="2.2" stroke-linecap="round"/>';
+    s += '<path d="M' + (x - 14) + ',' + (fy - 11) + 'Q' + (x - 1) + ',' + (fy - 15) + ' ' + (x + 15) + ',' + (fy - 10) + 'L' + (x + 15) + ',' + (fy + 9) + 'Q' + (x - 1) + ',' + (fy + 4) + ' ' + (x - 14) + ',' + (fy + 8) + 'Z" fill="' + blk + '" stroke="#000" stroke-width=".8"/>';
+    s += '<path d="M' + (x - 6) + ',' + (fy - 5) + 'L' + (x + 8) + ',' + (fy + 6) + 'M' + (x + 8) + ',' + (fy - 5) + 'L' + (x - 6) + ',' + (fy + 6) + '" stroke="' + bone + '" stroke-width="1.8" stroke-linecap="round"/>';
+    s += '<circle cx="' + (x + 1) + '" cy="' + (fy - 1) + '" r="4.4" fill="' + bone + '"/><rect x="' + (x - 1.6) + '" y="' + (fy + 2) + '" width="5.2" height="3" rx=".8" fill="' + bone + '"/>';
+    s += '<circle cx="' + (x - 0.7) + '" cy="' + (fy - 1.4) + '" r="1.2" fill="' + blk + '"/><circle cx="' + (x + 2.7) + '" cy="' + (fy - 1.4) + '" r="1.2" fill="' + blk + '"/><path d="M' + (x + 1) + ',' + (fy + 0.4) + 'l-.8,1.3h1.6z" fill="' + blk + '"/>';
+    // 해적선(가운데) -- 왼쪽을 보는 배, 검은 돛 둘, 붉은 깃발, 포문
+    var sx = x, sy = y + 6;
+    s += '<path d="M' + (sx - 26) + ',' + (sy - 2) + 'L' + (sx - 36) + ',' + (sy - 9) + '" stroke="' + woodD + '" stroke-width="1.6"/>'; // 기움 돛대
+    s += '<path d="M' + (sx - 6) + ',' + (sy - 2) + 'V' + (sy - 46) + 'M' + (sx + 10) + ',' + (sy - 2) + 'V' + (sy - 38) + '" stroke="' + woodD + '" stroke-width="2"/>'; // 돛대
+    s += '<path d="M' + (sx - 18) + ',' + (sy - 41) + 'Q' + (sx - 5) + ',' + (sy - 38) + ' ' + (sx + 5) + ',' + (sy - 41) + 'L' + (sx + 4) + ',' + (sy - 16) + 'Q' + (sx - 6) + ',' + (sy - 11) + ' ' + (sx - 17) + ',' + (sy - 16) + 'Z" fill="' + blk + '" stroke="#000" stroke-width=".7"/>'; // 앞 돛
+    s += '<path d="M' + (sx + 1) + ',' + (sy - 34) + 'Q' + (sx + 10) + ',' + (sy - 31) + ' ' + (sx + 20) + ',' + (sy - 34) + 'L' + (sx + 19) + ',' + (sy - 13) + 'Q' + (sx + 10) + ',' + (sy - 9) + ' ' + (sx + 2) + ',' + (sy - 13) + 'Z" fill="#26232e" stroke="#000" stroke-width=".7"/>'; // 뒤 돛
+    s += '<circle cx="' + (sx - 6) + '" cy="' + (sy - 30) + '" r="3.4" fill="' + bone + '"/><circle cx="' + (sx - 7.3) + '" cy="' + (sy - 30.4) + '" r=".9" fill="' + blk + '"/><circle cx="' + (sx - 4.7) + '" cy="' + (sy - 30.4) + '" r=".9" fill="' + blk + '"/>'
+        + '<path d="M' + (sx - 11) + ',' + (sy - 25) + 'L' + (sx - 1) + ',' + (sy - 20) + 'M' + (sx - 1) + ',' + (sy - 25) + 'L' + (sx - 11) + ',' + (sy - 20) + '" stroke="' + bone + '" stroke-width="1.2" stroke-linecap="round"/>'; // 돛의 해골
+    s += '<path d="M' + (sx - 6) + ',' + (sy - 46) + 'l10,2.5l-10,2.5z" fill="' + red + '"/>'; // 붉은 깃발
+    s += '<path d="M' + (sx + 14) + ',' + (sy - 10) + 'h11v9h-11z" fill="#6a4628" stroke="' + woodD + '" stroke-width=".8"/><rect x="' + (sx + 17) + '" y="' + (sy - 7) + '" width="3" height="2.4" fill="#ffd060"/>'; // 고물 + 불 켜진 창
+    s += '<path d="M' + (sx - 28) + ',' + (sy - 3) + 'L' + (sx + 26) + ',' + (sy - 3) + 'L' + (sx + 20) + ',' + (sy + 9) + 'L' + (sx - 21) + ',' + (sy + 9) + 'Z" fill="' + wood + '" stroke="' + woodD + '" stroke-width="1"/>'; // 뱃몸
+    s += '<path d="M' + (sx - 27) + ',' + (sy) + 'H' + (sx + 25) + '" stroke="#e8c25a" stroke-width="1"/>'; // 금 띠
+    [-14, -4, 6].forEach(function (g) { s += '<rect x="' + (sx + g) + '" y="' + (sy + 2) + '" width="4" height="3" fill="#1a1008"/><path d="M' + (sx + g) + ',' + (sy + 3.5) + 'h-3" stroke="#2a2a30" stroke-width="1.4"/>'; }); // 포문 + 대포
+    s += '<path d="M' + (sx - 30) + ',' + (sy + 10) + 'q6,-3 12,0t12,0t12,0t12,0" fill="none" stroke="#eef8f8" stroke-width="1.2"/>'; // 물보라
+    s += '<circle cx="' + (sx - 40) + '" cy="' + (sy + 1) + '" r="3.2" fill="#dcdce4" opacity=".85"/><circle cx="' + (sx - 44) + '" cy="' + (sy - 2) + '" r="2.4" fill="#e8e8f0" opacity=".7"/>'; // 대포 연기
+    // 해적 쪽배(아래)
+    var kx = x + 6, ky = y + 66;
+    s += '<path d="M' + (kx - 12) + ',' + (ky - 1) + 'H' + (kx + 12) + 'L' + (kx + 8) + ',' + (ky + 5) + 'H' + (kx - 9) + 'Z" fill="' + wood + '" stroke="' + woodD + '" stroke-width=".8"/>';
+    s += '<path d="M' + kx + ',' + (ky - 1) + 'V' + (ky - 20) + '" stroke="' + woodD + '" stroke-width="1.4"/><path d="M' + (kx + 1) + ',' + (ky - 19) + 'L' + (kx + 12) + ',' + (ky - 4) + 'H' + (kx + 1) + 'Z" fill="' + blk + '"/><path d="M' + (kx + 1) + ',' + (ky - 9) + 'H' + (kx + 8) + '" stroke="' + red + '" stroke-width="1.4"/>';
+    s += '<path d="M' + (kx - 14) + ',' + (ky + 6) + 'q4,-2 8,0t8,0t8,0" fill="none" stroke="#eef8f8" stroke-width="1"/>';
+    return s;
+  }
   function worldBgBuild() {
     if (worldBg) return worldBg;
     var P = worldNodePos(), segs = worldSegs(P, false), entry = {};
@@ -7883,6 +7933,7 @@ var TowerMine = (function () {
     var ill = {}; // 왕도/요새 도시 그림 -- 길이 그림 밑으로 들어가게 칸 자리에서(worldHtml) 그린다
     if (P.city) ill.city = worldCitySvg(P.city.x, P.city.y);
     if (P.towercity) ill.towercity = worldFortSvg(P.towercity.x, P.towercity.y);
+    if (P.northsea) ill.northsea = worldPirateSvg(P.northsea.x, P.northsea.y); // [2026-12-08] 윤슬항 북쪽 바다(해적)
     worldBg = { vec: v, top: top, cloud: null, entry: entry, ill: ill };
     try {
       var cv = worldCloudCanvas(P, segs), done = function (url) { worldBg.cloud = url; if (smithOpen && smithView === 'world') renderSmith(smithNpc); };
@@ -7923,7 +7974,7 @@ var TowerMine = (function () {
     var info = {}, W = 96, H = 32, lv = myLv(), adminW = !!(st && (st.adminMaps || st.ringMaps)); // [2026-11-15] 용의 반지를 끼면 지역을 눌러 이동
     var bg = worldBgBuild(); // [2026-11-20] 게임 시작 로딩에서 만들어 둔 바탕(없으면 지금)
     WORLD_NODES.forEach(function (n) { info[n.id] = n; });
-    var STY = { walk: 'stroke="#7a5532" stroke-width="2.4"', sea: 'stroke="#1f5f86" stroke-width="2.2" stroke-dasharray="7 5"', fall: 'stroke="#8a5a30" stroke-width="2.4" stroke-dasharray="3 4"' }; // [2026-11-20] 옛 전도 -- 먹색 길, 남색 뱃길
+    var STY = { walk: 'stroke="#7a5532" stroke-width="2.4"', sea: 'stroke="#1f5f86" stroke-width="2.2" stroke-dasharray="7 5"', fall: 'stroke="#8a5a30" stroke-width="2.4" stroke-dasharray="3 4"', whirl: 'stroke="#3a48c8" stroke-width="3.2" stroke-dasharray="1.5 6" stroke-linecap="round"' /* [2026-12-08] 소용돌이(이무기의 굴 -> 북쪽 바다) */ }; // [2026-11-20] 옛 전도 -- 먹색 길, 남색 뱃길
     var bossOf = {};
     ((st && st.bosses) || []).forEach(function (b) { bossOf[b.map === 'pyramidb' ? 'pyramid' : b.map] = b; }); // [2026-11-08] 파라오 미라(피라미드 지하) -- 피라미드 칸에
     var leftTxt = function (ms) { var m = Math.ceil(ms / 60000); return m >= 60 ? Math.floor(m / 60) + '시간' + (m % 60 ? ' ' + m % 60 + '분' : '') : m + '분'; };
@@ -7961,9 +8012,9 @@ var TowerMine = (function () {
         worldNodeXY[n.id] = { x: n.x, y: n.y };
         var grp = WORLD_GROUP[n.id], ill = bg.ill && bg.ill[n.id];
         if (ill) { // [2026-11-20] "도시 같은 건축물/상징성" -- 왕도(성벽·궁전·집들), 요새 도시(해자·둥근 성벽·아성) 그림 + 이름/인원(지금 있으면 붉은 점선 테)
-          var ib = n.id === 'city' ? 46 : 52;
+          var ib = n.id === 'city' ? 46 : n.id === 'northsea' ? 118 : 52; // [2026-12-08] 북쪽 바다는 세로로 긴 그림
           nodes += (adminW ? '<g style="cursor:pointer" onclick="TowerMine.worldWarp(\'' + n.id + '\')">' : '') + ill
-              + (isHere ? '<ellipse cx="' + n.x + '" cy="' + (n.y - 2) + '" rx="74" ry="60" fill="none" stroke="#c0281e" stroke-width="2.6" stroke-dasharray="7 4"/>' : '')
+              + (isHere ? '<ellipse cx="' + n.x + '" cy="' + (n.y - 2) + '" rx="' + (n.id === 'northsea' ? 52 : 74) + '" ry="' + (n.id === 'northsea' ? 120 : 60) + '" fill="none" stroke="#c0281e" stroke-width="2.6" stroke-dasharray="7 4"/>' : '')
               + '<text x="' + n.x + '" y="' + (n.y + ib + 10) + '" text-anchor="middle" class="wn' + (isHere ? ' wn-here' : '') + '">' + (isHere ? '📍 ' : '') + n.name + ' <tspan class="wlv" data-cnt="' + n.id + '">👥' + (mapN[n.id] || 0) + '</tspan></text>'
               + (adminW ? '</g>' : '');
           return;
