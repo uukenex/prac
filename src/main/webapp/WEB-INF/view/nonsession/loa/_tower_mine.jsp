@@ -2183,8 +2183,9 @@ var TowerMine = (function () {
     '하수구의 지배자 라텔': 'ratel', '폐광의 검은 갱도왕': 'minelord', '늪지 여왕 히드라': 'hydra', '화산의 심장 이프리트': 'ifrit', '빙하의 폭군 프로스트자이언트': 'frostgiant',
     '심연의 대공 모르드레드': 'mordred', '차원의 파괴자 아자토스': 'azathoth', '천공의 대천사 세라핌': 'seraphim', '고룡 바하무트': 'bahamut', '종말의 마룡왕 니드호그': 'nidhogg', '최강다람쥐': 'squirrel', '몰락한 용병왕': 'deathknight', '호수 대왕 메기': 'catfish' }; // [2026-12-01] 신규 보스(시안 승인) // [2026-11-23] 최강다람쥐 // [2026-11-23] 탑 59~99층 수문장(시안 승인) // [2026-11-19] "탑 수문장들 이름에 맞게 이미지"(시안 승인)
   var bossArt = (function () {
-    function painter(g) {
-      var P = function (x, y, c) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= 48 || y >= 48) return; g.fillStyle = c; g.fillRect(x, y, 1, 1); };
+    function painter(g, S) { // [2026-12-08] S = 그림 크기(기본 48, ART64는 64)
+      S = S || 48;
+      var P = function (x, y, c) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= S || y >= S) return; g.fillStyle = c; g.fillRect(x, y, 1, 1); };
       return {
         P: P,
         R: function (x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); },
@@ -2193,6 +2194,7 @@ var TowerMine = (function () {
         D: function (cx, cy, r, c, hi) { for (var y = -r; y <= r; y++) for (var x = -r; x <= r; x++) if (Math.abs(x) + Math.abs(y) <= r) P(cx + x, cy + y, c); if (hi) P(cx - 1, cy - 1, hi); }
       };
     }
+    var ART64 = { pirate: 1 }; // [2026-12-08] 64x64로 그리는 보스(4x4 칸)
     var ART = {
       dragon: function (pt, pf, f, pose) { // [2026-11-15] 심연의 거룡 -- 어둠 속성 월드보스. 정면을 보고 앉은 용: 박쥐 날개(프레임마다 위/아래), 뒤로 휜 뿔 둘, 보랏빛 비늘과 밝은 배판, 빛나는 자홍 눈, 말린 꼬리, 심연의 불씨
         var b0 = '#3a2458', b1 = '#22123a', b2 = '#6a4a9a', m0 = '#5a2a7a', m1 = '#7a3aa8', bl = '#b88ae0', bl2 = '#8a5ab8', hn = '#e8dcc0', hn2 = '#a89870';
@@ -2454,25 +2456,102 @@ var TowerMine = (function () {
           pf.L(3, 9 + (f ? 1 : 0), 5, 22, '#b48aff'); pf.L(45, 9 + (f ? 1 : 0), 43, 22, '#b48aff');
         }
       },
-      pirate: function (pt, pf, f) { // [2026-12-08] 해적왕 -- 검은 돛(해골) 두 장 단 해적선, 뱃전 포문 넷(대포), 갑판 위 해적왕(삼각 모자 · 붉은 외투 · 검은 수염 · 휜 칼), 꼭대기 붉은 깃발
-        var hl = '#5a3a22', hd = '#3a2414', hh = '#7a5232', gold = '#e8c25a', sail = '#2a2a32', sail2 = '#3e3e48', bone = '#f0ead8', u = f ? 1 : 0;
-        pt.E(24, 44, 23, 3, '#2a6ab8'); pt.E(24, 44, 21, 2, '#3a86d4'); // 물결
-        pt.R(4, 33, 40, 9, hl); pt.R(2, 31, 44, 3, hh); pt.R(6, 41, 36, 2, hd); pt.R(3, 30, 4, 2, hh); pt.R(41, 29, 5, 3, hh); // 뱃몸 + 뱃머리/고물
-        pt.R(2, 31, 44, 1, gold); pt.R(4, 37, 40, 1, hd);
-        for (var gx = 8; gx <= 36; gx += 9) { pt.R(gx, 34, 4, 3, '#1a1008'); pt.R(gx + 1, 35, 2, 1, '#3a3a3a'); pt.P(gx + 3, 35, '#6a6a6a'); } // 포문 + 대포
-        for (var fx = 4; fx <= 44; fx += 3) pt.P(fx + (u ? 1 : 0), 43, '#e8f6ff'); // 물보라
-        pt.L(15, 30, 15, 4, '#4a2e18', 2); pt.L(33, 30, 33, 8, '#4a2e18', 2); // 돛대
-        pt.R(7, 8 + u, 17, 14 - u, sail); pt.R(8, 9 + u, 15, 1, sail2); pt.R(7, 21, 17, 1, '#1a1a20'); // 큰 돛
-        pt.R(26, 12 + u, 14, 11 - u, sail); pt.R(27, 13 + u, 12, 1, sail2); pt.R(26, 22, 14, 1, '#1a1a20');
-        pt.E(15, 13 + u, 3, 3, bone); pt.P(14, 13 + u, '#1a1a20'); pt.P(16, 13 + u, '#1a1a20'); pt.R(14, 16 + u, 3, 1, bone); pt.L(11, 17 + u, 19, 20 + u, bone, 1); pt.L(19, 17 + u, 11, 20 + u, bone, 1); // 해골 + 엇갈린 뼈
-        pt.E(33, 16 + u, 2, 2, bone); pt.P(32, 16 + u, '#1a1a20'); pt.P(34, 16 + u, '#1a1a20');
-        pt.R(15, 1, 1, 4, '#4a2e18'); pt.R(16, 1 + u, 6, 2, '#c83a2a'); pt.P(22, 2 - u + 1, '#c83a2a'); // 깃발
-        // 해적왕(갑판 가운데, 돛대 사이)
-        pt.R(21, 24, 7, 7, '#a82a22'); pt.R(21, 24, 7, 1, '#c83a32'); pt.R(20, 24, 2, 2, gold); pt.R(27, 24, 2, 2, gold); pt.R(24, 25, 1, 5, gold); // 붉은 외투 + 견장
-        pt.E(24, 21, 3, 3, '#e8b48a'); pt.R(21, 22, 7, 3, '#1a1a1a'); pt.P(23, 20, '#1a1a1a'); pt.P(26, 20, '#1a1a1a'); pt.P(22, 20, '#1a1a1a'); // 얼굴 + 수염 + 안대
-        pt.R(19, 17, 11, 2, '#1a1a20'); pt.R(21, 15, 7, 2, '#1a1a20'); pt.P(19, 16, '#1a1a20'); pt.P(29, 16, '#1a1a20'); pt.R(23, 15, 3, 1, gold); pt.P(24, 16, bone); // 삼각 모자 + 해골 무늬
-        pt.L(29, 26, 33, 20 - u, '#d8dce0', 1); pt.P(33, 19 - u, '#ffffff'); pt.R(28, 26, 2, 1, gold); // 휜 칼
-        pf.E(24, 35, 18, 4, 'rgba(255,200,80,.08)');
+      pirate: function (pt, pf, f) { // [2026-12-08] 해적왕(64x64 -- "그림체 더 잘, 64x64가 아닌 것 같다") -- 왼쪽을 보는 갤리온: 판자 뱃몸 + 금 띠, 포문 넷(대포, 프레임마다 한 발 연기), 높은 고물 성(불 켜진 창 · 등불),
+        //  뱃머리 기움 돛대 + 금 선수상, 돛대 둘(망루 · 펄럭이는 붉은 깃발), 바람에 부푼 찢어진 검은 돛(큰 해골 · 엇갈린 뼈), 두 돛 사이 갑판 위 해적왕(금테 삼각 모자 + 붉은 깃털, 땋은 검은 수염, 안대, 금 견장 붉은 외투, 갈고리 손, 휜 칼)
+        var hl = '#5a3a22', hd = '#3a2414', hh = '#7a5232', hk = '#22140a', gold = '#e8c25a', goldD = '#a8822a', mast = '#4a2e18', mastH = '#6a4628', rope = '#8a7050';
+        var sl = '#2c2a34', sl2 = '#36343f', sl3 = '#464452', slD = '#1c1a22', bone = '#f0ead8', boneD = '#c0b8a0', red = '#b8322a', redD = '#7a1a16', redH = '#e05a44';
+        var skin = '#e8b48a', skinD = '#b8845a', bd = '#17141c', bdH = '#3a3444', iron = '#9aa4b0', u = f ? 1 : 0;
+        // 밧줄(돛대 꼭대기 -> 기움 돛대 끝 / 고물)
+        pt.L(15, 3, 1, 31, rope, 1); pt.L(45, 1, 59, 26, rope, 1);
+        // 돛대 + 활대 + 망루
+        pt.R(14, 3, 2, 35, mast); pt.R(14, 3, 1, 35, mastH); pt.R(44, 1, 2, 37, mast); pt.R(44, 1, 1, 37, mastH);
+        pt.R(4, 5, 22, 1, hd); pt.R(5, 24, 20, 1, hd); pt.R(33, 3, 24, 1, hd); pt.R(34, 25, 22, 1, hd);
+        pt.R(41, 0, 8, 2, hd); pt.R(41, 0, 8, 1, hh);
+        // 깃발(펄럭임)
+        for (var fx0 = 0; fx0 < 10; fx0++) { var wy = Math.round(Math.sin(fx0 * 0.9 + u * 2.4) * 0.8); pt.R(49 + fx0, 1 + wy, 1, fx0 > 7 ? 2 : 3, fx0 % 4 === 3 ? redD : red); }
+        pt.P(52, 2, bone);
+        // 돛(바람에 부푼 검은 돛 -- 가운데가 불룩, 아래 끝은 찢어짐)
+        var sail = function (x0, x1, y0, y1) {
+          for (var x = x0; x <= x1; x++) {
+            var q = (x - x0) / (x1 - x0), bulge = Math.sin(q * Math.PI), top = y0 + Math.round(bulge * (u ? 0.4 : 1)), bot = y1 + Math.round(bulge * (2 + u));
+            if ((x * 7 + 3) % 5 === 0) bot -= 2; else if ((x * 3) % 7 === 1) bot -= 1;
+            for (var y = top; y <= bot; y++) pt.P(x, y, q < 0.15 ? slD : q > 0.75 ? sl3 : (y - top) % 4 === 0 ? sl2 : sl);
+          }
+        };
+        sail(5, 24, 6, 21); sail(34, 56, 4, 22);
+        // 큰 해골 + 엇갈린 뼈(뒤 돛)
+        pt.L(38, 8, 52, 19, boneD, 2); pt.L(52, 8, 38, 19, boneD, 2); [[37, 8], [53, 8], [37, 19], [53, 19]].forEach(function (q) { pt.E(q[0], q[1], 1, 1, bone); });
+        pt.E(45, 11, 5, 4, bone); pt.R(42, 14, 7, 3, bone); pt.P(43, 16, sl); pt.P(45, 16, sl); pt.P(47, 16, sl);
+        pt.E(43, 11, 1, 1, bd); pt.E(47, 11, 1, 1, bd); pt.P(45, 13, bd); pt.P(44, 8, '#ffffff'); pt.R(41, 9, 1, 3, boneD);
+        pf.P(43, 11, f ? '#ff5a3a' : '#c83a2a'); pf.P(47, 11, f ? '#ff5a3a' : '#c83a2a'); // 해골 눈의 붉은 빛
+        // 앞 돛 -- 붉은 띠 + 작은 해골
+        pt.R(6, 10 + u, 18, 2, redD); pt.E(15, 16, 2, 2, bone); pt.P(14, 16, bd); pt.P(16, 16, bd); pt.R(14, 18, 3, 1, bone);
+        // 뱃몸 -- 판자 줄무늬, 뱃머리는 위로 휘고 고물은 높다
+        for (var x = 6; x <= 58; x++) {
+          var top = x < 16 ? 37 - Math.round((16 - x) * 0.35) : 38, bot = 53 - Math.round(Math.max(0, 14 - (x - 6)) * 0.55) - Math.round(Math.max(0, x - 52) * 0.6);
+          for (var y = top; y <= bot; y++) pt.P(x, y, y === top ? hh : (y - top) % 3 === 0 ? hd : y > bot - 2 ? hk : hl);
+        }
+        pt.R(7, 40, 51, 1, gold); pt.R(8, 41, 50, 1, goldD); pt.R(10, 48, 46, 1, hk);
+        // 고물 성(높은 뒤쪽) + 불 켜진 창 + 등불
+        pt.R(47, 28, 12, 10, hl); pt.R(47, 28, 12, 1, hh); pt.R(47, 27, 13, 1, gold); pt.R(46, 30, 1, 8, hd); for (var cy = 30; cy < 38; cy += 3) pt.R(47, cy, 12, 1, hd);
+        pt.R(49, 31, 3, 3, hk); pt.R(54, 31, 3, 3, hk); pt.R(48, 30, 5, 1, goldD); pt.R(53, 30, 5, 1, goldD);
+        pf.R(50, 32, 1, 1, f ? '#ffe08a' : '#ffd060'); pf.R(55, 32, 1, 1, f ? '#ffd060' : '#ffe08a'); pf.P(49, 33, '#c88a2a'); pf.P(54, 33, '#c88a2a');
+        pt.R(59, 24, 1, 4, hd); pt.R(58, 22, 3, 3, hk); pf.R(59, 23, 1, 1, '#fff0a0'); pf.P(58, 23, 'rgba(255,200,80,.6)'); pf.P(60, 23, 'rgba(255,200,80,.6)'); pf.P(59, 21, 'rgba(255,200,80,.4)');
+        // 난간(갑판)
+        pt.R(13, 35, 33, 1, hd); for (var rx = 14; rx < 46; rx += 3) pt.R(rx, 36, 1, 2, hh);
+        // 뱃머리 기움 돛대 + 금 선수상
+        pt.L(10, 36, 0, 31, mast, 2); pt.P(0, 30, mastH); pt.E(7, 39, 2, 2, gold); pt.P(6, 38, '#fff0a0'); pt.P(5, 40, goldD);
+        // 포문 넷 + 대포(왼쪽으로) -- 프레임 1이면 맨 앞 대포에서 연기
+        [12, 21, 30, 39].forEach(function (gx) {
+          pt.R(gx, 43, 5, 4, hk); pt.R(gx, 42, 5, 1, redD); pt.R(gx - 2, 44, 4, 2, '#2a2a30'); pt.P(gx - 2, 44, '#5a5a66'); pt.P(gx - 3, 44, '#1a1a1e'); pt.P(gx - 3, 45, '#1a1a1e');
+        });
+        if (f) { pf.E(6, 43, 3, 2, 'rgba(220,220,230,.75)'); pf.E(3, 41, 2, 2, 'rgba(200,200,210,.55)'); pf.P(8, 44, '#ffb84a'); pf.P(9, 44, '#ffe08a'); }
+        // 물결(뱃몸 아래를 덮는다)
+        for (var wx = 0; wx < 64; wx++) {
+          var wyy = 52 + Math.round(Math.sin(wx * 0.33 + u * 1.7) * 1.2);
+          for (var y2 = wyy; y2 < 64; y2++) pt.P(wx, y2, y2 - wyy < 2 ? '#3a86d4' : y2 - wyy < 5 ? '#2a6ab8' : '#1f528f');
+          if ((wx + u * 2) % 5 === 0) pt.P(wx, wyy, '#e8f6ff'); else if ((wx + u * 2) % 5 === 1) pt.P(wx, wyy, '#a8d4f4');
+        }
+        for (var sx = 4; sx < 60; sx += 7) pt.P(sx + u * 2, 58 + (sx % 3), '#5aa0e0');
+        // ---- 해적왕(갑판 위, 두 돛 사이) ----
+        var cx = 29;
+        pt.R(cx - 3, 34, 2, 3, '#1a1418'); pt.R(cx + 1, 34, 2, 3, '#1a1418'); pt.R(cx - 4, 36, 3, 2, '#100c10'); pt.R(cx + 1, 36, 3, 2, '#100c10'); pt.P(cx - 3, 35, '#4a3a3a'); pt.P(cx + 2, 35, '#4a3a3a'); // 장화
+        for (var cyy = 25; cyy <= 34; cyy++) { var hw = cyy < 31 ? 4 : Math.min(6, 4 + (cyy - 30)); pt.R(cx - hw, cyy, hw * 2 + 1, 1, red); pt.P(cx + hw, cyy, redD); pt.P(cx - hw, cyy, redH); } // 붉은 외투(아래로 퍼진 자락)
+        pt.R(cx - 1, 31, 3, 4, '#2a2230'); // 자락 사이
+        pt.R(cx - 4, 30, 9, 1, '#2a1a10'); pt.R(cx - 1, 30, 3, 1, gold); // 허리띠 + 버클
+        pt.R(cx - 1, 25, 3, 2, '#f4f0e6'); pt.P(cx, 27, '#f4f0e6'); // 흰 셔츠 V
+        [26, 28].forEach(function (by) { pt.P(cx - 2, by, gold); pt.P(cx + 2, by, gold); }); // 금 단추
+        pt.R(cx - 6, 34, 13, 1, goldD); // 자락 금테
+        pt.R(cx - 6, 24, 3, 1, gold); pt.R(cx + 4, 24, 3, 1, gold); pt.P(cx - 6, 25, goldD); pt.P(cx - 4, 25, goldD); pt.P(cx + 4, 25, goldD); pt.P(cx + 6, 25, goldD); // 견장 + 술
+        pt.R(cx - 3, 24, 7, 1, redD); // 깃
+        // 왼팔(화면 왼쪽) -- 갈고리 손
+        pt.R(cx - 7, 25, 2, 5, red); pt.P(cx - 7, 25, redH); pt.R(cx - 7, 30, 2, 1, gold);
+        pt.P(cx - 6, 31, iron); pt.P(cx - 6, 32, iron); pt.P(cx - 7, 33, iron); pt.P(cx - 8, 32, '#d8e0e8');
+        // 오른팔 -- 휜 칼(프레임 0 = 치켜듦, 1 = 앞으로 겨눔)
+        if (!u) {
+          pt.L(cx + 5, 25, cx + 6, 21, red, 2); pt.E(cx + 6, 20, 1, 1, skin); pt.R(cx + 5, 19, 3, 1, gold);
+          for (var t = 0; t <= 10; t++) { var bx = cx + 6 + t * 0.15 + Math.pow(t / 10, 2) * 3, by2 = 18 - t; pt.P(bx, by2, '#d8dce0'); pt.P(bx + 1, by2, t > 7 ? '#ffffff' : '#a8b0b8'); }
+          pf.P(cx + 10, 7, '#ffffff'); pf.P(cx + 9, 6, 'rgba(255,255,255,.6)'); pf.P(cx + 11, 8, 'rgba(255,255,255,.6)');
+        } else {
+          pt.L(cx + 5, 25, cx + 8, 27, red, 2); pt.E(cx + 9, 27, 1, 1, skin); pt.R(cx + 9, 25, 1, 3, gold);
+          for (var t2 = 0; t2 <= 9; t2++) { var bx2 = cx + 10 + t2, by3 = 27 - Math.round(Math.pow(t2 / 9, 2) * 3); pt.P(bx2, by3, '#d8dce0'); pt.P(bx2, by3 + 1, t2 > 6 ? '#ffffff' : '#a8b0b8'); }
+        }
+        // 머리 -- 얼굴, 안대, 매서운 눈, 땋은 검은 수염
+        pt.E(cx, 21, 3, 3, skin); pt.R(cx + 3, 20, 1, 3, skinD);
+        pt.L(cx - 3, 19, cx + 3, 21, bd, 1); pt.R(cx - 2, 20, 2, 2, bd); // 안대(화면 왼쪽 눈)
+        pt.P(cx + 1, 21, '#f4f0e6'); pt.P(cx + 2, 21, bd); pt.R(cx + 1, 20, 2, 1, bd); // 오른 눈 + 짙은 눈썹
+        pt.P(cx, 22, skinD); // 코
+        pt.R(cx - 3, 23, 7, 1, bd); pt.P(cx - 4, 24, bd); pt.P(cx + 4, 24, bd); pt.P(cx, 24, '#5a1a1a'); // 콧수염 + 입
+        for (var by4 = 24; by4 <= 28; by4++) { var bw = by4 < 26 ? 3 : 2 - (by4 - 26); if (bw >= 0) { pt.R(cx - bw, by4, bw * 2 + 1, 1, bd); pt.P(cx - bw + (bw ? 1 : 0), by4, bdH); } } // 수염
+        pt.P(cx - 1, 29, bd); pt.P(cx + 1, 29, bd); pt.P(cx - 1, 28, red); pt.P(cx + 1, 28, red); pt.P(cx - 1, 30, gold); pt.P(cx + 1, 30, gold); // 땋은 끝 + 붉은 리본 + 금 고리
+        pt.R(cx - 4, 20, 1, 3, bd); pt.R(cx + 4, 20, 1, 2, bd); pt.P(cx + 4, 22, gold); // 옆머리 + 금 귀걸이
+        // 금테 삼각 모자 + 해골 + 붉은 깃털
+        pt.R(cx - 6, 18, 13, 1, '#141218'); pt.R(cx - 6, 19, 13, 1, gold); pt.P(cx - 7, 17, '#141218'); pt.P(cx + 7, 17, '#141218'); pt.P(cx - 7, 18, gold); pt.P(cx + 7, 18, gold);
+        pt.R(cx - 4, 14, 9, 4, '#141218'); pt.R(cx - 3, 13, 7, 1, '#141218'); pt.R(cx - 3, 14, 7, 1, '#2a2632'); pt.P(cx - 5, 16, '#141218'); pt.P(cx + 5, 16, '#141218');
+        pt.P(cx, 15, bone); pt.P(cx - 1, 16, bone); pt.P(cx + 1, 16, bone); pt.P(cx - 1, 15, bone); pt.P(cx + 1, 15, bone); pt.P(cx, 16, bd);
+        for (var fq = 0; fq <= 6; fq++) { var fxx = cx - 4 - fq, fyy = 14 - Math.round(Math.sin(fq / 6 * Math.PI) * 2) + (u && fq > 3 ? 1 : 0); pt.P(fxx, fyy, fq % 2 ? redD : redH); pt.P(fxx, fyy + 1, red); } // 깃털(뒤로 날림)
+        // 빛 -- 매서운 눈빛, 금 반짝
+        pf.P(cx + 1, 21, f ? '#ff6a4a' : '#ffd0a0'); pf.P(cx, 30, '#fff6c0'); pf.P(cx - 5, 24, '#fff6c0');
       },
       imugi: function (pt, pf, f) { // [2026-12-07] 이무기 -- 똬리를 튼 청록 큰 뱀(용이 되기 전: 작은 뿔 둘, 긴 수염), 등지느러미, 입에 문 훔친 여의주(빛남)
         var b = '#2f6a5a', d = '#173a32', h = '#5aa88a', bl = '#dccf98', bl2 = '#a89a68', fin = '#3a9aa8', u = f ? 1 : 0;
@@ -2837,8 +2916,8 @@ var TowerMine = (function () {
       }
     };
     return function (name, f, pose) {
-      var c = mk(48, 48), fx = mk(48, 48);
-      ART[name](painter(c.getContext('2d')), painter(fx.getContext('2d')), f, pose);
+      var S = ART64[name] ? 64 : 48, c = mk(S, S), fx = mk(S, S); // [2026-12-08] 해적왕은 64x64
+      ART[name](painter(c.getContext('2d'), S), painter(fx.getContext('2d'), S), f, pose);
       outline(c, '#140d0a');
       c.getContext('2d').drawImage(fx, 0, 0);
       return c;
