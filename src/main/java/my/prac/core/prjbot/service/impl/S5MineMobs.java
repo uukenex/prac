@@ -137,7 +137,7 @@ public final class S5MineMobs {
     }
 
     /** kind(화면 도트 모양): small 작은 짐승, quad 네발짐승, human 사람형, flyer 날짐승/유령, crab 게/전갈, blob 물컹이, snake 뱀. */
-    public static final List<Type> TYPES = Collections.unmodifiableList(withTowerFloors(java.util.Arrays.asList(
+    public static final List<Type> TYPES = Collections.unmodifiableList(withSunken(withTowerFloors(java.util.Arrays.asList(
         new Type("다람쥐", 1, "small", "#b5651d", S5MineMap.FIELD),
         new Type("토끼", 1, "small", "#eeeeee", S5MineMap.FIELD),
         new Type("여우", 2, "quad", "#e07a2a", S5MineMap.FIELD),
@@ -371,7 +371,7 @@ public final class S5MineMobs {
         // [2026-12-07] 각성 대주교의 환영 -- 시간 안에 못 부순 어둠의 기둥이 바뀐다(평소엔 없음, 수하처럼 자리만). 체력/공격/레벨은 각성 대주교 기준(S55MineServiceImpl.mineAwkCloneT).
         //  맨 끝(앞 번호가 바뀌지 않게).
         new Type("타락한 대주교의 환영", 21, "human", "#3a1a4a").fix(787_080, 5_637).minionOnly().asStay().asRanged().showLv(150)
-    )));
+    ))));
     /** [2026-11-07] 왕도 훈련장 보스 허수아비 순서(S5MineMap.dummySpots 자리 순서). */
     public static final int[] SIM_TYPES = { indexOf("고대 광석 골렘 허수아비"), indexOf("타락한 대주교 허수아비"), indexOf("얼음 여왕 허수아비"), indexOf("닌자 두목 허수아비"), indexOf("용암 거신 허수아비"), indexOf("파라오 미라 허수아비"), indexOf("천둥 황소 허수아비"), indexOf("하피 여왕 허수아비") }; // [2026-11-17] + 하피 여왕
     public static final int DUMMY_TYPE = indexOf("허수아비");
@@ -450,6 +450,7 @@ public final class S5MineMobs {
     public static final int CLONE_SLOTS = 4;
     /** [2026-12-07] 각성 대주교의 환영(기둥 수만큼 -- 성당 옛터 몬스터 목록에 자리를 미리 둔다). */
     public static final int AWK_CLONE_TYPE = indexOf("타락한 대주교의 환영");
+    public static final int IMUGI_TYPE = indexOf("이무기"); // [2026-12-07] 이무기의 굴
     public static final int AWK_CLONE_SLOTS = 4;
     /** [2026-10-28] 보스가 돌아다니는 거리(집에서 마름모 칸 수). */
     static final int BOSS_ROAM = 3;
@@ -536,6 +537,27 @@ public final class S5MineMobs {
     static final int CHAOS_LV = 135;
     static final double CHAOS_HP = 60_937_500, CHAOS_ATK = 360_000, CHAOS_EXP = 4_100_515, CHAOS_BOSS_MUL = 3;
     public static int[] CHAOS_IDX;
+    /** [2026-12-07] 맨 끝에 붙이는 종류(가라앉은 왕국 + 이무기 + 모래에 묻힌 유적) -- 앞 종류들의 번호(BRW<종류> 보상 횟수 등 DB에 남는 번호)가 밀리지 않게. */
+    private static List<Type> withSunken(List<Type> base) {
+        List<Type> l = new ArrayList<>(base);
+        // [2026-12-07] 가라앉은 왕국(최상위 사냥터 -- 층마다 강해진다, 바다 몬스터 Lv.109~112 · 악마 Lv.100~115보다 위). 1층 Lv.120~122 / 2층 125~127 / 3층 130~132, 2분 뒤 다시
+        l.add(new Type("물에 잠긴 도깨비", 26, "human", "#3a7a9a", S5MineMap.SUNKEN1).fix(5_000_000, 62_000).expx(55).showLv(120).el(7).respawn(120_000L));
+        l.add(new Type("해골 수군", 26, "human", "#d8d4c4", S5MineMap.SUNKEN1).fix(4_600_000, 66_000).expx(52).showLv(121).el(7).respawn(120_000L));
+        l.add(new Type("전기뱀장어", 26, "snake", "#e8d84a", S5MineMap.SUNKEN1).fix(4_200_000, 64_000).expx(50).showLv(122).el(2).asRanged().respawn(120_000L));
+        l.add(new Type("왕궁 수문장 망령", 26, "human", "#5a8a7a", S5MineMap.SUNKEN2).fix(7_200_000, 72_000).expx(66).showLv(125).el(7).respawn(120_000L));
+        l.add(new Type("청동 거북 병사", 26, "quad", "#6a8a5a", S5MineMap.SUNKEN2).fix(8_000_000, 68_000).expx(68).showLv(126).el(3).respawn(120_000L));
+        l.add(new Type("심해 아귀", 26, "blob", "#2a3a52", S5MineMap.SUNKEN2).fix(6_600_000, 76_000).expx(64).showLv(127).el(3).asFirstStrike().respawn(120_000L));
+        l.add(new Type("물귀신", 26, "flyer", "#9ad0d8", S5MineMap.SUNKEN3).fix(9_000_000, 84_000).expx(80).showLv(130).el(7).asFirstStrike().respawn(120_000L));
+        l.add(new Type("새끼 이무기", 26, "snake", "#3a6a5a", S5MineMap.SUNKEN3).fix(10_500_000, 80_000).expx(84).showLv(131).el(3).respawn(120_000L));
+        l.add(new Type("심연 아귀", 26, "blob", "#141c2a", S5MineMap.SUNKEN3).fix(9_800_000, 88_000).expx(82).showLv(132).el(3).asRanged().respawn(120_000L));
+        // [2026-12-07] 이무기의 굴 보스 -- 용이 되려고 용왕의 여의주를 훔친 이무기(물, Lv.140, 소환사로 부른다 -- 보로네오/크라켄처럼)
+        l.add(new Type("이무기", 26, "human", "#2f6a5a").asBoss().fix(350_000_000, 330_000).expx(80).showLv(140).el(3).asRanged().respawn(60 * 60_000L));
+        // [2026-12-07] 모래에 묻힌 유적(1인) -- 유적을 지키는 것들(Lv.90~94, 땅 / 어둠), 1분 뒤 다시
+        l.add(new Type("모래 스카라베", 26, "crab", "#2a6a8a", S5MineMap.SAND_RUIN).fix(1_200_000, 22_000).expx(18).showLv(90).el(1).respawn(60_000L));
+        l.add(new Type("유적 수호 석상", 26, "human", "#b8a070", S5MineMap.SAND_RUIN).fix(1_800_000, 24_000).expx(22).showLv(92).el(1).respawn(60_000L));
+        l.add(new Type("붕대 미라 병사", 26, "human", "#d8ccaa", S5MineMap.SAND_RUIN).fix(1_500_000, 26_000).expx(20).showLv(94).el(7).respawn(60_000L));
+        return l;
+    }
     private static List<Type> withTowerFloors(List<Type> base) {
         // TYPES보다 뒤에 적힌 static 배열은 이때 아직 null이라 여기 지역 변수로
         final String[][][] TW_BLOCK_MOBS = {
@@ -687,6 +709,7 @@ public final class S5MineMobs {
                 double d = Math.hypot(x - m.spawnX, (y - m.spawnY) * 0.5);
                 return 14 + Math.min(9, (int) (d * 10 / (m.w - 4)));
             }
+            case S5MineMap.SUNKEN1: case S5MineMap.SUNKEN2: case S5MineMap.SUNKEN3: case S5MineMap.SAND_RUIN: return 26; // [2026-12-07] 가라앉은 왕국 · 모래에 묻힌 유적(층마다 종류가 다르다 -- 단계는 같고 능력치는 fix)
             case S5MineMap.SNOWROAD: return y > m.h * 0.5 ? 20 : 21; // [2026-10-28] 설산 봉우리 가는 길 -- 봉우리(북쪽) 쪽일수록 강하다. 봉우리는 보스만(0)
             default: return 0;
         }
@@ -711,6 +734,8 @@ public final class S5MineMobs {
             case S5MineMap.CAVE1: return 52;
             case S5MineMap.SNOW1: case S5MineMap.SNOW2: case S5MineMap.SNOW3: return 48; // [2026-10-26] 설산은 빽빽하게
             case S5MineMap.SNOWROAD: return 48; // [2026-10-28] 설산 봉우리 가는 길
+            case S5MineMap.SUNKEN1: case S5MineMap.SUNKEN2: case S5MineMap.SUNKEN3: return 56; // [2026-12-07] 가라앉은 왕국
+            case S5MineMap.SAND_RUIN: return 22; // [2026-12-07] 모래에 묻힌 유적(방이 작아 빽빽하게)
             case S5MineMap.WESTROAD: return 18; // [2026-11-05] 왕도 서쪽길 -- 지금까지 중 가장 많이(무리 지어 -- spawnHerd)
             case S5MineMap.ANTNEST: return 45; // [2026-10-28] 개미굴은 굴이 좁아 빽빽하게
             case S5MineMap.SNOWCAVE: return 50; // [2026-10-28] 설산 동굴 박쥐
@@ -736,7 +761,7 @@ public final class S5MineMobs {
 
     /** 몬스터가 설 수 있는 칸 -- 이동 가능 칸 중 마을/부두/다리 제외. */
     private static boolean mobCell(char c) {
-        return S5MineMap.walkable(c) && c != 'V' && c != 'P' && c != 'H' && c != 'X'; // [2026-11-18] 워프 포인트 위엔 몬스터 없음
+        return S5MineMap.walkable(c) && c != 'V' && c != 'P' && c != 'H' && c != 'X' && c != 'a'; // [2026-12-07] 공기 방울 위엔 몬스터 없음 // [2026-11-18] 워프 포인트 위엔 몬스터 없음
     }
 
     /** [2026-11-11] 미궁 방(10x10) -- 그 방 몬스터 한 종류를 네 귀퉁이에 한 마리씩(집 칸 + 둘레 한 칸). */
@@ -916,7 +941,7 @@ public final class S5MineMobs {
             }
             int[] ca = new int[cells.size()];
             for (int i = 0; i < ca.length; i++) ca[i] = cells.get(i);
-            int bt = S5MineMap.towerFloor(m.id) > 0 ? towerBossType(S5MineMap.towerFloor(m.id)) : S5MineMap.CASTLE.equals(m.id) ? WB_BOSS_TYPE : S5MineMap.PEAK.equals(m.id) ? ICE_BOSS_TYPE : raid ? RAID_BOSS_TYPE : S5MineMap.SHRINE_BOSS.equals(m.id) ? SHRINE_BOSS_TYPE : S5MineMap.ISLE7.equals(m.id) ? LAVA_BOSS_TYPE : S5MineMap.ANTNEST.equals(m.id) ? ANT_BOSS_TYPE : S5MineMap.PYRAMID_UNDER.equals(m.id) ? PHARAOH_BOSS_TYPE : S5MineMap.HARPY_NEST.equals(m.id) ? HARPY_BOSS_TYPE : BOSS_TYPE; // [2026-10-28] 설산 봉우리 = 얼음 여왕, 닌자 두목의 방 = 닌자 두목
+            int bt = S5MineMap.towerFloor(m.id) > 0 ? towerBossType(S5MineMap.towerFloor(m.id)) : S5MineMap.CASTLE.equals(m.id) ? WB_BOSS_TYPE : S5MineMap.PEAK.equals(m.id) ? ICE_BOSS_TYPE : raid ? RAID_BOSS_TYPE : S5MineMap.SHRINE_BOSS.equals(m.id) ? SHRINE_BOSS_TYPE : S5MineMap.ISLE7.equals(m.id) ? LAVA_BOSS_TYPE : S5MineMap.ANTNEST.equals(m.id) ? ANT_BOSS_TYPE : S5MineMap.PYRAMID_UNDER.equals(m.id) ? PHARAOH_BOSS_TYPE : S5MineMap.HARPY_NEST.equals(m.id) ? HARPY_BOSS_TYPE : S5MineMap.IMUGI_LAIR.equals(m.id) ? IMUGI_TYPE /* [2026-12-07] */ : BOSS_TYPE; // [2026-10-28] 설산 봉우리 = 얼음 여왕, 닌자 두목의 방 = 닌자 두목
             if (ca.length > 0) out.add(new S5MineMap.Mob(out.size(), bt, m.bossX(), m.bossY(), ca)); // 보스는 늘 목록 맨 끝
         }
         return out;

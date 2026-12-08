@@ -1269,6 +1269,16 @@ public class Season5ViewController {
         return ResponseEntity.ok(out);
     }
 
+    /** [2026-12-07] 웹 광산 사막 유적 -- state / enter / chest / appraise. */
+    @GetMapping("/api/tower-mine-ruin")
+    @ResponseBody
+    public ResponseEntity<?> apiTowerMineRuin(@RequestParam(value = "userName", defaultValue = "") String userName, @RequestParam(value = "action", defaultValue = "state") String action) {
+        if (userName.trim().isEmpty()) return ResponseEntity.ok(new HashMap<String, Object>());
+        HashMap<String, Object> out = s5Service.mineRuin(userName, action);
+        if (!"state".equals(action) && Boolean.TRUE.equals(out.get("ok"))) mineLog(userName, "[웹] 광산 사막 유적 " + action, String.valueOf(out.get("message")));
+        return ResponseEntity.ok(out);
+    }
+
     /** [2026-10-28] 웹 광산 다도해 상인(양산). */
     @GetMapping("/api/tower-mine-archishop")
     @ResponseBody

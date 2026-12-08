@@ -126,6 +126,14 @@ public final class S5MineMap {
     public static final List<String> YG_MAPS = Collections.unmodifiableList(Arrays.asList(YONGGUNG, SUNKEN1, SUNKEN2, SUNKEN3, IMUGI_LAIR));
     public static boolean isYgZone(String id) { return YG_MAPS.contains(id); }
     /** 가라앉은 왕국 층(1~3), 이무기의 굴 4, 그 밖 0. */
+    /** [2026-12-07] "사막에서 사막엘프마을 및 사막유적탐사 -- 마비노기처럼 사막에서 땅파면 유적이 나오는 것"(모티브만): 사막 서쪽(개미굴에 빠지는 구역을 지나) 맨 끝 문 ->
+     *  엘프 마을 엘루안(오아시스 마을, 안전지대 -- 엘프 장로 · 엘프 고고학자). 사막에서 캐다가 가끔 판 사람에게만 유적 입구가 드러나고(S55MineServiceImpl.mineRuinRoll),
+     *  들어가면 혼자 탐사하는 모래에 묻힌 유적(1인 -- solo) -- 맨 안쪽 유물 상자에서 고대 유물, 엘프 고고학자가 감정. 지금은 관리자만(MINE_ELF_OPEN). */
+    public static final String ELF_VILLAGE = "elfvillage", SAND_RUIN = "sandruin";
+    public static boolean isElfZone(String id) { return ELF_VILLAGE.equals(id) || SAND_RUIN.equals(id); }
+    /** [2026-12-07] 고대 유물(등급 값 94) -- 모래에 묻힌 유적 유물 상자, 엘프 고고학자가 감정하면 무작위 보상. */
+    public static final String RELIC_CODE = "ANCIENT_RELIC", RELIC_NAME = "고대 유물";
+    public static final int RELIC_GRADE = 94;
     public static int sunkenFloor(String id) { return SUNKEN1.equals(id) ? 1 : SUNKEN2.equals(id) ? 2 : SUNKEN3.equals(id) ? 3 : IMUGI_LAIR.equals(id) ? 4 : 0; }
     /** 악마의 들판(동/서, 1~3) 단계 0~2, 최후의 방어선 3, 그 밖 -1. */
     public static int demonTier(String id) {
@@ -185,6 +193,9 @@ public final class S5MineMap {
     /** [2026-12-07] "베히모스 처치 시에도 하늘고래의 비늘 조각, 워프 포털 내구도 NPC에게 거룡의 심장 조각으로 교환(비늘 1 : 심장 3), 1~5개" -- 베히모스 토벌 1~10위. */
     public static final String BH_SCALE_CODE = "BH_SCALE", BH_SCALE_NAME = "하늘고래의 비늘 조각";
     public static final int BH_SCALE_GRADE = 92;
+    /** [2026-12-07] 여의주 조각 -- 이무기 처치 보상(등급 값 93). 이무기가 삼킨 용왕의 여의주에서 떨어져 나온 조각(쓰임새는 다음에). */
+    public static final String PEARL_SHARD_CODE = "YEOUIJU_SHARD", PEARL_SHARD_NAME = "여의주 조각";
+    public static final int PEARL_SHARD_GRADE = 93;
     // [2026-12-01] 몰락한 용병왕이 떠도는 들판(S5MineMobs.DK_N과 같은 수, 같은 순서 -- 들판마다 용병왕 종류 하나) -- 매시 정각 한 곳, 30분에 다른 곳
     // [2026-12-02] "악마의 들판뿐만 아니라 전체 맵으로 이동 대상(마을, 바다, 광산 속 제외)" -- 바깥 사냥터를 뒤에 붙인다(앞 6개 순서 = 용병왕 종류 번호와 짝, 바꾸지 말 것).
     //  이미 자기 보스가 있는 맵(동쪽 성곽/성당 옛터/용암섬/설산 봉우리/마물의 숲 입구/최후의 방어선)은 보스 = 몬스터 목록 맨 끝이라 함께 둘 수 없어 뺐다.
@@ -333,7 +344,7 @@ public final class S5MineMap {
     public static boolean night(long ms) { return !archiDay(ms); }
     /** 지금(또는 마지막) 밤 번호 -- 낮/밤 한 바퀴마다 하나씩 오른다. */
     public static long nightIndex(long ms) { return Math.floorDiv(ms - RESET_ANCHOR_MS, ARCHI_CYCLE_MS); }
-    private static final List<String> INDOOR = Arrays.asList(DUNGEON, SEAROAD, ANTNEST, PYRAMID, PYRAMID_UNDER, SNOWCAVE, SNOWCAVE2);
+    private static final List<String> INDOOR = Arrays.asList(SAND_RUIN /* [2026-12-07] */, DUNGEON, SEAROAD, ANTNEST, PYRAMID, PYRAMID_UNDER, SNOWCAVE, SNOWCAVE2);
     /** [2026-11-05] 하늘이 보이는 바깥 맵(밤에 어두워지고, 한기 맵은 밤에 더 춥다) -- 동굴/던전/신궁/피라미드/개미굴/바닷길 제외. */
     public boolean outdoor() { return !dark && !INDOOR.contains(id) && !id.startsWith("cave") && !id.startsWith("shrine"); }
     public static boolean archiDay(long ms) {
@@ -347,7 +358,7 @@ public final class S5MineMap {
     /** 지금 있는 맵 ID. 포탈 대상이 여기 없으면 잠긴 입구로 본다. */
     private static final List<String> IDS = withForest(Arrays.asList(FIELD, CAVE1, DESERT, BEACH, DUNGEON, CASTLE, ISLAND, NORTH, STEPPE, CITY, CAVE2, SEAROAD, CAVE3, SNOW1, SNOW2, SNOW3, SNOWTOWN, ROYALROAD, RUINS,
             ARCHI, SHRINE, ARCHISEA, ISLE1, ISLE2, ISLE3, ISLE4, ISLE5, ISLE6, ISLE7, SNOWROAD, PEAK, SHRINE2, SHRINE3, SHRINE_BOSS,
-            ANTNEST, PYRAMID, SNOWCAVE, SNOWCAVE2, CAVE4, PYRAMID_UNDER, WESTROAD, FOREST, HARPY_NEST, WB_ARENA, TOWER_CITY, TOWER_GATE, DEMON_EAST, DEMON_WEST, DEMON_EAST2, DEMON_EAST3, DEMON_WEST2, DEMON_WEST3, LAST_LINE, ABYSS_GATE, CHAOS, DEMON_VILLAGE, SEA_CITY, OPEN_SEA, VAST_SEA, LAKE, MITHRIL, MITHRIL2, YONGGUNG, SUNKEN1, SUNKEN2, SUNKEN3, IMUGI_LAIR)); // [2026-12-07] + 용궁, 가라앉은 왕국 1~3층, 이무기의 굴 // [2026-11-30] + 호수, 미스릴 광산(1 · 2층) // [2026-11-18] + 해상도시, 바다 위, 망망대해 // [2026-11-17] + 로드맵 // [2026-11-16] + 악마의 들판(동/서) // [2026-11-15] + 월드보스 전장, 탑의 도시(탑 층은 withForest에서) // [2026-11-11] + 미궁 방/끝방/나루터(withForest) // [2026-10-28] 여기 없으면 그 맵으로 가는 포탈이 잠긴 것으로 나온다(Portal.locked)
+            ANTNEST, PYRAMID, SNOWCAVE, SNOWCAVE2, CAVE4, PYRAMID_UNDER, WESTROAD, FOREST, HARPY_NEST, WB_ARENA, TOWER_CITY, TOWER_GATE, DEMON_EAST, DEMON_WEST, DEMON_EAST2, DEMON_EAST3, DEMON_WEST2, DEMON_WEST3, LAST_LINE, ABYSS_GATE, CHAOS, DEMON_VILLAGE, SEA_CITY, OPEN_SEA, VAST_SEA, LAKE, MITHRIL, MITHRIL2, YONGGUNG, SUNKEN1, SUNKEN2, SUNKEN3, IMUGI_LAIR, ELF_VILLAGE, SAND_RUIN)); // [2026-12-07] + 엘프 마을, 모래에 묻힌 유적 // [2026-12-07] + 용궁, 가라앉은 왕국 1~3층, 이무기의 굴 // [2026-11-30] + 호수, 미스릴 광산(1 · 2층) // [2026-11-18] + 해상도시, 바다 위, 망망대해 // [2026-11-17] + 로드맵 // [2026-11-16] + 악마의 들판(동/서) // [2026-11-15] + 월드보스 전장, 탑의 도시(탑 층은 withForest에서) // [2026-11-11] + 미궁 방/끝방/나루터(withForest) // [2026-10-28] 여기 없으면 그 맵으로 가는 포탈이 잠긴 것으로 나온다(Portal.locked)
     /** [2026-10-28] 특수 재료 -- 빙석(설산에서 캘 때/설산 몬스터, 등급 값 19), 타락한 대주교 보상 인장(31). 같은 날 성유물 조각(30)은 없앴다. */
     public static final String ICE_STONE_CODE = "ICE_STONE";
     public static final String ICE_STONE_NAME = "빙석";
@@ -772,7 +783,7 @@ public final class S5MineMap {
         { "shrine", "3", ARCHI, "p:" + SHRINE, "신궁 입구" }, { "ninja", "3", ARCHI, "p:" + SHRINE_BOSS, "닌자 두목의 방 입구" },
         { "tcity", "4", TOWER_CITY, "g", "요새 도시 엘리시온" }, { "tgate", "4", TOWER_GATE, "s", "거대한 탑 입구" }, { "deast", "4", DEMON_EAST, "s", "동쪽 악마의 들판" },
         { "dwest", "4", DEMON_WEST, "s", "서쪽 악마의 들판" }, { "lastline", "4", LAST_LINE, "s", "최후의 방어선" },
-        { "seacity", "5", SEA_CITY, "v", "바다마을 윤슬항" }, { "yonggung", "5", YONGGUNG, "v", "용궁" } /* [2026-12-07] 맨 뒤 */ };
+        { "seacity", "5", SEA_CITY, "v", "바다마을 윤슬항" }, { "yonggung", "5", YONGGUNG, "v", "용궁" } /* [2026-12-07] 맨 뒤 */, { "elfvillage", "3", ELF_VILLAGE, "v", "엘프 마을 엘루안" } /* [2026-12-07] 맨 뒤 */ };
     private static volatile List<Waypoint> waypoints = Collections.emptyList();
     public static List<Waypoint> waypoints() { if (world == null) get(FIELD); return waypoints; } // 맵을 아직 안 만들었으면 만든다
     public static Waypoint waypoint(String id) { for (Waypoint w : waypoints) if (w.id.equals(id)) return w; return null; }
@@ -906,7 +917,7 @@ public final class S5MineMap {
     /** [2026-11-15] "탑은 1인 인스턴스 던전 형태" -- 탑의 보드 층과 수문장 층은 사람마다 따로(몬스터 상태가 유저별, 다른 사람이 안 보인다). 마을 층(10층마다)은 함께. */
     private int soloFlag = -1;
     public boolean solo() {
-        if (soloFlag < 0) { int f = towerFloor(id); soloFlag = (f > 0 && !towerTownFloor(f)) || CHAOS.equals(id) ? 1 : 0; } // [2026-11-17] 혼돈스러운 마계도 1인
+        if (soloFlag < 0) { int f = towerFloor(id); soloFlag = (f > 0 && !towerTownFloor(f)) || CHAOS.equals(id) || SAND_RUIN.equals(id) /* [2026-12-07] 모래에 묻힌 유적 */ ? 1 : 0; } // [2026-11-17] 혼돈스러운 마계도 1인
         return soloFlag == 1;
     }
     public int bossY() { return bossY; }
@@ -1574,6 +1585,22 @@ public final class S5MineMap {
             out.put(SUNKEN2, sk2);
             out.put(SUNKEN3, sk3);
             out.put(IMUGI_LAIR, lair);
+        }
+        { // [2026-12-07] 사막 서쪽(개미굴에 빠지는 구역을 지나) 맨 끝 문 -> 엘프 마을, 모래에 묻힌 유적(맨 뒤 -- 앞 맵들의 몬스터 배치 시드가 안 바뀌게)
+            S5MineMap ed0 = out.get(DESERT);
+            if (ed0 != null) {
+                char[][] edt = ed0.terrain;
+                int edgy = -1;
+                for (int k = 0; k < ed0.h / 2 - 4 && edgy < 0; k++) for (int yy : new int[] { ed0.h / 2 - k, ed0.h / 2 + k }) { if (yy > 3 && yy < ed0.h - 4 && edt[yy][1] != 'W') { edgy = yy; break; } }
+                if (edgy < 0) edgy = ed0.h / 2;
+                for (int x = 1; x < antWallX(ed0.w) - 1; x++) { boolean open = x > 2 && walkable(edt[edgy][x]); edt[edgy][x] = 'd'; ed0.ore[edgy][x] = 0; if (open) break; } // 서쪽 끝에서 걸을 수 있는 땅까지 길
+                edt[edgy][0] = 'G'; ed0.ore[edgy][0] = 0;
+                List<Portal> edp = new ArrayList<>(ed0.portals);
+                edp.add(new Portal(0, edgy, 'G', ELF_VILLAGE, ELF_W - 3, 29, "서쪽 끝 -- 엘프 마을 엘루안"));
+                out.put(DESERT, relink(ed0, edp, ed0.npcs));
+                out.put(ELF_VILLAGE, generateElfVillage(1, edgy));
+                out.put(SAND_RUIN, generateSandRuin());
+            }
         }
         placeWaypoints(out, seed); // [2026-11-18] 워프 포인트(몬스터 배치 전에 -- 그 칸엔 몬스터가 안 선다), 이동 안내원은 워프 포인트로 바뀐다
         { // [2026-11-24] "떠돌아다니는 NPC 많이 -- 왕도는 지금의 3배, 큰길가로만. 다른 데는 면적에 따라(시작 마을, 바다마을, 요새 도시)" (맵을 다 만든 뒤 -- 'N' 칸은 피해 간다)
@@ -4412,7 +4439,82 @@ public final class S5MineMap {
         List<Portal> ps = new ArrayList<>();
         ps.add(up);
         S5MineMap m = new S5MineMap(IMUGI_LAIR, "이무기의 굴", true, w, h, cx, h - 3, t, new byte[h][w], ps);
-        m.underwater = true; // 이무기(보스)는 다음 단계에서 -- bossX를 두면 기본 보스가 서 버린다
+        m.underwater = true;
+        m.bossX = cx - 1; m.bossY = cy - 1; // [2026-12-07] 이무기(2x2) -- 가운데 옛 제단, 소환사로 부른다
+        return m;
+    }
+
+    // ---- [2026-12-07] 사막 엘프 마을 + 모래에 묻힌 유적 ----
+    static final int ELF_W = 66, ELF_H = 52, RUIN_W = 48, RUIN_H = 36;
+    /** [2026-12-07] 엘프 마을 엘루안(66x52, 안전지대 -- 몬스터/광석 없음): 사암 바위(R)로 둘린 모래땅(d) 가운데 오아시스(물 + 풀 . + 야자수 T), 둘레 사암 광장(V),
+     *  북쪽 장로의 전당(Q, 앞에 엘프 장로), 하얀 둥근 지붕 집 여섯(K), 수정 등(i), 꽃밭(g), 동쪽 문 = 사막 서쪽 끝. 서쪽 광장에 엘프 고고학자(작은 발굴터 : 옆). */
+    static S5MineMap generateElfVillage(int dsx, int dsy) {
+        int w = ELF_W, h = ELF_H, cx = w / 2, cy = 27;
+        Random r = new Random(20261208L);
+        Noise nz = new Noise(5511);
+        char[][] t = new char[h][w];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) t[y][x] = x < 2 || y < 2 || x >= w - 2 || y >= h - 2 || nz.fbm(x / 6.0, y / 6.0) > 0.74 ? 'R' : 'd';
+        for (int y = 2; y < h - 2; y++) for (int x = 2; x < w - 2; x++) { // 오아시스 -- 물, 풀, 야자수, 광장
+            double dx = (x - cx) / 8.5, dy = (y - cy) / 5.5, d = Math.sqrt(dx * dx + dy * dy);
+            if (d < 1) t[y][x] = '~';
+            else if (d < 1.35) t[y][x] = r.nextDouble() < 0.22 ? 'T' : '.';
+            else if (d < 1.9) t[y][x] = 'V';
+        }
+        int hx0 = cx - 7, hx1 = cx + 7, hy0 = 5, hy1 = 11; // 장로의 전당
+        for (int y = hy0; y <= hy1; y++) for (int x = hx0; x <= hx1; x++) t[y][x] = 'Q';
+        for (int y = hy1 + 1; y <= hy1 + 3; y++) for (int x = hx0 - 1; x <= hx1 + 1; x++) t[y][x] = 'V'; // 전당 앞뜰
+        for (int x = hx0 - 2; x <= hx0; x++) t[hy1 + 1][x] = 'g'; for (int x = hx1; x <= hx1 + 2; x++) t[hy1 + 1][x] = 'g';
+        for (int y = hy1 + 4; y < cy - 6; y++) for (int dx = -1; dx <= 1; dx++) t[y][cx + dx] = ','; // 전당 -> 광장 길
+        int gy = cy + 2;
+        for (int x = cx + 14; x < w - 1; x++) for (int dy = -1; dy <= 1; dy++) t[gy + dy][x] = ','; // 광장 -> 동쪽 문 길
+        int[][] houses = { { 6, 6 }, { 6, 16 }, { 6, 36 }, { w - 13, 6 }, { w - 13, 36 }, { 22, 40 } };
+        for (int[] hs : houses) for (int y = hs[1]; y < hs[1] + 4; y++) for (int x = hs[0]; x < hs[0] + 7; x++) t[y][x] = 'K';
+        for (int[] hs : houses) for (int x = hs[0] - 1; x <= hs[0] + 7; x++) if (t[hs[1] + 4][x] == 'R') t[hs[1] + 4][x] = 'd'; // 집 앞은 비워 둔다
+        for (int x = cx + 16; x < w - 3; x += 5) { t[gy - 2][x] = 'i'; t[gy + 2][x] = 'i'; } // 수정 등
+        t[hy1 + 2][hx0 - 2] = 'i'; t[hy1 + 2][hx1 + 2] = 'i';
+        for (int y = cy - 2; y <= cy + 2; y++) for (int x = 9; x <= 13; x++) t[y][x] = (x + y) % 3 == 0 ? ':' : 'd'; // 고고학자의 작은 발굴터
+        t[gy][w - 1] = 'G';
+        boolean[][] reach = reachable(t, w - 3, gy);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (walkable(t[y][x]) && !reach[y][x]) t[y][x] = 'R';
+        List<Portal> ps = new ArrayList<>();
+        ps.add(new Portal(w - 1, gy, 'G', DESERT, dsx, dsy, "북쪽 사막으로 돌아가는 길"));
+        S5MineMap m = new S5MineMap(ELF_VILLAGE, "엘프 마을 엘루안", false, w, h, w - 3, gy, t, new byte[h][w], ps);
+        m.villageX = cx + 10; m.villageY = cy + 7;
+        m.safe.add(new int[] { cx, cy, 60 });
+        placeNpcAt(m, cx, hy1 + 2, "elfelder", "엘프 장로", "모래바람의 마을 엘루안에 온 것을 환영하오. 이 사막 아래에는 우리 조상들이 지은 도시가 잠들어 있다오. 모래를 파다 보면 그 입구가 드러날 때가 있지.");
+        placeNpcAt(m, 15, cy, "elfarch", "엘프 고고학자", "유적에서 고대 유물을 찾아 오면 내가 감정해 주지! 무엇이 들어 있을지는 열어 봐야 안다네.");
+        return m;
+    }
+    /** [2026-12-07] 모래에 묻힌 유적(48x36, 1인 -- 혼자 탐사): 사암 벽(#) 속 방 여섯(c, 3x2 격자, 2칸 통로) -- 아래 가운데 입구 방(U = 사막 그 자리로),
+     *  돌기둥(A)과 모래 더미(:), 맨 위 가운데 방에 유물 상자(relicchest). 지형은 늘 같다. */
+    static S5MineMap generateSandRuin() {
+        int w = RUIN_W, h = RUIN_H;
+        Random r = new Random(20261209L);
+        char[][] t = new char[h][w];
+        for (char[] row : t) Arrays.fill(row, '#');
+        int[] rxs = { 9, 24, 39 }, rys = { 9, 26 };
+        int[][] rooms = new int[6][]; // {cx, cy, rw, rh}
+        for (int j = 0; j < 2; j++) for (int i = 0; i < 3; i++) {
+            int rw = 5 + r.nextInt(2), rh = 4 + r.nextInt(2), rcx = rxs[i], rcy = rys[j];
+            rooms[j * 3 + i] = new int[] { rcx, rcy, rw, rh };
+            for (int y = rcy - rh; y <= rcy + rh; y++) for (int x = rcx - rw; x <= rcx + rw; x++) t[y][x] = 'c';
+        }
+        int[][] links = { { 4, 3 }, { 4, 5 }, { 3, 0 }, { 5, 2 }, { 0, 1 }, { 2, 1 } }; // 입구(아래 가운데) -> 좌/우 -> 위 좌/우 -> 위 가운데(유물)
+        for (int[] lk : links) {
+            int[] a = rooms[lk[0]], b = rooms[lk[1]];
+            int x = a[0], y = a[1];
+            while (x != b[0]) { t[y][x] = 'c'; t[y + 1][x] = 'c'; x += Integer.signum(b[0] - x); }
+            while (y != b[1]) { t[y][x] = 'c'; t[y][x + 1] = 'c'; y += Integer.signum(b[1] - y); }
+        }
+        for (int k = 0; k < 6; k++) { int[] q = rooms[k]; if (k == 1 || k == 4) continue; t[q[1] - 2][q[0] - 3] = 'A'; t[q[1] - 2][q[0] + 3] = 'A'; t[q[1] + 2][q[0] - 3] = 'A'; t[q[1] + 2][q[0] + 3] = 'A'; }
+        for (int y = 1; y < h - 1; y++) for (int x = 1; x < w - 1; x++) if (t[y][x] == 'c' && r.nextDouble() < 0.05) t[y][x] = ':';
+        int[] in = rooms[4], top = rooms[1];
+        for (int y = in[1] + in[3]; y < h - 1; y++) for (int dx = -1; dx <= 1; dx++) t[y][in[0] + dx] = 'c';
+        t[h - 1][in[0]] = 'U';
+        List<Portal> ps = new ArrayList<>();
+        ps.add(new Portal(in[0], h - 1, 'U', DESERT, 0, 0, "유적 밖으로(판 자리로)"));
+        S5MineMap m = new S5MineMap(SAND_RUIN, "모래에 묻힌 유적", false, w, h, in[0], h - 3, t, new byte[h][w], ps);
+        placeNpcAt(m, top[0], top[1] - 1, "relicchest", "유물 상자", "모래에 덮인 오래된 상자다. 안에서 무언가 반짝인다.");
         return m;
     }
 
