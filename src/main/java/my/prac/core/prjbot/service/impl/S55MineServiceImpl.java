@@ -8091,7 +8091,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 int wbB = s.hp; // [2026-11-15] 월드보스 기여도
                 s.hp -= dmg;
                 if (auraRange > 0) { auraMain = mineAuraMainHits(userName, map, type, hitCell, x, y, dir, auraRange, aura, atkBase, vul); for (int[] h : auraMain) s.hp -= h[1]; } // [2026-11-04] 검기 속성 피해
-                if (MINE_ITEM_BH_ORB.equals(mineGloveCode(items)) && s.hp > 0 && RND.nextInt(100) < MINE_BH_ORB_PCT) { double omul = mineWbrUniq(items, MINE_ITEM_BH_ORB) * mineTsElMul(items)[S5MineMobs.EL_WATER]; int odm = mob.type == S5MineMobs.WB_BOSS_TYPE ? (int) Math.round(MINE_BH_ORB_DMG * omul) : mineProcDmg(type, mobMax, omul); /* [2026-12-07] 최대 체력 1% */ /* [2026-12-07] 물 세트 속성 피해 */ /* [2026-12-06] 재련 */ s.hp -= odm; out.put("waterCannon", odm); } // [2026-11-23] 베히모스의 수정구슬 -- 공중 물대포(물 속성 고정 20만)
+                if (MINE_ITEM_BH_ORB.equals(mineGloveCode(items)) && s.hp > 0 && RND.nextInt(100) < MINE_BH_ORB_PCT) { double omul = mineWbrUniq(items, MINE_ITEM_BH_ORB) * mineTsElMul(items)[S5MineMobs.EL_WATER]; int odm = mob.type == S5MineMobs.WB_BOSS_TYPE ? (int) Math.round(MINE_BH_ORB_DMG * omul * (mineWbBh() ? MINE_BH_ORB_SELF_TAKEN : 1)) /* [2026-12-08] 베히모스는 물대포 50% 면역 */ : mineProcDmg(type, mobMax, omul); /* [2026-12-07] 최대 체력 1% */ /* [2026-12-07] 물 세트 속성 피해 */ /* [2026-12-06] 재련 */ s.hp -= odm; out.put("waterCannon", odm); } // [2026-11-23] 베히모스의 수정구슬 -- 공중 물대포(물 속성 고정 20만)
                 if (s.hp > 0 && mob.type != S5MineMobs.WB_BOSS_TYPE) { List<int[]> tsc = mineTsCannon(items, type, mobMax); if (!tsc.isEmpty()) { for (int[] q : tsc) s.hp -= q[0]; out.put("tsCannon", tsc); } } // [2026-12-07] 진 검 · 장갑 -- 그 속성 포격
                 if (mob.type == S5MineMobs.WB_BOSS_TYPE) s.hp = mineWbApply(userName, wbB, wbB - Math.max(0, s.hp), now, true); // [2026-11-15] 몫으로 바꿔 깎는다
                 mineKrkFloor(s, now); // [2026-11-19] 기믹 전엔 크라켄 50% 아래로 안 내려간다
@@ -11168,6 +11168,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static int mineBhCd2(Map<String, Integer> items) { return Math.min(90, (int) Math.round(MINE_BH_ARMOR_CD2 * mineWbrUniq(items, "ARMOR_BH_SCALE"))); }
     static int mineBhCd3(Map<String, Integer> items) { return Math.min(90, (int) Math.round(MINE_BH_ARMOR_CD3 * mineWbrUniq(items, "ARMOR_BH_SCALE"))); }
     static final int MINE_WB_GEAR_PCT = 2; // [2026-11-23] 월드보스 장비 -- 장비마다 1%, [2026-11-27] "베히모스·거룡 장비 확률 두 배(거룡 반지 제외)" -> 2%
+    static final double MINE_BH_ORB_SELF_TAKEN = 0.5; // [2026-12-08] "베히모스 물대포에 50% 면역" -- 수정구슬 물대포가 베히모스에게는 절반
     static final int MINE_BH_ORB_PCT = 20, MINE_BH_ORB_DMG = 200_000; // 베히모스의 수정구슬 -- 적중 시 20%로 물대포(물 속성 고정 20만)
     static final double MINE_WYRM_SKIN_TAKE = 0.8; // 거룡의 피부조각 -- 받는 피해 20% 감소
     /** 든 무기의 용병 공격력 %(거룡의 이빨 5 / 베히모스의 전율 10). */
