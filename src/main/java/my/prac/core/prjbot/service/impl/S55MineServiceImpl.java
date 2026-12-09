@@ -11149,7 +11149,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static String mineHarmonyEls(int mask) { StringBuilder sb = new StringBuilder(); for (int e = 1; e <= 8; e++) if ((mask & (1 << e)) != 0) sb.append(sb.length() > 0 ? " · " : "").append(S5MineMobs.ELEM_NAMES[e]); return sb.length() > 0 ? sb.toString() : "없음"; }
     static String mineHarmonyEffect(int mask) {
         return "켜진 속성마다 맞히면 " + (MINE_TS_CANNON_PCT / 2.0) + "% 그 속성 포격(최대 체력 " + (MINE_PROC_PCT * MINE_HARMONY_MUL) + "% · 보스에게는 피해 20%) · 켜진 속성: " + mineHarmonyEls(mask)
-                + " · 진 속성 장갑을 넣으면 그 속성이 켜져요 · 세트에는 안 들어가요 · Lv." + MINE_TS_LV + "↑";
+                + " · 엘프 장로에게 진 속성 장갑을 넣으면 그 속성이 켜져요 · 세트에는 안 들어가요 · Lv." + MINE_TS_LV + "↑";
     }
     /** "hfuse:속성" -- 그 속성 진 장갑을 조화의 장갑에 넣는다(없으면 새로 만든다). 낀 진 장갑을 넣으면 조화의 장갑을 대신 낀다. */
     HashMap<String, Object> mineHarmonyFuse(String userName, String el) {
@@ -11160,6 +11160,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         String gc = mineTsCode(2, e), gn = mineTsName(2, e);
         if (it.getOrDefault(gc, 0) < 1) return mineGearResult(userName, false, "🧤 " + gn + "이(가) 없어요.");
         boolean had = it.getOrDefault(MINE_ITEM_HARMONY_GLOVES, 0) > 0;
+        // [2026-12-09] 같은 날 "2개 이상일 때만 엘프 장로가 합칠 수 있는 옵션" -- 엘프 마을 엘프 장로 곁에서만, 진 속성 장갑 + 조화의 장갑이 모두 2개 이상일 때만
+        HashMap<String, Object> hrow = dao.selectMineUser(userName);
+        if (hrow == null || !S5MineMap.ELF_VILLAGE.equals(mineMapOf(hrow).id) || !mineAtNpc(hrow, "elfelder")) return mineGearResult(userName, false, "🌈 장갑 합치기는 엘프 마을의 엘프 장로에게서만 할 수 있어요.");
+        int gcnt = had ? 1 : 0; for (int q = 1; q <= 8; q++) if (it.getOrDefault(mineTsCode(2, q), 0) > 0) gcnt++;
+        if (gcnt < 2) return mineGearResult(userName, false, "🌈 속성 장갑이 두 개 이상 있어야 합칠 수 있어요. (진 속성 장갑 · 조화의 장갑 " + gcnt + "개)");
         int mask = mineHarmonyMask(it), bit = 1 << e;
         if ((mask & bit) != 0) return mineGearResult(userName, false, "🌈 조화의 장갑에 " + S5MineMobs.ELEM_NAMES[e] + " 속성은 이미 켜져 있어요.");
         boolean wornTs = gc.equals(mineGloveCode(it));
@@ -16259,7 +16264,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             return mineGearResult(userName, true, ic + nm + (on ? "을(를) 장착했어요." : "을(를) 해제했어요."));
         }
         if (MINE_ITEM_HARMONY_GLOVES.equals(code)) { // [2026-12-09] 조화의 장갑 -- 같은 걸 다시 누르면 뺀다
-            if (it.getOrDefault(code, 0) < 1) return mineGearResult(userName, false, "🌈 조화의 장갑이 없어요. 진 속성 장갑을 넣으면 만들어져요.");
+            if (it.getOrDefault(code, 0) < 1) return mineGearResult(userName, false, "🌈 조화의 장갑이 없어요. 진 속성 장갑이 두 개 이상이면 엘프 마을 엘프 장로가 합쳐 줘요.");
             boolean on = !code.equals(mineGloveCode(it));
             if (on) { HashMap<String, Object> lr = dao.selectMineUser(userName); int lv = lr == null ? 1 : mineLv(lr); if (!mineGearLvOk(lv, it, MINE_TS_LV)) return mineGearResult(userName, false, "🌈 조화의 장갑은 Lv." + MINE_TS_LV + "부터 장착할 수 있어요(진환생은 제한 없음). (지금 Lv." + lv + ")"); }
             dao.upsertMineItem(userName, MINE_ITEM_GLOVE_SLOT, on ? MINE_HARMONY_SLOT : 0);

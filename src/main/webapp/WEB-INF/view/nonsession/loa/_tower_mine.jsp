@@ -7098,6 +7098,7 @@ var TowerMine = (function () {
     if (n.kind === 'mailbox') { setAuto(false); mailData = null; openSmith(n, 'mail'); mailGo('mail', null); return; } // [2026-11-17] 우체부
     if (n.kind === 'wbboard') { setAuto(false); wbBoard = null; openSmith(n, 'wbboard'); api('/api/tower-mine-wb?action=board').then(function (d) { wbBoard = d; if (smithOpen && smithView === 'wbboard') renderSmith(smithNpc); }).catch(function () { }); return; } // [2026-11-17] 월드보스 게시판
     if (n.kind === 'refiner') { setAuto(false); refineInfo = null; openSmith(n, 'refine'); refineGo('refineInfo', 0); return; } // [2026-11-17] 악마 광석 정제사
+    if (n.kind === 'elfelder') { setAuto(false); harmonyNpc = n; openSmith(n, 'harmony'); return; } // [2026-12-09] 엘프 장로 -- 진 속성 장갑 합치기
     if (n.kind === 'elfarch') { setAuto(false); ask('🔎 엘프 고고학자', '고대 유물 하나를 감정할까요? 무엇이 나올지는 열어 봐야 알아요.', '감정하기', function () { api('/api/tower-mine-ruin?action=appraise').then(function (d) { if (d.ores) st.ores = d.ores; msg(d.message || '감정하지 못했어요.', 4600); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }); return; } // [2026-12-07]
     if (n.kind === 'relicchest') { setAuto(false); api('/api/tower-mine-ruin?action=chest').then(function (d) { if (d.ores) st.ores = d.ores; msg(d.message || '상자를 열지 못했어요.', 4600); if (d.ok) flashT0 = performance.now(); }).catch(function () { }); return; } // [2026-12-07] 유물 상자
     if (n.kind === 'elemforge') { setAuto(false); elupInfo = null; openSmith(n, 'elup'); elupGo('elupInfo', 0); return; } // [2026-12-07] 속성 강화사
@@ -8411,8 +8412,11 @@ var TowerMine = (function () {
     }
     return h ? '<div class="mine-smith-say" style="margin-top:8px">🧩 세트 장비 일괄 착용</div>' + h : '';
   }
-  // [2026-12-09] 조화의 장갑 -- 장갑 칸 팝업 아래: 속성 등 8개(켜진 것만 밝게) + 가진 진 속성 장갑마다 "넣기"(장갑은 사라지고 그 속성이 켜진다, 되돌릴 수 없음)
-  function harmonyHtml() {
+  // [2026-12-09] 조화의 장갑 -- 속성 등 8개(켜진 것만 밝게) + 가진 진 속성 장갑마다 "넣기"(장갑은 사라지고 그 속성이 켜진다, 되돌릴 수 없음)
+  //  같은 날 "2개 이상일 때만 엘프 장로가 합칠 수 있게" -- 버튼은 엘프 장로 창(atNpc)에서만, 진 속성 장갑 + 조화의 장갑이 두 개 이상일 때만. 장갑 칸 팝업은 등만 보여 준다.
+  var harmonyNpc = null;
+  function harmonyNpcHtml(n) { return npcHead('🌈 ' + n.name, false) + talkBlock(n, n.line) + (harmonyHtml(true) || '<div class="mine-smith-say">🌈 진 속성 장갑을 두 개 이상 가져오면 하나로 합쳐 주겠소. 합친 장갑에는 넣은 속성의 등이 켜진다오.</div>'); }
+  function harmonyHtml(atNpc) {
     var hr = (st.equip || []).filter(function (q) { return q.code === 'HARMONY_GLV'; })[0], hm = hr ? (hr.hm | 0) : 0, gl = [];
     (st.equip || []).forEach(function (q) { var m = /^TS_G([1-8])$/.exec(q.code || ''); if (m) gl.push(+m[1]); });
     if (!hr && !gl.length) return '';
@@ -8420,6 +8424,9 @@ var TowerMine = (function () {
     for (var e = 1; e <= 8; e++) { var on = (hm & (1 << e)) !== 0; lamps += '<span title="' + ELEM_NAME[e] + '" style="display:inline-flex;flex-direction:column;align-items:center;min-width:30px;padding:3px 2px;border-radius:6px;' + (on ? 'background:' + (TS_CANNON_COL[e] || '#fff') + '33;box-shadow:0 0 8px ' + (TS_CANNON_COL[e] || '#fff') : 'opacity:.3;filter:grayscale(1)') + '">' + ELEM_ICON[e] + '<small style="font-size:10px">' + ELEM_NAME[e] + '</small></span>'; }
     var h = '<div class="mine-smith-say" style="margin-top:8px">🌈 <b>조화의 장갑</b> ' + (hr ? '· 켜진 속성 ' + bitCnt(hm) + ' / 8' : '· 아직 없음') + '<br><small>진 속성 장갑을 넣으면 그 속성이 켜져요. 켜진 속성마다 절반 확률 · 절반 피해로 포격해요.</small>'
         + '<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:6px">' + lamps + '</div></div>';
+    var cnt = gl.length + (hr ? 1 : 0);
+    if (!atNpc) return h + '<div class="mine-eq-empty">' + (cnt >= 2 ? '엘프 마을 엘프 장로에게 가면 진 속성 장갑을 합칠 수 있어요.' : '진 속성 장갑이 두 개 이상이면 엘프 마을 엘프 장로가 합쳐 줘요.') + '</div>';
+    if (cnt < 2) return h + '<div class="mine-smith-say">🌈 속성 장갑이 두 개 이상 있어야 합칠 수 있다오. (지금 ' + cnt + '개)</div>';
     gl.forEach(function (e) {
       var lit = (hm & (1 << e)) !== 0;
       h += '<div class="mine-smith-row"><span class="nm">' + ELEM_ICON[e] + ' 진 ' + ELEM_NAME[e] + '의 장갑<small>' + (lit ? '이미 켜진 속성이에요' : hr ? '넣으면 ' + ELEM_NAME[e] + ' 속성이 켜져요' : '조화의 장갑으로 바꿔요(' + ELEM_NAME[e] + ' 켜짐)') + '</small></span>'
@@ -8431,7 +8438,7 @@ var TowerMine = (function () {
   function hfuse(e) {
     var has = (st.equip || []).some(function (q) { return q.code === 'HARMONY_GLV'; });
     ask('🌈 조화의 장갑', ELEM_ICON[e] + ' <b>진 ' + ELEM_NAME[e] + '의 장갑</b>을 ' + (has ? '조화의 장갑에 넣을까요?' : '조화의 장갑으로 바꿀까요?') + '<br><br>· ' + ELEM_NAME[e] + ' 속성 등이 켜져요<br>· 효과는 절반(포격 확률 · 피해 반)이고, 켜진 속성마다 따로 포격해요<br>· 조화의 장갑은 세트 수에 들어가지 않아요<br>· <b>진 ' + ELEM_NAME[e] + '의 장갑은 사라지고 되돌릴 수 없어요</b>',
-      has ? '넣기' : '바꾸기', function () { equipRing('hfuse:' + e); });
+      has ? '넣기' : '바꾸기', function () { if (harmonyNpc) openSmith(harmonyNpc, 'harmony'); equipRing('hfuse:' + e); });
   }
   function dollHtml() {
     var slot = function (sl) {
@@ -9376,6 +9383,7 @@ var TowerMine = (function () {
     if (smithView === 'aura') { el.smith.innerHTML = auraNpcHtml(n); return; } // [2026-11-04] 검기 사범
     if (smithView === 'whirl') { el.smith.innerHTML = whirlNpcHtml(n); return; } // [2026-11-07] 돌개 사범
     if (smithView === 'elup') { el.smith.innerHTML = elupHtml(n); return; } // [2026-12-07] 속성 강화사
+    if (smithView === 'harmony') { el.smith.innerHTML = harmonyNpcHtml(n); return; } // [2026-12-09] 엘프 장로 -- 조화의 장갑
     if (smithView === 'ult') { el.smith.innerHTML = ultNpcHtml(n); return; } // [2026-11-07] 필살 사범
     if (smithView === 'tele') {
       el.smith.innerHTML = teleHtml();
