@@ -452,7 +452,8 @@ public final class S5MineMobs {
     public static final int AWK_CLONE_TYPE = indexOf("타락한 대주교의 환영");
     public static final int IMUGI_TYPE = indexOf("이무기"); // [2026-12-07] 이무기의 굴
     public static final int PIRATE_TYPE = indexOf("해적왕"); // [2026-12-08] 윤슬항 북쪽 바다
-    public static final int PIRATE_SKIFF = indexOf("해적 쾌속선"), PIRATE_GUNBOAT = indexOf("해적 포격선"); // [2026-12-08] 해적왕 둘레 해적(화포로만)
+    public static final int PIRATE_SKIFF = indexOf("해적 쾌속선"), PIRATE_GUNBOAT = indexOf("해적 포격선");
+    public static final int GULL_TYPE = indexOf("갈매기"), GULL_SLOTS = 2; // [2026-12-09] 해적왕이 부르는 갈매기 // [2026-12-08] 해적왕 둘레 해적(화포로만)
     public static final int AWK_CLONE_SLOTS = 4;
     /** [2026-10-28] 보스가 돌아다니는 거리(집에서 마름모 칸 수). */
     static final int BOSS_ROAM = 3;
@@ -571,6 +572,8 @@ public final class S5MineMobs {
         // [2026-12-08] "해적왕 주변 해적들도 배 탄 해적들로, 화포로만 피격" -- 화포 존(S5MineMap.NS_GUN_ZONE) 안 제자리에서 총을 쏜다(3분 뒤 다시)
         l.add(new Type("해적 쾌속선", 26, "human", "#5a3a22").asStay().asRanged().fix(5_000_000, 42_000).expx(40).showLv(113).respawn(180_000L));
         l.add(new Type("해적 포격선", 26, "human", "#3a2a1a").asStay().asRanged().fix(8_000_000, 52_000).expx(60).showLv(116).respawn(180_000L));
+        // [2026-12-09] "해적왕이 갈매기도 소환(2마리), 2x1 크기" -- 해적왕이 부르는 졸개(평소엔 없음), 물 위를 날아 쫓아와 쪼는다. 화포로만(북쪽 바다 전체 화포 존). 맨 끝(앞 번호 그대로)
+        l.add(new Type("갈매기", 26, "flyer", "#f4f4f0").fix(3_000_000, 38_000).expx(5).showLv(112).el(3).asMinion().asFirstStrike());
         return l;
     }
     private static List<Type> withTowerFloors(List<Type> base) {
@@ -1042,6 +1045,7 @@ public final class S5MineMobs {
             taken[y][x] = true;
             out.add(new S5MineMap.Mob(out.size(), type, x, y, new int[] { y * m.w + x }, rankOf(seed, out.size(), TYPES.get(type))));
         }
+        for (int i = 0; i < GULL_SLOTS; i++) out.add(new S5MineMap.Mob(out.size(), GULL_TYPE, m.bossX(), m.bossY(), new int[] { m.bossY() * m.w + m.bossX() })); // [2026-12-09] 갈매기 자리(평소엔 없음)
         out.add(new S5MineMap.Mob(out.size(), PIRATE_TYPE, m.bossX(), m.bossY(), new int[] { m.bossY() * m.w + m.bossX() }));
         return out;
     }

@@ -3929,8 +3929,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
     }
     /** 전투 턴(해적왕과 싸우는 사람마다) -- 포격 / 일제 사격 / 갈고리 사슬. 차례는 s.pat {포격, 일제 사격, 갈고리, 말}. */
-    void minePiratePattern(MobState s, S5MineMap map, int x, int y, int bmax, long now, HashMap<String, Object> out) {
-        if (s.pat == null || s.pat.length != 4) s.pat = new long[] { now + 4_000L, now + 20_000L, now + 10_000L, now + 3_000L };
+    void minePiratePattern(String userName, MobState s, S5MineMap map, int x, int y, int bmax, long now, HashMap<String, Object> out) {
+        if (s.pat == null || s.pat.length != 5) s.pat = new long[] { now + 4_000L, now + 20_000L, now + 10_000L, now + 3_000L, now + 12_000L };
         long k = (long) s.hp * 2 < bmax ? 70 : 100;
         String say = null;
         if (now >= s.pat[0]) {
@@ -3948,8 +3948,29 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             s.pat[2] = now + 14_000L * k / 100;
             mineZoneAdd(map, x, y, now + 1_200L, 0, MINE_ZK_PK_HOOK, 1_200L, 80, 1_500L);
         }
+        if (now >= s.pat[4]) { // [2026-12-09] 갈매기 부르기(2마리까지)
+            s.pat[4] = now + 30_000L * k / 100;
+            if (minePirateGulls(userName, map, x, y, now) > 0) { say = "🏴‍☠️ 갈매기들아, 저 배를 쪼아라!"; out.put("summoned", 1); }
+        }
         if (say == null && now >= s.pat[3]) say = MINE_PIRATE_LINES[RND.nextInt(MINE_PIRATE_LINES.length)];
         if (say != null) { s.pat[3] = now + 12_000L; out.put("bossSay", say); out.put("bossSayName", "해적왕"); }
+    }
+    /** [2026-12-09] 해적왕이 부르는 갈매기 -- 비어 있는 자리(GULL_SLOTS)에서 내 둘레 물 위로 날아와 나를 쫓는다. 부른 수. */
+    int minePirateGulls(String userName, S5MineMap map, int x, int y, long now) {
+        int made = 0;
+        for (S5MineMap.Mob mb : map.mobs()) {
+            if (mb.type != S5MineMobs.GULL_TYPE) continue;
+            MobState ms = MINE_MOB_STATE.get(mineMobKey(map, mb.id));
+            if (ms != null && ms.deadUntil <= now) continue; // 살아 있다
+            int px = Math.max(1, Math.min(map.w - 2, x + 3)), py = y;
+            for (int t = 0; t < 20; t++) { int qx = x - 4 + RND.nextInt(9), qy = y - 4 + RND.nextInt(9); if (Math.abs(qx - x) + Math.abs(qy - y) >= 2 && qx > 0 && qy > 0 && qx < map.w - 1 && qy < map.h - 1) { px = qx; py = qy; break; } }
+            MobState ns = new MobState(S5MineMobs.TYPES.get(mb.type).hp());
+            ns.fx = px; ns.fy = py; ns.frozenUntil = now + MINE_MOB_FREEZE_MS; ns.target = userName; ns.lastMoveAt = now;
+            MINE_MOB_STATE.put(mineMobKey(map, mb.id), ns);
+            mineEngage(userName, map, mb.id, now, now - MINE_MOB_STRIKE_GAP_MS + 900);
+            made++;
+        }
+        return made;
     }
     /** 해적왕 보상 -- 해적의 금화만. */
     List<HashMap<String, Object>> minePirateDrops(String userName, StringBuilder msg) {
@@ -5779,7 +5800,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                         boolean moved = false;
                         for (int[] t : tries) {
                             int nx = s.fx + t[0], ny = s.fy + t[1];
-                            if ((t[0] != 0 || t[1] != 0) && (map.walkable(nx, ny) || (type.boss && mineBossWade(map, nx, ny))) && !(nx == x && ny == y) && !(type.boss && mineAwkWallOut(map, s.fx, s.fy, nx, ny, type.foot()))) { s.fx = nx; s.fy = ny; moved = true; break; } /* [2026-12-07] 얼음 장막 밖으로 못 나간다 */ // [2026-12-07] "강 위도 보스는 이동할 수 있게"
+                            if ((t[0] != 0 || t[1] != 0) && (map.walkable(nx, ny) || (type.boss && mineBossWade(map, nx, ny)) || (map.mobs().get(id).type == S5MineMobs.GULL_TYPE && nx > 0 && ny > 0 && nx < map.w - 1 && ny < map.h - 1) /* [2026-12-09] 갈매기는 물 위로 난다 */) && !(nx == x && ny == y) && !(type.boss && mineAwkWallOut(map, s.fx, s.fy, nx, ny, type.foot()))) { s.fx = nx; s.fy = ny; moved = true; break; } /* [2026-12-07] 얼음 장막 밖으로 못 나간다 */ // [2026-12-07] "강 위도 보스는 이동할 수 있게"
                         }
                         if (!moved || Math.abs(s.fx - x) + Math.abs(s.fy - y) <= 1) break;
                     }
@@ -5789,7 +5810,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 s.frozenUntil = Math.max(now + MINE_MOB_FREEZE_MS, s.splitUntil); // 인식 중엔 서버가 위치를 쥔다([2026-10-28] 분신술 자리는 끝날 때까지)
                 if (!stunned && mineAwkT(type)) mineAwkPattern(userName, map, s, map.mobs().get(id), type, x, y, now, out, mobs); // [2026-12-06] 각성 보스
                 if (!stunned && map.mobs().get(id).type == S5MineMobs.IMUGI_TYPE) mineImugiPattern(s, map, x, y, S5MineMobs.hp(type, map.mobs().get(id).rank), type.foot(), now, out); // [2026-12-07] 이무기
-                if (!stunned && map.mobs().get(id).type == S5MineMobs.PIRATE_TYPE) minePiratePattern(s, map, x, y, S5MineMobs.hp(type, map.mobs().get(id).rank), now, out); // [2026-12-08] 해적왕
+                if (!stunned && map.mobs().get(id).type == S5MineMobs.PIRATE_TYPE) minePiratePattern(userName, s, map, x, y, S5MineMobs.hp(type, map.mobs().get(id).rank), now, out); // [2026-12-08] 해적왕
                 if (!stunned && map.mobs().get(id).type == S5MineMobs.BORO_BOSS_TYPE) mineBoroPattern(map, s, x, y, S5MineMobs.hp(type, map.mobs().get(id).rank), now); // [2026-11-17] 보로네오
                 if (!stunned && S5MineMobs.dkHostIndex(map.mobs().get(id).type) >= 0) mineDkPattern(userName, map, s, x, y, S5MineMobs.hp(type, map.mobs().get(id).rank), id, now, out); // [2026-12-01] 몰락한 용병왕
                 if (map.mobs().get(id).type == S5MineMobs.KRAKEN_TYPE) mineKrakenPattern(map, s, type, id, x, y, S5MineMobs.hp(type, map.mobs().get(id).rank), now); // [2026-11-18] 크라켄(기절 중에도 화약통/지원 함선은 처리)
@@ -15835,11 +15856,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final long MINE_BOAT_UNIT = MINE_BOAT_HP / 100;
     /** [2026-12-09] "해적왕이나 일반 해적들한테 맞을 때 몇 대 맞아야 부서지니 -- 적당히 공격력 높게" -- 해적은 한 대마다 따로(원거리 총 · 포격 포함).
      *  쾌속선 10,000 · 포격선 15,000 · 해적왕 사격 20,000, 해적왕 패턴 포격 30,000 · 일제 사격 120,000 · 갈고리 25,000. (화포선 선체 0단계 40만 ~ 30단계 100만) */
-    static final long MINE_BOAT_PK_SKIFF = 10_000L, MINE_BOAT_PK_GUNBOAT = 15_000L, MINE_BOAT_PK_KING = 20_000L, MINE_BOAT_PK_SHOT = 30_000L, MINE_BOAT_PK_VOLLEY = 120_000L, MINE_BOAT_PK_HOOK = 25_000L;
+    static final long MINE_BOAT_PK_SKIFF = 10_000L, MINE_BOAT_PK_GUNBOAT = 15_000L, MINE_BOAT_PK_KING = 20_000L, MINE_BOAT_PK_SHOT = 30_000L, MINE_BOAT_PK_VOLLEY = 120_000L, MINE_BOAT_PK_HOOK = 25_000L, MINE_BOAT_PK_GULL = 8_000L;
     static long mineBoatMobDmg(int typeIdx, S5MineMobs.Type type) {
         if (typeIdx == S5MineMobs.PIRATE_TYPE) return MINE_BOAT_PK_KING;
         if (typeIdx == S5MineMobs.PIRATE_GUNBOAT) return MINE_BOAT_PK_GUNBOAT;
         if (typeIdx == S5MineMobs.PIRATE_SKIFF) return MINE_BOAT_PK_SKIFF;
+        if (typeIdx == S5MineMobs.GULL_TYPE) return MINE_BOAT_PK_GULL; // [2026-12-09] 갈매기
         return (type.boss ? MINE_BOAT_KRK_PCT : typeIdx == S5MineMobs.SEA_WHALE ? MINE_BOAT_WHALE_PCT : MINE_BOAT_HIT_PCT) * MINE_BOAT_UNIT;
     }
     /** [2026-12-09] 배를 타고 물 위에 있다(배 맵의 물 칸 + 1인용 배). */

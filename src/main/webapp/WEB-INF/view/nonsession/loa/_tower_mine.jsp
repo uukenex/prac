@@ -4565,8 +4565,30 @@ var TowerMine = (function () {
     return outline(c, '#140d0a');
   }
   var MHD_EYE = { mammoth: [[12.6, 5]], quad: [[12.2, 6.1]], human: [[6.5, 4], [8.8, 4]], small: [[11.5, 7.6]], flyer: [[6.5, 7], [8.5, 7]], crab: [[6.4, 4.9], [8.9, 4.9]], blob: [[5.9, 9.6], [9.1, 9.6]] }; // 64x64 그림의 눈 자리(16칸 기준) -- 밤 붉은 눈
+  // [2026-12-09] 갈매기(해적왕이 부르는 졸개) -- 2x1칸, 64px 격자(128x64). f = 날갯짓(0 날개 위 / 1 날개 아래). 흰 몸 · 잿빛 등과 날개 · 검은 날개 끝 · 노란 갈고리 부리(붉은 점) · 성난 눈
+  var gullC = {};
+  function gullSprite(f) {
+    if (gullC[f]) return gullC[f];
+    var c = mk(128, 64), g = c.getContext('2d');
+    var P = function (x, y, cl) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= 128 || y >= 64) return; g.fillStyle = cl; g.fillRect(x, y, 1, 1); };
+    var E = function (cx, cy, rx, ry, cl) { for (var y = -ry; y <= ry; y++) for (var x = -rx; x <= rx; x++) if ((x * x) / (rx * rx + 0.5) + (y * y) / (ry * ry + 0.5) <= 1) P(cx + x, cy + y, cl); };
+    var Q = function (pts, cl) { g.fillStyle = cl; g.beginPath(); pts.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath(); g.fill(); };
+    var wing = function (pts, tip, hi) { Q(pts, '#9aa4b0'); Q(tip, '#22242c'); if (hi) Q(hi, '#c4ccd6'); };
+    if (f % 2 === 0) wing([[54, 30], [40, 8], [26, 1], [36, 14], [48, 30]], [[40, 8], [26, 1], [33, 10]], null); // 뒤 날개(위로)
+    else wing([[54, 32], [30, 34], [12, 44], [30, 42], [52, 40]], [[30, 34], [12, 44], [24, 43]], null); // 뒤 날개(아래로)
+    Q([[44, 34], [24, 28], [22, 33], [26, 38], [44, 40]], '#e8e8e4'); Q([[26, 28], [22, 33], [26, 38], [24, 33]], '#22242c'); // 꽁지(검은 끝)
+    E(62, 36, 21, 9, '#f4f4f0'); E(60, 39, 17, 5, '#dcdcd6'); E(60, 31, 15, 4, '#aab2bc'); // 몸 · 배 · 등
+    E(87, 29, 9, 8, '#f8f8f4'); E(84, 33, 6, 4, '#ecece6'); // 머리
+    Q([[94, 27], [109, 30], [112, 34], [108, 33], [94, 33]], '#f2c230'); Q([[108, 31], [113, 34], [110, 37], [107, 33]], '#d8a020'); P(103, 32, '#e8303a'); P(104, 32, '#e8303a'); // 갈고리 부리 + 붉은 점
+    E(90, 26, 2, 2, '#141418'); P(90, 25, '#ffffff'); for (var bx = 86; bx <= 94; bx++) P(bx, 22 + Math.round((bx - 86) * 0.35), '#2a2a30'); // 성난 눈 + 눈썹
+    if (f % 2 === 0) wing([[64, 30], [76, 4], [90, 0], [84, 12], [72, 32]], [[76, 4], [90, 0], [82, 6]], [[66, 28], [76, 6], [72, 28]]); // 앞 날개(위로)
+    else wing([[66, 32], [90, 42], [108, 54], [90, 50], [66, 41]], [[94, 44], [108, 54], [96, 51]], [[68, 33], [90, 43], [70, 38]]); // 앞 날개(아래로)
+    P(58, 46, '#f08a30'); P(59, 47, '#f08a30'); P(64, 46, '#f08a30'); P(65, 47, '#f08a30'); // 발
+    return (gullC[f] = outline(c, '#140d0a'));
+  }
   function mobSprite(k, pose, f) {
     var tyS = map.mobTypes[k] || {}; // [2026-11-18] 바다 위
+    if (tyS.name === '갈매기') return gullSprite((f | 0) % 2); // [2026-12-09]
     if (tyS.name === '심해의 크라켄') return krakenSprite((f | 0) % 2, !!pose);
     if (tyS.sea) return seaSprite(k, (f | 0) % 2);
     var art = BOSS_ART[(map.mobTypes[k] || {}).src || (map.mobTypes[k] || {}).name]; // [2026-10-29] 보스 전용 그림(48x48, 2프레임) // [2026-11-17] 악마화된 몬스터는 원래 그림
@@ -10551,6 +10573,68 @@ var TowerMine = (function () {
       ctx.restore();
     });
   }
+  // [2026-12-09] "해적왕 패턴 이미지 넣어서 강해 보이게" -- 50 포격(3x3: 조준 고리가 조여들고 하늘에서 포탄이 떨어져 불기둥 + 물기둥),
+  //  51 일제 사격(7x7: 붉은 위험 지대 + 해골 표시, 포탄 아홉 발이 차례로 떨어져 연쇄 폭발), 52 갈고리 사슬(1칸: 하늘에서 쇠갈고리가 사슬째 내리꽂힌다).
+  var PK_VOLLEY_PTS = [[0, 0], [-0.62, -0.55], [0.6, -0.45], [-0.5, 0.6], [0.58, 0.58], [0.05, -0.82], [-0.05, 0.84], [-0.84, 0.02], [0.84, 0.08]];
+  function pkBall(x, y, r) {
+    ctx.fillStyle = '#1a1a20'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#5a5a68'; ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.35, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,160,40,.9)'; ctx.fillRect(x - r * 0.15, y - r * 1.5, r * 0.3, r * 0.5); // 심지 불똥
+  }
+  function pkBoom(x, y, R, q, water) {
+    var a = Math.max(0, 1 - q), rr = R * (0.55 + q * 0.85);
+    var gr = ctx.createRadialGradient(x, y, 0, x, y, rr);
+    gr.addColorStop(0, 'rgba(255,255,220,' + a + ')'); gr.addColorStop(0.35, 'rgba(255,190,60,' + a + ')'); gr.addColorStop(0.7, 'rgba(230,70,20,' + (a * 0.85) + ')'); gr.addColorStop(1, 'rgba(120,20,10,0)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill();
+    for (var i = 0; i < 7; i++) { var an = i * 0.9 + x * 0.01, d = rr * (0.6 + q * 0.9); fxDot(x + Math.cos(an) * d, y + Math.sin(an) * d * 0.7 - q * R * 0.6, R * 0.07, i % 2 ? '#ffd24a' : '#3a2a20', a); } // 파편
+    ctx.globalAlpha = 1;
+    for (var s = 0; s < 3; s++) fxDot(x + (s - 1) * R * 0.3, y - R * (0.3 + q * 0.9) - s * R * 0.1, R * (0.25 + q * 0.2), 'rgba(60,55,60,1)', a * 0.55); // 연기
+    if (water) for (var w = 0; w < 10; w++) { var wa = Math.PI * (0.1 + 0.08 * w), wd = R * (0.5 + q * 1.1); fxDot(x + Math.cos(wa) * wd, y - Math.sin(wa) * wd * 1.1 + q * q * R * 0.8, R * 0.06, '#e8f6ff', a * 0.9); } // 물보라
+    ctx.globalAlpha = 1;
+  }
+  function pkZoneDraw(k, x, y, s, left, warn, TS, now, dpr, seed) {
+    var cx = x + s / 2, cy = y + s / 2, p = Math.max(0, Math.min(1, 1 - left / warn)), pul = 0.5 + 0.5 * Math.sin(now / (k === 51 ? 60 : 90));
+    ctx.save();
+    if (left > 0) {
+      ctx.fillStyle = 'rgba(190,20,15,' + (0.1 + 0.22 * p) + ')'; ctx.fillRect(x, y, s, s);
+      ctx.strokeStyle = 'rgba(255,70,40,' + (0.55 + 0.45 * pul) + ')'; ctx.lineWidth = (k === 51 ? 4 : 2.5) * dpr; ctx.strokeRect(x + dpr, y + dpr, s - 2 * dpr, s - 2 * dpr);
+      if (k === 52) { // 갈고리 -- 사슬째 하늘에서 내려온다(발밑 조준 표시)
+        var hy = cy - (1 - p) * TS * 5.5 - TS * 0.2;
+        ctx.strokeStyle = 'rgba(255,220,120,' + (0.5 + 0.5 * pul) + ')'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.arc(cx, cy, s * 0.42, 0, Math.PI * 2); ctx.stroke();
+        for (var ci = 0; ci < 14; ci++) { var ly = hy - TS * 0.35 - ci * TS * 0.32; if (ly < y - TS * 8) break; ctx.strokeStyle = ci % 2 ? '#6a7080' : '#9aa2b2'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.ellipse(cx, ly, TS * (ci % 2 ? 0.06 : 0.12), TS * 0.16, 0, 0, Math.PI * 2); ctx.stroke(); }
+        ctx.strokeStyle = '#c8ccd8'; ctx.lineWidth = 4 * dpr; ctx.beginPath(); ctx.moveTo(cx, hy - TS * 0.35); ctx.lineTo(cx, hy + TS * 0.15); ctx.arc(cx - TS * 0.28, hy + TS * 0.15, TS * 0.28, 0, Math.PI * 0.95); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, hy + TS * 0.15); ctx.arc(cx + TS * 0.28, hy + TS * 0.15, TS * 0.28, Math.PI, Math.PI * 0.05, true); ctx.stroke();
+        ctx.fillStyle = '#e8ecf4'; ctx.beginPath(); ctx.moveTo(cx - TS * 0.56, hy + TS * 0.1); ctx.lineTo(cx - TS * 0.5, hy - TS * 0.12); ctx.lineTo(cx - TS * 0.44, hy + TS * 0.12); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx + TS * 0.56, hy + TS * 0.1); ctx.lineTo(cx + TS * 0.5, hy - TS * 0.12); ctx.lineTo(cx + TS * 0.44, hy + TS * 0.12); ctx.fill();
+      } else {
+        // 조준 고리(조여든다) + 십자선
+        ctx.strokeStyle = 'rgba(255,80,50,' + (0.7 + 0.3 * pul) + ')'; ctx.lineWidth = 2 * dpr;
+        ctx.beginPath(); ctx.arc(cx, cy, s * 0.46, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, s * (0.46 - 0.34 * p), 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - s * 0.5, cy); ctx.lineTo(cx - s * 0.12, cy); ctx.moveTo(cx + s * 0.12, cy); ctx.lineTo(cx + s * 0.5, cy); ctx.moveTo(cx, cy - s * 0.5); ctx.lineTo(cx, cy - s * 0.12); ctx.moveTo(cx, cy + s * 0.12); ctx.lineTo(cx, cy + s * 0.5); ctx.stroke();
+        var pts = k === 51 ? PK_VOLLEY_PTS : [[0, 0]], br = TS * (k === 51 ? 0.3 : 0.26);
+        pts.forEach(function (b, i) {
+          var bx = cx + b[0] * s * 0.4, by = cy + b[1] * s * 0.4, bp = Math.max(0, Math.min(1, p * 1.15 - i * 0.02));
+          ctx.fillStyle = 'rgba(0,0,0,' + (0.15 + 0.35 * bp) + ')'; ctx.beginPath(); ctx.ellipse(bx, by, br * (0.5 + bp), br * (0.3 + bp * 0.5), 0, 0, Math.PI * 2); ctx.fill();
+          if (bp > 0.35) { var h = (1 - bp) * TS * 7; ctx.strokeStyle = 'rgba(80,70,70,' + (0.25 * bp) + ')'; ctx.lineWidth = br * 0.8; ctx.beginPath(); ctx.moveTo(bx + h * 0.15, by - h - TS * 1.4); ctx.lineTo(bx + h * 0.1, by - h); ctx.stroke(); pkBall(bx + h * 0.1, by - h, br * (0.8 + bp * 0.3)); }
+        });
+        if (k === 51) {
+          ctx.fillStyle = 'rgba(255,240,230,' + (0.55 + 0.35 * pul) + ')'; ctx.font = 'bold ' + Math.round(TS * 1.1) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('☠', cx, cy);
+          drawTextImg(textImg('💥 일제 사격 ' + Math.ceil(left / 1000) + ' -- 붉은 곳 밖으로!', 'bold ' + Math.round(13 * dpr) + 'px sans-serif', '#ffd0d0', 3 * dpr, true), cx, y - TS * 0.6);
+        }
+      }
+    } else {
+      var q = Math.min(1, -left / 600);
+      if (k === 52) {
+        ctx.strokeStyle = 'rgba(230,235,245,' + (1 - q) + ')'; ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.arc(cx, cy, s * (0.3 + q * 0.9), 0, Math.PI * 2); ctx.stroke();
+        for (var sp = 0; sp < 6; sp++) fxDot(cx + Math.cos(sp) * s * (0.3 + q), cy + Math.sin(sp) * s * (0.3 + q) * 0.6, TS * 0.06, '#ffe8a0', 1 - q);
+      } else {
+        (k === 51 ? PK_VOLLEY_PTS : [[0, 0]]).forEach(function (b, i) { var qq = Math.max(0, Math.min(1, q * 1.3 - i * 0.04)); if (qq > 0 && qq < 1) pkBoom(cx + b[0] * s * 0.4, cy + b[1] * s * 0.4, TS * (k === 51 ? 1.25 : 1.05), qq, true); });
+        if (q < 0.25) { ctx.fillStyle = 'rgba(255,240,200,' + (0.5 * (1 - q * 4)) + ')'; ctx.fillRect(x, y, s, s); } // 터지는 순간 번쩍
+      }
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
   function fxDot(x, y, r, col, a) { ctx.globalAlpha = a == null ? 1 : Math.max(0, a); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, Math.max(0.5, r), 0, Math.PI * 2); ctx.fill(); }
   function fxBolt(x0, y0, x1, y1, seed, amp, C, w) { // 지그재그 번개 한 줄(seed가 같으면 같은 모양)
     var n = 7, pts = [[x0, y0]];
@@ -12915,6 +12999,7 @@ var TowerMine = (function () {
         if (wzk === 21 && wleft <= 0 && wleft > -1500 && keepWaveSeenAt !== wz[2]) { keepWaveSeenAt = wz[2]; var kwc = wbBossCenter() || { x: wz[0] + 0.5, y: wz[1] + 0.5 }; keepWaveStart(kwc.x, kwc.y, performance.now() + wleft); } // [2026-11-24] 물보라 분출 -- 네 방향 물결
         if (DK_FLAME_ZK[wzk]) { dkFlameZone(wzx, wzy, wzs, wleft, wzw, TS, now, dpr); continue; } // [2026-12-02] 용병왕 장판 -- 어두운 불꽃
         if (wzk === 25 || wzk === 26 || wzk === 27) { zoneBoltDraw(wzk, wzx, wzy, wzs, wleft, wzw, TS, now); continue; } // [2026-11-23] 최강다람쥐 번개는 그림으로
+        if (wzk === 50 || wzk === 51 || wzk === 52) { try { pkZoneDraw(wzk, wzx, wzy, wzs, wleft, wzw, TS, now, dpr, wzi); } catch (e) { } continue; } // [2026-12-09] 해적왕 -- 포격 / 일제 사격 / 갈고리
         if (wleft > 0) {
           var wp = Math.max(0, Math.min(1, 1 - wleft / wzw)), wg = wzs * wp, big3 = !!ZONE_BIG[wzk];
           ctx.fillStyle = 'rgba(' + wc[0] + ',' + wc[1] + ',' + wc[2] + ',' + (big3 ? 0.08 + 0.14 * wp : 0.14 + 0.2 * wp) + ')'; ctx.fillRect(wzx, wzy, wzs, wzs);
@@ -13008,6 +13093,11 @@ var TowerMine = (function () {
             var dkW = bw * dkPz.sc; ctx.save(); ctx.translate(bdx + bw / 2 + dkPz.dx * TS, (dkPz.spin ? bdy + bw / 2 : bdy + bw) + dkPz.dy * TS); ctx.rotate(dkPz.rot); if (dkPz.sx) ctx.scale(dkPz.sx, 1);
             ctx.drawImage(mobSprite(sk, pose, Math.floor(now / 150 + bid)), -dkW / 2, dkPz.spin ? -dkW / 2 : -dkW, dkW, dkW); ctx.restore();
           } else { var bsi = mobSprite(sk, ty.name === '최강다람쥐' ? sqCast() : pose, Math.floor(now / (fo || hopL ? 150 : 480) + bid)); if (awkOn() && !ty.sea) { try { awkOutline(bsi, bdx, bdy, bw, now, awkSt.rage); } catch (e) { } } ctx.drawImage(bsi, bdx, bdy, bw, bw); } // [2026-12-07] 각성 보스 보라 테두리 /* [2026-11-23] 최강다람쥐는 번개 부를 때만 팔 들기 */
+        } else if (ty.name === '갈매기') { // [2026-12-09] 해적왕의 갈매기 -- 2x1칸, 날갯짓 + 물 위 그림자
+          var gfl = Math.sin(now / 170 + bid) * TS * 0.12;
+          ctx.fillStyle = 'rgba(0,30,60,.28)'; ctx.beginPath(); ctx.ellipse(mx + TS / 2, my + TS * 0.92, TS * 0.7, TS * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.drawImage(gullSprite(Math.floor(now / 180 + bid) % 2), Math.round(mx + TS / 2 - TS), Math.round(my - TS * 0.45 + gfl), TS * 2, TS);
+          my -= Math.round(TS * 0.45);
         } else if (ty.sea) { var sw3 = ty.kind === 'whale' ? TS * 2 : TS; ctx.drawImage(mobSprite(sk, false, Math.floor(now / 420 + bid)), Math.round(mx + TS / 2 - sw3 / 2), Math.round(my + TS - sw3 - bob * 0.5), sw3, sw3); if (ty.kind === 'whale') my -= Math.round(TS * 0.7); } // [2026-11-18] 바다 몬스터
         else if (ty.name === '타락한 대주교의 환영') { // [2026-12-07] 각성 대주교의 환영 -- 본체 그림을 반투명 보라로, 테두리 + 발밑 어둠
           var aqw = TS * 2.2, aqx = Math.round(mx + TS / 2 - aqw / 2), aqy = Math.round(my + TS - aqw - bob), aqi = mobSprite(sk, false, Math.floor(now / 480 + bid));
