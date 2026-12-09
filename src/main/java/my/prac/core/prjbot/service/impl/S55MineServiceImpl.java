@@ -11149,7 +11149,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static String mineHarmonyEls(int mask) { StringBuilder sb = new StringBuilder(); for (int e = 1; e <= 8; e++) if ((mask & (1 << e)) != 0) sb.append(sb.length() > 0 ? " · " : "").append(S5MineMobs.ELEM_NAMES[e]); return sb.length() > 0 ? sb.toString() : "없음"; }
     static String mineHarmonyEffect(int mask) {
         return "켜진 속성마다 맞히면 " + (MINE_TS_CANNON_PCT / 2.0) + "% 그 속성 포격(최대 체력 " + (MINE_PROC_PCT * MINE_HARMONY_MUL) + "% · 보스에게는 피해 20%) · 켜진 속성: " + mineHarmonyEls(mask)
-                + " · 엘프 장로에게 진 속성 장갑을 넣으면 그 속성이 켜져요 · 세트에는 안 들어가요 · Lv." + MINE_TS_LV + "↑";
+                + " · 엘프 장로에게 진 속성 장갑을 넣으면 그 속성이 켜져요(넣은 장갑은 다시 떼어낼 수 없음) · 세트에는 안 들어가요 · Lv." + MINE_TS_LV + "↑";
     }
     /** "hfuse:속성" -- 그 속성 진 장갑을 조화의 장갑에 넣는다(없으면 새로 만든다). 낀 진 장갑을 넣으면 조화의 장갑을 대신 낀다. */
     HashMap<String, Object> mineHarmonyFuse(String userName, String el) {

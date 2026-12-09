@@ -8415,14 +8415,14 @@ var TowerMine = (function () {
   // [2026-12-09] 조화의 장갑 -- 속성 등 8개(켜진 것만 밝게) + 가진 진 속성 장갑마다 "넣기"(장갑은 사라지고 그 속성이 켜진다, 되돌릴 수 없음)
   //  같은 날 "2개 이상일 때만 엘프 장로가 합칠 수 있게" -- 버튼은 엘프 장로 창(atNpc)에서만, 진 속성 장갑 + 조화의 장갑이 두 개 이상일 때만. 장갑 칸 팝업은 등만 보여 준다.
   var harmonyNpc = null;
-  function harmonyNpcHtml(n) { return npcHead('🌈 ' + n.name, false) + talkBlock(n, n.line) + (harmonyHtml(true) || '<div class="mine-smith-say">🌈 진 속성 장갑을 두 개 이상 가져오면 하나로 합쳐 주겠소. 합친 장갑에는 넣은 속성의 등이 켜진다오.</div>'); }
+  function harmonyNpcHtml(n) { return npcHead('🌈 ' + n.name, false) + talkBlock(n, n.line) + (harmonyHtml(true) || '<div class="mine-smith-say">🌈 진 속성 장갑을 두 개 이상 가져오면 하나로 합쳐 주겠소. 합친 장갑에는 넣은 속성의 등이 켜진다오. 다만 한 번 합친 장갑은 다시 떼어낼 수 없으니 잘 생각하시오.</div>'); }
   function harmonyHtml(atNpc) {
     var hr = (st.equip || []).filter(function (q) { return q.code === 'HARMONY_GLV'; })[0], hm = hr ? (hr.hm | 0) : 0, gl = [];
     (st.equip || []).forEach(function (q) { var m = /^TS_G([1-8])$/.exec(q.code || ''); if (m) gl.push(+m[1]); });
     if (!hr && !gl.length) return '';
     var lamps = '';
     for (var e = 1; e <= 8; e++) { var on = (hm & (1 << e)) !== 0; lamps += '<span title="' + ELEM_NAME[e] + '" style="display:inline-flex;flex-direction:column;align-items:center;min-width:30px;padding:3px 2px;border-radius:6px;' + (on ? 'background:' + (TS_CANNON_COL[e] || '#fff') + '33;box-shadow:0 0 8px ' + (TS_CANNON_COL[e] || '#fff') : 'opacity:.3;filter:grayscale(1)') + '">' + ELEM_ICON[e] + '<small style="font-size:10px">' + ELEM_NAME[e] + '</small></span>'; }
-    var h = '<div class="mine-smith-say" style="margin-top:8px">🌈 <b>조화의 장갑</b> ' + (hr ? '· 켜진 속성 ' + bitCnt(hm) + ' / 8' : '· 아직 없음') + '<br><small>진 속성 장갑을 넣으면 그 속성이 켜져요. 켜진 속성마다 절반 확률 · 절반 피해로 포격해요.</small>'
+    var h = '<div class="mine-smith-say" style="margin-top:8px">🌈 <b>조화의 장갑</b> ' + (hr ? '· 켜진 속성 ' + bitCnt(hm) + ' / 8' : '· 아직 없음') + '<br><small>진 속성 장갑을 넣으면 그 속성이 켜져요. 켜진 속성마다 절반 확률 · 절반 피해로 포격해요.<br><b style="color:#ff8a7a">⚠️ 한 번 합친 장갑은 다시 떼어낼 수 없어요.</b></small>'
         + '<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:6px">' + lamps + '</div></div>';
     var cnt = gl.length + (hr ? 1 : 0);
     if (!atNpc) return h + '<div class="mine-eq-empty">' + (cnt >= 2 ? '엘프 마을 엘프 장로에게 가면 진 속성 장갑을 합칠 수 있어요.' : '진 속성 장갑이 두 개 이상이면 엘프 마을 엘프 장로가 합쳐 줘요.') + '</div>';
@@ -8437,7 +8437,7 @@ var TowerMine = (function () {
   function bitCnt(n) { var c = 0; for (var e = 1; e <= 8; e++) if (n & (1 << e)) c++; return c; }
   function hfuse(e) {
     var has = (st.equip || []).some(function (q) { return q.code === 'HARMONY_GLV'; });
-    ask('🌈 조화의 장갑', ELEM_ICON[e] + ' <b>진 ' + ELEM_NAME[e] + '의 장갑</b>을 ' + (has ? '조화의 장갑에 넣을까요?' : '조화의 장갑으로 바꿀까요?') + '<br><br>· ' + ELEM_NAME[e] + ' 속성 등이 켜져요<br>· 효과는 절반(포격 확률 · 피해 반)이고, 켜진 속성마다 따로 포격해요<br>· 조화의 장갑은 세트 수에 들어가지 않아요<br>· <b>진 ' + ELEM_NAME[e] + '의 장갑은 사라지고 되돌릴 수 없어요</b>',
+    ask('🌈 조화의 장갑', ELEM_ICON[e] + ' <b>진 ' + ELEM_NAME[e] + '의 장갑</b>을 ' + (has ? '조화의 장갑에 넣을까요?' : '조화의 장갑으로 바꿀까요?') + '<br><br>· ' + ELEM_NAME[e] + ' 속성 등이 켜져요<br>· 효과는 절반(포격 확률 · 피해 반)이고, 켜진 속성마다 따로 포격해요<br>· 조화의 장갑은 세트 수에 들어가지 않아요<br>· <b style="color:#ff8a7a">한 번 합친 장갑은 다시 떼어낼 수 없어요</b> (진 ' + ELEM_NAME[e] + '의 장갑은 사라지고 되돌릴 수 없어요)',
       has ? '넣기' : '바꾸기', function () { if (harmonyNpc) openSmith(harmonyNpc, 'harmony'); equipRing('hfuse:' + e); });
   }
   function dollHtml() {
