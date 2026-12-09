@@ -16686,7 +16686,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (dir != null && dir.matches("up|down|left|right")) me.dir = dir;
         if (me.look == null || now - me.lookAt > 30_000L) { Map<String, Integer> lit = mineItems(userName); me.look = mineLookOf(lit); me.merc = mineMercOn(lit); if (me.merc >= 0) { me.mercEl = mineMercEl(lit, me.merc); me.mercSt = mineMercStage(mineMercLv(lit, me.merc)); me.mercNi = mineMercNi(lit, me.merc, "NM"); } me.merc2 = mineMercOn2(lit) ? mineMercCls(lit, MINE_MERC_K2) : -1; if (me.merc2 >= 0) { me.mercEl2 = mineMercEl(lit, MINE_MERC_K2); me.mercSt2 = mineMercStage(mineMercLv(lit, MINE_MERC_K2)); me.mercNi2 = mineMercNi(lit, MINE_MERC_K2, "NM"); } me.merc3 = mineMercOn3(lit) ? mineMercCls(lit, MINE_MERC_K3) : -1; if (me.merc3 >= 0) { me.mercEl3 = mineMercEl(lit, MINE_MERC_K3); me.mercSt3 = mineMercStage(mineMercLv(lit, MINE_MERC_K3)); me.mercNi3 = mineMercNi(lit, MINE_MERC_K3, "NM"); } me.ship = lit.getOrDefault(MINE_ITEM_SHIP, 0) > 0; me.lookAt = now; } // [2026-11-24] 화포선 // 외형은 30초마다 다시 읽는다([2026-11-05] 용병 단계도)
         int soloF = S5MineMap.towerFloor(mapId);
-        boolean soloMap = soloF > 0 && !S5MineMap.towerTownFloor(soloF); // [2026-11-15] 탑 1인 층 -- 다른 사람은 안 보인다
+        boolean soloMap = (soloF > 0 && !S5MineMap.towerTownFloor(soloF)) || S5MineMap.isSandRuin(mapId); // [2026-11-15] 탑 1인 층 -- 다른 사람은 안 보인다 // [2026-12-09] "유적 안에서 사람들끼리 마주쳤다" -- 모래 유적(소형 · 중형 · 대형)도 혼자
         for (java.util.Map.Entry<String, MinePresence> e : MINE_PRESENCE.entrySet()) {
             MinePresence o = e.getValue();
             if (soloMap || o == me || now - o.at > MINE_PRESENCE_TTL_MS || !mapId.equals(o.mapId) || o.look == null) continue;
