@@ -13771,7 +13771,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             S5MineMobs.PHARAOH_BOSS_TYPE, S5MineMobs.THUNDER_BOSS_TYPE, S5MineMobs.HARPY_BOSS_TYPE, S5MineMobs.BORO_BOSS_TYPE, S5MineMobs.KRAKEN_TYPE, S5MineMobs.DK_TYPES[0], S5MineMobs.CAT_TYPE, S5MineMobs.PIRATE_TYPE /* [2026-12-08] */ }; // [2026-12-01] 신규 보스(용병왕은 들판마다 종류가 달라도 하나로 센다)
     static int mineRwCanon(int t) { return S5MineMobs.dkHostIndex(t) >= 0 ? S5MineMobs.DK_TYPES[0] : t; }
     static boolean mineBossRwCounted(int t) { t = mineRwCanon(t); for (int x : MINE_BOSS_RW_TYPES) if (x == t) return true; return false; }
-    static String mineBossRwKey(int t) { return "BRW" + mineRwCanon(t); }
+    static String mineBossRwKey(int t) { int c = mineRwCanon(t); return (mineAwkT(S5MineMobs.TYPES.get(c)) ? "BRWA" : "BRW") + c; } // [2026-12-09] "진 보스와 일반 보스는 횟수 공유 없이 각각 5번" -- 각성(진) 전투 맵에서 잡으면 BRWA<종류>
     static int mineBossRwUsed(Map<String, Integer> items, int t) {
         int v = items.getOrDefault(mineBossRwKey(t), 0);
         return v / 10 == mineTodayNum() ? v % 10 : 0;
