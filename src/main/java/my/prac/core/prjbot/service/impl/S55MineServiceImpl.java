@@ -9263,23 +9263,25 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static int mineRuinSize(long[] r) { return r != null && r.length > 4 ? (int) r[4] : 1; }
     int mineRuinUsed(String userName) { int dv = mineItems(userName).getOrDefault(MINE_ITEM_RUIN_DAY, 0); return dv / 100 == mineTodayNum() ? dv % 100 : 0; }
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_RUIN_DIG_AT = new java.util.concurrent.ConcurrentHashMap<>();
-    static final int MINE_RELIC_GEAR_P100K = 2_000; // [2026-12-09] 유물 감정 -- 보통 장비 2%(좋은 장비 0.001%는 따로)
-    /** [2026-12-09] 유물 감정 재료 목록 {코드, 최소 개수, 더 나올 수 있는 개수} -- 하나를 똑같은 확률로. 망원 조준경(이무기 전용) · 퀘스트 증표는 뺐다. */
+    // [2026-12-09] 유물 감정 확률(100만 분율) -- 태초의 보석 1(0.0001%) · 좋은 장비 10(0.001%) · 보통 장비 2만(2%) · 금괴/보석/물고기/나무 80만(80%) · 나머지 기타 목록
+    static final int MINE_RELIC_PRIMAL_P1M = 1, MINE_RELIC_TOPGEAR_P1M = 10, MINE_RELIC_GEAR_P1M = 20_000, MINE_RELIC_COMMON_P1M = 800_000;
+    /** [2026-12-09] 유물 감정 기타 목록 {코드, 최소 개수, 더 나올 수 있는 개수} -- 하나를 똑같은 확률로. 광석 · 괴(금괴 빼고) · 세공 보석 · 바다 보석 · 보스 첫 처치 증표(심장 · 인장 · 비급서 · 조각 · 메달) · 통행 증표 · 망원 조준경 · 화포선 재료. */
     static final List<String[]> MINE_RELIC_POOL = new ArrayList<>();
     static {
         int[][] oreQ = { { 15, 15 }, { 12, 12 }, { 10, 10 }, { 6, 6 }, { 2, 2 }, { 1, 1 } };
         for (int i = 0; i < S5MineMap.ORE_CODES.length; i++) MINE_RELIC_POOL.add(new String[] { S5MineMap.ORE_CODES[i], String.valueOf(oreQ[i][0]), String.valueOf(oreQ[i][1]) });
-        for (int i = 0; i < S5MineMap.BAR_CODES.length; i++) MINE_RELIC_POOL.add(new String[] { S5MineMap.BAR_CODES[i], i < 3 ? "3" : "1", i < 3 ? "3" : "1" });
-        for (int i = 0; i < S5MineMap.GEM_CODES.length; i++) MINE_RELIC_POOL.add(new String[] { S5MineMap.GEM_CODES[i], i == S5MineMap.GEM_DIAMOND ? "1" : "2", "2" });
+        for (int i = 0; i < S5MineMap.BAR_CODES.length; i++) if (i != 3) MINE_RELIC_POOL.add(new String[] { S5MineMap.BAR_CODES[i], i < 3 ? "3" : "1", i < 3 ? "3" : "1" });
         for (int i = 0; i < S5MineMap.GEM_DIAMOND; i++) MINE_RELIC_POOL.add(new String[] { S5MineMap.cutCode(i), "1", "0" });
         for (int i = 0; i < S5MineMap.SEA_GEM_CODES.length; i++) { MINE_RELIC_POOL.add(new String[] { S5MineMap.SEA_GEM_CODES[i], "1", "2" }); MINE_RELIC_POOL.add(new String[] { S5MineMap.seaCutCode(i), "1", "0" }); }
-        for (String hc : new String[] { S5MineMap.THUNDER_HEART_CODE, S5MineMap.DESERT_HEART_CODE, S5MineMap.ICE_HEART_CODE, S5MineMap.VOLCANO_HEART_CODE, S5MineMap.WIND_HEART_CODE }) MINE_RELIC_POOL.add(new String[] { hc, "1", "0" });
+        for (String hc : new String[] { S5MineMap.THUNDER_HEART_CODE, S5MineMap.DESERT_HEART_CODE, S5MineMap.ICE_HEART_CODE, S5MineMap.VOLCANO_HEART_CODE, S5MineMap.WIND_HEART_CODE,
+                S5MineMap.LIGHT_HEART_CODE, S5MineMap.DARK_HEART_CODE, S5MineMap.WATER_HEART_CODE, S5MineMap.SEAL_CODE, S5MineMap.NINJA_BOOK_CODE, S5MineMap.PEARL_SHARD_CODE, S5MineMap.BH_SCALE_CODE,
+                S5MineMap.WP_KIT_CODE, S5MineMap.SQ_MEDAL_CODE, // 보스 첫 처치 증표
+                S5MineMap.TOWER_TOKEN_CODE, S5MineMap.DUSK_SEAL_CODE, S5MineMap.DAWN_SEAL_CODE, S5MineMap.JUDGE_TOKEN_CODE, // 증표
+                S5MineMap.SHIP_SCOPE_CODE, S5MineMap.GALAXY_CODE, S5MineMap.SUN_STONE_CODE, S5MineMap.PIRATE_COIN_CODE }) MINE_RELIC_POOL.add(new String[] { hc, "1", "0" });
         MINE_RELIC_POOL.add(new String[] { S5MineMap.MOON_STONE_CODE, "1", "2" });
         MINE_RELIC_POOL.add(new String[] { S5MineMap.ICE_STONE_CODE, "2", "3" });
         MINE_RELIC_POOL.add(new String[] { S5MineMap.SHIP_PART_CODE, "1", "2" });
         MINE_RELIC_POOL.add(new String[] { S5MineMap.SHIP_PLANK_CODE, "1", "1" });
-        MINE_RELIC_POOL.add(new String[] { S5MineMap.PRIMAL_GEM_CODE, "1", "0" });
-        MINE_RELIC_POOL.add(new String[] { S5MineMap.WOOD_CODE, "5", "5" }); // [2026-12-09] 나무 5~10(화포선 나무 수급)
     }
     static boolean mineRuinDesert(String mapId) { return S5MineMap.DESERT.equals(mapId) || S5MineMap.GREAT_DESERT.equals(mapId); }
     static int mineRuinMapCode(String mapId) { return S5MineMap.GREAT_DESERT.equals(mapId) ? 1 : 0; }
@@ -9409,16 +9411,23 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (!S5MineMap.ELF_VILLAGE.equals(map.id) || !mineAtNpc(row, "elfarch")) { out.put("message", "엘프 마을의 엘프 고고학자에게서만 감정할 수 있어요."); return out; }
             if (dao.takeUserOre(userName, S5MineMap.RELIC_CODE, 1) == 0) { out.put("message", "🗿 감정할 " + S5MineMap.RELIC_NAME + "이 없어요. 사막에서 🔍 발굴하다 보면 유적 입구가 드러날 때가 있어요."); return out; }
             // [2026-12-09] "유물로 모든 아이템 중 랜덤, 좋은 장비는 극악 확률 0.001%" -- 1/100,000 좋은 장비(가장 높은 레벨대 무기 · 갑옷, 최고 등급),
-            //  MINE_RELIC_GEAR_P100K/100,000 보통 장비(아무 무기 · 갑옷, 영웅 이하), 나머지는 재료 목록(mineRelicPool)에서 하나를 똑같은 확률로(개수는 귀한 정도대로).
-            int roll = RND.nextInt(100_000);
+            //  (아래 같은 날 다시 -- 확률은 MINE_RELIC_*_P1M)
+            // [2026-12-09] 같은 날 다시: "보스 첫 처치 증표 · 물고기 · 증표 · 망원 조준경도, 태초의 보석(I · II)은 0.0001%, 금괴 · 보석 · 물고기 · 나무가 80%" -- 100만 분율:
+            //  1 = 태초의 보석(I 또는 II -- II를 가졌으면 I) / 10 = 좋은 장비 / 2만 = 보통 장비 / 80만 = 금괴 · 보석 · 물고기 · 나무(넷이 똑같이) / 나머지 = 기타 목록(MINE_RELIC_POOL -- 증표 · 조준경 포함)
+            int roll = RND.nextInt(1_000_000);
             String code = null, name; int qty = 1;
             boolean jack = false, gearHit = false;
-            if (roll < 1 || roll < MINE_RELIC_GEAR_P100K) {
+            if (roll < MINE_RELIC_PRIMAL_P1M) {
+                Map<String, Integer> gi = mineItems(userName);
+                if (gi.getOrDefault(MINE_ITEM_PRIMAL2, 0) < 1 && RND.nextBoolean()) { dao.upsertMineItem(userName, MINE_ITEM_PRIMAL2, 1); name = MINE_PRIMAL2_NAME; }
+                else { code = S5MineMap.PRIMAL_GEM_CODE; dao.addUserOre(userName, code, 1); name = S5MineMap.PRIMAL_GEM_NAME; }
+                jack = true;
+            } else if (roll < MINE_RELIC_PRIMAL_P1M + MINE_RELIC_TOPGEAR_P1M + MINE_RELIC_GEAR_P1M) {
                 Map<String, Integer> gi = mineItems(userName);
                 List<MineWeapon> all = new ArrayList<>();
                 for (MineWeapon[] arr : new MineWeapon[][] { MINE_WEAPONS, MINE_ARMORS }) for (MineWeapon w : arr) if (!mineNoRandomDrop(w.code)) all.add(w);
                 MineWeapon dw; int g;
-                if (roll < 1) { // 좋은 장비
+                if (roll < MINE_RELIC_PRIMAL_P1M + MINE_RELIC_TOPGEAR_P1M) { // 좋은 장비
                     int top = 0; for (MineWeapon w : all) top = Math.max(top, w.lv);
                     List<MineWeapon> best = new ArrayList<>(); for (MineWeapon w : all) if (w.lv >= top - 10) best.add(w);
                     dw = best.get(RND.nextInt(best.size())); g = dw.maxGrade; jack = true;
@@ -9427,12 +9436,25 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 mineGearGrant(userName, gi, dw, g, gm, out);
                 name = MINE_GRADE_KO[Math.min(g, MINE_GRADE_KO.length - 1)] + " " + dw.name; gearHit = true;
                 out.put("relicGear", gm.toString().trim());
+            } else if (roll < MINE_RELIC_PRIMAL_P1M + MINE_RELIC_TOPGEAR_P1M + MINE_RELIC_GEAR_P1M + MINE_RELIC_COMMON_P1M) {
+                int c4 = RND.nextInt(4);
+                if (c4 == 0) { code = S5MineMap.BAR_CODES[3]; qty = 2 + RND.nextInt(3); }
+                else if (c4 == 1) { code = S5MineMap.GEM_CODES[RND.nextInt(S5MineMap.GEM_CODES.length)]; qty = S5MineMap.GEM_CODES[S5MineMap.GEM_DIAMOND].equals(code) ? 1 : 2 + RND.nextInt(3); }
+                else if (c4 == 2) { code = S5MineMap.WOOD_CODE; qty = 5 + RND.nextInt(6); }
+                if (code != null) { dao.addUserOre(userName, code, qty); name = mineCodeName(code); }
+                else { // 물고기(보석 물고기 빼고) 1~3마리
+                    List<HashMap<String, Object>> fa = new ArrayList<>();
+                    for (HashMap<String, Object> f : dao.selectS55FishAll()) if (intVal(f.get("FISH_ID"), 0) < MINE_GEM_FISH_ID0) fa.add(f);
+                    HashMap<String, Object> f = fa.get(RND.nextInt(fa.size()));
+                    qty = 1 + RND.nextInt(3);
+                    for (int i = 0; i < qty; i++) dao.upsertS55FishInv(userName, intVal(f.get("FISH_ID"), 0));
+                    name = "🐟 " + strVal(f.get("FISH_NAME"), "물고기");
+                }
             } else {
                 String[] pk = MINE_RELIC_POOL.get(RND.nextInt(MINE_RELIC_POOL.size()));
                 code = pk[0]; qty = Integer.parseInt(pk[1]) + (Integer.parseInt(pk[2]) > 0 ? RND.nextInt(Integer.parseInt(pk[2]) + 1) : 0);
                 name = mineCodeName(code);
                 dao.addUserOre(userName, code, qty);
-                jack = S5MineMap.PRIMAL_GEM_CODE.equals(code);
             }
             if (jack && MINE_ELF_OPEN) mineGossipAdd(mineNick(userName) + " 님이 엘프 고고학자에게 고대 유물을 감정받아 " + name + "을(를) 얻었대요!");
             int left = mineOreHave(userName).getOrDefault(S5MineMap.RELIC_CODE, 0);
