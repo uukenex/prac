@@ -8522,22 +8522,19 @@ var TowerMine = (function () {
   var HARM_NOTE = { 1: '', 2: '', 3: '베히모스의 진주목걸이를 함께 끼면 물 회오리는 절반이 아닌 진주목걸이 피해로 돌아요.', 4: '', 5: '', 6: '불 회오리는 하피의 둥지 나무에 불을 붙여요.', 7: '', 8: '' };
   var ELUP_EL = { 6: 1, 4: 1, 7: 1 }; // 속성 강화사(진 심장)로 올릴 수 있는 속성
   function josaBat(w) { var ch = String(w || '').charCodeAt(String(w || '').length - 1); return ch >= 0xAC00 && ch <= 0xD7A3 && (ch - 0xAC00) % 28 !== 0; }
+  // [2026-12-09] 같은 날 "공격 시 2.5% 확률로 대상 몬스터 최대 체력의 0.5% 불 속성 공격 -- 이런 식으로" -- 켜진 속성마다 한 줄씩 짧게
   function harmElLines(p, mask) {
     var cannon = p === 0 || p === 2, out = '';
     for (var e = 1; e <= 8; e++) {
       if (!(mask & (1 << e))) continue;
-      var c = TS_CANNON_COL[e] || '#fff', nm = ELEM_NAME[e], fx = HARM_FX[e][cannon ? 0 : 1], fxJ = fx + (josaBat(fx) ? '이' : '가');
-      var t = cannon
-        ? '공격이 맞을 때마다 <b>2.5%</b> 확률로 하늘에서 ' + fxJ + ' 떨어져요. 맞은 몬스터 최대 체력의 <b>0.5%</b>를 ' + nm + ' 피해로 줘요(보스류는 그 20% = 0.1%, 해적왕은 1%만).'
-          + ' 켜진 다른 속성과는 따로 굴러서, 한 번 공격에 여러 속성이 함께 터질 수도 있어요.'
-        : '공격할 때 <b>' + 20 + '%</b>(쌍격의 장갑 <b>40%</b>) 확률로 내 둘레 8칸을 ' + fxJ + ' 휘돌아요. 맞은 몬스터마다 최대 체력의 <b>0.5%</b>를 ' + nm + ' 피해로 줘요(보스류는 그 20%).'
-          + ' 진 ' + nm + '의 갑주 · 반지를 함께 끼면 이 속성은 절반이 아닌 온전한 피해(1%)로 돌아요.';
-      t += ' ' + nm + ' 피해 배율(진 ' + nm + ' 장비 세트' + (ELUP_EL[e] ? ' · 속성 강화사 ' + nm + ' 단계' : '') + ')이 그대로 곱해지고, 몬스터 상성(약점)은 따지지 않아요.' + (HARM_NOTE[e] ? ' ' + HARM_NOTE[e] : '');
-      out += '<div style="margin-top:6px;padding:6px 8px;border-left:3px solid ' + c + ';background:' + c + '14;border-radius:4px;font-size:11px;line-height:1.55;font-weight:500;color:#eee">'
-        + '<b style="color:' + c + ';font-size:12px">' + ELEM_ICON[e] + ' ' + nm + ' -- ' + fx + '</b><br>' + t + '</div>';
+      var c = TS_CANNON_COL[e] || '#fff';
+      out += '<div style="margin-top:3px;padding-left:6px;border-left:3px solid ' + c + ';font-size:11px;font-weight:600;color:#eee">' + ELEM_ICON[e] + ' '
+        + (cannon ? '공격 시 2.5% 확률로 대상 몬스터 최대 체력의 0.5% <b style="color:' + c + '">' + ELEM_NAME[e] + ' 속성</b> 공격'
+          : '공격 시 20%(쌍격의 장갑 40%) 확률로 둘레 8칸 몬스터 최대 체력의 0.5% <b style="color:' + c + '">' + ELEM_NAME[e] + ' 속성</b> 회오리') + '</div>';
     }
-    return out ? '<div class="mine-smith-say" style="margin-top:6px">📜 <b>켜진 속성 설명</b>' + out + '</div>' : '';
+    return out ? '<div class="mine-smith-say" style="margin-top:6px">📜 <b>켜진 속성</b>' + out + '<small style="display:block;margin-top:4px;opacity:.75">보스류는 피해 20%</small></div>' : '';
   }
+
   function harmonyPopHtml(slotId) {
     var hp = null; HARM_P.forEach(function (q) { if (q.slot === slotId) hp = q; }); if (!hp) return '';
     var f = harmInfo(hp); if (!f.has && f.cnt < 2) return '';
