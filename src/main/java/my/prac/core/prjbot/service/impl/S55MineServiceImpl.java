@@ -2443,7 +2443,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** 가시를 k번 밟았다 -- 체력을 깎고 out(있으면)에 combat / spikeDmg. */
     void mineTwSpikeHit(String userName, HashMap<String, Object> row, Map<String, Integer> items, TwRun run, int k, long now, HashMap<String, Object> out) {
         k = Math.min(k, MINE_TW_SPIKE_MAX - run.spike);
-        if (k <= 0) return;
+        if (k <= 0 || mineReviveInvul(userName, now)) return; // [2026-12-09] 부활 1초 무적
         int lv = mineLv(row), lock = items.getOrDefault(MINE_ITEM_HP_LOCK, 0), rb = mineRebirth(items);
         long exp = Math.max(0, longOf(row.get("M_EXP"), 0L));
         int hpNow = mineHpNow(row, now, lock, rb), cut = Math.max(1, (int) Math.round(mineHpMax(lv, rb) * MINE_TW_SPIKE_PCT)) * k, nh = Math.max(1, hpNow - cut);
@@ -5451,8 +5451,15 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
 
     /** 쓰러짐 안내의 뒷부분 -- "<곳> 깨어났어요." 또는 월드보스 싸움터면 "10초 뒤 그 자리에서 다시 일어나요.". */
+    // [2026-12-09] "부활하면 부활 후 1초간 무적, 부활 시 풀체력(잠긴 체력만큼)" -- 일어나는 시각(그 자리 10초 대기면 그 끝, 아니면 바로) + MINE_REVIVE_INV_MS까지
+    //  어떤 피해도 받지 않는다(광전사 불굴 무적과 같은 자리에서 막는다: 전투 턴 · 반격 · 환경 피해 · 탑 가시). 체력은 쓰러질 때 잠금을 올린 최대 체력으로 채운다(mineHpCapN).
+    static final long MINE_REVIVE_INV_MS = 1_000L;
+    static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_REVIVE_INV = new java.util.concurrent.ConcurrentHashMap<>();
+    static boolean mineReviveInvul(String userName, long now) { Long u = userName == null ? null : MINE_REVIVE_INV.get(userName); if (u == null) return false; if (now < u) return true; MINE_REVIVE_INV.remove(userName, u); return false; }
+    static boolean mineInvul(String userName, long now) { return mineBerserkInvul(userName, now) || mineReviveInvul(userName, now); }
     String mineRespawnMsg(String userName, Map<String, Integer> items, long now) {
         String w = mineRespawn(userName, items, now);
+        MINE_REVIVE_INV.put(userName, Math.max(now, mineWbDownUntil(userName, now)) + MINE_REVIVE_INV_MS);
         return mineWbDownUntil(userName, now) > 0 ? "10초 뒤 그 자리에서 다시 일어나요." : w + " 깨어났어요.";
     }
     /** 쓰러졌을 때 깨어나는 곳으로 옮기고 그곳 이름을 돌려준다(성당에서 기도했으면 왕도 성당, 아니면 평원 마을). */
@@ -5989,7 +5996,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (mg[4] > 0) out.put("levelUp", (int) mg[4]);
         }
         if (healed > 0) { hp = mineHealTo(hp, healed, lv, lock, rb); out.put("healed", healed); } // [2026-10-28] 재생의 장갑
-        if (dmgSum > 0 && mineBerserkInvul(userName, now)) { dmgSum = 0; out.put("berserkInv", true); } // [2026-11-20] 광전사 불굴 -- 무적 중
+        if (dmgSum > 0 && mineInvul(userName, now)) { dmgSum = 0; out.put("berserkInv", true); } // [2026-12-09] + 부활 1초 무적 // [2026-11-20] 광전사 불굴 -- 무적 중
         if (dmgSum > 0) {
             if (mineVeinBreak(userName)) out.put("veinBroken", true); // [2026-10-28] 설산 동굴 -- 맞으면 연속 채광이 끊긴다
             boolean wyrm = mineWyrmSkinOn(items); int hp0 = hp; // [2026-11-23] 거룡의 피부조각 -- 받는 피해 -20%, 즉사 방지
@@ -8388,7 +8395,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             counter = mineCoatHit(items, counter); // [2026-10-26] 방한 외투 -- 받는 피해 2배([2026-10-28] 갑옷 1.5배)
             counter = mineLvTake(counter, lv, mineFoeLv(type, userName)); // [2026-11-24] 레벨 차이 받는 피해 감소
             if (counter > 0 && mineWyrmSkinOn(items)) counter = Math.max(1, (int) Math.round(counter * mineWyrmTake(items))); // [2026-12-06] 재련 // [2026-11-23] 거룡의 피부조각
-            if (counter > 0 && mineBerserkInvul(userName, now)) { counter = 0; out.put("berserkInv", true); } // [2026-11-20] 광전사 불굴 -- 무적 중
+            if (counter > 0 && mineInvul(userName, now)) { counter = 0; out.put("berserkInv", true); } // [2026-12-09] + 부활 1초 무적 // [2026-11-20] 광전사 불굴 -- 무적 중
             if (counter > 0 && mineVeinBreak(userName)) out.put("veinBroken", true); // [2026-10-28] 설산 동굴 -- 반격에 맞아도 끊긴다
             if (counter > 0 && MINE_ITEM_REGEN_GLOVES.equals(mineGloveCode(items))) mineHealAdd(userName, (int) Math.round(counter * mineRegenPct(items)), now); // [2026-10-28] 재생의 장갑
             int hpc0 = hp;
@@ -14911,7 +14918,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (gustDmg > 0) out.put("gustDmg", gustDmg);
         if (coldDmg + bzDmg + fireDmg + gasDmg + heatDmg + lavaDmg + shockDmg + stormDmg + gustDmg + undeadDmg + landDmg + breathDmg <= 0) return out;
         int envDmg = coldDmg + bzDmg + fireDmg + gasDmg + heatDmg + lavaDmg + shockDmg + stormDmg + gustDmg + undeadDmg + landDmg + breathDmg;
-        if (mineBerserkInvul(userName, now)) { out.put("berserkInv", true); return out; } // [2026-11-20] "광전사 불굴을 모든 피해에" -- 무적 중엔 환경 피해(한기/눈보라/더위/용암/전기/불벼락/가스/돌풍)도 없음
+        if (mineInvul(userName, now)) { out.put("berserkInv", true); return out; } // [2026-12-09] + 부활 1초 무적 // [2026-11-20] "광전사 불굴을 모든 피해에" -- 무적 중엔 환경 피해(한기/눈보라/더위/용암/전기/불벼락/가스/돌풍)도 없음
         if (shockDmg > 0) out.put("shockDmg", shockDmg);
         if (stormDmg > 0) out.put("stormDmg", stormDmg);
         boolean save = mineHpFlushDue(row, now) || mineHpNow(row, now, lock, rb) - envDmg <= 0; // [2026-11-03] 체력만 바뀌면 메모리에, 쓰러지거나 15초마다 DB
