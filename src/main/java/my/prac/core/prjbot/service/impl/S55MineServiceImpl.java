@@ -14423,7 +14423,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     int tx = wp.x + dx, ty = wp.y + dy;
                     if (Math.abs(dx) <= 2 && Math.abs(dy) <= 2) continue; // 워프 포인트(3x3) 바로 옆은 비운다
                     if (!mineFeastFits(c, tx, ty, -1, -1)) continue;
-                    Feast f = new Feast(MINE_FEAST_SEQ.incrementAndGet(), c.id, tx, ty, 1 + made, MINE_FEAST_PCT, false, now + MINE_FEAST_MS, "왕도 주방장", "패치 기념");
+                    boolean gr = RND.nextInt(100) < MINE_FEAST_GREAT_PCT; // [2026-12-09] 같은 날 "각자 랜덤 -- 겹쳐도 되고 대성공도"
+                    Feast f = new Feast(MINE_FEAST_SEQ.incrementAndGet(), c.id, tx, ty, 1 + RND.nextInt(4), gr ? MINE_FEAST_PCT * 3 / 2 : MINE_FEAST_PCT, gr, now + MINE_FEAST_MS, "왕도 주방장", "패치 기념");
                     MINE_FEASTS.put(f.id, f);
                     made++;
                 }
