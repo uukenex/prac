@@ -7426,7 +7426,6 @@ var TowerMine = (function () {
     { id: 'elfvillage', name: '엘프 마을 엘루안 🧝', x: 0, y: 0, fill: '#9ac86a', ink: '#14300a', town: true },
     { id: 'greatdesert', name: '거대한 사막 🦂', x: 0, y: 0, fill: '#d8a850', ink: '#3b2a10' },
     { id: 'desertdock', name: '사막 나루터', x: 0, y: 0, fill: '#3a6a8a', ink: '#f0f8ff', w: 76 },
-    { id: 'sandruin', name: '모래에 묻힌 유적 🏺', x: 0, y: 0, fill: '#a8884a', ink: '#2a1d10' },
     { id: 'northsea', name: '윤슬항 북쪽 바다 ☠️', x: 0, y: 0, fill: '#1f4a7a', ink: '#fff' },
     { id: 'searoad', name: '바닷길 🫧', x: 0, y: 0, fill: '#2a7a9a', ink: '#f0fbff' },
     { id: 'yonggung', name: '용궁 🐢', x: 0, y: 0, fill: '#b8402a', ink: '#fff4dc', town: true },
@@ -7451,9 +7450,9 @@ var TowerMine = (function () {
     { id: 'desert', name: '🏜️ 사막·왕도', vh: 460, tx: 226, // [2026-11-20] 왕도 축소도(실제 맵 그림)가 들어가게 왕도 둘레를 넓혔다
       nodes: [['ruins', 160, 30], ['royalroad', 160, 100], ['@snowtown', 268, 100, 'snow', '❄️ 설산 마을 ▶'], ['city', 160, 195], ['westroad', 44, 195], ['forestmaze', 44, 120], ['harpynest', 44, 50], ['harpyferry', -64, 50], ['steppe', 160, 295], ['desert', 160, 365],
         ['antnest', 44, 365], ['pyramid', 44, 435], ['@plain', 172, 435, 'plain', '🌾 평원 ▼'], ['sqden1', -64, 120], ['pyramidb', -64, 435],
-        ['elfvillage', -64, 290], ['greatdesert', -190, 290], ['desertdock', -310, 290], ['sandruin', 272, 290], ['northsea', -470, 210]], // [2026-12-08] 북쪽 사막 서쪽 끝 -> 엘프 마을 -> 거대한 사막 -> 사막 나루터 -> (배) 북쪽 바다, 북쪽 사막 유적 // [2026-12-01] 비밀의 숲(미궁 옆), 피라미드 지하(개미굴 아래)
+        ['elfvillage', -64, 290], ['greatdesert', -190, 290], ['desertdock', -310, 290], ['northsea', -470, 210]] /* [2026-12-09] 유적지는 전체 지도에서 뺌(발굴로만 들어간다) */, // [2026-12-08] 북쪽 사막 서쪽 끝 -> 엘프 마을 -> 거대한 사막 -> 사막 나루터 -> (배) 북쪽 바다, 북쪽 사막 유적 // [2026-12-01] 비밀의 숲(미궁 옆), 피라미드 지하(개미굴 아래)
       links: [['royalroad', 'ruins'], ['royalroad', '@snowtown'], ['royalroad', 'city'], ['city', 'westroad'], ['westroad', 'forestmaze'], ['forestmaze', 'harpynest'], ['harpynest', 'harpyferry'], ['city', 'steppe'], ['steppe', 'desert'], ['desert', 'antnest', 'fall', '🕳️'], ['antnest', 'pyramid'], ['desert', '@plain'], ['forestmaze', 'sqden1'], ['antnest', 'pyramidb'],
-        ['desert', 'elfvillage'], ['elfvillage', 'greatdesert'], ['greatdesert', 'desertdock'], ['desertdock', 'northsea', 'sea', '⛵'], ['harpyferry', 'northsea', 'sea', '⛵'], ['desert', 'sandruin', 'fall', '🏺']] },
+        ['desert', 'elfvillage'], ['elfvillage', 'greatdesert'], ['greatdesert', 'desertdock'], ['desertdock', 'northsea', 'sea', '⛵'], ['harpyferry', 'northsea', 'sea', '⛵']] },
     { id: 'snow', name: '❄️ 설원·설산', vh: 420,
       nodes: [['snowpeak', 160, 30], ['snowroad', 160, 90], ['snowtown', 160, 150], ['@royal', 46, 150, 'desert', '🏰 왕도 ◀'], ['snowcave', 272, 160], ['snowcave2', 272, 220], ['snow3', 160, 210], ['snow2', 160, 270], ['snow1', 160, 330],
         ['north', 160, 390], ['@beach2', 276, 390, 'plain', '⛵ 바닷가']],
