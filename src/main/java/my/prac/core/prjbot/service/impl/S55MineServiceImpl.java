@@ -15954,6 +15954,14 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** [2026-10-28] 🎒 장비 창 -- 칸(반지/옷/장갑)마다 가진 장비와 끼고 있는지. 없으면 그 칸은 빈 목록. */
     /** [2026-11-20] 무기/갑옷을 레벨 높은 순으로(같으면 원래 순서). */
     static List<MineWeapon> mineByLvDesc(MineWeapon[] l) { List<MineWeapon> c = new ArrayList<>(java.util.Arrays.asList(l)); c.sort((p, q) -> Integer.compare(q.lv, p.lv)); return c; }
+    /** [2026-12-09] 장비 줄의 장착 레벨(정렬용) -- 무기 · 갑옷은 그 레벨, 진 장비 · 조화의 장갑 MINE_TS_LV, 베히모스 장갑 · 목걸이 MINE_WB_ACC_LV, 나머지 0. */
+    static int mineEquipLv(String code) {
+        MineWeapon w = mineWeaponOf(code); if (w == null) w = mineArmorOf(code);
+        if (w != null) return w.lv;
+        if (mineTsCode(code) || MINE_ITEM_HARMONY_GLOVES.equals(code)) return MINE_TS_LV;
+        if (MINE_ITEM_BH_ORB.equals(code) || MINE_ITEM_BH_PEARL.equals(code)) return MINE_WB_ACC_LV;
+        return 0;
+    }
     static List<HashMap<String, Object>> mineEquipList(Map<String, Integer> items) {
         List<HashMap<String, Object>> out = new ArrayList<>();
         int ring = items.getOrDefault(MINE_ITEM_RING_SLOT, 0);
@@ -16030,6 +16038,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             boolean dim = MINE_ITEM_DETECT_PICK.equals(g.code) && mineDetectDim(items);
             out.add(mineEquipRow("tool", g.code, g.name, (dim ? "🌑 빛을 잃음(" + mineDetectLeft(items) + " 뒤 회복) · " : "") + g.effect[t - 1], pick == minePickSlotOf(g.code)));
         }
+        for (HashMap<String, Object> r : out) r.put("lv", mineEquipLv(String.valueOf(r.get("code")))); // [2026-12-09] "장비들은 Lv 높은 순" -- 화면이 이 값으로 정렬
+
         return out;
     }
 
