@@ -8115,9 +8115,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             } else {
                 int wbB = s.hp; // [2026-11-15] 월드보스 기여도
                 s.hp -= dmg;
-                if (auraRange > 0) { auraMain = mineAuraMainHits(userName, map, type, hitCell, x, y, dir, auraRange, aura, atkBase, vul); for (int[] h : auraMain) s.hp -= h[1]; } // [2026-11-04] 검기 속성 피해
-                if (MINE_ITEM_BH_ORB.equals(mineGloveCode(items)) && s.hp > 0 && RND.nextInt(100) < MINE_BH_ORB_PCT) { double omul = mineWbrUniq(items, MINE_ITEM_BH_ORB) * mineTsElMul(items)[S5MineMobs.EL_WATER]; int odm = mob.type == S5MineMobs.WB_BOSS_TYPE ? (int) Math.round(MINE_BH_ORB_DMG * omul * (mineWbBh() ? MINE_BH_ORB_SELF_TAKEN : 1)) /* [2026-12-08] 베히모스는 물대포 50% 면역 */ : mineProcDmg(type, mobMax, omul); /* [2026-12-07] 최대 체력 1% */ /* [2026-12-07] 물 세트 속성 피해 */ /* [2026-12-06] 재련 */ s.hp -= odm; out.put("waterCannon", odm); } // [2026-11-23] 베히모스의 수정구슬 -- 공중 물대포(물 속성 고정 20만)
-                if (s.hp > 0 && mob.type != S5MineMobs.WB_BOSS_TYPE) { List<int[]> tsc = mineTsCannon(items, type, mobMax); if (!tsc.isEmpty()) { for (int[] q : tsc) s.hp -= q[0]; out.put("tsCannon", tsc); } } // [2026-12-07] 진 검 · 장갑 -- 그 속성 포격
+                if (auraRange > 0) { auraMain = mineAuraMainHits(userName, map, type, hitCell, x, y, dir, auraRange, aura, atkBase, vul); for (int[] h : auraMain) { if (mob.type == S5MineMobs.PIRATE_TYPE) h[1] = Math.max(1, h[1] * MINE_PK_EL_TAKEN / 100); s.hp -= h[1]; } } // [2026-11-04] 검기 속성 피해 // [2026-12-09] 해적왕 속성 피해 90% 면역
+                if (MINE_ITEM_BH_ORB.equals(mineGloveCode(items)) && s.hp > 0 && RND.nextInt(100) < MINE_BH_ORB_PCT) { double omul = mineWbrUniq(items, MINE_ITEM_BH_ORB) * mineTsElMul(items)[S5MineMobs.EL_WATER]; int odm = mob.type == S5MineMobs.WB_BOSS_TYPE ? (int) Math.round(MINE_BH_ORB_DMG * omul * (mineWbBh() ? MINE_BH_ORB_SELF_TAKEN : 1)) /* [2026-12-08] 베히모스는 물대포 50% 면역 */ : mineProcDmg(type, mobMax, omul); /* [2026-12-07] 최대 체력 1% */ /* [2026-12-07] 물 세트 속성 피해 */ /* [2026-12-06] 재련 */ if (mob.type == S5MineMobs.PIRATE_TYPE) odm = Math.max(1, odm * MINE_PK_EL_TAKEN / 100); /* [2026-12-09] 해적왕 속성 피해 90% 면역 */ s.hp -= odm; out.put("waterCannon", odm); } // [2026-11-23] 베히모스의 수정구슬 -- 공중 물대포(물 속성 고정 20만)
+                if (s.hp > 0 && mob.type != S5MineMobs.WB_BOSS_TYPE) { List<int[]> tsc = mineTsCannon(items, type, mobMax); if (!tsc.isEmpty()) { for (int[] q : tsc) { if (mob.type == S5MineMobs.PIRATE_TYPE) q[0] = Math.max(1, q[0] * MINE_PK_EL_TAKEN / 100); s.hp -= q[0]; } out.put("tsCannon", tsc); } } // [2026-12-07] 진 검 · 장갑 -- 그 속성 포격
                 if (mob.type == S5MineMobs.WB_BOSS_TYPE) s.hp = mineWbApply(userName, wbB, wbB - Math.max(0, s.hp), now, true); // [2026-11-15] 몫으로 바꿔 깎는다
                 mineKrkFloor(s, now); // [2026-11-19] 기믹 전엔 크라켄 50% 아래로 안 내려간다
                 if (s.hp > 0 && MINE_ITEM_TWIN_GLOVES.equals(mineGloveCode(items)) && !type.dummy && !type.sim && mob.type != S5MineMobs.WB_BOSS_TYPE && mob.type != S5MineMobs.KRAKEN_TYPE && RND.nextInt(100) < mineTwinStunPct(items)) { // [2026-11-20] 쌍격의 장갑 -- 2초 기절
@@ -15493,6 +15493,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int mx = s != null ? s.fx : m.x, my = s != null ? s.fy : m.y;
         return S5MineMap.inGunZone(map.id, mx, my);
     }
+    static final int MINE_PK_EL_TAKEN = 10; // [2026-12-09] "해적왕에게 속성 데미지 90% 면역" -- 검기 · 수정구슬 물대포 · 진 장비 포격은 10%만
     static final String MINE_GUN_ZONE_MSG = "💣 북쪽 바다에선 화포선의 화포만 쏠 수 있어요.";
     /** 몬스터 처치 재료 -- 북쪽 바다(해적의 화약) / 가라앉은 왕국 1~3층(용궁 산호 판자). */
     void mineShipPartDrop(String userName, S5MineMap map, S5MineMobs.Type t, StringBuilder msg, List<HashMap<String, Object>> drops) {
