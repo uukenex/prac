@@ -327,6 +327,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
 
     /** 지금 주기의 맵이 준비됐으면 null, 리셋 중이면 안내 응답. 주기가 바뀌었으면 리셋을 시작한다. */
     HashMap<String, Object> mineGate() {
+        if (minePatchDownAt > 0 && System.currentTimeMillis() >= minePatchDownAt) { // [2026-12-09] "/패치 -- 30초 뒤 서버 다운, 다시 들어와도 '서버가 다운 중입니다'" (배포로 서버가 다시 켜지면 저절로 풀린다 -- 메모리)
+            HashMap<String, Object> dn = new HashMap<>();
+            dn.put("ok", false); dn.put("resetting", true); dn.put("down", true);
+            dn.put("error", MINE_PATCH_DOWN_MSG); dn.put("message", MINE_PATCH_DOWN_MSG);
+            return dn;
+        }
         minePickRefill(); // [2026-10-24] 그날 아직 0시 내구도 회복을 안 했으면(서버가 0시에 꺼져 있었던 경우)
         mineRescaleOnce(); // [2026-10-28] 다운스케일 경험치 1회 변환
         mineRbMigrateOnce(); // [2026-11-27] 환생 축약 1회 변환
@@ -14332,8 +14338,35 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         m.put("ef", ef); m.put("name", MINE_FEAST_NAME[ef]); m.put("icon", MINE_FEAST_ICON[ef]); m.put("pct", items.getOrDefault(MINE_ITEM_FEAST_PCT, 0)); m.put("until", until);
         return m;
     }
+    /** [2026-12-09] "패치로 만찬이 없어지니, 패치가 끝나면 왕도 워프 게이트 둘레에 만찬 4개" -- 서버가 켜진 뒤 처음 만찬 목록을 볼 때 한 번(네 가지 효과 하나씩). */
+    static volatile boolean MINE_FEAST_BOOT = false;
+    static void mineFeastBoot(long now) {
+        if (MINE_FEAST_BOOT) return;
+        synchronized (MINE_FEASTS) {
+            if (MINE_FEAST_BOOT) return;
+            MINE_FEAST_BOOT = true;
+            try {
+                S5MineMap c = S5MineMap.get(S5MineMap.CITY);
+                S5MineMap.Waypoint wp = null;
+                for (S5MineMap.Waypoint w : S5MineMap.waypoints()) if (S5MineMap.CITY.equals(w.map)) { wp = w; break; }
+                if (c == null || wp == null) return;
+                int made = 0;
+                for (int r = 2; r <= 7 && made < 4; r++) for (int dy = -r; dy <= r && made < 4; dy++) for (int dx = -r; dx <= r && made < 4; dx++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) != r) continue;
+                    int tx = wp.x + dx, ty = wp.y + dy;
+                    if (Math.abs(dx) <= 2 && Math.abs(dy) <= 2) continue; // 워프 포인트(3x3) 바로 옆은 비운다
+                    if (!mineFeastFits(c, tx, ty, -1, -1)) continue;
+                    Feast f = new Feast(MINE_FEAST_SEQ.incrementAndGet(), c.id, tx, ty, 1 + made, MINE_FEAST_PCT, false, now + MINE_FEAST_MS, "왕도 주방장", "패치 기념");
+                    MINE_FEASTS.put(f.id, f);
+                    made++;
+                }
+                System.out.println("[광산] 패치 기념 만찬 " + made + "개 -- 왕도 워프 게이트 둘레");
+            } catch (Exception e) { System.out.println("[광산] 패치 기념 만찬 실패: " + e.getMessage()); }
+        }
+    }
     /** 이 맵의 만찬(끝난 것은 지운다) -- {id, x, y, ef, name, icon, pct, great, left, until, cook, fish, ate(내가 먹었는지)}. */
     static List<HashMap<String, Object>> mineFeastList(String mapId, String userName, long now) {
+        mineFeastBoot(now); // [2026-12-09]
         List<HashMap<String, Object>> l = new ArrayList<>();
         if (MINE_FEASTS.isEmpty() || mapId == null) return l;
         for (Feast f : MINE_FEASTS.values()) {
@@ -16691,7 +16724,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         List<HashMap<String, Object>> others = new ArrayList<>();
         out.put("others", others);
         if (!mineAccess(userName) || mapId == null || mapId.isEmpty()) return out;
-        MINE_REQ_MAP.set(mapId); // [2026-12-07] 각성 전투 장소
+        if (minePatchDownAt > 0 && now >= minePatchDownAt) { out.put("resetting", true); out.put("down", true); out.put("message", MINE_PATCH_DOWN_MSG); out.put("error", MINE_PATCH_DOWN_MSG); return out; } // [2026-12-09] /패치 -- 다운
         if (S5MineMap.isAwkCopy(mapId)) { HashMap<String, Object> ko = mineAwkKick(userName, mapId, x, y, now, out); if (ko != null) return ko; } // [2026-12-07] 끝나면 원래 맵으로
         if (S5MineMap.DEMON_VILLAGE.equals(mapId)) { // [2026-11-17] 마계 마을 -- 3초가 지나면 요새 도시로
             Long va = MINE_VILLAGE_AT.get(userName);
@@ -16896,7 +16929,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (am != null) wn.put("a", mineArmorerMaps()[(int) am[0]]); else if (mineArmorerBackAt > now) wn.put("ab", mineArmorerBackAt);
             out.put("wn", wn);
         }
-        if (minePatchId > 0) { out.put("patchId", minePatchId); out.put("patchText", minePatchText); } // [2026-10-28] 패치 전 공지
+        if (minePatchId > 0) { out.put("patchId", minePatchId); out.put("patchText", minePatchText); if (minePatchDownAt > 0) { out.put("patchDownAt", minePatchDownAt); out.put("patchDownMs", MINE_PATCH_DOWN_MS); } } // [2026-10-28] 패치 전 공지 // [2026-12-09] 다운 시각
         String rw = MINE_SHRINE_REWARD_MSG.remove(userName); // [2026-10-28] 닌자 두목을 함께 쓰러뜨린 보상 소식 -- 전투 중이 아니어도 1초 위치 알림으로 받는다
         if (rw != null) { out.put("rewardMsg", rw); if (MINE_REWARD_FX.remove(userName)) out.put("rewardFx", true); } // [2026-11-26] 전설 이상 -- 빛줄기
         out.put("feasts", mineFeastList(mapId, userName, now)); // [2026-12-08] 이 맵에 차려진 만찬
@@ -17020,7 +17053,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return out;
     }
     static volatile long minePatchId = 0;
-    static final String MINE_PATCH_DEFAULT = "곧 패치가 시작됩니다.";
+    static final String MINE_PATCH_DEFAULT = "30초 뒤 서버가 다운됩니다.";
+    // [2026-12-09] "/패치 -- 인게임에 '30초 뒤 서버가 다운됩니다', 화면 위 게이지가 줄고 30초 뒤 종료, 다시 들어와도 '서버가 다운 중입니다'" -- 다운 시각(메모리, 배포하면 0)
+    static volatile long minePatchDownAt = 0;
+    static final long MINE_PATCH_DOWN_MS = 30_000L;
+    static final String MINE_PATCH_DOWN_MSG = "🔧 서버가 다운 중입니다. 패치가 끝나면 다시 들어와 주세요.";
 
     @Override
     public String setMinePatchNotice(String userName, String text) {
@@ -17029,16 +17066,18 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if ("끄기".equals(text.trim())) {
             minePatchId = 0;
             minePatchText = "";
-            return "📢 패치 공지를 내렸어요.";
+            minePatchDownAt = 0;
+            return "📢 패치 공지를 내렸어요. (서버 다운 예고도 취소)";
         }
         String body = text.trim().replace(" / ", "\n");
         minePatchText = body.length() > 300 ? body.substring(0, 300) : body;
         minePatchId = System.currentTimeMillis();
+        minePatchDownAt = minePatchId + MINE_PATCH_DOWN_MS; // [2026-12-09] 30초 뒤 다운
         long now = minePatchId;
         // [2026-11-19] "리턴 메시지가 너무 길어 -- 누구 접속자가 있는지만 말해 주고 패치공지완료로" -- 지금 광산에 있는 사람 닉네임만
         List<String> on = new ArrayList<>();
         for (Object[] o : mineOnlineNow(now)) { int st = (Integer) o[1]; on.add(mineNick((String) o[0]) + (st == 1 ? "(멈춤 " + o[2] + "초)" : st == 2 ? "(로딩 중)" : "")); } // [2026-11-25] 로딩 중/창 내림도
-        return (on.isEmpty() ? "접속자 없음" : "접속자 " + on.size() + "명: " + String.join(", ", on)) + "\n패치공지완료";
+        return (on.isEmpty() ? "접속자 없음" : "접속자 " + on.size() + "명: " + String.join(", ", on)) + "\n패치공지완료 (30초 뒤 광산 접속 차단 -- 배포 후 풀림, /패치 끄기로 취소)";
     }
 
     /** 광산을 나갈 때 -- 다른 유저 화면에서 바로 사라지게. */

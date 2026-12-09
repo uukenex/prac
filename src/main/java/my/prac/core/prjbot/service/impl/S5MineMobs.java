@@ -1036,19 +1036,11 @@ public final class S5MineMobs {
             boolean near = Math.abs(x - m.spawnX) + Math.abs(y - m.spawnY) < 12;
             for (S5MineMap.Portal p : m.portals) if (Math.abs(x - p.x) + Math.abs(y - p.y) < 12) near = true;
             if (near) continue;
-            int roll = r.nextInt(100), type = roll < 34 ? SEA_OCTO : roll < 60 ? SEA_RAY : roll < 88 ? SEA_SHARK : SEA_WHALE;
-            int n = type == SEA_RAY || type == SEA_SHARK ? 2 + r.nextInt(2) : 1;
-            for (int k = 0; k < n; k++) {
-                int mx = x + (k == 0 ? 0 : r.nextInt(5) - 2), my = y + (k == 0 ? 0 : r.nextInt(5) - 2);
-                if (!seaCell(t, mx, my) || taken[my][mx] || (mx >= z[0] - 2 && mx <= z[2] + 2 && my >= z[1] - 2 && my <= z[3] + 2)) continue;
-                taken[my][mx] = true;
-                List<Integer> cells = new ArrayList<>();
-                cells.add(my * m.w + mx);
-                for (int[] dv : new int[][] { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } }) if (seaCell(t, mx + dv[0], my + dv[1])) cells.add((my + dv[1]) * m.w + mx + dv[0]);
-                int[] ca = new int[cells.size()];
-                for (int i = 0; i < ca.length; i++) ca[i] = cells.get(i);
-                out.add(new S5MineMap.Mob(out.size(), type, mx, my, ca, rankOf(seed, out.size(), TYPES.get(type))));
-            }
+            // [2026-12-09] "북쪽 바다는 바다 생물 없애고 신규 몬스터(해적)만" -- 문어 · 가오리 · 상어 · 고래 대신 해적 배(쾌속선 60% / 포격선 40%, 제자리)
+            if (taken[y][x]) continue;
+            int type = r.nextInt(100) < 60 ? PIRATE_SKIFF : PIRATE_GUNBOAT;
+            taken[y][x] = true;
+            out.add(new S5MineMap.Mob(out.size(), type, x, y, new int[] { y * m.w + x }, rankOf(seed, out.size(), TYPES.get(type))));
         }
         out.add(new S5MineMap.Mob(out.size(), PIRATE_TYPE, m.bossX(), m.bossY(), new int[] { m.bossY() * m.w + m.bossX() }));
         return out;

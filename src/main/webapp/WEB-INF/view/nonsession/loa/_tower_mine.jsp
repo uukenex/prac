@@ -11137,7 +11137,12 @@ var TowerMine = (function () {
     if (!box) return;
     if (d.patchId) {
       var text = '📢 ' + d.patchText;
-      if (box.textContent !== text) box.textContent = text;
+      if (d.patchDownAt) { // [2026-12-09] "/패치 -- 30초 뒤 서버 다운, 화면 위 게이지가 줄어든다"
+        var dl = Math.max(0, d.patchDownAt - nowSrv()), dms = d.patchDownMs || 30000, dp = Math.max(0, Math.min(100, dl * 100 / dms));
+        var key = text + '|' + Math.ceil(dl / 1000);
+        if (box._k !== key) { box._k = key; box.innerHTML = escAttr(text) + '<br><b>⏳ ' + Math.ceil(dl / 1000) + '초 뒤 서버가 다운됩니다</b><span style="display:block;height:6px;margin-top:4px;background:rgba(0,0,0,.45);border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:' + dp.toFixed(1) + '%;background:linear-gradient(90deg,#ff5a3a,#ffd24a);transition:width 1s linear"></i></span>'; }
+        if (dl <= 0 && opened) { msg('🔧 서버가 다운 중입니다. 패치가 끝나면 다시 들어와 주세요.', 4000); setTimeout(close, 2500); }
+      } else if (box.textContent !== text) { box._k = null; box.textContent = text; }
       box.style.display = 'block';
       if (d.patchId !== patchShownId) { patchShownId = d.patchId; flashT0 = performance.now(); msg('📢 패치 공지: ' + d.patchText, 5000); }
     } else box.style.display = 'none';
