@@ -8392,7 +8392,7 @@ var TowerMine = (function () {
   }
   // [2026-10-28] "인벤토리에 캐릭터 이미지 + 부위별 장착 장비, 누르면 그 부위에 장착 가능한 것이 팝(장착 해제 포함)" -- 가운데 캐릭터, 둘레에 부위 칸
   var eqPop = null;
-  function eqPopGo(id) { eqPop = id; if (smithOpen) renderSmith(smithNpc); }
+  function eqPopGo(id) { eqPop = id; eqShowHid = false; if (smithOpen) renderSmith(smithNpc); } // [2026-12-09] 칸을 열 때마다 숨긴 장비는 접힌 채로
   /** [2026-11-20] "장비창에 낚싯대/찌(있으면) 등 낚시용품도" -- 누르지 않는 칸: 낚싯대 · 찌 · 낚시 내구도. */
   function fishSlotHtml() {
     var g = st && st.fishGear;
@@ -8521,15 +8521,16 @@ var TowerMine = (function () {
   var HARM_FX = { 1: ['바위 포격', '모래 회오리'], 2: ['낙뢰', '번개 회오리'], 3: ['물대포', '물 회오리'], 4: ['얼음 창', '눈보라 회오리'], 5: ['돌풍 포격', '바람 회오리'], 6: ['불기둥', '불 회오리'], 7: ['어둠 구체', '어둠 회오리'], 8: ['빛기둥', '빛 회오리'] };
   var HARM_NOTE = { 1: '', 2: '', 3: '베히모스의 진주목걸이를 함께 끼면 물 회오리는 절반이 아닌 진주목걸이 피해로 돌아요.', 4: '', 5: '', 6: '불 회오리는 하피의 둥지 나무에 불을 붙여요.', 7: '', 8: '' };
   var ELUP_EL = { 6: 1, 4: 1, 7: 1 }; // 속성 강화사(진 심장)로 올릴 수 있는 속성
+  function josaBat(w) { var ch = String(w || '').charCodeAt(String(w || '').length - 1); return ch >= 0xAC00 && ch <= 0xD7A3 && (ch - 0xAC00) % 28 !== 0; }
   function harmElLines(p, mask) {
     var cannon = p === 0 || p === 2, out = '';
     for (var e = 1; e <= 8; e++) {
       if (!(mask & (1 << e))) continue;
-      var c = TS_CANNON_COL[e] || '#fff', nm = ELEM_NAME[e], fx = HARM_FX[e][cannon ? 0 : 1];
+      var c = TS_CANNON_COL[e] || '#fff', nm = ELEM_NAME[e], fx = HARM_FX[e][cannon ? 0 : 1], fxJ = fx + (josaBat(fx) ? '이' : '가');
       var t = cannon
-        ? '공격이 맞을 때마다 <b>2.5%</b> 확률로 하늘에서 ' + nm + ' ' + fx + '이(가) 떨어져요. 맞은 몬스터 최대 체력의 <b>0.5%</b>를 ' + nm + ' 피해로 줘요(보스류는 그 20% = 0.1%, 해적왕은 1%만).'
+        ? '공격이 맞을 때마다 <b>2.5%</b> 확률로 하늘에서 ' + fxJ + ' 떨어져요. 맞은 몬스터 최대 체력의 <b>0.5%</b>를 ' + nm + ' 피해로 줘요(보스류는 그 20% = 0.1%, 해적왕은 1%만).'
           + ' 켜진 다른 속성과는 따로 굴러서, 한 번 공격에 여러 속성이 함께 터질 수도 있어요.'
-        : '공격할 때 <b>' + 20 + '%</b>(쌍격의 장갑 <b>40%</b>) 확률로 내 둘레 8칸을 ' + nm + ' ' + fx + '가 휘돌아요. 맞은 몬스터마다 최대 체력의 <b>0.5%</b>를 ' + nm + ' 피해로 줘요(보스류는 그 20%).'
+        : '공격할 때 <b>' + 20 + '%</b>(쌍격의 장갑 <b>40%</b>) 확률로 내 둘레 8칸을 ' + fxJ + ' 휘돌아요. 맞은 몬스터마다 최대 체력의 <b>0.5%</b>를 ' + nm + ' 피해로 줘요(보스류는 그 20%).'
           + ' 진 ' + nm + '의 갑주 · 반지를 함께 끼면 이 속성은 절반이 아닌 온전한 피해(1%)로 돌아요.';
       t += ' ' + nm + ' 피해 배율(진 ' + nm + ' 장비 세트' + (ELUP_EL[e] ? ' · 속성 강화사 ' + nm + ' 단계' : '') + ')이 그대로 곱해지고, 몬스터 상성(약점)은 따지지 않아요.' + (HARM_NOTE[e] ? ' ' + HARM_NOTE[e] : '');
       out += '<div style="margin-top:6px;padding:6px 8px;border-left:3px solid ' + c + ';background:' + c + '14;border-radius:4px;font-size:11px;line-height:1.55;font-weight:500;color:#eee">'
@@ -8551,8 +8552,10 @@ var TowerMine = (function () {
   }
 
   var eqShowHid = false;
-  function eqHidden() { try { return JSON.parse(localStorage.getItem('mineEqHide') || '{}') || {}; } catch (e) { return {}; } }
-  function eqHide(code) { var h = eqHidden(); if (h[code]) delete h[code]; else h[code] = 1; try { localStorage.setItem('mineEqHide', JSON.stringify(h)); } catch (e) { } if (smithOpen) renderSmith(smithNpc); }
+  // [2026-12-09] 같은 날 "가리기 · 숨긴 장비 접기 상태를 기본으로" -- 안 낀 장비는 기본이 숨김(접힌 줄 안), [보이기]를 누른 것만 위에 나온다. 저장: 코드 -> 1 숨김 / 0 보이기(없으면 숨김).
+  function eqHidRaw() { try { return JSON.parse(localStorage.getItem('mineEqHide') || '{}') || {}; } catch (e) { return {}; } }
+  function eqHidden() { var r = eqHidRaw(), o = {}; (st && st.equip || []).forEach(function (q) { o[q.code] = r[q.code] === undefined ? 1 : r[q.code] ? 1 : 0; }); return o; }
+  function eqHide(code) { var r = eqHidRaw(), cur = r[code] === undefined ? 1 : r[code] ? 1 : 0; r[code] = cur ? 0 : 1; try { localStorage.setItem('mineEqHide', JSON.stringify(r)); } catch (e) { } if (smithOpen) renderSmith(smithNpc); }
   function eqShowHidT() { eqShowHid = !eqShowHid; if (smithOpen) renderSmith(smithNpc); }
   function dollHtml() {
     var slot = function (sl) {
