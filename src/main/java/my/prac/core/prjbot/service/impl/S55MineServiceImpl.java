@@ -9404,13 +9404,14 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     String mineRuinRoll(String userName, S5MineMap map, int x, int y, String dir, long now, HashMap<String, Object> out) {
         boolean adm = isMineAdmin(userName);
         if (!MINE_ELF_OPEN && !adm) return null;
-        if (mineRuinMine(userName, now) != null) return null;
         if (RND.nextInt(1000) >= (adm ? MINE_RUIN_ADMIN_PERMIL : MINE_RUIN_PERMIL)) return null;
         int sr = RND.nextInt(100), sz = sr < MINE_RUIN_SIZE_P100[0] ? 0 : sr < MINE_RUIN_SIZE_P100[0] + MINE_RUIN_SIZE_P100[1] ? 1 : 2;
         if (adm) sz = RND.nextBoolean() ? 1 : 2; // [2026-12-09] "관리자는 사막 돋보기 시 중형 50% · 대형 50%"
         int[] at = mineRuinSpot(map, x, y, dir, sz);
         if (at == null && sz > 0) { sz = 0; at = mineRuinSpot(map, x, y, dir, 0); } // 큰 입구가 들어갈 자리가 없으면 소형으로
         if (at == null) return null;
+        // [2026-12-09] "유적에 안 들어가도 다른 유적을 찾을 수 있게, 대신 새로 찾으면 이전 유적은 사라지게" -- 내가 찾고 아직 안 들어간 입구는 닫는다
+        boolean oldGone = MINE_RUINS.values().removeIf(o -> userName.equals(o.finder) && !o.in.contains(userName));
         RuinSite rs = new RuinSite(MINE_RUIN_SEQ.incrementAndGet(), map.id, at[0], at[1], sz, now + MINE_RUIN_OPEN_MS, userName);
         MINE_RUINS.put(rs.id, rs);
         int usedNow = mineRuinUsed(userName) + 1, lim = mineRuinLimit(userName);
@@ -9419,7 +9420,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("ruins", mineRuinList(map.id, userName, now));
         if (sz == 2) mineGossipAdd(mineNick(userName) + " 님이 " + S5MineMap.nameOf(map.id) + "에서 거대한 유적 입구를 찾아냈대요!");
         out.put("ruinUsed", usedNow); out.put("ruinMax", lim); // [2026-12-09] "유적 발견 시 오늘 발견 횟수"
-        return "🏺 모래 속에서 " + MINE_RUIN_SIZE_NAME[sz] + " 유적 입구가 드러났어요! (" + MINE_RUIN_CAP[sz] + "명까지 · 모두에게 보여요) " + (MINE_RUIN_OPEN_MS / 60_000L) + "분 안에 밟으면 들어가요. (오늘 발견 " + usedNow + " / " + lim + ")";
+        return "🏺 모래 속에서 " + MINE_RUIN_SIZE_NAME[sz] + " 유적 입구가 드러났어요! (" + MINE_RUIN_CAP[sz] + "명까지 · 모두에게 보여요) " + (MINE_RUIN_OPEN_MS / 60_000L) + "분 안에 밟으면 들어가요. (오늘 발견 " + usedNow + " / " + lim + ")" + (oldGone ? " · 전에 찾은 입구는 모래에 묻혔어요." : "");
     }
     /** [2026-12-09] 입구(가로 w x 세로 h) 왼쪽 위 칸 -- 바라보는 쪽 앞에 붙여, 안 되면 다른 세 방향. 모든 칸이 걸을 수 있고 포탈 · NPC · 워프 · 내 칸이 아니어야. */
     static int[] mineRuinSpot(S5MineMap map, int x, int y, String dir, int sz) {
@@ -9460,12 +9461,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (!mineRuinDesert(map.id)) { out.put("message", "🔍 유적 발굴은 사막에서만 할 수 있어요."); return out; }
             Long la = MINE_RUIN_DIG_AT.get(userName);
             if (la != null && now - la < MINE_RUIN_DIG_MS) { out.put("tooFast", true); return out; }
-            RuinSite myR = mineRuinMine(userName, now);
             int lim = mineRuinLimit(userName);
-            if (myR == null && !adm && mineRuinUsed(userName) >= lim) { out.put("ruinDone", true); out.put("message", "🔍 오늘은 유적을 " + lim + "번 모두 찾아서 돋보기가 흐려졌어요. 내일 다시 찾아봐요. (다른 사람이 찾은 유적엔 들어갈 수 있어요)"); return out; }
+            if (!adm && mineRuinUsed(userName) >= lim) { out.put("ruinDone", true); out.put("message", "🔍 오늘은 유적을 " + lim + "번 모두 찾아서 돋보기가 흐려졌어요. 내일 다시 찾아봐요. (다른 사람이 찾은 유적엔 들어갈 수 있어요)"); return out; }
             MINE_RUIN_DIG_AT.put(userName, now);
             try { dao.addMineItemLevel(userName, MINE_ITEM_RUIN_DIGS, 1); } catch (Exception ignore) { } // [2026-12-09] 랭킹 -- 사막 발굴 횟수
-            if (myR != null) { out.put("ok", true); out.put("ruin", mineRuinInfo(myR, userName)); out.put("ruins", mineRuinList(map.id, userName, now)); out.put("message", "🏺 내가 찾은 유적 입구가 아직 열려 있어요. 사라지기 전에 밟으면 들어가요."); return out; }
             int dx0 = pos[0], dy0 = pos[1];
             MinePresence dp = MINE_PRESENCE.get(userName);
             if (dp != null && map.id.equals(dp.mapId) && now - dp.at <= MINE_PRESENCE_TTL_MS) { dx0 = dp.x; dy0 = dp.y; }
