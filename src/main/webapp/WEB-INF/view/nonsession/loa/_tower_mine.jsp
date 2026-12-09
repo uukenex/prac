@@ -9045,7 +9045,19 @@ var TowerMine = (function () {
     return '<div class="mine-smith-say">⚓ 화포선 강화' + (btn ? '' : ' -- 강화는 윤슬항 조선공에게서') + '<br><small>💥 해적의 화약: 북쪽 바다 해적(자주) · 바다 몬스터 / 🔭 망원 조준경: 이무기(가끔) / 🪸 용궁 산호 판자: 가라앉은 왕국 몬스터</small></div>'
       + row('💥', '화포 강화', s.gun, s.gunMax, s.gunCost, '화포 한 방 ' + fmtN(s.gunDmg) + ' (단계마다 +' + fmtN(s.gunStep) + ')', '💥 해적의 화약', s.powder | 0, 'shipgun', '#ffb04a')
       + row('🔭', '사거리 강화', s.range, s.rangeMax, s.rangeCost, '화포 사거리 ' + s.rangeCells + '칸 (단계마다 +1칸)', '🔭 망원 조준경', s.scope | 0, 'shiprange', '#bfe8ff')
-      + row('🛡️', '선체 강화', s.hull, s.hullMax, s.hullCost, '배 최대 체력 +' + fmtN(s.hullAdd) + ' (단계마다 +' + fmtN(s.hullStep) + ')', '🪸 용궁 산호 판자', s.plank | 0, 'shiphull', '#4fc3f7');
+      + row('🛡️', '선체 강화', s.hull, s.hullMax, s.hullCost, '배 최대 체력 +' + fmtN(s.hullAdd) + ' (단계마다 +' + fmtN(s.hullStep) + ')', '🪸 용궁 산호 판자', s.plank | 0, 'shiphull', '#4fc3f7')
+      + seaUltHtml(s, btn);
+  }
+  // [2026-12-09] 궁극 강화 -- 화포 · 사거리 · 선체를 모두 끝까지 올리면 화포 장전 속도 3단계(서버 mineShipUlt)
+  function seaUltHtml(s, btn) {
+    var lv = s.spd | 0, mx = s.spdMax || 3, pct = s.spdPct || 20, pc = Math.round(lv * 100 / mx);
+    var eff = '화포 장전 ' + (100 + lv * pct) + '% 속도 (단계마다 +' + pct + '%)';
+    var h = '<div class="mine-smith-row" style="border:1px solid #c88aff"><span class="nm">🌀 궁극 강화 <b>' + lv + '단계</b> / ' + mx + '<small>' + eff
+        + (lv >= mx ? ' · 끝까지 올렸어요' : !s.spdOpen ? ' · 화포 · 사거리 · 선체를 모두 끝까지 올리면 열려요' : '') + '</small>'
+        + (lv < mx && s.spdOpen && s.spdCosts ? costHtml(s.spdCosts) : '')
+        + '<span class="mine-bar hp" style="margin-top:2px"><i style="width:' + pc + '%;background:#c88aff"></i></span></span>';
+    if (btn && lv < mx && s.spdOpen) h += '<button type="button" ' + (s.spdCan ? '' : 'data-lack="1" ') + 'onclick="TowerMine.archiAct(\'shipspd\')">강화</button>';
+    return h + '</div>';
   }
   function shipyardHtml(n) { // [2026-11-24] 조선공 -- 1인용 배 + 재료(서버 MINE_SHIP_COST) -> 화포선
     var a = st.archi || {}, h = npcHead('⚓ ' + n.name, false) + talkBlock(n, n.line);
@@ -12434,7 +12446,7 @@ var TowerMine = (function () {
   function shipGunTick(now) {
     if (shipGunBusy || !opened || !map || busy || fade || !myShip() || !(map.boat || map.sail) || cellAt(P.x, P.y) !== '~' || !map.mobs) return;
     var pkM = pirateNear(), SHIP_GUN_R = shipGunR(); // [2026-12-08] 해적 · 화포 존 몬스터가 사거리 안이면 3초마다
-    if (now - shipGunTry < (pkM ? PK_GUN_MS : SHIP_GUN_MS) / (seaBuffOn('spd') ? 2 : 1)) return; // [2026-12-09] 순풍 깃발
+    if (now - shipGunTry < (pkM ? PK_GUN_MS : SHIP_GUN_MS) / (seaBuffOn('spd') ? 2 : 1) / (1 + (((st.archi && st.archi.sea && st.archi.sea.spd) | 0) * (((st.archi && st.archi.sea && st.archi.sea.spdPct) | 0) || 20)) / 100)) return; // [2026-12-09] 순풍 깃발 · 궁극 강화
     var tg = shipGunTargets(!!pkM); // [2026-12-09] "주변에 공격 가능한 대상이 여럿이면 다 공격" -- 사거리 안 가까운 순 SHIP_GUN_MAX마리 일제 사격
     if (!tg.length) return;
     shipGunTry = now;
