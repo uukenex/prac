@@ -1461,6 +1461,69 @@ var TowerMine = (function () {
     px(g, '#e8dcc0', 13, 9, 1, 3); px(g, '#8a6a3a', 13, 12, 1, 2); px(g, '#c8c8c8', 12, 8, 3, 1);
     return outline(c, '#1a1410');
   }
+  // [2026-12-09] "유물 상자들 64로 그려 줘, 열면 본인한테만 열리게" -- 소형(나무 · 쇠띠) / 중형(사암 · 금띠 · 청록 보석) / 대형(금박 · 붉은 옻칠 띠 · 청금석),
+  //  닫힘 / 열림(뚜껑이 뒤로 젖혀지고 금화 · 보석 · 금빛). 열린 그림은 상자를 연 사람에게만(relicOpen -- 서버 MINE_RUIN_CHEST).
+  var relicArtC = {}, relicOpen = false;
+  function relicChest64(k, open) {
+    var key = k + (open ? 'o' : 'c');
+    if (relicArtC[key]) return relicArtC[key];
+    var c = mk(64, 64), g = c.getContext('2d');
+    var P = [{ x0: 12, x1: 52, yb: 38, yl: 28, yf: 56 }, { x0: 8, x1: 56, yb: 36, yl: 24, yf: 57 }, { x0: 4, x1: 60, yb: 34, yl: 18, yf: 58 }][k];
+    var C = [{ b: '#8a5a30', l: '#a87040', d: '#5a3618', dd: '#3a2210', band: '#6a6a72', bl: '#a8a8b2', lock: '#c8c8d0', gem: '#4ac0e0' },
+             { b: '#c8a070', l: '#e0bc88', d: '#8a6a44', dd: '#5a4428', band: '#d8a83a', bl: '#fff0a0', lock: '#e8c25a', gem: '#2a9a98' },
+             { b: '#d0a040', l: '#f4d47a', d: '#8a6420', dd: '#5a3e10', band: '#9a2a1a', bl: '#d04a2a', lock: '#fff0a0', gem: '#2a4ab8' }][k];
+    var w = P.x1 - P.x0, bh = P.yf - P.yb, i, y, x;
+    var bx = [P.x0 + Math.round(w * 0.18), P.x1 - Math.round(w * 0.18) - 4];
+    if (open) { // 뒤로 젖혀진 뚜껑(안쪽 면이 보인다)
+      var ly0 = P.yl - (k === 2 ? 12 : 9), ly1 = P.yb - 1;
+      for (y = ly0; y < ly1; y++) { var tt = (y - ly0) / (ly1 - ly0), ins = Math.round((1 - tt) * 4); px(g, C.d, P.x0 + ins, y, w - ins * 2, 1); }
+      px(g, C.dd, P.x0 + 4, ly0 + 2, w - 8, ly1 - ly0 - 3); px(g, C.l, P.x0 + 2, ly0, w - 4, 1);
+      bx.forEach(function (b) { px(g, C.band, b, ly0 + 1, 4, ly1 - ly0 - 1); });
+    }
+    // 몸통
+    px(g, C.b, P.x0, P.yb, w, bh); px(g, C.l, P.x0, P.yb, w, 2); px(g, C.d, P.x0, P.yf - 2, w, 2);
+    px(g, C.d, P.x0, P.yb, 2, bh); px(g, C.d, P.x1 - 2, P.yb, 2, bh);
+    if (k === 0) for (y = P.yb + 6; y < P.yf - 2; y += 6) px(g, C.d, P.x0 + 2, y, w - 4, 1); // 널빤지
+    if (k === 1) for (y = P.yb + 5, i = 0; y < P.yf - 2; y += 5, i++) { px(g, C.d, P.x0 + 2, y, w - 4, 1); for (x = P.x0 + 5 + (i % 2) * 6; x < P.x1 - 3; x += 12) px(g, C.d, x, y - 4, 1, 4); } // 사암 벽돌
+    if (k === 2) { // 금박 판 두 칸 + 청금석 상감
+      [[P.x0 + 4, bx[0] - 2], [bx[1] + 6, P.x1 - 4]].forEach(function (p) { px(g, C.d, p[0], P.yb + 5, p[1] - p[0], bh - 10); px(g, C.l, p[0] + 1, P.yb + 6, p[1] - p[0] - 2, bh - 12); px(g, C.gem, Math.round((p[0] + p[1]) / 2) - 2, P.yb + bh / 2 - 2, 4, 4); px(g, '#8ab0ff', Math.round((p[0] + p[1]) / 2) - 2, P.yb + bh / 2 - 2, 1, 1); });
+      px(g, C.dd, P.x0 + 2, P.yf, 5, 2); px(g, C.dd, P.x1 - 7, P.yf, 5, 2); // 발
+      px(g, C.band, P.x0 - 2, P.yb + 6, 2, 6); px(g, C.band, P.x1, P.yb + 6, 2, 6); // 손잡이
+    }
+    bx.forEach(function (b) { px(g, C.band, b, P.yb, 4, bh); px(g, C.bl, b, P.yb, 1, bh); for (y = P.yb + 3; y < P.yf - 1; y += 6) px(g, C.bl, b + 2, y, 1, 1); });
+    if (!open) { // 둥근 뚜껑
+      for (y = P.yl; y < P.yb; y++) { var t2 = (y - P.yl) / (P.yb - P.yl), in2 = Math.round((1 - Math.sqrt(t2)) * 5); px(g, y < P.yl + 2 ? C.l : C.b, P.x0 + in2, y, w - in2 * 2, 1); }
+      px(g, C.d, P.x0, P.yb - 2, w, 1); px(g, C.dd, P.x0, P.yb - 1, w, 1);
+      bx.forEach(function (b) { px(g, C.band, b, P.yl + 1, 4, P.yb - P.yl - 2); px(g, C.bl, b, P.yl + 1, 1, P.yb - P.yl - 2); });
+      if (k > 0) { px(g, C.band, 29, P.yl + 2, 6, 5); px(g, C.gem, 30, P.yl + 3, 4, 3); px(g, '#c8fff8', 30, P.yl + 3, 1, 1); }
+      if (k === 0) { px(g, '#e3c47a', P.x0 - 1, P.yf - 5, 8, 5); px(g, '#e3c47a', P.x1 - 9, P.yf - 4, 10, 4); px(g, '#f0d898', P.x0 + 1, P.yf - 5, 3, 1); } // 모래에 반쯤 묻힘
+    } else { // 열린 속 -- 어두운 안쪽 + 금화 더미 + 보석
+      px(g, '#1a0e06', P.x0 + 2, P.yb - 3, w - 4, 6);
+      for (x = P.x0 + 4; x < P.x1 - 4; x += 3) { var hgt = 2 + ((x * 7) % 5); px(g, '#e8b030', x, P.yb - hgt, 3, hgt + 2); px(g, '#ffd24a', x, P.yb - hgt, 2, 1); }
+      px(g, C.gem, 20, P.yb - 6, 3, 3); px(g, '#e04a5a', 38, P.yb - 7, 3, 3); px(g, '#4ae08a', 30, P.yb - 8, 3, 3); if (k === 2) { px(g, '#fff0a0', 26, P.yb - 10, 4, 4); px(g, '#c8a040', 27, P.yb - 9, 2, 2); }
+    }
+    px(g, C.dd, 29, P.yb - (open ? 0 : 3), 6, 9); px(g, C.lock, 30, P.yb - (open ? -1 : 2), 4, 7); px(g, C.dd, 31, P.yb + (open ? 3 : 1), 2, 3); // 자물쇠
+    c = outline(c, '#1a1410');
+    g = c.getContext('2d');
+    g.globalCompositeOperation = 'destination-over'; g.fillStyle = 'rgba(0,0,0,.32)'; g.beginPath(); g.ellipse(32, P.yf + 2, w / 2 + 3, 3.5, 0, 0, Math.PI * 2); g.fill(); g.globalCompositeOperation = 'source-over'; // 그림자(외곽선 뒤)
+    if (open) { // 금빛
+      var gr = g.createRadialGradient(32, P.yb - 2, 2, 32, P.yb - 6, w * 0.6); gr.addColorStop(0, 'rgba(255,240,160,.75)'); gr.addColorStop(0.5, 'rgba(255,220,120,.25)'); gr.addColorStop(1, 'rgba(255,220,120,0)');
+      g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(0, 0, 64, 64); g.globalCompositeOperation = 'source-over';
+      [[18, P.yb - 14], [44, P.yb - 16], [32, P.yb - 20], [12, P.yb - 6], [52, P.yb - 8]].forEach(function (s) { px(g, '#fffbe0', s[0], s[1] - 2, 1, 5); px(g, '#fffbe0', s[0] - 2, s[1], 5, 1); });
+    }
+    return (relicArtC[key] = c);
+  }
+  /** 유물 상자 -- 상자 칸 아래쪽을 바닥으로, 유적이 클수록 크게(소형 1 · 중형 1.5 · 대형 2.2칸). */
+  function relicDraw(TS, camX, camY) {
+    var k = map.id === 'sandruinl' ? 2 : map.id === 'sandruin' ? 1 : 0, rcs = [1.2, 1.6, 2.4][k];
+    (map.npcs || []).forEach(function (n) {
+      if (n.kind !== 'relicchest') return;
+      var sx = n.x * TS - camX, sy = n.y * TS - camY, sz = Math.round(TS * rcs);
+      if (sx < -sz || sy < -sz || sx > el.cv.width + sz || sy > el.cv.height + sz) return;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(relicChest64(k, relicOpen), Math.round(sx + TS / 2 - sz / 2), Math.round(sy + TS - sz + TS * 0.1), sz, sz);
+    });
+  }
   function relicChestSprite() {
     var c = mk(T, T), g = c.getContext('2d');
     px(g, 'rgba(0,0,0,.3)', 1, 13, 14, 3);
@@ -7104,7 +7167,7 @@ var TowerMine = (function () {
     if (n.kind === 'ringsmith') { setAuto(false); farmInfo = null; farmNpc = n; openSmith(n, 'farmring'); farmGo('info'); return; } // [2026-12-09] 반지 세공사 -- 농부의 반지
     if (n.kind === 'elfelder') { setAuto(false); harmonyNpc = n; harmonyPart = null; harmonyPick = false; openSmith(n, 'harmony'); return; } // [2026-12-09] 엘프 장로 -- 진 속성 장갑 합치기
     if (n.kind === 'elfarch') { setAuto(false); ask('🔎 엘프 고고학자', '고대 유물 하나를 감정할까요? 무엇이 나올지는 열어 봐야 알아요.', '감정하기', function () { api('/api/tower-mine-ruin?action=appraise').then(function (d) { if (d.ores) st.ores = d.ores; msg(d.message || '감정하지 못했어요.', 4600); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }); return; } // [2026-12-07]
-    if (n.kind === 'relicchest') { setAuto(false); api('/api/tower-mine-ruin?action=chest').then(function (d) { if (d.ores) st.ores = d.ores; msg(d.message || '상자를 열지 못했어요.', 4600); if (d.ok) flashT0 = performance.now(); }).catch(function () { }); return; } // [2026-12-07] 유물 상자
+    if (n.kind === 'relicchest') { setAuto(false); api('/api/tower-mine-ruin?action=chest').then(function (d) { if (d.ores) st.ores = d.ores; if (d.opened) relicOpen = true; msg(d.message || '상자를 열지 못했어요.', 4600); if (d.ok) flashT0 = performance.now(); }).catch(function () { }); return; } // [2026-12-07] 유물 상자
     if (n.kind === 'elemforge') { setAuto(false); elupInfo = null; openSmith(n, 'elup'); elupGo('elupInfo', 0); return; } // [2026-12-07] 속성 강화사
     if (n.kind === 'alchemist') { setAuto(false); alchemyInfo = null; openSmith(n, 'alchemy'); alchemyGo('alchemyInfo', 0, 0); return; } // [2026-11-20] 연금술사
     if (n.kind === 'primalsmith') { setAuto(false); primalInfo = null; openSmith(n, 'primal'); primalGo('primalInfo'); return; } // [2026-11-20] 태초의 보석 세공사
@@ -12734,11 +12797,12 @@ var TowerMine = (function () {
           var nhd = np ? (nk === 'mithrilsq' ? sqArt('squirrelCute', Math.floor(now / 480) % 2) : npcHD(nk)) : null; // [2026-11-23] 64x64 NPC // [2026-11-30] 광산지기 다람쥐
           if (np && nk !== 'lighthouse' && !/chest/.test(nk)) npcShadow(sx, sy); // [2026-11-24] "모든 NPC 그림자"
           if (nhd) ctx.drawImage(nhd, sx, sy - 3 * scale, TS, TS);
-          else if (nk === 'relicchest' && tiles.npc[nk]) { var rcs = map.id === 'sandruinl' ? 2.2 : map.id === 'sandruin' ? 1.5 : 1; ctx.drawImage(tiles.npc[nk], Math.round(sx + TS / 2 - TS * rcs / 2), Math.round(sy - 3 * scale + TS - TS * rcs), Math.round(TS * rcs), Math.round(TS * rcs)); } // [2026-12-09] 유적이 클수록 상자도 크게
+          else if (nk === 'relicchest') { } // [2026-12-09] "대형 유적 큰 상자가 잘려 보인다" -- 옆 칸 땅이 나중에 그려져 덮었다. 땅을 다 그린 뒤에 relicDraw가 그린다 // [2026-12-09] 유적이 클수록 상자도 크게
           else if (np && tiles.npc[nk] && nk !== 'lighthouse') ctx.drawImage(tiles.npc[nk], sx, sy - 3 * scale, TS, TS); // [2026-11-18] 등대는 seaDrawBack이 크게
         }
       }
     }
+    if (/^sandruin/.test(map.id)) { try { relicDraw(TS, camX, camY); } catch (e) { } } // [2026-12-09] 유물 상자(64x64, 연 사람에게만 열린 그림)
     if (map.abyss) { try { abyssDraw(now, TS, camX, camY); } catch (e) { } } // [2026-11-17] 마계 입구 포털
     if (ruinList.length) { try { ruinDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-07] 사막 유적 입구(판 사람에게만)
     if (whirlList.length) { try { whirlPortalDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-08] 소용돌이
@@ -13812,7 +13876,7 @@ var TowerMine = (function () {
   /** 서버 상태(맵/위치/캔 칸)로 화면을 다시 맞춘다 -- 처음 들어올 때, 포탈을 탄 뒤, 다른 곳에서 위치가 바뀌었을 때. */
   function enterState(s) {
     ruinList = []; setTimeout(function () { if (map && RUIN_MAPS[map.id]) api('/api/tower-mine-ruin?action=state').then(function (d) { if (d && d.ruins) ruinList = d.ruins; }).catch(function () { }); }, 1500); // [2026-12-07] 다시 들어와도 드러난 유적 입구
-    st = s; mgInv = null; // [2026-12-02] 재접속 -- 용병 장비 목록도 새로
+    st = s; mgInv = null; relicOpen = !!s.relicOpen; // [2026-12-09] 유물 상자 -- 연 사람에게만 열린 그림 // [2026-12-02] 재접속 -- 용병 장비 목록도 새로
     if (!fishInvD && !fishInvBusy) setTimeout(function () { try { fishInvHtml(); } catch (e) { } }, 2500); // [2026-12-09] "낚시 탭 열 때 렉" -- 어망(도감)은 접속할 때 미리 받아 둔다
     if (s.opt) optApply(s.opt); // [2026-11-21] 계정에 저장한 화면 옵션
     STEP_MS = s.stepMs || 140; // [2026-10-24] 신속의 장화

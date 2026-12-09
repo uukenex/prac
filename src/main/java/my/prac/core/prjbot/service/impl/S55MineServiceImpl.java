@@ -8619,6 +8619,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         Map<String, Integer> items = mineItems(userName);
         int[] pos = minePos(row, map, mineWalkMode(items));
         out.put("mapId", map.id);
+        if (S5MineMap.isSandRuin(map.id)) out.put("relicOpen", MINE_RUIN_CHEST.contains(userName)); // [2026-12-09] 유물 상자 -- 연 사람에게만 열린 그림
         out.put("mapName", map.name);
         out.put("mapVersion", map.version());
         { // [2026-11-03] "게임 시작 때 모든 리소스를 먼저" -- 화면이 모든 맵을 미리 받아 두도록 맵별 버전
@@ -9517,7 +9518,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             S5MineMap.Npc ch = null;
             if (S5MineMap.isSandRuin(map.id)) for (S5MineMap.Npc n : map.npcs()) if ("relicchest".equals(n.kind)) ch = n;
             if (ch == null || Math.abs(pos[0] - ch.x) + Math.abs(pos[1] - ch.y) > 2) { out.put("message", "상자 가까이 가야 해요."); return out; }
-            if (!MINE_RUIN_CHEST.add(userName)) { out.put("message", "🏺 이미 연 상자예요. 다른 유적에서 또 찾아보세요."); return out; }
+            if (!MINE_RUIN_CHEST.add(userName)) { out.put("opened", true); out.put("message", "🏺 이미 연 상자예요. 다른 유적에서 또 찾아보세요."); return out; }
+            out.put("opened", true); // [2026-12-09] 화면 -- 연 사람에게만 열린 상자 그림
             int csz = mineRuinSizeOfMap(map.id), relics = csz == 0 ? (RND.nextInt(100) < MINE_RUIN_SMALL_RELIC_PCT ? 1 : 0) : MINE_RUIN_RELIC_MIN[csz] + RND.nextInt(2); // [2026-12-09] 소형 0~1(1개 80%) · 중형 1~2 · 대형 2~3
             if (relics > 0) dao.addUserOre(userName, S5MineMap.RELIC_CODE, relics);
             StringBuilder sb = new StringBuilder("🏺 " + (csz == 2 ? "큰 " : csz == 0 ? "작은 " : "") + "유물 상자를 열었어요! " + (relics > 0 ? "🗿 " + S5MineMap.RELIC_NAME + " " + relics + "개!!" : "유물은 없었지만..."));
