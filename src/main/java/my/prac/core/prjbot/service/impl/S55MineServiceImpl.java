@@ -5927,9 +5927,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (map.boat() && map.terrainAt(x, y) == '~') { // [2026-11-18] 바다 위 -- 몬스터 한 대 1%(고래 2%, 크라켄 3%), 촉수 내려찍기 25%, 물보라 5%. 0이 되면 배가 부서져 마을로(mineBoatHit). 등대 섬 위(배에서 내림)는 배가 안 맞는다
             for (HashMap<String, Object> h : hits) if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); if (zk == 11) boatPct += MINE_BOAT_SMASH_PCT; else if (zk == 12) boatPct += MINE_BOAT_SPLASH_PCT; else if (zk == MINE_ZK_PK_SHOT) boatPct += 6; else if (zk == MINE_ZK_PK_VOLLEY) boatPct += 20; else if (zk == MINE_ZK_PK_HOOK) boatPct += 4; /* [2026-12-08] 해적왕 */ }
             if (boatPct > 0 && items.getOrDefault(S5MineMap.BOAT_ITEM, 0) > 0) {
-                long left = mineBoatHit(userName, items, mineBoatHpBase(items) * boatPct / 100, out);
+                long left = mineBoatHit(userName, items, boatPct * MINE_BOAT_UNIT, out); // [2026-12-09] "1%가 아니고 고정 수치로" -- 선체 강화만큼 오래 버틴다
                 out.put("boatHp", Math.max(0, left));
-                out.put("boatHit", boatPct);
+                out.put("boatHit", boatPct * MINE_BOAT_UNIT);
             }
         }
         HashMap<String, Object> mercLockRow = null; // [2026-11-18] DB 점검 4번 -- 여기서 잠근 행을 아래 저장 때 그대로 쓴다(같은 행 FOR UPDATE 두 번)
@@ -7741,7 +7741,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         Map<String, Integer> items = mineItems(userName);
         if (items.getOrDefault(S5MineMap.BOAT_ITEM, 0) <= 0) return null;
         HashMap<String, Object> bo = new HashMap<>();
-        long left = mineBoatHit(userName, items, mineBoatHpBase(items) * pct / 100, bo);
+        long left = mineBoatHit(userName, items, pct * MINE_BOAT_UNIT, bo); // [2026-12-09] 고정 수치
         if (bo.containsKey("boatWreck")) { MINE_SEA_DOWN_AT.remove(userName); out.put("villageOut", bo.get("message")); return out; }
         out.put("boatHp", Math.max(0, left));
         return null;
@@ -8400,8 +8400,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (counter > 0 && mineInvul(userName, now)) { counter = 0; out.put("berserkInv", true); } // [2026-12-09] + 부활 1초 무적 // [2026-11-20] 광전사 불굴 -- 무적 중
             if (counter > 0 && mineOnBoat(map, x, y, items)) { // [2026-12-09] 배 위에서 반격을 맞으면 -- 나는 절반, 배는 한 대만큼(1%)
                 counter = (counter + 1) / 2;
-                long bl = mineBoatHit(userName, items, mineBoatHpBase(items) * MINE_BOAT_HIT_PCT / 100, out);
-                out.put("boatHp", Math.max(0, bl)); out.put("boatHit", MINE_BOAT_HIT_PCT);
+                long bl = mineBoatHit(userName, items, MINE_BOAT_HIT_PCT * MINE_BOAT_UNIT, out);
+                out.put("boatHp", Math.max(0, bl)); out.put("boatHit", MINE_BOAT_HIT_PCT * MINE_BOAT_UNIT);
             }
             if (counter > 0 && mineVeinBreak(userName)) out.put("veinBroken", true); // [2026-10-28] 설산 동굴 -- 반격에 맞아도 끊긴다
             if (counter > 0 && MINE_ITEM_REGEN_GLOVES.equals(mineGloveCode(items))) mineHealAdd(userName, (int) Math.round(counter * mineRegenPct(items)), now); // [2026-10-28] 재생의 장갑
@@ -15814,10 +15814,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  0이 되면 배가 부서져 남쪽 바닷가로 떠밀려 오며, 고치기 전에는 배를 띄울 수 없다(mineSail). 수리는 바닷가 뱃사람/해상도시 부두지기(해상전투와 함께).
     static final String MINE_ITEM_BOAT_DMG = "BOAT_DMG", MINE_ITEM_BOAT_LV = "BOAT_LV";
     static final long MINE_BOAT_HP = 200_000L;
+    /** [2026-12-09] "맞을 때 1%가 아니고 배 체력을 고정 수치로 감소 -- 배 체력 강화도 만들었잖니" -- 배 피해는 최대 체력의 %가 아니라 한 점당 고정 MINE_BOAT_UNIT
+     *  (몬스터 한 대 1점 = 2,000, 고래 2점, 보스 3점, 촉수 25점, 물보라 5점, 해적 포탄 6 / 일제 사격 20 / 갈고리 4). 그래서 화포선(2배)과 선체 강화만큼 더 오래 버틴다. 망망대해는 시간 제한이라 그대로 %. */
+    static final long MINE_BOAT_UNIT = MINE_BOAT_HP / 100;
     /** [2026-12-09] 배를 타고 물 위에 있다(배 맵의 물 칸 + 1인용 배). */
     static boolean mineOnBoat(S5MineMap map, int x, int y, Map<String, Integer> items) { return map != null && map.boat() && map.terrainAt(x, y) == '~' && items != null && items.getOrDefault(S5MineMap.BOAT_ITEM, 0) > 0; }
     static long mineBoatHpMax(Map<String, Integer> items) { return mineBoatHpBase(items) + mineSeaLvOf(items, MINE_ITEM_HULL_LV) * MINE_HULL_STEP; } // [2026-12-08] + 선체 강화(단계마다 고정)
-    /** 강화 전 최대 체력 -- 바다 몬스터/패턴의 배 피해(%)는 이것 기준이라 선체 강화만큼 더 버틴다. */
+    /** 강화 전 최대 체력(망망대해 %만 이것 기준, 맞는 피해는 고정 MINE_BOAT_UNIT). */
     static long mineBoatHpBase(Map<String, Integer> items) { long b = MINE_BOAT_HP; return items.getOrDefault(MINE_ITEM_SHIP, 0) > 0 ? b * MINE_SHIP_HP_MUL : b; } // [2026-11-24] 화포선 체력 2배
     // ---- [2026-11-24] 화포선(대형선박, 시안 승인) -- "나무와 철괴로 더 큰 배, 플레이어가 공격하면 같이 공격(화포선)".
     //  바다마을 윤슬항 조선공(64,61)에게 1인용 배 + 재료(MINE_SHIP_COST) -> SHIP = 1. 가지면 배를 띄울 때 늘 화포선(그림), 배 체력 x MINE_SHIP_HP_MUL(수리는 % 그대로).

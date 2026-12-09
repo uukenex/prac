@@ -9913,7 +9913,7 @@ var TowerMine = (function () {
       else if (d.died && d.state) fallDown(d);
       else if (d.boatWreck && d.state) fallDown(d); // [2026-11-18] 배가 부서져 마을로
       if (d.boatHp != null && st.archi) st.archi.boatHp = d.boatHp; // [2026-11-18] 배 체력
-      if (d.boatHit && !d.boatWreck) floats.push({ x: P.x, y: P.y - 1.3, text: '⛵ 배 -' + d.boatHit + '%', color: '#9fe0ff', t0: performance.now() + 150 });
+      if (d.boatHit && !d.boatWreck) floats.push({ x: P.x, y: P.y - 1.3, text: '⛵ 배 -' + fmtN(d.boatHit), color: '#9fe0ff', t0: performance.now() + 150 });
     };
   }
   // [2026-10-26] 한기 -- 한기 맵(설원/설산)에서 1초마다 서버에 묻는다(한기/눈바람 피해, 안전지대, 다음 눈바람 시각).
