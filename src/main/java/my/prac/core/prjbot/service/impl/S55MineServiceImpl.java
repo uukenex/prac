@@ -5733,7 +5733,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         List<HashMap<String, Object>> hits = new ArrayList<>();
         List<long[]> mobs = new ArrayList<>();
         String killerName = null;
-        int boatPct = 0; // [2026-11-18] 바다 위 -- 이번 턴에 배가 깎인 %
+        long boatDmg = 0; // [2026-11-18] 바다 위 -- 이번 턴에 배가 깎인 양([2026-12-09] 고정 수치)
         // [2026-11-05] "검기를 제대로 쓰려면 몬스터 겹침이 필요" -- 쫓아오는 몬스터끼리 같은 칸에 겹쳐 설 수 있다(한 줄 검기에 여럿이 함께 맞게). 같은 날 잠깐 막았다가 되돌림.
         for (Integer id : new ArrayList<>(e.mobs.keySet())) {
             MobState s = id >= 0 && id < map.mobs().size() ? MINE_MOB_STATE.get(mineMobKey(map, id)) : null;
@@ -5830,6 +5830,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                         dmgSum += d;
                         if (d > 0) foeLv = Math.max(foeLv, mineFoeLv(type, userName));
                         killerName = type.name; // [2026-11-06] 원거리 공격(불덩이/독산 등)
+                        if (map.boat() && d > 0) boatDmg += mineBoatMobDmg(map.mobs().get(id).type, type); // [2026-12-09] 원거리(해적 총 · 포격)도 배를 깎는다 -- 예전엔 가까이서 맞을 때만
                         HashMap<String, Object> h = new HashMap<>();
                         h.put("mobId", id);
                         h.put("dmg", d);
@@ -5886,7 +5887,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     dmgSum += d;
                     e.mobs.put(id, now);
                     if (d > 0) foeLv = Math.max(foeLv, mineFoeLv(type, userName)); // [2026-11-24]
-                    if (map.boat() && d > 0) boatPct += /* [2026-12-09] "배 타고 맞으면 배 체력이 닳게" -- 바다 몬스터 · 해적만이 아니라 어떤 몬스터에게 맞아도 */ type.boss ? MINE_BOAT_KRK_PCT : map.mobs().get(id).type == S5MineMobs.SEA_WHALE ? MINE_BOAT_WHALE_PCT : MINE_BOAT_HIT_PCT; // [2026-11-18] 배도 깎인다
+                    if (map.boat() && d > 0) boatDmg += mineBoatMobDmg(map.mobs().get(id).type, type); // [2026-12-09] "배 타고 맞으면 배 체력이 닳게" -- 어떤 몬스터에게 맞아도(해적은 따로 세게) // [2026-11-18] 배도 깎인다
                     HashMap<String, Object> h = new HashMap<>();
                     h.put("mobId", id);
                     h.put("dmg", d);
@@ -5925,11 +5926,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (hp - dmgSum > 0 && !MINE_AWK.isEmpty()) { int ad = mineAwkHit(userName, map, x, y, lv, rb, items, now, hits, out); if (ad > 0) { dmgSum += ad; if (killerName == null) killerName = "각성 보스"; } } // [2026-12-06] 각성 보스 -- 절대영도 / 용암 해일 / 눈보라
         { Object kp = out.remove("dkKnockPend"); if (kp instanceof Integer && hp - dmgSum > 0) mineDkKnock(userName, map, x, y, now, out, (Integer) kp); } // [2026-12-01] 할버드 후려치기([2026-12-02] 피해는 떨어진 뒤)
         if (map.boat() && map.terrainAt(x, y) == '~') { // [2026-11-18] 바다 위 -- 몬스터 한 대 1%(고래 2%, 크라켄 3%), 촉수 내려찍기 25%, 물보라 5%. 0이 되면 배가 부서져 마을로(mineBoatHit). 등대 섬 위(배에서 내림)는 배가 안 맞는다
-            for (HashMap<String, Object> h : hits) if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); if (zk == 11) boatPct += MINE_BOAT_SMASH_PCT; else if (zk == 12) boatPct += MINE_BOAT_SPLASH_PCT; else if (zk == MINE_ZK_PK_SHOT) boatPct += 6; else if (zk == MINE_ZK_PK_VOLLEY) boatPct += 20; else if (zk == MINE_ZK_PK_HOOK) boatPct += 4; /* [2026-12-08] 해적왕 */ }
-            if (boatPct > 0 && items.getOrDefault(S5MineMap.BOAT_ITEM, 0) > 0) {
-                long left = mineBoatHit(userName, items, boatPct * MINE_BOAT_UNIT, out); // [2026-12-09] "1%가 아니고 고정 수치로" -- 선체 강화만큼 오래 버틴다
+            for (HashMap<String, Object> h : hits) if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); if (zk == 11) boatDmg += MINE_BOAT_SMASH_PCT * MINE_BOAT_UNIT; else if (zk == 12) boatDmg += MINE_BOAT_SPLASH_PCT * MINE_BOAT_UNIT; else if (zk == MINE_ZK_PK_SHOT) boatDmg += MINE_BOAT_PK_SHOT; else if (zk == MINE_ZK_PK_VOLLEY) boatDmg += MINE_BOAT_PK_VOLLEY; else if (zk == MINE_ZK_PK_HOOK) boatDmg += MINE_BOAT_PK_HOOK; /* [2026-12-08] 해적왕 */ }
+            if (boatDmg > 0 && items.getOrDefault(S5MineMap.BOAT_ITEM, 0) > 0) {
+                long left = mineBoatHit(userName, items, boatDmg, out); // [2026-12-09] "1%가 아니고 고정 수치로" -- 선체 강화만큼 오래 버틴다
                 out.put("boatHp", Math.max(0, left));
-                out.put("boatHit", boatPct * MINE_BOAT_UNIT);
+                out.put("boatHit", boatDmg);
             }
         }
         HashMap<String, Object> mercLockRow = null; // [2026-11-18] DB 점검 4번 -- 여기서 잠근 행을 아래 저장 때 그대로 쓴다(같은 행 FOR UPDATE 두 번)
@@ -7970,6 +7971,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             boolean pkGun = gm0 != null && S5MineMap.NORTH_SEA.equals(gm0.id) && mobId >= 0 && mobId < gm0.mobs().size() && mineGunOnlyMob(gm0, S5MineMobs.TYPES.get(gm0.mobs().get(mobId).type), MINE_MOB_STATE.get(mineMobKey(gm0, mobId)), gm0.mobs().get(mobId)); // [2026-12-08] 해적 · 화포 존 -- 3초
             long gIv = pkGun ? MINE_PIRATE_GUN_MS - 500L : MINE_SHIP_GUN_MS - 1_500L;
             if (mineFloatUntil(userName, MINE_FLOAT_SPD, now) > 0) gIv /= 2; // [2026-12-09] 순풍 깃발 -- 장전 2배
+            if (mineKakSpdOn(userName, now)) gIv /= 2; // [2026-12-09] 북쪽 바다 각성 -- 장전 2배
             gIv = (long) (gIv / mineShipSpdMul(mineItems(userName))); // [2026-12-09] 궁극 강화
             boolean vol = false; // [2026-12-09] "화포선은 주변에 공격 가능한 대상이 여럿이면 다 공격" -- 한 번 장전(gIv)에 MINE_SHIP_GUN_VOL_MS 안 서로 다른 몬스터 MINE_SHIP_GUN_MAX마리까지
             if (gl != null && now - gl < gIv) {
@@ -12463,7 +12465,21 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_KAK = new java.util.concurrent.ConcurrentHashMap<>();
     static long mineKakUntil(String u) { Long v = u == null ? null : MINE_KAK.get(u); return v == null ? 0L : v; }
     static boolean mineKakOn(String u) { return mineKakUntil(u) > System.currentTimeMillis(); }
+    /** [2026-12-09] 북쪽 바다 각성 -- 화포 장전 2배(끝나는 시각). */
+    static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_KAK_SPD = new java.util.concurrent.ConcurrentHashMap<>();
+    static boolean mineKakSpdOn(String u, long now) { Long v = u == null ? null : MINE_KAK_SPD.get(u); return v != null && v > now; }
     HashMap<String, Object> mineKakCast(String userName, HashMap<String, Object> row, Map<String, Integer> items, int lv, int ulv, long now, HashMap<String, Object> out) {
+        if (S5MineMap.NORTH_SEA.equals(strVal(row.get("MAP_ID"), ""))) { // [2026-12-09] "북쪽 바다에서는 필살 3종 중 강화 필살(각성)을 공속 2배로" -- 피해 · 체력 1.5배 대신 화포 장전 2배
+            long su = now + MINE_KAK_MS + MINE_KAK_LV_MS * (Math.max(1, ulv) - 1);
+            MINE_KAK_SPD.put(userName, su);
+            out.put("ok", true);
+            out.put("k", 2);
+            out.put("kakSpdUntil", su);
+            out.put("ult", mineUltInfo(userName, items));
+            out.put("message", "🔥 각성! " + ((su - now) / 1000) + "초 동안 화포 장전 2배");
+            minePresUlt(userName, 2, 0, out);
+            return out;
+        }
         long exp = Math.max(0, longOf(row.get("M_EXP"), 0L));
         int lock = items.getOrDefault(MINE_ITEM_HP_LOCK, 0), rb = mineRebirth(items);
         MINE_KAK.remove(userName);
@@ -15817,6 +15833,15 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** [2026-12-09] "맞을 때 1%가 아니고 배 체력을 고정 수치로 감소 -- 배 체력 강화도 만들었잖니" -- 배 피해는 최대 체력의 %가 아니라 한 점당 고정 MINE_BOAT_UNIT
      *  (몬스터 한 대 1점 = 2,000, 고래 2점, 보스 3점, 촉수 25점, 물보라 5점, 해적 포탄 6 / 일제 사격 20 / 갈고리 4). 그래서 화포선(2배)과 선체 강화만큼 더 오래 버틴다. 망망대해는 시간 제한이라 그대로 %. */
     static final long MINE_BOAT_UNIT = MINE_BOAT_HP / 100;
+    /** [2026-12-09] "해적왕이나 일반 해적들한테 맞을 때 몇 대 맞아야 부서지니 -- 적당히 공격력 높게" -- 해적은 한 대마다 따로(원거리 총 · 포격 포함).
+     *  쾌속선 10,000 · 포격선 15,000 · 해적왕 사격 20,000, 해적왕 패턴 포격 30,000 · 일제 사격 120,000 · 갈고리 25,000. (화포선 선체 0단계 40만 ~ 30단계 100만) */
+    static final long MINE_BOAT_PK_SKIFF = 10_000L, MINE_BOAT_PK_GUNBOAT = 15_000L, MINE_BOAT_PK_KING = 20_000L, MINE_BOAT_PK_SHOT = 30_000L, MINE_BOAT_PK_VOLLEY = 120_000L, MINE_BOAT_PK_HOOK = 25_000L;
+    static long mineBoatMobDmg(int typeIdx, S5MineMobs.Type type) {
+        if (typeIdx == S5MineMobs.PIRATE_TYPE) return MINE_BOAT_PK_KING;
+        if (typeIdx == S5MineMobs.PIRATE_GUNBOAT) return MINE_BOAT_PK_GUNBOAT;
+        if (typeIdx == S5MineMobs.PIRATE_SKIFF) return MINE_BOAT_PK_SKIFF;
+        return (type.boss ? MINE_BOAT_KRK_PCT : typeIdx == S5MineMobs.SEA_WHALE ? MINE_BOAT_WHALE_PCT : MINE_BOAT_HIT_PCT) * MINE_BOAT_UNIT;
+    }
     /** [2026-12-09] 배를 타고 물 위에 있다(배 맵의 물 칸 + 1인용 배). */
     static boolean mineOnBoat(S5MineMap map, int x, int y, Map<String, Integer> items) { return map != null && map.boat() && map.terrainAt(x, y) == '~' && items != null && items.getOrDefault(S5MineMap.BOAT_ITEM, 0) > 0; }
     static long mineBoatHpMax(Map<String, Integer> items) { return mineBoatHpBase(items) + mineSeaLvOf(items, MINE_ITEM_HULL_LV) * MINE_HULL_STEP; } // [2026-12-08] + 선체 강화(단계마다 고정)

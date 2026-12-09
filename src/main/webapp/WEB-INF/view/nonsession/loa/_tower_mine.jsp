@@ -12117,7 +12117,7 @@ var TowerMine = (function () {
         for (var i = 1; i < 5; i++) (function (n) { setTimeout(function () { ultTick(mid, n); }, n * 1000); })(i);
       }
       if (k === 1) { var m0 = (d.ultMobs || [])[0]; if (m0) { var p0 = ultMobPos(m0); ultFx.push({ k: 1, x: p0.x, y: p0.y, t0: t }); } }
-      if (k === 2) kakStart(d, t); // [2026-11-21] 각성
+      if (k === 2) { if (d.kakSpdUntil) kakSpdUntil = d.kakSpdUntil; kakStart(d, t); } // [2026-11-21] 각성([2026-12-09] 북쪽 바다는 화포 장전 2배)
       if (k === 1 && d.dashX != null) { var ox0 = P.x, oy0 = P.y; setPos(d.dashX, d.dashY); ultFx.push({ k: 2, x0: ox0, y0: oy0, x: d.dashX, y: d.dashY, t0: t }); } // [2026-11-08] 일섬참 -- 대상 바로 옆으로 붙는다(지나온 길에 잔상)
       ultApply(d, t, k);
       if (done) done();
@@ -12380,7 +12380,7 @@ var TowerMine = (function () {
           + (gb ? '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">' + gb + '</div>' : '<div style="margin-top:4px;color:#a89ec8">고를 수 있는 필살기가 없어요 (모두 이미 배움)</div>') + '</div>';
     } else if (u.gift === 2) h += '<div class="mine-smith-say" style="opacity:.6">🎁 환생 특전 -- 받았어요</div>';
     h += '<div class="mine-smith-say">세 필살기를 모두 쓸 수 있어요. ⚔️ 버튼 위 삼태극 버튼의 왼쪽 아래가 만검진(X), 오른쪽 아래가 일섬참(C), 위가 각성(V) -- 쿨타임 2분을 함께 써요. 레벨마다 은하수 조각 2 / 5 / 8 / 11 / 14개 · 보유 ' + gx + '</div>';
-    [['🌧️', '만검진', '쓴 자리 13x13에 5초 동안 검이 떨어지는 장판(1초마다 맞은 적의 받는 피해 +10%, 최대 50%) -- 1초마다 공격력의 ', function (lv) { return 125 + 20 * (lv - 1); }, '%'], ['💥', '일섬참', '화면에 보이는 가장 가까운 몬스터 하나를 공격력의 ', function (lv) { return (700 + 150 * (lv - 1)) + '%로 베고 ' + (lv + 1) + '초 기절'; }, ''], ['🔥', '각성', '노란 불꽃을 두르고 ', function (lv) { return (6 + lv) + '초 동안 주는 피해 1.5배 · 지금 체력 1.5배(최대 체력을 잠시 넘음)'; }, '']].forEach(function (s, k) { // [2026-11-21] 각성
+    [['🌧️', '만검진', '쓴 자리 13x13에 5초 동안 검이 떨어지는 장판(1초마다 맞은 적의 받는 피해 +10%, 최대 50%) -- 1초마다 공격력의 ', function (lv) { return 125 + 20 * (lv - 1); }, '%'], ['💥', '일섬참', '화면에 보이는 가장 가까운 몬스터 하나를 공격력의 ', function (lv) { return (700 + 150 * (lv - 1)) + '%로 베고 ' + (lv + 1) + '초 기절'; }, ''], ['🔥', '각성', '노란 불꽃을 두르고 ', function (lv) { return (6 + lv) + '초 동안 주는 피해 1.5배 · 지금 체력 1.5배(최대 체력을 잠시 넘음) · 북쪽 바다에선 대신 화포 장전 2배'; }, '']].forEach(function (s, k) { // [2026-11-21] 각성
       var L = (u.l || [])[k] | 0, head = '<span class="nm">' + s[0] + ' ' + s[1] + ' ' + L + '/5';
       if (L >= 5) { h += '<div class="mine-smith-row"><img src="' + oreIcon(GALAXY_G) + '" alt="">' + head + '<small>' + s[2] + s[3](5) + s[4] + ' · 끝까지 익혔어요</small></span><button type="button" data-lack="1" disabled>완료</button></div>'; return; }
       var c = ULT_COST[L + 1];
@@ -12453,10 +12453,11 @@ var TowerMine = (function () {
   var SHIP_GUN_MS = 10000, shipGunTry = 0, shipGunBusy = false;
   // [2026-12-08] "화포 사거리 초기 4칸, 강화 +1칸씩(최대 9칸)" -- 서버 archi.sea.rangeCells
   function shipGunR() { var s = st && st.archi && st.archi.sea; return (s && s.rangeCells) || 4; }
+  var kakSpdUntil = 0; // [2026-12-09] 북쪽 바다 각성 -- 화포 장전 2배 끝나는 시각
   function shipGunTick(now) {
     if (shipGunBusy || !opened || !map || busy || fade || !myShip() || !(map.boat || map.sail) || cellAt(P.x, P.y) !== '~' || !map.mobs) return;
     var pkM = pirateNear(), SHIP_GUN_R = shipGunR(); // [2026-12-08] 해적 · 화포 존 몬스터가 사거리 안이면 3초마다
-    if (now - shipGunTry < (pkM ? PK_GUN_MS : SHIP_GUN_MS) / (seaBuffOn('spd') ? 2 : 1) / (1 + (((st.archi && st.archi.sea && st.archi.sea.spd) | 0) * (((st.archi && st.archi.sea && st.archi.sea.spdPct) | 0) || 20)) / 100)) return; // [2026-12-09] 순풍 깃발 · 궁극 강화
+    if (now - shipGunTry < (pkM ? PK_GUN_MS : SHIP_GUN_MS) / (seaBuffOn('spd') ? 2 : 1) / (kakSpdUntil > nowSrv() ? 2 : 1) / (1 + (((st.archi && st.archi.sea && st.archi.sea.spd) | 0) * (((st.archi && st.archi.sea && st.archi.sea.spdPct) | 0) || 20)) / 100)) return; // [2026-12-09] 순풍 깃발 · 궁극 강화
     var tg = shipGunTargets(!!pkM); // [2026-12-09] "주변에 공격 가능한 대상이 여럿이면 다 공격" -- 사거리 안 가까운 순 SHIP_GUN_MAX마리 일제 사격
     if (!tg.length) return;
     shipGunTry = now;
@@ -13679,7 +13680,7 @@ var TowerMine = (function () {
     var mt = map && /^mithrilmine/.test(map.id) && st && st.mthUntil ? st.mthUntil - nowSrv() : 0; // [2026-11-30] 미스릴 광산 남은 시간
     if (mt > 0) ta = (ta ? ta + ' · ' : '') + '⛏️ 미스릴 광산 ' + mmss(mt);
     var fb = st && st.feast, fl = fb && fb.until ? fb.until - nowSrv() : 0, tf = fl > 0 ? fb.icon + ' 만찬 ' + fb.name + ' +' + fb.pct + '% ' + mmss(fl) : ''; // [2026-12-08] 만찬 효과
-    var sb = st && st.seaBuff, sbT = []; if (sb) { if (sb.atk > nowSrv()) sbT.push('💥 화포 +50% ' + mmss(sb.atk - nowSrv())); if (sb.spd > nowSrv()) sbT.push('🌬️ 장전 2배 ' + mmss(sb.spd - nowSrv())); if (sb.shield > nowSrv()) sbT.push('🛡️ 선체 방패 ' + mmss(sb.shield - nowSrv())); } // [2026-12-09] 바다 보급품
+    var sb = st && st.seaBuff, sbT = []; if (sb) { if (sb.atk > nowSrv()) sbT.push('💥 화포 +50% ' + mmss(sb.atk - nowSrv())); if (sb.spd > nowSrv()) sbT.push('🌬️ 장전 2배 ' + mmss(sb.spd - nowSrv())); if (sb.shield > nowSrv()) sbT.push('🛡️ 선체 방패 ' + mmss(sb.shield - nowSrv())); } if (kakSpdUntil > nowSrv()) sbT.push('🔥 각성 장전 2배 ' + mmss(kakSpdUntil - nowSrv())); // [2026-12-09] 북쪽 바다 각성 // [2026-12-09] 바다 보급품
     if (sbT.length) tf = (tf ? tf + ' · ' : '') + sbT.join(' · ');
     var key = tx + '|' + ta + '|' + tf;
     if (lu._t !== key) { lu._t = key; lu.innerHTML = (tx ? '<div>' + tx + '</div>' : '') + (ta ? '<div style="color:#ffb04a' + (tx ? ';margin-top:3px' : '') + '">' + ta + '</div>' : '') + (tf ? '<div style="color:#ffd8a0' + (tx || ta ? ';margin-top:3px' : '') + '">' + tf + '</div>' : ''); lu.style.display = tx || ta || tf ? 'block' : 'none'; }
