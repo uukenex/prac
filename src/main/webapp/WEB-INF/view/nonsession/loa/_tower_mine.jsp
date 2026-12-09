@@ -6781,9 +6781,46 @@ var TowerMine = (function () {
   // [2026-12-07] 진 검 · 장갑 속성 포격 -- 물대포 그림을 속성 색으로(색 돌리기). 물은 그대로.
   var TS_CANNON_FILT = { 1: 'hue-rotate(185deg) saturate(.55) brightness(.9)', 2: 'hue-rotate(-150deg) saturate(1.6) brightness(1.25)', 4: 'saturate(.35) brightness(1.35)', 5: 'hue-rotate(-70deg) saturate(1.2)', 6: 'hue-rotate(160deg) saturate(2) brightness(1.1)', 7: 'hue-rotate(70deg) saturate(1.3) brightness(.75)', 8: 'hue-rotate(-155deg) saturate(.9) brightness(1.5)' };
   var TS_CANNON_COL = { 1: '#c8a070', 2: '#ffe84a', 3: '#5ac8ff', 4: '#c8f0ff', 5: '#7ae8a8', 6: '#ff7a3a', 7: '#c88aff', 8: '#fff4b0' };
+  // [2026-12-09] "속성 장비 포격은 화려한 이펙트로" -- 떨어지기 전 바닥에 속성 마법진(돌며 커짐), 맞으면 하얀 섬광 + 빛기둥 + 충격파 두 겹 + 빛살 12줄 + 불꽃 튐(속성 색, 더하기 합성).
+  var TS_BURST_MS = 620;
+  function tsBurstDraw(ctx, w, wn, TS, camX, camY, layer) {
+    var we = wn - w.t0, col = TS_CANNON_COL[w.el] || '#fff', tx = (w.x + 0.5) * TS - camX, ty = (w.y + 0.5) * TS - camY + TS * 0.3;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    if (layer === 0) { // 바닥 마법진
+      var a0 = Math.min(1, we / WC_FALL), fade = we < WC_FALL ? 1 : Math.max(0, 1 - (we - WC_FALL) / 300), rr = TS * (0.7 + 0.5 * a0);
+      if (fade > 0) {
+        ctx.translate(tx, ty); ctx.scale(1, 0.42); ctx.rotate(we / 220);
+        ctx.globalAlpha = 0.85 * fade; ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, TS * 0.07);
+        ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = Math.max(1, TS * 0.04); ctx.beginPath(); ctx.arc(0, 0, rr * 0.72, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); for (var k = 0; k < 6; k++) { var an = k / 6 * Math.PI * 2, an2 = (k + 2) / 6 * Math.PI * 2; ctx.moveTo(Math.cos(an) * rr * 0.72, Math.sin(an) * rr * 0.72); ctx.lineTo(Math.cos(an2) * rr * 0.72, Math.sin(an2) * rr * 0.72); } ctx.stroke();
+        ctx.fillStyle = col; for (var k2 = 0; k2 < 12; k2++) { var a3 = k2 / 12 * Math.PI * 2; ctx.fillRect(Math.cos(a3) * rr * 0.86 - TS * 0.04, Math.sin(a3) * rr * 0.86 - TS * 0.04, TS * 0.08, TS * 0.08); }
+        ctx.globalAlpha = 0.25 * fade * a0; var g0 = ctx.createRadialGradient(0, 0, 0, 0, 0, rr); g0.addColorStop(0, col); g0.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g0; ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore(); return;
+    }
+    var e = we - WC_FALL;
+    if (e < 0 || e > TS_BURST_MS) { ctx.restore(); return; }
+    var q = e / TS_BURST_MS, out = 1 - q;
+    if (e < 160) { var fl = 1 - e / 160; ctx.globalAlpha = 0.9 * fl; var gf = ctx.createRadialGradient(tx, ty - TS * 0.4, 0, tx, ty - TS * 0.4, TS * 2.2); gf.addColorStop(0, '#ffffff'); gf.addColorStop(0.35, col); gf.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gf; ctx.beginPath(); ctx.arc(tx, ty - TS * 0.4, TS * 2.2, 0, Math.PI * 2); ctx.fill(); }
+    var pw = TS * (0.9 - 0.6 * q), ph = TS * 6; // 빛기둥
+    ctx.globalAlpha = 0.7 * out; var gp = ctx.createLinearGradient(0, ty - ph, 0, ty); gp.addColorStop(0, 'rgba(0,0,0,0)'); gp.addColorStop(0.6, col); gp.addColorStop(1, '#ffffff'); ctx.fillStyle = gp; ctx.fillRect(tx - pw / 2, ty - ph, pw, ph);
+    ctx.globalAlpha = 0.9 * out; ctx.fillStyle = '#ffffff'; ctx.fillRect(tx - pw * 0.15, ty - ph * 0.8, pw * 0.3, ph * 0.8);
+    for (var r = 0; r < 2; r++) { var rq = Math.max(0, Math.min(1, (e - r * 110) / 420)); if (rq <= 0 || rq >= 1) continue; // 충격파
+      ctx.globalAlpha = 0.9 * (1 - rq); ctx.strokeStyle = r ? '#ffffff' : col; ctx.lineWidth = TS * (0.32 - 0.24 * rq); ctx.beginPath(); ctx.ellipse(tx, ty, TS * (0.4 + 2.4 * rq), TS * (0.17 + 1.0 * rq), 0, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.globalAlpha = 0.75 * out; ctx.fillStyle = col; // 빛살
+    for (var i = 0; i < 12; i++) { var ra = i / 12 * Math.PI * 2 + e / 900, rl = TS * (1.2 + 1.6 * Math.min(1, e / 200)) * (i % 2 ? 0.65 : 1), rw = TS * 0.11 * out;
+      ctx.beginPath(); ctx.moveTo(tx + Math.cos(ra + Math.PI / 2) * rw, ty - TS * 0.4 + Math.sin(ra + Math.PI / 2) * rw); ctx.lineTo(tx + Math.cos(ra) * rl, ty - TS * 0.4 + Math.sin(ra) * rl * 0.7); ctx.lineTo(tx - Math.cos(ra + Math.PI / 2) * rw, ty - TS * 0.4 - Math.sin(ra + Math.PI / 2) * rw); ctx.fill(); }
+    for (var p = 0; p < 18; p++) { var pa = p / 18 * Math.PI * 2 + (p % 3) * 0.3, sp = TS * (2.2 + (p * 7 % 5) * 0.45), tt = e / 1000; // 불꽃 튐
+      var px = tx + Math.cos(pa) * sp * tt * 1.4, py = ty - TS * 0.4 + Math.sin(pa) * sp * tt * 0.8 - TS * 5 * tt + TS * 12 * tt * tt, ps = TS * 0.13 * out + 1;
+      ctx.globalAlpha = out; ctx.fillStyle = p % 3 ? col : '#ffffff'; ctx.fillRect(px - ps / 2, py - ps / 2, ps, ps); }
+    ctx.restore();
+  }
   function wcDraw(ctx, w, wn, TS, camX, camY) {
-    if (w.el && TS_CANNON_FILT[w.el]) { ctx.save(); ctx.filter = TS_CANNON_FILT[w.el]; try { wcDraw0(ctx, w, wn, TS, camX, camY); } finally { ctx.restore(); } return; }
-    wcDraw0(ctx, w, wn, TS, camX, camY);
+    if (w.el) try { tsBurstDraw(ctx, w, wn, TS, camX, camY, 0); } catch (e) { } // [2026-12-09] 속성 포격 -- 바닥 마법진
+    if (w.el && TS_CANNON_FILT[w.el]) { ctx.save(); ctx.filter = TS_CANNON_FILT[w.el]; try { wcDraw0(ctx, w, wn, TS, camX, camY); } finally { ctx.restore(); } }
+    else wcDraw0(ctx, w, wn, TS, camX, camY);
+    if (w.el) try { tsBurstDraw(ctx, w, wn, TS, camX, camY, 1); } catch (e) { } // 섬광 · 충격파 · 빛살 · 불꽃
   }
   function wcDraw0(ctx, w, wn, TS, camX, camY) {
     var we = wn - w.t0, tx = (w.x + 0.5) * TS - camX, ty = (w.y + 0.5) * TS - camY;
@@ -8654,8 +8691,8 @@ var TowerMine = (function () {
   var EQ_TIPS = { ASSASSIN_NECKLACE: '공격할 때 15% 확률로 은신. 은신 중엔 몸이 반투명해지고 몬스터의 일반 공격을 2번 회피(15초지속). 회피가 남아 있을 때 공격하면 은신이 풀리며 2배 피해! 원거리 공격과 한기·더위는 못 피해요. ',
     MIND_NECKLACE: '착용시 몬스터 처치 경험치 추가(1~3단계 +10/20/30%)',
     HUNT_NECKLACE: '착용시 몬스터를 쓰러뜨릴 때 보석이 나올 확률 증가(1~5단계 1.3/1.6/2.2/3/4배)', // [2026-11-13]
-    BH_PEARL_NECKLACE: '베히모스가 떨어뜨린 진주목걸이. 공격할 때마다 둘레 8칸을 휘도는 물 회오리(몬스터 최대 체력 1%)', // [2026-11-23] [2026-12-07] 최대 체력 1%
-    BH_ORB_GLOVES: '베히모스가 떨어뜨린 수정구슬. 공격이 맞으면 20% 확률로 하늘에서 물대포(물 속성, 몬스터 최대 체력 1%)', // [2026-12-07]
+    BH_PEARL_NECKLACE: '베히모스가 떨어뜨린 진주목걸이. 공격할 때 20%(쌍격의 장갑 40%) 확률로 둘레 8칸을 휘도는 물 회오리(몬스터 최대 체력 1% · 보스에게는 피해 20%)', // [2026-11-23] [2026-12-07] 최대 체력 1%
+    BH_ORB_GLOVES: '베히모스가 떨어뜨린 수정구슬. 공격이 맞으면 20% 확률로 하늘에서 물대포(물 속성, 몬스터 최대 체력 1% · 보스에게는 피해 20%)', // [2026-12-07]
     MERC_DMG_NECKLACE: '착용시 용병 피해 증가(1~5단계 +3/6/10/15/20%)', // [2026-11-23]
     MERC_CD_NECKLACE: '착용시 용병 스킬 쿨타임 감소(1~5단계 -3/6/10/15/20%)',
     SAND_NECKLACE: '착용시 캘 때 보석이 나올 확률 증가(1~5단계 1.3/1.6/2.2/3/4배)',
@@ -11390,7 +11427,15 @@ var TowerMine = (function () {
       ctx.restore();
     }
   }
-  function auraFxGo() { if (pearlOn()) pearlFx.push({ t0: performance.now() }); /* [2026-11-24] 진주목걸이 소용돌이 */ var r = auraRange(), a = (st && st.aura && st.aura.a) || []; var we = whirlEls(); if ((st && st.adminMaps) || we.length) whirlLoad(); if (r > 0) auraFx.push({ x: P.x, y: P.y, dir: P.dir, r: r, els: auraEls(), rs: auraEls().map(function (e) { return a[e]; }), t0: performance.now(), w: !!(st && st.adminMaps) && !we.length }); if (we.length) auraFx.push({ x: P.x, y: P.y, dir: P.dir, r: 1, els: we, rs: [], t0: performance.now(), w: true, wo: true }); } // [2026-11-07] 돌개베기(wo = 돌개바람만) // [2026-11-05] w = 관리자(둘레 공격) -- [2026-11-07] 돌개바람은 whirlDraw가 캐릭터 앞뒤로 // [2026-11-04] 속성마다 자기 단계만큼
+  // [2026-12-09] 장비 회오리(진 반지 · 갑주, 진주목걸이)는 20%(쌍격의 장갑 40%) -- 서버가 터뜨렸을 때(d.gWhirl)만 그린다. 공격 즉시 그리는 건 배운 돌개베기만.
+  function gWhirlFx(d) {
+    if (!d || !d.gWhirl || !d.gWhirl.length) return;
+    var t = performance.now(), els = d.gWhirl.filter(function (e) { return !(e === 3 && pearlOn()); });
+    if (d.gWhirl.indexOf(3) >= 0 && pearlOn()) pearlFx.push({ t0: t });
+    if (els.length) { whirlLoad(); auraFx.push({ x: P.x, y: P.y, dir: P.dir, r: 1, els: els, rs: [], t0: t, w: true, wo: true }); }
+  }
+  function whirlLEls() { var w = st && st.whirl; if (!w || !w.la) return whirlEls(); var out = []; for (var e = 1; e <= 8; e++) if (w.la[e] > 0) out.push(e); return out; }
+  function auraFxGo() { var r = auraRange(), a = (st && st.aura && st.aura.a) || []; var we = whirlLEls(); if ((st && st.adminMaps) || we.length) whirlLoad(); if (r > 0) auraFx.push({ x: P.x, y: P.y, dir: P.dir, r: r, els: auraEls(), rs: auraEls().map(function (e) { return a[e]; }), t0: performance.now(), w: !!(st && st.adminMaps) && !we.length }); if (we.length) auraFx.push({ x: P.x, y: P.y, dir: P.dir, r: 1, els: we, rs: [], t0: performance.now(), w: true, wo: true }); } // [2026-11-07] 돌개베기(wo = 돌개바람만) // [2026-11-05] w = 관리자(둘레 공격) -- [2026-11-07] 돌개바람은 whirlDraw가 캐릭터 앞뒤로 // [2026-11-04] 속성마다 자기 단계만큼
   // [2026-11-04] 획득 카드 -- 화면 가운데(조금 위)에 잠깐 쌓였다가(1.8초) 왼쪽 아래(☰ 메뉴 -> 최근 획득)로 작아지며 빨려 들어간다. 귀한 것은 금테 + 번쩍.
   var lootBox = null;
   function lootDrops(list, px, py) {
@@ -11655,6 +11700,7 @@ var TowerMine = (function () {
     apiFast('/api/tower-mine-attack?mapId=' + encodeURIComponent(map.id) + '&x=' + P.x + '&y=' + P.y + '&mob=-1&d=' + P.dir + verQ()).then(function (d) {
       atkBusy = false;
       if (!d || d.tooFast) return;
+      try { gWhirlFx(d); } catch (e) { }
       if (d.reload) { reload(); return; }
       if (d.resyncX != null) setPos(d.resyncX, d.resyncY);
       if (!d.ok) { if (d.message) msg(d.message); return; }
@@ -12207,6 +12253,7 @@ var TowerMine = (function () {
   function atkResult(d, m, mp) {
     {
       if (!d || d.tooFast) return;
+      try { gWhirlFx(d); } catch (e) { }
       if (d.reload) { reload(); return; }
       if (d.resyncX != null) setPos(d.resyncX, d.resyncY);
       if (d.mobDeadUntil != null) mobSt[m.id] = mobStOf([m.id, d.mobHp, d.mobDeadUntil, d.mobFx, d.mobFy, d.mobFrozenUntil, d.mobStealth ? 1 : 0], mobSt[m.id]);
@@ -12569,7 +12616,7 @@ var TowerMine = (function () {
     }
     if (wcFx.length) { // [2026-11-24] 수정구슬 물대포(시안 승인) -- 왼쪽 위 하늘에서 대각선으로 0.3초 날아와(물줄기 + 물방울 머리), 맞은 자리에서 0.42초 동안 물이 퍼진다
       var wn = performance.now(), wsm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
-      wcFx = wcFx.filter(function (w) { return wn - w.t0 < WC_LIFE; });
+      wcFx = wcFx.filter(function (w) { return wn - w.t0 < (w.el ? Math.max(WC_LIFE, WC_FALL + TS_BURST_MS) : WC_LIFE); });
       wcFx.forEach(function (w) { wcDraw(ctx, w, wn, TS, camX, camY); }); // [2026-11-27] 시안 승인 -- 높은 곳에서 굵은 물줄기(wcDraw)
       ctx.imageSmoothingEnabled = wsm;
     }
