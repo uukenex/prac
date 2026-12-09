@@ -5021,8 +5021,10 @@ var TowerMine = (function () {
   }
   // [2026-11-13] 대광역 곡괭이(5x5) -- "자동캐기 시 캐고 나서 5칸은 이동한 뒤" -- 마지막으로 캔 곳에서 체비셰프 5칸 이상 떨어진 칸을 먼저 고른다(겹치지 않게)
   var lastDig = null;
-  function wide5On() { var on = false; (st && st.gear || []).forEach(function (g) { if (g.code === 'WIDE_PICK5' && g.on) on = true; }); return on; }
-  function autoFar(x, y) { return !(wide5On() && lastDig && map && lastDig.m === map.id && Math.max(Math.abs(x - lastDig.x), Math.abs(y - lastDig.y)) < 5); }
+  // [2026-12-09] 초광역 곡괭이(10x10) -- 자동캐기는 10칸 떨어진 곳에서 다음
+  function wideGap() { var r = 0; (st && st.gear || []).forEach(function (g) { if (g.on && g.code === 'WIDE_PICK10') r = 10; else if (g.on && g.code === 'WIDE_PICK5' && r < 5) r = 5; }); return r; }
+  function wide5On() { return wideGap() > 0; }
+  function autoFar(x, y) { var gp = wideGap(); return !(gp && lastDig && map && lastDig.m === map.id && Math.max(Math.abs(x - lastDig.x), Math.abs(y - lastDig.y)) < gp); }
   function minable(x, y) {
     var c = cellAt(x, y), k = x + ',' + y;
     return 'VTYPHe~'.indexOf(c) < 0 && WALK.indexOf(c) >= 0 && !dug[k] && !noOre[k] && !noOreCell(x, y);
