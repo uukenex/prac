@@ -9264,7 +9264,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     int mineRuinUsed(String userName) { int dv = mineItems(userName).getOrDefault(MINE_ITEM_RUIN_DAY, 0); return dv / 100 == mineTodayNum() ? dv % 100 : 0; }
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_RUIN_DIG_AT = new java.util.concurrent.ConcurrentHashMap<>();
     // [2026-12-09] 유물 감정 확률(100만 분율) -- 태초의 보석 1(0.0001%) · 좋은 장비 10(0.001%) · 보통 장비 2만(2%) · 금괴/보석/물고기/나무 80만(80%) · 나머지 기타 목록
-    static final int MINE_RELIC_PRIMAL_P1M = 1, MINE_RELIC_TOPGEAR_P1M = 10, MINE_RELIC_GEAR_P1M = 20_000, MINE_RELIC_COMMON_P1M = 800_000;
+    // [2026-12-09] 같은 날 "기타 1%, 보통 장비 17%" -- 금괴/보석/물고기/나무는 나머지(약 82%)
+    static final int MINE_RELIC_PRIMAL_P1M = 1, MINE_RELIC_TOPGEAR_P1M = 10, MINE_RELIC_GEAR_P1M = 170_000, MINE_RELIC_OTHER_P1M = 10_000;
     /** [2026-12-09] 유물 감정 기타 목록 {코드, 최소 개수, 더 나올 수 있는 개수} -- 하나를 똑같은 확률로. 광석 · 괴(금괴 빼고) · 세공 보석 · 바다 보석 · 보스 첫 처치 증표(심장 · 인장 · 비급서 · 조각 · 메달) · 통행 증표 · 망원 조준경 · 화포선 재료. */
     static final List<String[]> MINE_RELIC_POOL = new ArrayList<>();
     static {
@@ -9436,7 +9437,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 mineGearGrant(userName, gi, dw, g, gm, out);
                 name = MINE_GRADE_KO[Math.min(g, MINE_GRADE_KO.length - 1)] + " " + dw.name; gearHit = true;
                 out.put("relicGear", gm.toString().trim());
-            } else if (roll < MINE_RELIC_PRIMAL_P1M + MINE_RELIC_TOPGEAR_P1M + MINE_RELIC_GEAR_P1M + MINE_RELIC_COMMON_P1M) {
+            } else if (roll < MINE_RELIC_PRIMAL_P1M + MINE_RELIC_TOPGEAR_P1M + MINE_RELIC_GEAR_P1M + MINE_RELIC_OTHER_P1M) {
+                String[] pk = MINE_RELIC_POOL.get(RND.nextInt(MINE_RELIC_POOL.size()));
+                code = pk[0]; qty = Integer.parseInt(pk[1]) + (Integer.parseInt(pk[2]) > 0 ? RND.nextInt(Integer.parseInt(pk[2]) + 1) : 0);
+                name = mineCodeName(code);
+                dao.addUserOre(userName, code, qty);
+            } else { // 금괴 · 보석 · 물고기 · 나무(나머지 전부)
                 int c4 = RND.nextInt(4);
                 if (c4 == 0) { code = S5MineMap.BAR_CODES[3]; qty = 2 + RND.nextInt(3); }
                 else if (c4 == 1) { code = S5MineMap.GEM_CODES[RND.nextInt(S5MineMap.GEM_CODES.length)]; qty = S5MineMap.GEM_CODES[S5MineMap.GEM_DIAMOND].equals(code) ? 1 : 2 + RND.nextInt(3); }
@@ -9450,11 +9456,6 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     for (int i = 0; i < qty; i++) dao.upsertS55FishInv(userName, intVal(f.get("FISH_ID"), 0));
                     name = "🐟 " + strVal(f.get("FISH_NAME"), "물고기");
                 }
-            } else {
-                String[] pk = MINE_RELIC_POOL.get(RND.nextInt(MINE_RELIC_POOL.size()));
-                code = pk[0]; qty = Integer.parseInt(pk[1]) + (Integer.parseInt(pk[2]) > 0 ? RND.nextInt(Integer.parseInt(pk[2]) + 1) : 0);
-                name = mineCodeName(code);
-                dao.addUserOre(userName, code, qty);
             }
             if (jack && MINE_ELF_OPEN) mineGossipAdd(mineNick(userName) + " 님이 엘프 고고학자에게 고대 유물을 감정받아 " + name + "을(를) 얻었대요!");
             int left = mineOreHave(userName).getOrDefault(S5MineMap.RELIC_CODE, 0);
