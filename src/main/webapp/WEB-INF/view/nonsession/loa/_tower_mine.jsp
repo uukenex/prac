@@ -1472,7 +1472,9 @@ var TowerMine = (function () {
   }
   /** [2026-12-07] 사막 유적 입구(판 사람에게만 -- ruinOpen {x, y, until, map}) -- 모래 속 사암 테두리 + 아래로 난 어두운 계단 + 금빛 숨결. */
   // [2026-12-09] "거대한 사막도 유적, 사막 지형은 땅 파기 대신 유적 발굴(돋보기) -- 횟수 제한 없이": 두 사막에선 ⛏️ 대신 🔍(ruinDig), 자동채광도 제자리 발굴
-  var RUIN_MAPS = { desert: 1, greatdesert: 1 }, ruinOpen = null, ruinImg = null, ruinBusyT = 0, ruinRun = false;
+  // [2026-12-09] 같은 날 다시: 유적 입구는 그 사막 맵 모두에게 보인다(ruinList -- 서버 {id, x, y, w, h, size, until, in, cap, finder, mine, entered, can}). 찾은 사람 + 추가 인원(소형 0 · 중형 2 · 대형 7), 다 들어가면 닫힌다.
+  var RUIN_MAPS = { desert: 1, greatdesert: 1 }, ruinList = [], ruinImg = null, ruinBusyT = 0, ruinRun = false, ruinFullSaid = 0;
+  function ruinAt(x, y) { for (var i = 0; i < ruinList.length; i++) { var r = ruinList[i]; if (map && r.map === map.id && x >= r.x && x < r.x + (r.w || 1) && y >= r.y && y < r.y + (r.h || 1)) return r; } return null; }
   function ruinMapOf(r) { return (r && r.map) || 'desert'; }
   function ruinDig(auto) {
     if (!opened || busy || !map || P.moving) return;
@@ -1483,7 +1485,8 @@ var TowerMine = (function () {
     api('/api/tower-mine-ruin?action=' + encodeURIComponent('dig:' + x + ':' + y + ':' + P.dir)).then(function (d) {
       busy = false;
       if (!d) return;
-      if (d.ruin) { ruinOpen = d.ruin; ruinRun = false; if (d.found) { flashT0 = performance.now(); setAuto(false); banner = { text: '🏺 유적 입구 발견!' + (d.ruinUsed ? ' (오늘 ' + d.ruinUsed + '/' + (d.ruinMax || 10) + ')' : ''), t0: performance.now() }; } msg(d.message, 4200); return; }
+      if (d.ruins) ruinList = d.ruins;
+      if (d.ruin) { ruinRun = false; if (d.found) { flashT0 = performance.now(); setAuto(false); banner = { text: '🏺 유적 입구 발견!' + (d.ruinUsed ? ' (오늘 ' + d.ruinUsed + '/' + (d.ruinMax || 10) + ')' : ''), t0: performance.now() }; } msg(d.message, 4200); return; }
       if (d.tooFast) return;
       if (d.ruinDone) { setAuto(false); ruinRun = false; msg(d.message, 3600); return; } // [2026-12-09] 오늘 유적 10번 -- 돋보기 끝
       if (d.ok) floats.push({ x: x, y: y - 0.3, text: '🔍 …', color: '#f4e2b8', t0: performance.now() });
@@ -1507,16 +1510,24 @@ var TowerMine = (function () {
     return (ruinArtC[k] = c);
   }
   function ruinDraw(now, TS, camX, camY) {
-    if (!ruinOpen || !map || map.id !== ruinMapOf(ruinOpen)) return;
-    if (nowSrv() > ruinOpen.until) { ruinOpen = null; return; }
-    var rw = ruinOpen.w || 1, rh = ruinOpen.h || 1, img = ruinArt(rw, rh); // [2026-12-09] 소형 1x1 · 중형 1x2(가로) · 대형 2x3(가로)
-    var sx = ruinOpen.x * TS - camX, sy = ruinOpen.y * TS - camY, pl = 0.5 + 0.5 * Math.sin(now / 260), cx = sx + rw * TS / 2, cy = sy + rh * TS / 2;
-    ctx.save(); ctx.globalAlpha = 0.35 + 0.35 * pl; ctx.fillStyle = ruinOpen.size === 2 ? '#ffb84a' : '#ffd86a'; ctx.beginPath(); ctx.ellipse(cx, cy, TS * (rw / 2 + 0.3 + 0.15 * pl), TS * (rh / 2 + 0.3 + 0.15 * pl), 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    ctx.imageSmoothingEnabled = false; ctx.drawImage(img, sx, sy, rw * TS, rh * TS);
-    ctx.font = 'bold ' + Math.round(11 * (TS / T / 2 + 0.5)) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000';
-    var left = Math.max(0, Math.ceil((ruinOpen.until - nowSrv()) / 1000)), lb = '🏺 ' + (['소형', '중형', '대형'][ruinOpen.size | 0] || '') + ' 유적 입구 ' + Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
-    ctx.strokeText(lb, cx, sy - 4); ctx.fillStyle = ruinOpen.size === 2 ? '#ffc86a' : '#ffe08a'; ctx.fillText(lb, cx, sy - 4);
+    if (!map) return;
+    var tn = nowSrv();
+    ruinList = ruinList.filter(function (r) { return r.until > tn; });
+    ruinList.forEach(function (r) {
+      if (r.map !== map.id) return;
+      var rw = r.w || 1, rh = r.h || 1, img = ruinArt(rw, rh); // [2026-12-09] 소형 1x1 · 중형 1x2(가로) · 대형 2x3(가로)
+      var sx = r.x * TS - camX, sy = r.y * TS - camY, pl = 0.5 + 0.5 * Math.sin(now / 260), cx = sx + rw * TS / 2, cy = sy + rh * TS / 2;
+      if (sx < -TS * 4 || sy < -TS * 4 || sx > el.cv.width + TS || sy > el.cv.height + TS) return;
+      ctx.save(); ctx.globalAlpha = (r.can ? 0.35 : 0.15) + 0.35 * pl; ctx.fillStyle = r.size === 2 ? '#ffb84a' : '#ffd86a'; ctx.beginPath(); ctx.ellipse(cx, cy, TS * (rw / 2 + 0.3 + 0.15 * pl), TS * (rh / 2 + 0.3 + 0.15 * pl), 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      ctx.imageSmoothingEnabled = false; ctx.globalAlpha = r.can ? 1 : 0.55; ctx.drawImage(img, sx, sy, rw * TS, rh * TS); ctx.globalAlpha = 1;
+      ctx.font = 'bold ' + Math.round(11 * (TS / T / 2 + 0.5)) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000';
+      var left = Math.max(0, Math.ceil((r.until - tn) / 1000)), lb = '🏺 ' + (['소형', '중형', '대형'][r.size | 0] || '') + ' 유적 ' + (r.in | 0) + '/' + (r.cap || 1) + ' · ' + Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
+      ctx.strokeText(lb, cx, sy - 4); ctx.fillStyle = r.size === 2 ? '#ffc86a' : '#ffe08a'; ctx.fillText(lb, cx, sy - 4);
+      var sub = r.mine ? '내가 찾은 유적' : r.entered ? '다녀온 유적' : r.can ? (r.finder || '') + ' 님이 찾음' : '자리가 다 찼어요';
+      ctx.font = Math.round(9 * (TS / T / 2 + 0.5)) + 'px sans-serif'; ctx.strokeText(sub, cx, sy - 4 - Math.round(12 * (TS / T / 2 + 0.5))); ctx.fillStyle = '#fff4dc'; ctx.fillText(sub, cx, sy - 4 - Math.round(12 * (TS / T / 2 + 0.5)));
+    });
   }
+
 
   // [2026-12-08] "용궁 던전 보스방에서 바다로 올라가는 소용돌이" -- 소용돌이 포탈(w)을 크게: 바깥 물결 고리 + 안으로 감겨 드는 나선 팔 넷 + 가운데 깊은 구멍 + 거품.
   //  물속(이무기의 굴)에선 위로 솟는 물방울, 바다 위(북쪽 바다)에선 둘레 흰 물보라. 칸 하나가 문(그 칸으로 들어가면 이동).
@@ -5240,7 +5251,9 @@ var TowerMine = (function () {
       P.moving = false; P.x = P.tx; P.y = P.ty;
       showCoord(); drawMini();
       antFallCheck(); // [2026-10-28] 사막 서쪽 -- 개미굴
-      if (ruinOpen && map && map.id === ruinMapOf(ruinOpen) && P.x >= ruinOpen.x && P.x < ruinOpen.x + (ruinOpen.w || 1) && P.y >= ruinOpen.y && P.y < ruinOpen.y + (ruinOpen.h || 1) && !busy && !fade) { /* [2026-12-09] 입구 사각형 어느 칸이든 */ var ro0 = ruinOpen; ruinOpen = null; setAuto(false); travel('/api/tower-mine-ruin?action=' + encodeURIComponent('enter:' + P.x + ':' + P.y), '🏺 유적에 들어가지 못했어요.', function (d) { if (!d || (!d.ok && !d.gone)) ruinOpen = ro0; }); } // [2026-12-09] 밟은 칸을 함께 보내고, 못 들어가면(입구가 묻힌 게 아니면) 입구를 다시 보인다 // [2026-12-07] 유적 입구를 밟으면
+      var rAt = RUIN_MAPS[map.id] ? ruinAt(P.x, P.y) : null;
+      if (rAt && !rAt.can && performance.now() - ruinFullSaid > 3000) { ruinFullSaid = performance.now(); msg(rAt.entered ? '🏺 이미 다녀온 유적이에요.' : rAt.size === 0 ? '🏺 작은 유적은 찾은 사람만 들어갈 수 있어요.' : '🏺 이 유적은 자리가 다 찼어요.', 1800); }
+      if (rAt && rAt.can && !busy && !fade) { /* [2026-12-09] 입구 사각형 어느 칸이든 */ setAuto(false); ruinRun = false; travel('/api/tower-mine-ruin?action=' + encodeURIComponent('enter:' + P.x + ':' + P.y), '🏺 유적에 들어가지 못했어요.', function (d) { if (d && d.gone) ruinList = ruinList.filter(function (q) { return q !== rAt; }); }); } // [2026-12-09] 밟은 칸을 함께 보내고, 못 들어가면(입구가 묻힌 게 아니면) 입구를 다시 보인다 // [2026-12-07] 유적 입구를 밟으면
       if (twSpikeCell(P.x, P.y)) twSpikeStep(now); // [2026-11-16] 탑 함정방 가시
     }
     if (!P.moving && !busy && now - P.digT0 > 380) {
@@ -11210,6 +11223,7 @@ var TowerMine = (function () {
       if (d.bossFx && d.bossFx.at !== bossFxSeen) { bossFxSeen = d.bossFx.at; bossLoot(d.bossFx); } // [2026-11-16] 보스가 막 쓰러졌다 -- 전리품이 쏟아진다
       bossNpc = d.bossCall ? { m: mid, x: d.bossCall.x, y: d.bossCall.y, at: d.bossCall.at || (bossNpc && bossNpc.m === mid && bossNpc.at > nowSrv() ? bossNpc.at : 0) } : null; // [2026-11-13] 보스 소환사(at = 카운트가 끝나 보스가 나오는 시각)
       feasts = d.feasts || []; try { cookBtnSync(); } catch (e) { } // [2026-12-08] 만찬
+      if (d.ruins) ruinList = d.ruins; else if (!(map && RUIN_MAPS[map.id])) ruinList = []; // [2026-12-09] 모두에게 보이는 유적 입구
       var seaKey = JSON.stringify(d.seaItems || []); if (seaKey !== seaItemsKey) { seaItemsKey = seaKey; seaItems = d.seaItems || []; try { drawMini(); } catch (e) { } } if (st) st.seaBuff = d.seaBuff || null; if (d.seaGot) seaGot(d.seaGot); // [2026-12-09] 바다 보급품 -- 바뀌면 미니맵도
       if (d.hermitAdmin && d.hermitAdmin !== hermitAdminSaid) { hermitAdminSaid = d.hermitAdmin; msg('🕵️ 관리자 안내: 은둔한 대장장이 ' + d.hermitAdmin, 5000); }
       var now = performance.now(), seen = {};
@@ -12497,7 +12511,7 @@ var TowerMine = (function () {
       }
     }
     if (map.abyss) { try { abyssDraw(now, TS, camX, camY); } catch (e) { } } // [2026-11-17] 마계 입구 포털
-    if (ruinOpen) { try { ruinDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-07] 사막 유적 입구(판 사람에게만)
+    if (ruinList.length) { try { ruinDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-07] 사막 유적 입구(판 사람에게만)
     if (whirlList.length) { try { whirlPortalDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-08] 소용돌이
     if (antHole) { try { antHoleDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-08] 개미 구멍
     if (map.gunZone) { try { gunZoneDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-08] 화포 존 테두리
@@ -13568,7 +13582,7 @@ var TowerMine = (function () {
   }
   /** 서버 상태(맵/위치/캔 칸)로 화면을 다시 맞춘다 -- 처음 들어올 때, 포탈을 탄 뒤, 다른 곳에서 위치가 바뀌었을 때. */
   function enterState(s) {
-    ruinOpen = null; setTimeout(function () { if (map && RUIN_MAPS[map.id]) api('/api/tower-mine-ruin?action=state').then(function (d) { if (d && d.ruin) ruinOpen = d.ruin; }).catch(function () { }); }, 1500); // [2026-12-07] 다시 들어와도 드러난 유적 입구
+    ruinList = []; setTimeout(function () { if (map && RUIN_MAPS[map.id]) api('/api/tower-mine-ruin?action=state').then(function (d) { if (d && d.ruins) ruinList = d.ruins; }).catch(function () { }); }, 1500); // [2026-12-07] 다시 들어와도 드러난 유적 입구
     st = s; mgInv = null; // [2026-12-02] 재접속 -- 용병 장비 목록도 새로
     if (s.opt) optApply(s.opt); // [2026-11-21] 계정에 저장한 화면 옵션
     STEP_MS = s.stepMs || 140; // [2026-10-24] 신속의 장화
@@ -13860,7 +13874,7 @@ var TowerMine = (function () {
           killFeed('+1 ' + d.seaName, (ORE_COL[d.seaGrade] || ORE_COL[1])[1], simg.src);
           floats.push({ x: x, y: y - 1.2, text: '+1 ' + d.seaName, color: (ORE_COL[d.seaGrade] || ORE_COL[1])[1], big: !!RARE_GEM[d.seaGrade], icon: simg, t0: performance.now() + 450 });
         }
-        if (d.ruin) { ruinOpen = d.ruin; flashT0 = performance.now(); } // [2026-12-07] 사막 유적 입구가 드러남
+        if (d.ruins) ruinList = d.ruins; // [2026-12-07] 사막 유적 입구가 드러남
         if (d.gemGrade) { // [2026-10-24] 보석이 함께 나옴
           (st.ores || []).forEach(function (o) { if (o.grade === d.gemGrade) o.qty = d.gemQty != null ? d.gemQty : (o.qty | 0) + 1; }); // [2026-11-18] 서버가 gemQty를 안 보내 개수가 비던 것
           var gimg = new Image(); gimg.src = oreIcon(d.gemGrade);
