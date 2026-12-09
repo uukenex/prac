@@ -7123,8 +7123,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
 
     // ---- 호수 대왕 메기 ----
     static final long MINE_CAT_OFF_MS = 30 * 60_000L, MINE_CAT_LEN_MS = 60 * 60_000L /* [2026-12-02] 나온 뒤 1시간(그때 싸우는 중이 아니면 떠난다) */, MINE_CAT_TUG_MS = 20_000L, MINE_CAT_LAND_MS = 15_000L, MINE_CAT_ROCK_STUN_MS = 8_000L, MINE_CAT_GRAB_MS = 5_000L,
-        MINE_CAT_BELLY_MS = 8_000L, MINE_CAT_YANK_MS = 2_000L, MINE_CAT_REEL_GAP_MS = 1_800L, MINE_CAT_QUAKE_MS = 40_000L, MINE_CAT_CANNON_MS = 15_000L, MINE_CAT_SWALLOW_MS = 35_000L, MINE_CAT_ROCK_LIFE_MS = 45_000L,
+        MINE_CAT_BELLY_MS = 8_000L, MINE_CAT_YANK_MS = 2_000L, MINE_CAT_REEL_GAP_MS = 1_800L, MINE_CAT_QUAKE_MS = 40_000L, MINE_CAT_CANNON_MS = 15_000L, MINE_CAT_SWALLOW_MS = 15_000L /* [2026-12-09] "더 자주" 35초 -> 15초 */, MINE_CAT_ROCK_LIFE_MS = 45_000L,
         MINE_CAT_SPIT_STUN_MS = 3_000L, MINE_CAT_WHISKER_WARN = 2_500L, MINE_CAT_WHISKER_AT = 6_500L;
+    static final long MINE_CAT_SWALLOW_WARN_MS = 500L; // [2026-12-09] 삼키기 예고 0.5초
+    static final int MINE_CAT_DIGEST_PERMIL = 5_000; // [2026-12-09] 뱃속 실패 = 최대 체력의 500%(쓰러짐)
     static final int MINE_CAT_SWALLOW_R = 2; // [2026-12-09] "메기 먹는 패턴 범위 더 크게" -- 삼키기 반경(5x5, 예전 1 = 3x3)
     static final int MINE_CAT_REEL = 12 /* [2026-12-01] 10 -> 12: 당기기를 제시각에 시작하자 혼자서는 완벽하게 감아도 27%만 성공(계산) -- 12면 92%, 둘이면 100% */, MINE_CAT_YANK_LOSS = 20, MINE_CAT_BELLY_HITS = 10, MINE_CAT_BELLY_MUL = 5, MINE_CAT_CAST_REACH = 4, MINE_CAT_ROCK_MAX = 4;
     static final double MINE_CAT_LAND_PCT = 0.04, MINE_CAT_ROCK_PCT = 0.10; // [2026-12-06] 흔들바위 3% -> 최대 체력 10%
@@ -7257,7 +7259,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         MobState s = new MobState(max);
         s.nb = 3; s.fx = b.x; s.fy = b.y; s.frozenUntil = now + MINE_MOB_FREEZE_MS;
         MINE_MOB_STATE.put(mineMobKey(m, b.id), s);
-        c.wx = b.x; c.wy = b.y; c.quakeAt = now + 20_000L; c.cannonAt = now + 9_000L; c.swallowAt = now + 28_000L; c.fakeAt = 0; c.spawnAt = now;
+        c.wx = b.x; c.wy = b.y; c.quakeAt = now + 20_000L; c.cannonAt = now + 9_000L; c.swallowAt = now + 12_000L /* [2026-12-09] 28초 -> 12초 */; c.fakeAt = 0; c.spawnAt = now;
         S5MineMobs.CAT_UNDER = true;
     }
     /** 매시 30분에 나와 25분 -- 창이 바뀌었는지, 사라질 때인지, 쓰러졌는지. */
@@ -7352,8 +7354,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     } else if (now >= bl[0]) { // 시간이 다 됐다 -- 소화액
                         it.remove();
                         MinePresence p = MINE_PRESENCE.get(en.getKey());
-                        if (p != null && S5MineMap.LAKE.equals(p.mapId)) mineZoneAdd(map, p.x, p.y, now + 200L, 0, 37, 200L, 350, 0);
-                        say = "🫧 메기가 " + mineNick(en.getKey()) + " 님을 소화액째 뱉어냈어요...";
+                        if (p != null && S5MineMap.LAKE.equals(p.mapId)) mineZoneAdd(map, p.x, p.y, now + 200L, 0, 37, 200L, MINE_CAT_DIGEST_PERMIL, 0); // [2026-12-09] "삼켜지고 기믹 못 하면 죽는 판정" -- 35% -> 쓰러질 만큼
+                        say = "☠️ " + mineNick(en.getKey()) + " 님이 메기 뱃속에서 소화되어 쓰러졌어요...";
                     }
                 }
                 if (c.phase == 0 && s.stunUntil <= now && now - c.moveAt >= 900L) { // 물속 이동 -- [2026-12-02] 사람 하나를 골라(20초마다 바꿈) 그 사람 앞 물가로 길찾기. 사람이 없으면 제자리(깊은 곳으로 떠나지 않는다)
@@ -7396,16 +7398,16 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                         double cx = c.wx + 1.0, cy = c.wy + 1.0, an = Math.atan2((Integer) f[2] - cy, (Integer) f[1] - cx);
                         for (int k = 1; k <= 13; k++) { int zx = (int) Math.round(cx + Math.cos(an) * k), zy = (int) Math.round(cy + Math.sin(an) * k); if (map.inside(zx, zy)) mineZoneAdd(map, zx, zy, now + 1_500L, 0, 33, 1_500L, 180, 0); }
                     } else if (now >= c.swallowAt) { // 통째로 삼키기 -- 물가 가까이 떠올라 입을 쩍 벌린다(앞쪽 3x3 예고)
-                        c.swallowAt = now + MINE_CAT_SWALLOW_MS + RND.nextInt(6_000);
+                        c.swallowAt = now + MINE_CAT_SWALLOW_MS + RND.nextInt(4_000);
                         Object[] f = folk.get(RND.nextInt(folk.size()));
                         int px = (Integer) f[1], py = (Integer) f[2];
                         int[] sp = null;
                         for (int k = 0; k < 60 && sp == null; k++) { int qx = px - 4 + RND.nextInt(7), qy = py - 4 + RND.nextInt(7); if (mineCatWater(map, qx, qy) && Math.max(Math.max(qx - px, px - (qx + MINE_CAT_FOOT - 1)), Math.max(qy - py, py - (qy + MINE_CAT_FOOT - 1))) <= 2) sp = new int[] { qx, qy }; } // [2026-12-02] 3x3
                         if (sp != null) {
                             c.wx = sp[0]; c.wy = sp[1]; c.tx = -1;
-                            c.phase = 3; c.phaseUntil = now + 3_500L; c.gape = true; c.rockStun = false;
-                            c.sx = px; c.sy = py; c.swallowHit = now + 2_000L;
-                            mineZoneAdd(map, px, py, now + 2_000L, MINE_CAT_SWALLOW_R, 36, 2_000L, 0, 0); // [2026-12-09] 예고도 5x5
+                            c.phase = 3; c.phaseUntil = now + 2_000L; c.gape = true; c.rockStun = false;
+                            c.sx = px; c.sy = py; c.swallowHit = now + MINE_CAT_SWALLOW_WARN_MS; // [2026-12-09] "더 빠르게 -- 위험 지역은 0.5초만"
+                            mineZoneAdd(map, px, py, now + MINE_CAT_SWALLOW_WARN_MS, MINE_CAT_SWALLOW_R, 36, MINE_CAT_SWALLOW_WARN_MS, 0, 0); // [2026-12-09] 예고도 5x5
                             say = "👄 메기가 물가에서 입을 쩍 벌렸어요! 앞에서 피하세요!";
                         }
                     }
