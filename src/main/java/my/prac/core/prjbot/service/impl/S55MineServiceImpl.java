@@ -9312,7 +9312,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // [2026-12-09] "거대한 사막도 유적이 나오게, 사막 지형은 땅 파기 대신 유적 발굴(돋보기) -- 횟수 제한 없이" -- 북쪽 사막 · 거대한 사막에서 🔍 발굴(action=dig)마다
     //  MINE_RUIN_PERMIL/1000으로 입구가 드러난다(하루 한도 없음, 발굴 간격 MINE_RUIN_DIG_MS). 곡괭이 내구도 · 캔 자리 기록은 쓰지 않는다. 입구 기록에 맵(0 북쪽 사막 / 1 거대한 사막)도.
     static final int MINE_RUIN_PERMIL = 10, MINE_RUIN_ADMIN_PERMIL = 200;
-    static final long MINE_RUIN_DIG_MS = 900L;
+    static final long MINE_RUIN_DIG_MS = 700L; // [2026-12-09] 900 -> 700: 화면은 0.95초마다 보내는데 통신이 들쭉날쭉하면 0.9초 안에 둘이 닿아 한 번이 조용히 버려졌다(굴림 없이)
     static final String MINE_ITEM_RUIN_DIGS = "RUIN_DIGS"; // [2026-12-09] 사막 발굴 횟수(랭킹)
     // [2026-12-09] "유적 발견 시 소형 · 중형 · 대형 -- 입구 1x1 / 1x2(가로) / 2x3(가로가 더 큼), 소형 일자 길(몬스터 없음, 유물 0~1), 중형 지금 유적(유물 1~2), 대형 큰 사냥터(유물 2~3),
     //  상자도 크게. 유적 발견은 하루 10번만, 다 하면 돋보기 못 씀. 소형 90% · 중형 9% · 대형 1%"
@@ -9407,6 +9407,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (mineRuinMine(userName, now) != null) return null;
         if (RND.nextInt(1000) >= (adm ? MINE_RUIN_ADMIN_PERMIL : MINE_RUIN_PERMIL)) return null;
         int sr = RND.nextInt(100), sz = sr < MINE_RUIN_SIZE_P100[0] ? 0 : sr < MINE_RUIN_SIZE_P100[0] + MINE_RUIN_SIZE_P100[1] ? 1 : 2;
+        if (adm) sz = RND.nextBoolean() ? 1 : 2; // [2026-12-09] "관리자는 사막 돋보기 시 중형 50% · 대형 50%"
         int[] at = mineRuinSpot(map, x, y, dir, sz);
         if (at == null && sz > 0) { sz = 0; at = mineRuinSpot(map, x, y, dir, 0); } // 큰 입구가 들어갈 자리가 없으면 소형으로
         if (at == null) return null;
