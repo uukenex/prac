@@ -5447,6 +5447,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_DIED_AT = new java.util.concurrent.ConcurrentHashMap<>();
     static final long MINE_DIED_GUARD_MS = 3_000L;
     static boolean mineJustDied(String userName) { Long d = MINE_DIED_AT.get(userName); return d != null && System.currentTimeMillis() - d < MINE_DIED_GUARD_MS; }
+    /** [2026-12-09] "마을로 가기를 누르면 두 번 이동한다" -- 위치 저장이 강제 이동 뒤 3초 동안 모두 reload로 돌려보내서 마을에 도착하자마자 걸으면 화면을 한 번 더 불러왔다.
+     *  위치 저장은 요청을 받기 시작한 시각(t0) 이후에 강제 이동(쓰러짐/마을로)이 있었을 때만 막는다(그 전에 읽은 자리는 옛 자리). 이동 뒤에 시작한 요청은 새 자리를 읽고 평소처럼 검사한다. */
+    static boolean mineMovedSince(String userName, long t0) { Long d = MINE_DIED_AT.get(userName); return d != null && d >= t0; }
     String mineRespawn(String userName, Map<String, Integer> items, long now) {
         mineDisengageAll(userName); // [2026-10-25] 쓰러지면 인식 끝
         mineSoloReset(userName); // [2026-11-15] 탑 1인 인스턴스 -- 쓰러지면 그 층은 처음부터
@@ -9752,11 +9755,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             out.put("y", fz.y);
             return out;
         }
-        if (mineJustDied(userName)) { out.put("ok", false); out.put("reload", true); out.put("x", pos[0]); out.put("y", pos[1]); return out; } // [2026-12-08] 방금 쓰러져 마을/거점으로 옮겨졌다 -- 쓰러지기 전 자리를 모아 두지 않는다
+        if (mineMovedSince(userName, now)) { out.put("ok", false); out.put("reload", true); out.put("x", pos[0]); out.put("y", pos[1]); return out; } // [2026-12-09] 받기 시작한 뒤 옮겨졌을 때만 // [2026-12-08] 방금 쓰러져 마을/거점으로 옮겨졌다 -- 쓰러지기 전 자리를 모아 두지 않는다
         if (sameMap && mineWalk(map, x, y, water) && mineMoveOk(pos, longOf(row.get("POS_AT_MS"), 0L), x, y, now, mineStepMs(items))) {
             // [2026-10-28] 성능 -- 걷는 중 2.5초마다 오던 UPDATE를 바로 쓰지 않고 모아서 쓴다(15초마다/멈추면 5초 뒤/나가면/서버 종료 때).
             //  모아 둔 위치는 광산 유저 행 조회에 덮여 나오므로 이동 검사(mineMoveOk)와 다른 요청은 그대로 최신 위치를 본다(S5MinePosBuffer).
-            if (mineJustDied(userName)) { out.put("ok", false); out.put("reload", true); return out; } // [2026-12-08] 위에서 읽은 뒤 그 사이 쓰러졌다
+            if (mineMovedSince(userName, now)) { out.put("ok", false); out.put("reload", true); return out; } // [2026-12-08] 위에서 읽은 뒤 그 사이 쓰러졌다
             my.prac.core.prjbot.dao.S5MinePosBuffer.put(userName, map.id, x, y, now);
             out.put("ok", true);
             out.put("x", x);
@@ -15214,7 +15217,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             new String[][][] { { { S5MineMap.ORE_CODES[0], "30" }, { S5MineMap.ORE_CODES[1], "20" } }, { { S5MineMap.ORE_CODES[2], "40" }, { S5MineMap.ORE_CODES[3], "15" } },
                     { { S5MineMap.ORE_CODES[3], "60" }, { S5MineMap.ORE_CODES[4], "15" }, mineCost(0, 5) } }, // 1단계 = 구리 30 + 철 20(초보자도), 2단계 은 40 + 금 15, 3단계 금 60 + 미스릴 15 + 재스퍼 5
             new String[] { "몬스터를 쓰러뜨리면 경험치 +10%", "몬스터를 쓰러뜨리면 경험치 +20%", "몬스터를 쓰러뜨리면 경험치 +30%" }),
-        new MineGear(MINE_ITEM_SWIFT_BOOTS, "신속의 장화", "boots",
+        new MineGear(MINE_ITEM_SWIFT_BOOTS, "다람쥐의 발걸음", "step", // [2026-12-09] 신속의 장화 -> 스킬(배운 단계 = 예전 장화 단계, 인벤토리 🌀 스킬 탭에서 0~배운 단계 골라 쓰기)
             new String[][][] { { mineCost(8, 1) }, { mineCost(8, 2) }, { mineCost(8, 12), mineStar(2), mineBar(1, 1) }, { mineCost(8, 15), mineSeven(3), mineBar(4, 1), mineBar(1, 2), mineCut(3, 1) },
                 { mineCost(8, 20), mineSeven(6), mineBar(4, 3), mineBar(1, 4), mineCut(3, 3), mineStar(2) }, // [2026-11-13] 5·6단계
                 { mineCost(8, 30), mineSeven(12), mineBar(4, 6), mineCut(3, 6), mineStar(4), { S5MineMap.MOON_STONE_CODE, "3" } } },
@@ -15515,7 +15518,30 @@ public abstract class S55MineServiceImpl implements BotS5Service {
 
     // [2026-10-28] "인벤토리에 부위별 장착 장비, 누르면 장착/해제 + 신발이 빠져서 추가" -- 신속의 장화(신발)와 사막의 목걸이도 벗을 수 있게(BOOTS_OFF / NECK_OFF = 1이면 벗음).
     static final String MINE_ITEM_BOOTS_OFF = "BOOTS_OFF", MINE_ITEM_NECK_OFF = "NECK_OFF";
-    static int mineBootsTier(Map<String, Integer> items) { return items.getOrDefault(MINE_ITEM_BOOTS_OFF, 0) == 1 || mineDragonBootsOn(items) ? 0 : items.getOrDefault(MINE_ITEM_SWIFT_BOOTS, 0); } // [2026-12-09] 용왕의 신발을 신으면 장화는 벗은 것
+    // [2026-12-09] "스킬 탭에 다람쥐의 발걸음 -- 신속의 장화를 이걸로 대체, 신발 단계만큼 스킬로, 0~배운 단계 골라 쓰기, 처음엔 가장 높은 단계" --
+    //  배운 단계 = SWIFT_BOOTS(예전 장화 단계 그대로), 고른 단계 = SQ_STEP_A(0 = 늘 가장 높은 단계, n = n-1단계). 신발 칸과 상관없다(용왕의 신발과 함께).
+    static final String MINE_ITEM_STEP_PICK = "SQ_STEP_A";
+    static int mineStepLearned(Map<String, Integer> items) { return Math.min(items.getOrDefault(MINE_ITEM_SWIFT_BOOTS, 0), MINE_STEP_MS.length - 1); }
+    static int mineBootsTier(Map<String, Integer> items) { int l = mineStepLearned(items), a = items.getOrDefault(MINE_ITEM_STEP_PICK, 0); return a <= 0 ? l : Math.min(l, a - 1); }
+    static HashMap<String, Object> mineStepInfo(Map<String, Integer> items) {
+        HashMap<String, Object> m = new HashMap<>();
+        MineGear g = mineGear(MINE_ITEM_SWIFT_BOOTS);
+        m.put("l", mineStepLearned(items));
+        m.put("a", mineBootsTier(items));
+        m.put("max", g == null ? 0 : g.cost.length);
+        m.put("eff", g == null ? new String[0] : g.effect);
+        return m;
+    }
+    /** 다람쥐의 발걸음 단계 고르기(0 = 끔). 가장 높은 단계를 고르면 0으로 저장(배우면 따라 올라간다). */
+    HashMap<String, Object> mineStepSet(String userName, String arg) {
+        Map<String, Integer> it = mineItems(userName);
+        int l = mineStepLearned(it), v;
+        try { v = Integer.parseInt(arg.trim()); } catch (Exception e) { return mineGearResult(userName, false, "고를 수 없는 단계예요."); }
+        if (l < 1) return mineGearResult(userName, false, "🐿️ 아직 다람쥐의 발걸음을 배우지 않았어요. 대장장이에게서 배울 수 있어요.");
+        if (v < 0 || v > l) return mineGearResult(userName, false, "🐿️ " + l + "단계까지 배웠어요.");
+        dao.upsertMineItem(userName, MINE_ITEM_STEP_PICK, v >= l ? 0 : v + 1);
+        return mineGearResult(userName, true, v == 0 ? "🐿️ 다람쥐의 발걸음을 껐어요." : "🐿️ 다람쥐의 발걸음 " + v + "단계 -- " + mineGear(MINE_ITEM_SWIFT_BOOTS).effect[v - 1]);
+    } // [2026-12-09] 용왕의 신발을 신으면 장화는 벗은 것
     /** 걸고 있는 목걸이 코드(없으면 null) -- NECK_SLOT 2 = 정신, 그 밖 = 사막(예전엔 사막 목걸이만 있었다). NECK_OFF = 1이면 풀었음. */
     static String mineNeckCode(Map<String, Integer> items) {
         if (items.getOrDefault(MINE_ITEM_NECK_OFF, 0) == 1) return null;
@@ -16132,7 +16158,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (items.getOrDefault(MINE_ITEM_WYRM_RING, 0) > 0) out.add(mineEquipRow("ring", MINE_ITEM_WYRM_RING, "용의 반지 Lv." + items.get(MINE_ITEM_WYRM_RING), "전체 지도에서 누른 곳으로 이동 (한 시간에 한 번)", ring == MINE_RING_WYRM)); // [2026-11-15]
         int coat = mineCoatDef(items);
         if (false) out.add(mineEquipRow("coat", MINE_ITEM_COAT1, "방한 외투", "한기 방어 1 · 받는 피해 2배", coat == 1));
-        for (String bc : new String[] { MINE_ITEM_SAND_NECKLACE, MINE_ITEM_MIND_NECKLACE, MINE_ITEM_ASSASSIN_NECKLACE, MINE_ITEM_HUNT_NECKLACE, MINE_ITEM_MERC_DMG_NECK, MINE_ITEM_MERC_CD_NECK, MINE_ITEM_SWIFT_BOOTS }) { // [2026-11-23] 용병 목걸이 둘 // [2026-10-28] 목걸이 / 신발 칸
+        for (String bc : new String[] { MINE_ITEM_SAND_NECKLACE, MINE_ITEM_MIND_NECKLACE, MINE_ITEM_ASSASSIN_NECKLACE, MINE_ITEM_HUNT_NECKLACE, MINE_ITEM_MERC_DMG_NECK, MINE_ITEM_MERC_CD_NECK }) { // [2026-12-09] 신속의 장화는 스킬(다람쥐의 발걸음)로 // [2026-11-23] 용병 목걸이 둘 // [2026-10-28] 목걸이 / 신발 칸
             MineGear g = mineGear(bc);
             int t = g == null ? 0 : Math.min(items.getOrDefault(bc, 0), g.cost.length);
             if (t < 1) continue;
@@ -16331,6 +16357,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             out.put("archi", ar);
         }
         out.put("stepMs", mineStepMs(items));
+        out.put("step", mineStepInfo(items)); // [2026-12-09] 다람쥐의 발걸음
         out.put("opt", new int[] { items.getOrDefault(MINE_ITEM_OPT_HD, 0), items.getOrDefault(MINE_ITEM_OPT_DMG, 0) }); // [2026-11-21] 화면 옵션(0 = 안 정함, 1 = 켬, 2 = 끔): 64x64 / 데미지 합산
         out.put("waterWalk", mineWaterWalk(items));
         HashMap<String, Object> dragon = new HashMap<>();
@@ -16401,6 +16428,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             dao.upsertMineItem(userName, MINE_ITEM_RING_SLOT, MINE_ITEM_PLENTY_RING.equals(g.code) ? 1 : 2);
             wear = " 바로 끼었어요.";
         }
+        if ("step".equals(g.kind)) return mineGearResult(userName, true, "🐿️ " + g.name + " " + (tier + 1) + "단계를 배웠어요! " + g.effect[tier] + " (" + mineCostText(cost) + " 사용)" + (items.getOrDefault(MINE_ITEM_STEP_PICK, 0) > 0 ? " -- 인벤토리 🌀 스킬 탭에서 단계를 올려 쓰세요." : "")); // [2026-12-09]
         return mineGearResult(userName, true, "💍 " + g.name + " " + (tier + 1) + "단계! " + g.effect[tier] + " (" + mineCostText(cost) + " 사용)" + wear);
     }
 
@@ -16493,7 +16521,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             dao.upsertMineItem(userName, MINE_ITEM_NECK_OFF, on ? 0 : 1);
             return mineGearResult(userName, true, "📿 " + ng.name + (on ? "을(를) 장착했어요." : "을(를) 해제했어요."));
         }
-        if (MINE_ITEM_SWIFT_BOOTS.equals(code)) { // [2026-10-28] 신발 -- 신기/벗기
+        if (MINE_ITEM_SWIFT_BOOTS.equals(code)) return mineGearResult(userName, false, "🐿️ 다람쥐의 발걸음은 스킬이에요. 인벤토리 🌀 스킬 탭에서 단계를 골라 주세요."); // [2026-12-09]
+        if (false) { // [2026-10-28] 신발 -- 신기/벗기 ([2026-12-09] 스킬로 바뀌어 안 씀)
             boolean neck = false;
             if (it.getOrDefault(code, 0) < 1) return mineGearResult(userName, false, "신속의 장화가 없어요. 대장장이에게서 만들 수 있어요.");
             String flag = neck ? MINE_ITEM_NECK_OFF : MINE_ITEM_BOOTS_OFF;
@@ -16567,6 +16596,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             return mineGearResult(userName, true, on ? "🧥 " + MINE_COAT_NAMES[cs - 1] + "을(를) 장착했어요. " + mineCoatEffect(cs) : "🧥 " + MINE_COAT_NAMES[cs - 1] + "을(를) 해제했어요.");
         }
         if (code != null && code.startsWith("farmer:")) return mineFarmerRing(userName, code.substring(7)); // [2026-12-09] 반지 세공사
+        if (code != null && code.startsWith("step:")) return mineStepSet(userName, code.substring(5)); // [2026-12-09] 다람쥐의 발걸음 단계
         if (MINE_ITEM_FARMER_RING.equals(code)) { // [2026-12-09] 농부의 반지 -- 반지 칸 5
             if (it.getOrDefault(code, 0) < 1) return mineGearResult(userName, false, "🌾 농부의 반지가 없어요. 왕도 공방 반지 세공사가 풍요 · 심연의 반지를 녹여 만들어 줘요.");
             boolean on = it.getOrDefault(MINE_ITEM_RING_SLOT, 0) != MINE_RING_FARMER;
