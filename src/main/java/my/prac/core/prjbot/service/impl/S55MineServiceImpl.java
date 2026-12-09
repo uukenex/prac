@@ -11184,7 +11184,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static String mineHarmonyEffect(int p, int mask) {
         String ef = p == 0 || p == 2 ? "켜진 속성마다 맞히면 " + (MINE_TS_CANNON_PCT / 2.0) + "% 그 속성 포격(최대 체력 " + (MINE_PROC_PCT * MINE_HARMONY_MUL) + "% · 보스에게는 피해 20%)"
                 : "공격할 때 " + MINE_GEAR_WHIRL_PCT + "%(쌍격의 장갑 " + (MINE_GEAR_WHIRL_PCT * 2) + "%) 확률로 켜진 속성 회오리(피해 절반 -- 최대 체력 " + (MINE_PROC_PCT * MINE_HARMONY_MUL) + "% · 보스에게는 피해 20%)";
-        return ef + (mask >= 0 ? " · 켜진 속성: " + mineHarmonyEls(mask) : "") + " · 엘프 장로에게 진 " + MINE_TS_PART_NAME[p] + "을(를) 넣으면 그 속성이 켜져요(넣은 장비는 다시 떼어낼 수 없음) · 세트에는 안 들어가요 · Lv." + MINE_TS_LV + "↑";
+        return ef + (mask >= 0 ? " · 켜진 속성: " + mineHarmonyEls(mask) : "") + " · 엘프 장로에게 진 " + MINE_TS_PART_NAME[p] + "을(를) 넣으면 그 속성이 켜져요(넣은 장비는 다시 떼어낼 수 없음) · 켜진 속성마다 그 속성 세트 1개로 세요 · Lv." + MINE_TS_LV + "↑";
     }
     /** "hfuse:부위:속성"(예전 "hfuse:속성" = 장갑) -- 그 부위 진 장비를 조화 장비에 넣는다(없으면 새로 만든다). 낀 진 장비를 넣으면 조화 장비를 대신 낀다. */
     HashMap<String, Object> mineHarmonyFuse(String userName, String arg) {
@@ -11231,6 +11231,15 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return o;
     }
     /** 지금 낀 진 장비 -- [속성] = 부위 비트(1 무기 · 2 갑주 · 4 장갑 · 8 목걸이 · 16 반지). */
+    /** [2026-12-09] "조화 장비 풀세트가 너무 약하다(보스런)" -- 사용자 선택: 조화 장비도 켜진 속성마다 그 속성 세트 1개로 센다(부위 비트 그대로).
+     *  세트 수(속성 피해 +30/100/200%, 4세트 용병 +25%)에만 쓴다 -- 포격 · 회오리는 mineTsWorn(진 장비만)과 조화 장비 따로(절반). 조화의 검 평타는 무속성 그대로. */
+    static int[] mineTsSetWorn(Map<String, Integer> it) {
+        int[] m = mineTsWorn(it);
+        if (it == null) return m;
+        int[][] pb = { { 0, 1 }, { 1, 2 }, { 2, 4 }, { 4, 16 } };
+        for (int[] q : pb) { int hm = mineHarmonyWornMask(it, q[0]); if (hm != 0) for (int e = 1; e <= 8; e++) if ((hm & (1 << e)) != 0) m[e] |= q[1]; }
+        return m;
+    }
     static int[] mineTsWorn(Map<String, Integer> it) {
         int[] m = new int[9];
         if (it == null) return m;
@@ -11245,7 +11254,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     /** 속성마다 속성 피해 %(부위 + 세트). */
     static int[] mineTsElPct(Map<String, Integer> it) {
-        int[] m = mineTsWorn(it), o = new int[9];
+        int[] m = mineTsSetWorn(it), o = new int[9]; // [2026-12-09] 조화 장비도 세트에
         for (int e = 1; e <= 8; e++) {
             if (m[e] == 0) continue;
             o[e] += MINE_TS_SET_EL[Math.min(4, Integer.bitCount(m[e]))]; // [2026-12-07] 세트만(부위 속성 피해 없음)
@@ -11278,7 +11287,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return out;
     }
     static double[] mineTsElMul(Map<String, Integer> it) { int[] p = mineTsElPct(it); double[] o = new double[9]; for (int e = 0; e <= 8; e++) o[e] = 1 + p[e] / 100.0; return o; }
-    static int mineTsCount(Map<String, Integer> it, int e) { return e <= 0 || e > 8 ? 0 : Integer.bitCount(mineTsWorn(it)[e]); }
+    static int mineTsCount(Map<String, Integer> it, int e) { return e <= 0 || e > 8 ? 0 : Integer.bitCount(mineTsSetWorn(it)[e]); } // [2026-12-09] 조화 장비도 세트에
     /** 진 무기를 들면 평타 속성. */
     static int mineTsWeaponEl(Map<String, Integer> it) { MineWeapon w = it == null ? null : mineWeaponOn(it); return w != null && mineTsCode(w.code) ? mineTsEl(w.code) : 0; }
     /** 불·물·번개 5세트 -- 용병 피해 +25%. */

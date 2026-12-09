@@ -8522,7 +8522,7 @@ var TowerMine = (function () {
   function bitCnt(n) { var c = 0; for (var e = 1; e <= 8; e++) if (n & (1 << e)) c++; return c; }
   function hfuse(p, e) {
     var hp = harmP(p), f = harmInfo(hp);
-    ask('🌈 조화의 ' + hp.nm, ELEM_ICON[e] + ' <b>진 ' + ELEM_NAME[e] + '의 ' + hp.nm + '</b>을(를) ' + (f.has ? '조화의 ' + hp.nm + '에 끼울까요?' : '조화의 ' + hp.nm + '(으)로 바꿀까요?') + '<br><br>· ' + ELEM_NAME[e] + ' 소켓이 빛나요<br>· 효과는 절반이고, 켜진 속성마다 따로 ' + (p === 0 || p === 2 ? '포격' : '회오리') + '해요<br>· 조화의 장비는 세트 수에 들어가지 않아요<br>· <b style="color:#ff8a7a">한 번 끼운 장비는 다시 떼어낼 수 없어요</b> (진 ' + ELEM_NAME[e] + '의 ' + hp.nm + '은(는) 사라져요)',
+    ask('🌈 조화의 ' + hp.nm, ELEM_ICON[e] + ' <b>진 ' + ELEM_NAME[e] + '의 ' + hp.nm + '</b>을(를) ' + (f.has ? '조화의 ' + hp.nm + '에 끼울까요?' : '조화의 ' + hp.nm + '(으)로 바꿀까요?') + '<br><br>· ' + ELEM_NAME[e] + ' 소켓이 빛나요<br>· 효과는 절반이고, 켜진 속성마다 따로 ' + (p === 0 || p === 2 ? '포격' : '회오리') + '해요<br>· 조화의 장비는 켜진 속성마다 그 속성 세트 1개로 세요<br>· <b style="color:#ff8a7a">한 번 끼운 장비는 다시 떼어낼 수 없어요</b> (진 ' + ELEM_NAME[e] + '의 ' + hp.nm + '은(는) 사라져요)',
       f.has ? '끼우기' : '바꾸기', function () { if (harmonyNpc) { harmonyPick = true; harmonyPart = p; openSmith(harmonyNpc, 'harmony'); } harmonyFlash = { p: p, e: e, t0: performance.now() + 300 }; equipRing('hfuse:' + p + ':' + e); });
   }
   /** 인벤토리 칸 팝업 -- 그 부위 조화 장비의 켜진 속성 등 + 넣을 수 있는 진 장비(엘프 장로에게서). */
