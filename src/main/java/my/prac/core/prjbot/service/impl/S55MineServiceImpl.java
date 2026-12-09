@@ -15899,13 +15899,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** 몬스터 처치 재료 -- 북쪽 바다(해적의 화약) / 가라앉은 왕국 1~3층(용궁 산호 판자). */
     void mineShipPartDrop(String userName, S5MineMap map, S5MineMobs.Type t, StringBuilder msg, List<HashMap<String, Object>> drops) {
         if (t == null || map == null) return;
-        if (t.sea && S5MineMap.OPEN_SEA.equals(map.id)) { // [2026-12-08] "바다 위도 똑같이" -- 바다 위 몬스터도 북쪽 바다 몬스터와 같은 확률로(늘)
-            if (RND.nextInt(100) >= MINE_POWDER_MOB_PCT) return;
-            dao.addUserOre(userName, S5MineMap.SHIP_PART_CODE, 1);
-            drops.add(mineDrop(S5MineMap.SHIP_PART_GRADE, S5MineMap.SHIP_PART_NAME, 1));
-            msg.append(" · 💥 ").append(S5MineMap.SHIP_PART_NAME).append(" 1개!");
-            return;
-        }
+        // [2026-12-09] "해적의 화약이 바다 위 맵에선 안 나와야" -- 바다 위(OPEN_SEA) 몬스터 화약(12-08)을 없앰, 북쪽 바다에서만
         if (S5MineMap.NORTH_SEA.equals(map.id)) {
             if (RND.nextInt(100) >= (mineCannonOnly(t) ? MINE_POWDER_PIRATE_PCT : MINE_POWDER_MOB_PCT)) return;
             dao.addUserOre(userName, S5MineMap.SHIP_PART_CODE, 1);
@@ -17371,7 +17365,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final String[] MINE_FLOAT_ICON = { "", "💥", "🌬️", "🧰", "🛡️" };
     static final int MINE_FLOAT_ATK_PCT = 50, MINE_FLOAT_HEAL_PCT = 30, MINE_FLOAT_SHIELD_PCT = 50;
     static final long MINE_FLOAT_BUFF_MS = 60_000L, MINE_FLOAT_RESPAWN_MS = 60_000L; // [2026-12-09] 같은 날 "리스폰 5분, 나올 때 위치는 무작위" (예전 45초) -> "북쪽 바다 럼주통이 없다, 젠 빠르게" 1분
-    static boolean mineFloatMap(S5MineMap m) { return m != null && m.boat() && (S5MineMap.OPEN_SEA.equals(m.id) || S5MineMap.NORTH_SEA.equals(m.id)); } // [2026-12-09] "바다 위랑 북쪽 바다만"
+    static boolean mineFloatMap(S5MineMap m) { return m != null && m.boat() && S5MineMap.NORTH_SEA.equals(m.id); } // [2026-12-09] "럼주통도 북쪽 바다에서만" (예전: 바다 위랑 북쪽 바다)
     static String mineFloatDesc(int k) { return k == MINE_FLOAT_ATK ? "1분 동안 화포 피해 +" + MINE_FLOAT_ATK_PCT + "%" : k == MINE_FLOAT_SPD ? "1분 동안 화포 장전 2배 빠르게" : k == MINE_FLOAT_HEAL ? "배 체력 · 내 체력 " + MINE_FLOAT_HEAL_PCT + "% 회복" : "1분 동안 배가 받는 피해 -" + MINE_FLOAT_SHIELD_PCT + "%"; }
     static final class FloatItem { final int id; volatile int x = -1, y = -1, k = 1; volatile long backAt; FloatItem(int id) { this.id = id; } }
     static final java.util.concurrent.ConcurrentHashMap<String, List<FloatItem>> MINE_FLOATS = new java.util.concurrent.ConcurrentHashMap<>();
