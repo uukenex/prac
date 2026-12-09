@@ -1608,32 +1608,32 @@ var TowerMine = (function () {
   }
   // [2026-12-09] 바다 보급품 -- "바다 지형 맵에 지나가면 얻는 떠다니는 아이템(공격력 · 공속 2배 · 체력 회복 등 배 관련)": 서버가 1초 위치 알림으로 [id, x, y, 종류]를 보낸다.
   //  1 💥 화약통(1분 화포 피해 +50%) / 2 🌬️ 순풍 깃발(1분 장전 2배) / 3 🧰 수리 상자(배 · 내 체력 30%) / 4 🛡️ 선체 방패(1분 배가 받는 피해 -50%). 물결 위에서 까딱이고 빛 고리가 돈다.
-  var seaItems = [], seaArtC = {}, SEA_ITEM_NAME = ['', '💥 화약통', '🌬️ 순풍 깃발', '🧰 수리 상자', '🛡️ 선체 방패'], SEA_ITEM_GLOW = ['', '255,150,60', '150,220,255', '140,240,150', '200,210,255'];
+  var seaItems = [], seaItemsKey = '', seaArtC = {}, SEA_ITEM_NAME = ['', '💥 화약통', '🌬️ 순풍 깃발', '🧰 수리 상자', '🛡️ 선체 방패'], SEA_ITEM_GLOW = ['', '255,150,60', '150,220,255', '140,240,150', '200,210,255'];
+  /** [2026-12-09] "럼주통처럼" -- 물 위에 비스듬히 누운 나무 럼주통(쇠테 둘 + 마개 + 해골 X 낙인), 종류마다 가운데 띠 색과 문양: 1 붉은 띠 · 불꽃(화약) / 2 하늘 띠 · 바람 / 3 초록 띠 · 십자 / 4 은 띠 · 방패. 32x32. */
   function seaItemArt(k) {
     if (seaArtC[k]) return seaArtC[k];
     var c = mk(32, 32), g = c.getContext('2d'), P = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w || 1, h || 1); };
-    if (k === 1) { // 화약통 -- 나무 통 + 쇠테 + 붉은 해골 딱지 + 불붙은 심지
-      P('#5a3418', 9, 9, 14, 19); P('#7a4a22', 8, 11, 16, 15); P('#8a5a2a', 10, 9, 12, 19); P('#a8743a', 12, 10, 3, 17); P('#4a2a12', 21, 10, 2, 17);
-      P('#3a3a44', 8, 12, 16, 2); P('#6a6a78', 9, 12, 14, 1); P('#3a3a44', 8, 22, 16, 2); P('#6a6a78', 9, 22, 14, 1);
-      P('#5a3418', 10, 8, 12, 2); P('#2a1a0c', 11, 8, 10, 1);
-      P('#c83a2a', 12, 15, 8, 6); P('#f0ead8', 14, 16, 4, 3); P('#2a1a0c', 14, 17, 1, 1); P('#2a1a0c', 17, 17, 1, 1); P('#f0ead8', 15, 19, 2, 1);
-      P('#2a2a2a', 16, 4, 1, 4); P('#2a2a2a', 17, 3, 1, 2); P('#ffd24a', 17, 1, 2, 2); P('#ff7a2a', 18, 0, 1, 1); P('#fff4b0', 17, 2, 1, 1); P('#ff7a2a', 19, 2, 1, 1);
-    } else if (k === 2) { // 순풍 깃발 -- 붉고 흰 부표 + 장대 + 바람에 펄럭이는 하늘색 깃발 + 바람 줄기
-      P('#c83a2a', 9, 20, 14, 4); P('#f4f0e6', 9, 24, 14, 3); P('#c83a2a', 10, 27, 12, 2); P('#e85a44', 10, 20, 4, 4); P('#ffffff', 10, 24, 4, 2);
-      P('#5a4a3a', 15, 4, 2, 17); P('#8a7a5a', 15, 4, 1, 17); P('#ffd24a', 15, 2, 2, 2);
-      P('#4ab0e8', 17, 5, 9, 2); P('#4ab0e8', 17, 7, 11, 2); P('#4ab0e8', 17, 9, 9, 2); P('#2a80c0', 17, 10, 7, 1); P('#bfe8ff', 18, 6, 6, 1); P('#ffffff', 20, 7, 2, 2);
-      P('#e8f8ff', 3, 6, 6, 1); P('#e8f8ff', 2, 9, 8, 1); P('#e8f8ff', 4, 12, 5, 1); P('#bfe8ff', 8, 5, 1, 1); P('#bfe8ff', 9, 8, 1, 1);
-    } else if (k === 3) { // 수리 상자 -- 나무 상자(판자 + 모서리 쇠) + 붉은 바탕 흰 십자 + 망치
-      P('#6a4428', 6, 10, 20, 17); P('#8a5a32', 7, 11, 18, 15); P('#a8743a', 7, 11, 18, 2); P('#5a3418', 7, 17, 18, 1); P('#5a3418', 7, 22, 18, 1);
-      P('#3a3a44', 6, 10, 3, 3); P('#3a3a44', 23, 10, 3, 3); P('#3a3a44', 6, 24, 3, 3); P('#3a3a44', 23, 24, 3, 3);
-      P('#d83a3a', 12, 13, 8, 9); P('#ffffff', 15, 14, 2, 7); P('#ffffff', 13, 16, 6, 2);
-      P('#8a6a3a', 21, 3, 2, 9); P('#6a6a78', 18, 2, 8, 3); P('#9aa4b0', 18, 2, 8, 1);
-    } else { // 선체 방패 -- 은빛 방패 + 금테 + 닻 문양, 아래 나무 뗏목
-      P('#6a4428', 6, 25, 20, 3); P('#8a5a32', 6, 25, 20, 1);
-      P('#c9a050', 7, 3, 18, 3); P('#c9a050', 6, 5, 20, 12); P('#c9a050', 8, 17, 16, 4); P('#c9a050', 11, 21, 10, 3); P('#c9a050', 14, 24, 4, 2);
-      P('#7a9ac8', 8, 5, 16, 11); P('#7a9ac8', 9, 16, 14, 4); P('#7a9ac8', 12, 20, 8, 3); P('#b8d0f0', 9, 5, 5, 9); P('#4a6a9a', 20, 6, 3, 13);
-      P('#ffe08a', 15, 7, 2, 11); P('#ffe08a', 12, 9, 8, 2); P('#ffe08a', 11, 15, 2, 2); P('#ffe08a', 19, 15, 2, 2); P('#ffe08a', 12, 17, 8, 1); P('#ffe08a', 14, 6, 4, 2);
-    }
+    var BAND = ['', ['#c83a2a', '#e86a4a'], ['#3a8ad8', '#7ac0f0'], ['#3a9a4a', '#6ac87a'], ['#9aa4b8', '#d8e0ec']][k] || ['#c83a2a', '#e86a4a'];
+    // 통 몸(옆으로 누움 -- 가운데가 불룩), 판자 결
+    P('#5a3418', 4, 12, 24, 13); P('#7a4a22', 3, 13, 26, 11); P('#8a5a2a', 3, 14, 26, 8); P('#a8743a', 4, 14, 24, 2); P('#4a2a12', 3, 22, 26, 2);
+    for (var x = 6; x < 28; x += 4) P('#6a3e1c', x, 13, 1, 11);
+    // 쇠테 둘 + 가운데 색 띠
+    P('#3a3a44', 7, 12, 2, 13); P('#7a7a88', 7, 13, 1, 11); P('#3a3a44', 23, 12, 2, 13); P('#7a7a88', 23, 13, 1, 11);
+    P(BAND[0], 13, 12, 6, 13); P(BAND[1], 13, 13, 6, 2);
+    // 통 마구리(왼쪽 둥근 끝) + 마개
+    P('#6a3e1c', 1, 14, 3, 9); P('#8a5a2a', 2, 15, 1, 7); P('#3a3a44', 0, 15, 1, 7);
+    P('#c8a060', 15, 9, 2, 3); P('#8a6a3a', 15, 9, 2, 1);
+    // 문양(띠 위)
+    var W = '#fff4dc';
+    if (k === 1) { P('#ffd24a', 15, 15, 2, 5); P('#ff8a2a', 14, 17, 4, 2); P(W, 15, 16, 1, 1); }
+    else if (k === 2) { P(W, 14, 15, 4, 1); P(W, 15, 17, 4, 1); P(W, 14, 19, 3, 1); }
+    else if (k === 3) { P(W, 15, 15, 2, 6); P(W, 14, 17, 4, 2); }
+    else { P('#ffe08a', 14, 15, 4, 4); P('#ffe08a', 15, 19, 2, 2); P('#5a6a8a', 15, 16, 2, 2); }
+    // 해골 X 낙인(왼쪽 판)
+    P('#2a1a0c', 10, 16, 1, 1); P('#2a1a0c', 12, 16, 1, 1); P('#2a1a0c', 11, 17, 1, 1); P('#2a1a0c', 10, 18, 1, 1); P('#2a1a0c', 12, 18, 1, 1);
+    P('#2a1a0c', 26, 16, 1, 3); P('#2a1a0c', 25, 17, 3, 1);
+    // 물에 잠긴 아래 -- 물결 띠
+    P('rgba(58,134,212,.85)', 0, 22, 32, 3); P('rgba(232,246,255,.9)', 2, 22, 5, 1); P('rgba(232,246,255,.9)', 12, 23, 6, 1); P('rgba(232,246,255,.9)', 24, 22, 5, 1);
     return (seaArtC[k] = outline(c, '#140d0a'));
   }
   function seaItemsDraw(now, TS, camX, camY) {
@@ -1648,7 +1648,7 @@ var TowerMine = (function () {
       var gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, TS * 0.75); gr.addColorStop(0, 'rgba(' + SEA_ITEM_GLOW[k] + ',' + (0.35 + 0.25 * pl).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(' + SEA_ITEM_GLOW[k] + ',0)');
       ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, TS * 0.75, 0, Math.PI * 2); ctx.fill();
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(seaItemArt(k), Math.round(sx + TS * 0.08), Math.round(sy - TS * 0.12 + bob), Math.round(TS * 0.84), Math.round(TS * 0.84));
+      ctx.drawImage(seaItemArt(k), Math.round(sx - TS * 0.05), Math.round(sy - TS * 0.25 + bob), Math.round(TS * 1.1), Math.round(TS * 1.1)); // [2026-12-09] 럼주통 -- 칸보다 조금 크게
       for (var s = 0; s < 2; s++) { var a = now / 600 + s * Math.PI + it[0]; ctx.fillStyle = 'rgba(255,255,230,' + (0.5 + 0.5 * Math.sin(now / 180 + s)).toFixed(2) + ')'; ctx.fillRect(Math.round(cx + Math.cos(a) * TS * 0.5), Math.round(cy - TS * 0.3 + Math.sin(a) * TS * 0.25), Math.max(1, TS / 16), Math.max(1, TS / 16)); }
       ctx.restore();
     });
@@ -5108,6 +5108,7 @@ var TowerMine = (function () {
       miniCtx.fillStyle = '#ffffff'; miniCtx.fillRect(hermit.x - ox - 3 * k - 1, hermit.y - oy - 3 * k - 1, 6 * k + 3, 6 * k + 3);
       miniCtx.fillStyle = '#ffc61a'; miniCtx.fillRect(hermit.x - ox - 3 * k, hermit.y - oy - 3 * k, 6 * k + 1, 6 * k + 1);
     }
+    if (map.boat && seaItems.length) seaItems.forEach(function (it) { miniCtx.fillStyle = '#3a2010'; miniCtx.fillRect(it[1] - ox - 2 * k - 1, it[2] - oy - 2 * k - 1, 4 * k + 3, 4 * k + 3); miniCtx.fillStyle = ['', '#ff6a3a', '#5ac0ff', '#5ad87a', '#d8e0f0'][it[3]] || '#ffb04a'; miniCtx.fillRect(it[1] - ox - 2 * k, it[2] - oy - 2 * k, 4 * k + 1, 4 * k + 1); }); // [2026-12-09] "지도에도 표시" -- 바다 보급품(럼주통) 점
     // [2026-10-28] "미니맵에서 보스 위치도" -- 맵 맨 끝 몬스터가 보스면(살아 있을 때) 붉은 점(흰 테두리, 크게)
     var bm = map.mobs && map.mobs[map.mobs.length - 1], bty = bm && map.mobTypes[bm.k];
     if (bty && bty.boss && bm._p && !(bty.name === '심해의 크라켄' && !krkShown() && !krkAdminSee())) { // [2026-11-19] 크라켄은 싸우는 중에만
@@ -11201,7 +11202,7 @@ var TowerMine = (function () {
       if (d.bossFx && d.bossFx.at !== bossFxSeen) { bossFxSeen = d.bossFx.at; bossLoot(d.bossFx); } // [2026-11-16] 보스가 막 쓰러졌다 -- 전리품이 쏟아진다
       bossNpc = d.bossCall ? { m: mid, x: d.bossCall.x, y: d.bossCall.y, at: d.bossCall.at || (bossNpc && bossNpc.m === mid && bossNpc.at > nowSrv() ? bossNpc.at : 0) } : null; // [2026-11-13] 보스 소환사(at = 카운트가 끝나 보스가 나오는 시각)
       feasts = d.feasts || []; try { cookBtnSync(); } catch (e) { } // [2026-12-08] 만찬
-      seaItems = d.seaItems || []; if (st) st.seaBuff = d.seaBuff || null; if (d.seaGot) seaGot(d.seaGot); // [2026-12-09] 바다 보급품
+      var seaKey = JSON.stringify(d.seaItems || []); if (seaKey !== seaItemsKey) { seaItemsKey = seaKey; seaItems = d.seaItems || []; try { drawMini(); } catch (e) { } } if (st) st.seaBuff = d.seaBuff || null; if (d.seaGot) seaGot(d.seaGot); // [2026-12-09] 바다 보급품 -- 바뀌면 미니맵도
       if (d.hermitAdmin && d.hermitAdmin !== hermitAdminSaid) { hermitAdminSaid = d.hermitAdmin; msg('🕵️ 관리자 안내: 은둔한 대장장이 ' + d.hermitAdmin, 5000); }
       var now = performance.now(), seen = {};
       (d.others || []).forEach(function (o) {
