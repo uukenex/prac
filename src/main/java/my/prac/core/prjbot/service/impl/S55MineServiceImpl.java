@@ -9279,6 +9279,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         MINE_RELIC_POOL.add(new String[] { S5MineMap.SHIP_PART_CODE, "1", "2" });
         MINE_RELIC_POOL.add(new String[] { S5MineMap.SHIP_PLANK_CODE, "1", "1" });
         MINE_RELIC_POOL.add(new String[] { S5MineMap.PRIMAL_GEM_CODE, "1", "0" });
+        MINE_RELIC_POOL.add(new String[] { S5MineMap.WOOD_CODE, "5", "5" }); // [2026-12-09] 나무 5~10(화포선 나무 수급)
     }
     static boolean mineRuinDesert(String mapId) { return S5MineMap.DESERT.equals(mapId) || S5MineMap.GREAT_DESERT.equals(mapId); }
     static int mineRuinMapCode(String mapId) { return S5MineMap.GREAT_DESERT.equals(mapId) ? 1 : 0; }
@@ -16899,7 +16900,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             synchronized (b) { b[k] = now + MINE_FLOAT_BUFF_MS; }
             g.put("until", b[k]);
         }
-        g.put("msg", MINE_FLOAT_ICON[k] + " " + MINE_FLOAT_NAME[k] + "! " + mineFloatDesc(k));
+        int wood = 1 + RND.nextInt(2); // [2026-12-09] "럼주통에서 나무 1~2개" -- 화포선 나무 수급
+        try { dao.addUserOre(userName, S5MineMap.WOOD_CODE, wood); g.put("wood", wood); } catch (Exception ignore) { wood = 0; }
+        g.put("msg", MINE_FLOAT_ICON[k] + " " + MINE_FLOAT_NAME[k] + "! " + mineFloatDesc(k) + (wood > 0 ? " · 🪵 나무 +" + wood : ""));
         return g;
     }
 
