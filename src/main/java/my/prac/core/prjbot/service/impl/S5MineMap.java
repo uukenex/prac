@@ -1700,6 +1700,8 @@ public final class S5MineMap {
             if (f0 != null) { int fx = f0.villageX >= 0 ? f0.villageX : f0.spawnX, fy = f0.villageX >= 0 ? f0.villageY : f0.spawnY; f0.citizens = townCitizens(f0, seed, 6, "V,", false, fx - 14, fy - 14, fx + 14, fy + 14); }
             if (s0 != null) s0.citizens = townCitizens(s0, seed, 16, "HsV", false, 0, 0, s0.w - 1, s0.h - 1);
             if (t0 != null) t0.citizens = townCitizens(t0, seed, 80, ",s", false, 0, 0, t0.w - 1, t0.h - 1);
+            S5MineMap e0 = out.get(ELF_VILLAGE); // [2026-12-09] "엘프 마을에 걸어 다니는 엘프 20명" -- 모래 마당 · 광장 · 길로만(집 · 물 · 나무 · 바위는 피해)
+            if (e0 != null) e0.citizens = townCitizens(e0, seed, 20, "dV,.", false, 2, 2, e0.w - 3, e0.h - 3);
         }
         // [2026-10-24] 몬스터 배치(맵마다 시드로) -- 위치는 시각으로 정해지므로 여기서는 집 칸과 돌아다닐 칸만 정한다.
         int k = 0;

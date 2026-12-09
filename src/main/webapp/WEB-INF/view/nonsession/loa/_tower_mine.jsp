@@ -10779,6 +10779,52 @@ var TowerMine = (function () {
         HAT = ['', '', '', '#e8c84a|straw', '#222630|pirate', '#9aa3ad|helmet', '#4b3a9a|wizard'], BOT = ['#1f1f24', '#e8e4da', '#a8323a', '#3a2b22', '#2c45a3'];
     return { gender: mix(i, 1) % 2, hair: HAIR[mix(i, 2) % HAIR.length], top: TOP[mix(i, 3) % TOP.length], hat: HAT[mix(i, 4) % HAT.length], bottom: BOT[mix(i, 5) % BOT.length], shoes: '' };
   }
+  // [2026-12-09] "엘프 마을에 걸어 다니는 엘프 NPC 20명" -- 16x16 엘프(뾰족 귀 · 긴 머리 · 로브), 사람마다 머리 · 옷 색과 소지품(활 · 지팡이 · 꽃관 · 바구니)이 다르다. 4방향 x 걸음 3장.
+  var ELF_LINES = ['모래바람이 잦아들면 별이 참 맑아요.', '사막 아래엔 우리 조상들의 도시가 잠들어 있대요.', '고고학자님이 또 유물을 감정하고 계시네요.', '오아시스 물은 언제나 시원해요.',
+    '뭍사람이 이렇게 멀리까지 오다니!', '거대한 사막엔 독전갈이 우글거려요. 조심하세요.', '활 솜씨라면 엘루안 엘프가 최고랍니다.', '장로님 말씀은 언제나 옳아요.',
+    '돋보기로 모래를 살피면 유적이 보인대요.', '북쪽 바다 해적들이 요즘 시끄러워요.', '선인장 꽃이 피는 철이에요~', '유적에서 큰 상자를 찾으면 꼭 자랑해 주세요!'];
+  var elfWalkC = {};
+  function elfWalker(i, dir, step) {
+    var k = (i % 20) + dir + step;
+    if (elfWalkC[k]) return elfWalkC[k];
+    var c = mk(T, T), g = c.getContext('2d');
+    var HAIR = [['#e8e8f0', '#b8b8c8'], ['#f0d870', '#c8a840'], ['#c8e8a8', '#90b878'], ['#a8784a', '#7a5230'], ['#d8f0f8', '#a0c8d8'], ['#f4e0a8', '#c8b070']];
+    var ROBE = [['#3a8a5a', '#2a6a42'], ['#2a9a98', '#1a7472'], ['#f4f0e6', '#d0c8b8'], ['#6aa8d8', '#4a84b4'], ['#8ab860', '#6a9440'], ['#c8a0d8', '#a07ab4'], ['#d8b878', '#b0904a']];
+    var hr = HAIR[mix(i, 11) % HAIR.length], rb = ROBE[mix(i, 12) % ROBE.length], acc = mix(i, 13) % 5, skin = mix(i, 14) % 3 ? '#f4d4b0' : '#e8c098', gold = '#e8c25a';
+    var side = dir === 'left' || dir === 'right', back = dir === 'up', fl = dir === 'left';
+    var X = function (x) { return fl ? 15 - x : x; }, P = function (col, x, y, w, h) { w = w || 1; h = h || 1; for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) px(g, col, X(x + xx), y + yy, 1, 1); };
+    var lf = step === 1 ? -1 : step === 2 ? 1 : 0; // 걸음 -- 다리 앞뒤
+    if (acc === 0 && !back) { P('#8a5a2a', side ? 3 : 2, 5, 1, 8); P('#e8dcc0', side ? 2 : 1, 6, 1, 6); } // 등에 멘 활(옆/앞에선 가장자리)
+    if (acc === 0 && back) { P('#8a5a2a', 7, 5, 1, 8); P('#6a4a2a', 6, 6, 3, 1); P('#e8e8e8', 8, 5, 1, 2); }
+    // 다리 + 신
+    if (side) { P(rb[1], 6 + lf, 12, 2, 3); P(rb[1], 8 - lf, 12, 2, 3); P('#5a3a1a', 6 + lf, 15, 2, 1); P('#5a3a1a', 8 - lf, 15, 2, 1); }
+    else { P(rb[1], 5, 12 + (lf > 0 ? 0 : 0), 2, 3 - (lf < 0 ? 1 : 0)); P(rb[1], 9, 12, 2, 3 - (lf > 0 ? 1 : 0)); P('#5a3a1a', 5, 15 - (lf < 0 ? 1 : 0), 2, 1); P('#5a3a1a', 9, 15 - (lf > 0 ? 1 : 0), 2, 1); }
+    // 로브 + 금테 허리띠
+    P(rb[0], 4, 7, 8, 6); P(rb[1], 4, 7, 1, 6); P(rb[1], 11, 7, 1, 6); P(rb[0], 3, 11, 10, 2); P(rb[1], 3, 12, 10, 1);
+    P(gold, 4, 10, 8, 1); if (!back && !side) { P(gold, 7, 7, 2, 1); P('#f4f0e6', 7, 8, 2, 2); }
+    // 팔
+    if (side) { P(rb[0], 7 - lf, 8, 2, 3); P(skin, 7 - lf, 11, 2, 1); }
+    else { P(rb[0], 3, 8, 1, 3); P(rb[0], 12, 8, 1, 3); P(skin, 3, 11, 1, 1); P(skin, 12, 11, 1, 1); }
+    if (acc === 1) { P('#8a6a3a', side ? 10 : 13, 3, 1, 12); P('#5ad8d0', side ? 9 : 12, 2, 3, 2); P('#e8fffc', side ? 10 : 13, 2, 1, 1); } // 수정 지팡이
+    if (acc === 3 && !back) { P('#a8743a', side ? 9 : 11, 10, 3, 2); P('#c8945a', side ? 9 : 11, 10, 3, 1); P('#e86a8a', side ? 10 : 12, 9, 1, 1); P('#ffd24a', side ? 9 : 11, 9, 1, 1); } // 꽃 바구니
+    // 머리 -- 긴 머리(뒤로 흘러내림), 얼굴, 뾰족 귀
+    P(hr[0], 4, 1, 8, 5); P(hr[1], 4, 5, 1, 3);
+    if (back) { P(hr[0], 4, 1, 8, 8); P(hr[1], 4, 8, 8, 1); P(hr[1], 7, 2, 1, 6); P(skin, 2, 3, 2, 1); P(skin, 12, 3, 2, 1); P(skin, 1, 2); P(skin, 14, 2); }
+    else if (side) {
+      P(hr[0], 4, 1, 7, 3); P(hr[0], 4, 4, 2, 5); P(hr[1], 4, 8, 2, 1);
+      P(skin, 6, 3, 5, 4); P(skin, 11, 4, 1, 1); // 얼굴(앞을 봄) + 코
+      P('#1a1a1a', 9, 4); P('#e8a090', 9, 6, 1, 1);
+      P(skin, 5, 3, 1, 2); P(skin, 4, 2, 1, 1); P(skin, 3, 1, 1, 1); // 뾰족 귀(뒤통수 쪽 위로)
+    } else {
+      P(hr[0], 3, 2, 1, 6); P(hr[0], 12, 2, 1, 6); P(hr[1], 3, 7, 1, 1); P(hr[1], 12, 7, 1, 1);
+      P(skin, 5, 2, 6, 5); P(hr[0], 5, 2, 6, 1);
+      P('#1a1a1a', 6, 4); P('#1a1a1a', 9, 4); P(mix(i, 15) % 2 ? '#2a9a5a' : '#4a7ad8', 6, 4); P(mix(i, 15) % 2 ? '#2a9a5a' : '#4a7ad8', 9, 4); P('#e8a090', 7, 6, 2, 1);
+      P(skin, 2, 4, 2, 1); P(skin, 13, 4, 1, 1); P(skin, 1, 3); P(skin, 14, 3); P(skin, 12, 4, 1, 1); // 뾰족 귀(양옆)
+    }
+    if (acc === 2) { P('#e86a8a', 4, 1, 1, 1); P('#ffd24a', 6, 0, 1, 1); P('#8ae8a0', 7, 1, 2, 1); P('#e86a8a', 9, 0, 1, 1); P('#ffffff', 11, 1, 1, 1); } // 꽃관
+    else if (acc !== 0 || back) { P(gold, 4, 1, 8, 1); if (!back) P('#2a9a98', 7, 1, 2, 1); } // 금 머리띠
+    return (elfWalkC[k] = outline(c, '#1a1410'));
+  }
   function citSprite(i, dir, step, hd) {
     i = i % CIT_LOOKS; // [2026-11-24] 모습 CIT_LOOKS가지를 돌려 쓴다(미리 그릴 양 줄이기)
     var h = hd == null ? charHD : !!hd, k = (h ? 'h' : 's') + i + dir + step; // [2026-11-24] "고해상도/저해상도 모두 미리" -- 키에 해상도
@@ -12686,7 +12732,9 @@ var TowerMine = (function () {
         var cp = citPos(map.citizens[ci], ci, tc), cxp = Math.round(cp.x * TS - camX), cyp = Math.round(cp.y * TS - camY);
         if (cxp < -TS || cyp < -TS * 2 || cxp > W || cyp > H) continue;
         npcShadow(cxp, cyp); // [2026-11-24] 둥근 그림자(모든 NPC 같게)
-        ctx.drawImage(citSprite(ci, cp.dir, cp.moving ? 1 + Math.floor(now / 170) % 2 : 0), cxp, cyp - 3 * scale, TS, TS);
+        var elfC = map.id === 'elfvillage'; // [2026-12-09] 엘프 마을 -- 걸어 다니는 엘프(뾰족 귀)
+        ctx.drawImage(elfC ? elfWalker(ci, cp.dir, cp.moving ? 1 + Math.floor(now / 170) % 2 : 0) : citSprite(ci, cp.dir, cp.moving ? 1 + Math.floor(now / 170) % 2 : 0), cxp, cyp - 3 * scale, TS, TS);
+        if (elfC) { if (mix(ci + 1, cwin) % 3 === 0 && tc % 7000 < 3600) drawBubble(ELF_LINES[mix(ci + 7, cwin) % ELF_LINES.length], cxp + TS / 2, cyp - 6 * scale, tc % 7000 < 1800 ? 0 : 1); continue; }
         if (mix(ci + 1, cwin) % 3 === 0 && tc % 7000 < 3600) { var gm = mix(ci + 3, cwin) % 3, gl = gm === 0 && dkLines.length ? dkLines /* [2026-12-02] 용병왕 위치 -- 셋 중 하나 */ : gm === 1 && updLines.length ? updLines : gm !== 0 && gossip.length ? gossip : CIT_LINES; drawBubble(gl[mix(ci + 7, cwin) % gl.length], cxp + TS / 2, cyp - 6 * scale, tc % 7000 < 1800 ? 0 : 1); } // [2026-11-05] 셋 중 하나씩 유저 소문 / 업데이트 소식 / 기본 말
       }
     }
