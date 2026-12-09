@@ -8420,6 +8420,7 @@ var TowerMine = (function () {
     api('/api/tower-mine-ring?code=' + encodeURIComponent('farmer:' + a)).then(function (d) {
       if (a !== 'info') { applyGear(d); msg(d.message || '완료', 4200); if (d.ok) flashT0 = performance.now(); }
       if (d.farmer) farmInfo = d.farmer;
+      else if (a === 'info' && d.farmerDeny) farmInfo = { deny: d.message }; // [2026-12-09] 진환생 이상만
       if (smithOpen && smithView === 'farmring') renderSmith(smithNpc);
     }).catch(function () { msg('요청 실패 -- 다시 눌러 주세요.', 1800); });
   }
@@ -8427,21 +8428,22 @@ var TowerMine = (function () {
   function farmHtml(n) {
     var h = npcHead('💍 ' + n.name, false) + talkBlock(n, n.line), d = farmInfo;
     if (!d) return h + '<div class="mine-smith-say">💍 반지를 살피는 중...</div>';
+    if (d.deny) return h + '<div class="mine-smith-say">💍 ' + escAttr(d.deny) + '</div>';
     if (d.has) {
-      h += '<div class="mine-smith-say" style="border:1px solid #ffd86a">🌾 <b>' + escAttr(d.name) + '</b> <small>' + escAttr(d.effect) + '</small><br><small>세공된 진주 · 세공된 흑진주로 한 번에 +1%씩, +' + d.max + '강(최대 ' + (15 + d.max) + '% / ' + (15 + d.max) + '%)까지 · 늘 성공</small></div>';
+      h += '<div class="mine-smith-say" style="border:1px solid #ffd86a">🌾 <b>' + escAttr(d.name) + '</b> <small>' + escAttr(d.effect) + '</small><br><small>세공된 진주 · 세공된 흑진주로 한 번에 +1%씩, +' + d.max + '강(최대 ' + (10 + d.max) + '% / ' + (10 + d.max) + '%)까지 · n강마다 둘 다 n개씩 · 늘 성공</small></div>';
       if (d.enh >= d.max) return h + '<div class="mine-smith-row"><span class="nm">🌾 최고 강화<small>더 올릴 수 없어요</small></span><button type="button" data-lack="1" disabled>완료</button></div>';
       return h + '<div class="mine-smith-row"><span class="nm">🌾 +' + (d.enh + 1) + '강<small>' + escAttr(d.nextEffect || '') + '</small>' + costHtml(d.costs) + '</span>'
           + '<button type="button" ' + (d.can ? '' : 'data-lack="1" ') + 'onclick="TowerMine.farmUp()">강화</button></div>';
     }
     var rn = function (nm, t) { return '<div class="mine-smith-row"><span class="nm">' + nm + '<small>' + (t ? t + '단계' : '없음') + (t >= d.top ? ' · 최고 단계' : ' -- ' + d.top + '단계(최고)가 필요해요') + '</small></span><span class="mine-worn"' + (t >= d.top ? '' : ' style="opacity:.5"') + '>' + (t >= d.top ? '준비됨' : '부족') + '</span></div>'; };
-    h += '<div class="mine-smith-say" style="border:1px solid #ffd86a">🌾 <b>농부의 반지</b> <small>최고 단계(' + d.top + '단계) 풍요의 반지와 심연의 반지를 녹여 하나로 -- ' + escAttr(d.effect) + '. 세공된 진주 · 흑진주로 +15강(30% / 30%)까지 올릴 수 있어요.</small></div>'
+    h += '<div class="mine-smith-say" style="border:1px solid #ffd86a">🌾 <b>농부의 반지</b> <small>최고 단계(' + d.top + '단계) 풍요의 반지와 심연의 반지를 녹여 하나로 -- ' + escAttr(d.effect) + '. 세공된 진주 · 흑진주로 +15강(25% / 25%)까지 올릴 수 있어요.</small></div>'
         + rn('🍀 풍요의 반지', d.plenty) + rn('🌑 심연의 반지', d.abyss);
     var ok = d.plenty >= d.top && d.abyss >= d.top;
     return h + '<div class="mine-smith-row"><span class="nm">🌾 농부의 반지 만들기<small>' + (ok ? escAttr(d.effect) + '<br><b style="color:#ff8a7a">풍요의 반지 · 심연의 반지는 사라지고 되돌릴 수 없어요</b>' : '두 반지가 모두 ' + d.top + '단계여야 해요') + '</small></span>'
         + '<button type="button" ' + (ok ? '' : 'data-lack="1" disabled ') + 'onclick="TowerMine.farmMake()">만들기</button></div>';
   }
   function farmUp() { farmGo('up'); }
-  function farmMake() { ask('🌾 농부의 반지', '풍요의 반지와 심연의 반지를 녹여 농부의 반지를 만들까요?<br><br>· 캘 때 2개 15% · 한 등급 위 광석 15%로 시작해요<br>· 세공된 진주 · 흑진주로 +15강(30% / 30%)까지 올릴 수 있어요<br>· <b style="color:#ff8a7a">두 반지는 사라지고 되돌릴 수 없어요</b>', '만들기', function () { if (farmNpc) openSmith(farmNpc, 'farmring'); farmGo('make'); }); }
+  function farmMake() { ask('🌾 농부의 반지', '풍요의 반지와 심연의 반지를 녹여 농부의 반지를 만들까요?<br><br>· 캘 때 2개 10% · 한 등급 위 광석 10%로 시작해요<br>· 세공된 진주 · 흑진주로 +15강(25% / 25%)까지 올릴 수 있어요<br>· <b style="color:#ff8a7a">두 반지는 사라지고 되돌릴 수 없어요</b>', '만들기', function () { if (farmNpc) openSmith(farmNpc, 'farmring'); farmGo('make'); }); }
   var farmNpc = null;
   // [2026-12-09] 조화의 장비(시안 승인) -- 엘프 장로: 메뉴 -> 부위 선택(검 · 갑주 · 장갑 · 반지) -> 팔각 소켓 화면(켜진 속성 소켓이 보석처럼 빛남) + 넣을 수 있는 진 장비 [끼우기].
   //  부위마다 그 부위 진 장비 + 조화 장비가 2개 이상일 때만 끼울 수 있다(서버도 막음). 한 번 끼운 장비는 다시 떼어낼 수 없다.

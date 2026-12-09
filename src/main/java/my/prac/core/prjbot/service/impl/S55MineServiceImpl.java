@@ -14518,15 +14518,15 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 for (S5MineMap.Waypoint w : S5MineMap.waypoints()) if (S5MineMap.CITY.equals(w.map)) { wp = w; break; }
                 if (c == null || wp == null) return;
                 int made = 0;
-                for (int r = 2; r <= 7 && made < 4; r++) for (int dy = -r; dy <= r && made < 4; dy++) for (int dx = -r; dx <= r && made < 4; dx++) {
-                    if (Math.max(Math.abs(dx), Math.abs(dy)) != r) continue;
-                    int tx = wp.x + dx, ty = wp.y + dy;
-                    if (Math.abs(dx) <= 2 && Math.abs(dy) <= 2) continue; // 워프 포인트(3x3) 바로 옆은 비운다
+                // [2026-12-09] 같은 날 "겹쳐서 먹기 어렵다 -- 포탈 기준 대각선 네 방향에" -- 북서 · 북동 · 남서 · 남동으로 3칸(안 되면 4~7칸) 떨어진 자리에 하나씩
+                for (int[] dg : new int[][] { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) for (int r = 3; r <= 7; r++) {
+                    int tx = wp.x + dg[0] * r, ty = wp.y + dg[1] * r;
                     if (!mineFeastFits(c, tx, ty, -1, -1)) continue;
                     boolean gr = RND.nextInt(100) < MINE_FEAST_GREAT_PCT; // [2026-12-09] 같은 날 "각자 랜덤 -- 겹쳐도 되고 대성공도"
                     Feast f = new Feast(MINE_FEAST_SEQ.incrementAndGet(), c.id, tx, ty, 1 + RND.nextInt(4), gr ? MINE_FEAST_PCT * 3 / 2 : MINE_FEAST_PCT, gr, now + MINE_FEAST_MS, "왕도 주방장", "패치 기념");
                     MINE_FEASTS.put(f.id, f);
                     made++;
+                    break;
                 }
                 System.out.println("[광산] 패치 기념 만찬 " + made + "개 -- 왕도 워프 게이트 둘레");
             } catch (Exception e) { System.out.println("[광산] 패치 기념 만찬 실패: " + e.getMessage()); }
@@ -15411,10 +15411,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // [2026-12-09] 같은 날 다시: "농부의 반지 기본 15% / 15%(처음 만들 땐 최고 단계 두 반지를 넣게), 세공된 진주 · 세공된 흑진주로 최대 30% / 30%까지 -- 농부의 반지 +15강"
     //  -> 캘 때 2개 / 한 등급 위 광석(미스릴까지) 둘 다 (MINE_FARMER_BASE + 강화)%. 강화(FARMER_ENH) 한 번에 +1%씩, 늘 성공. n강 재료 = 세공된 진주 · 세공된 흑진주 각각 (n + 4) / 5개(1~5강 1 · 6~10강 2 · 11~15강 3).
     static final String MINE_ITEM_FARMER_ENH = "FARMER_ENH";
-    static final int MINE_FARMER_BASE = 15, MINE_FARMER_MAX_ENH = 15;
+    // [2026-12-09] 같은 날 다시: "기본 10% / 10%, 최대 25% / 25%, 대신 세공 보석을 많이 먹게, 진환생 이상만 NPC와 말 걸기" -- n강 = 세공된 진주 · 흑진주 각각 n개(끝까지 120개씩)
+    static final int MINE_FARMER_BASE = 10, MINE_FARMER_MAX_ENH = 15;
     static int mineFarmerEnh(Map<String, Integer> items) { return Math.max(0, Math.min(MINE_FARMER_MAX_ENH, items.getOrDefault(MINE_ITEM_FARMER_ENH, 0))); }
     static int mineFarmerPct(Map<String, Integer> items) { return MINE_FARMER_BASE + mineFarmerEnh(items); }
-    static String[][] mineFarmerCost(int n) { String k = String.valueOf((n + 4) / 5); return new String[][] { { S5MineMap.seaCutCode(0), k }, { S5MineMap.seaCutCode(4), k } }; }
+    static String[][] mineFarmerCost(int n) { String k = String.valueOf(n); return new String[][] { { S5MineMap.seaCutCode(0), k }, { S5MineMap.seaCutCode(4), k } }; }
     static String mineFarmerName(Map<String, Integer> items) { int e = mineFarmerEnh(items); return "농부의 반지" + (e > 0 ? " +" + e : ""); }
     /** 캘 때 2개(풍요) / 한 등급 위(심연) 확률 천분율 -- 낀 반지(풍요 · 심연은 그 단계, 농부의 반지는 둘 다 15% + 강화). */
     static int mineRingPermil(Map<String, Integer> items, boolean plenty) {
@@ -15428,6 +15429,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         HashMap<String, Object> row = dao.selectMineUser(userName);
         if (row == null || !mineAtNpc(row, "ringsmith")) return mineGearResult(userName, false, "왕도 공방의 반지 세공사에게서만 할 수 있어요.");
         Map<String, Integer> it = mineItems(userName);
+        if (!mineTrueRebirth(it) && !isMineAdmin(userName)) { HashMap<String, Object> o = mineGearResult(userName, false, "반지 세공사: 미안하네, 진환생을 마친 이의 반지만 다룬다네."); o.put("farmerDeny", true); return o; }
         int top = MINE_PLENTY_DOUBLE_PCT.length - 1;
         int p = Math.min(it.getOrDefault(MINE_ITEM_PLENTY_RING, 0), top), a = Math.min(it.getOrDefault(MINE_ITEM_ABYSS_RING, 0), top);
         boolean has = it.getOrDefault(MINE_ITEM_FARMER_RING, 0) > 0;
