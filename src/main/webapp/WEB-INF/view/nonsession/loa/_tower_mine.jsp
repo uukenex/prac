@@ -4885,8 +4885,10 @@ var TowerMine = (function () {
   }
   function showStamina() {
     var fishOn = !!(map && fishHere()), fdur = st.fishDur != null ? st.fishDur : 100; // [2026-11-20] 낚시 자리면 낚시 내구도(따로 100)
-    el.sta.textContent = fishOn ? fdur + ' / ' + (st.fishDurMax || 100) : st.durability + ' / ' + st.durabilityMax; // [2026-10-30] 채광 버튼 꼬리표
-    el.sta.classList.toggle('zero', fishOn ? fdur < 1 : st.durability < 1);
+    var ruinOn = !fishOn && !!(map && RUIN_MAPS[map.id]); // [2026-12-09] "사막 돋보기는 횟수가 안 보이게" -- 발굴은 내구도를 안 쓴다
+    el.sta.textContent = ruinOn ? '' : fishOn ? fdur + ' / ' + (st.fishDurMax || 100) : st.durability + ' / ' + st.durabilityMax; // [2026-10-30] 채광 버튼 꼬리표
+    el.sta.style.display = ruinOn ? 'none' : '';
+    el.sta.classList.toggle('zero', !ruinOn && (fishOn ? fdur < 1 : st.durability < 1));
     // [2026-10-24] 오른쪽 위 안내는 맵 리셋 시각만(대장장이 안내/보석 목록은 뺐다)
     regenText();
     el.dig.disabled = busy; // 내구도가 없어도 누를 수 있다(캐기는 dig()가 안내)
@@ -5208,6 +5210,7 @@ var TowerMine = (function () {
     // [2026-10-28] "광석 캐기가 불가능한 지역에서는 캐기 버튼을 없애도" -- 캘 칸 없는 맵은 ⛏️와 자동채광 숨김(⚔️는 그대로)
     var digShow = map.noDig && !map.trees && !FISH_MAPS[map.id] && !RUIN_MAPS[map.id] && !awkPillarHere() && !awkWall() && !(awkOn() && mapBase() === 'ruins' && (awkSt.pil || []).length) ? 'none' : ''; // [2026-12-07] 성당 옛터는 캘 광석이 없어 ⛏️가 숨겨져 기둥을 못 쳤다 // [2026-11-11] 하피의 둥지 -- 캐기 버튼 = 곡괭이로 나무 찍기 // [2026-11-20] "나루터는 낚시가 안 돼" -- 낚시 지역이면 버튼(낚시)
     if (el.dig.style.display !== digShow) el.dig.style.display = digShow;
+    if (el.sta) { var rsh = RUIN_MAPS[map.id] && !fishHere() ? 'none' : ''; if (el.sta.style.display !== rsh) { el.sta.style.display = rsh; showStamina(); } } // [2026-12-09] 사막 돋보기 -- 횟수 안 보이게(맵을 옮기거나 물가에 서면 다시)
     if (el.auto) { var autoShow = (map.noDig && !RUIN_MAPS[map.id]) || map.vein ? 'none' : ''; if (el.auto.style.display !== autoShow) { el.auto.style.display = autoShow; if ((map.noDig || map.vein) && auto) setAuto(false); } } // [2026-10-28] 설산 동굴은 자동채광 없음
     if (now - hpShownT > 500) { hpShownT = now; renderHp(); }
     var twLk = twLocked(); // [2026-11-16] 탑 전투방 문 -- 막 열렸으면 문 앞에 알림
