@@ -107,7 +107,7 @@ public final class S5RequestCache {
     private static final Map<String, Long> SHARED_TTL_MS = new HashMap<String, Long>();
     static {
         for (String m : new String[]{ "selectMonster", "selectFloorInfo", "selectTileMaster", "selectGacha", "selectGachaList",
-                "selectAchievementList", "selectLegendaryMaster", "selectLegendaryMasterList", "selectStar7Portrait" }) {
+                "selectAchievementList", "selectLegendaryMaster", "selectLegendaryMasterList", "selectStar7Portrait", "selectS55FishAll" /* [2026-12-09] 물고기 도감(낚시 탭 렉) */ }) {
             SHARED_TTL_MS.put(m, MASTER_TTL_MS);
         }
         for (String m : new String[]{ "selectUserEquip", "selectEquipByCompanion", "selectUserTileMaster", "selectUserFloorBestRange", "selectS55Mails" /* [2026-11-20] DB 우편 -- 60초, /갱신으로 바로 */ }) {

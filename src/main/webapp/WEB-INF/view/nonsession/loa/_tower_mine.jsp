@@ -8465,7 +8465,7 @@ var TowerMine = (function () {
     var hp = harmP(harmonyPart), f = harmInfo(hp);
     h += '<canvas id="harmCv" width="240" height="240" style="display:block;margin:4px auto 6px;max-width:100%"></canvas>';
     h += '<div class="mine-smith-say" style="text-align:center">' + (f.has ? '켜진 속성 ' + bitCnt(f.hm) + ' / 8 -- ' + (hp.p === 0 || hp.p === 2 ? '속성마다 2.5%로 포격(피해 절반)' : '켜진 속성 회오리(피해 절반)') : '아직 조화의 ' + hp.nm + '이(가) 없소. 처음 끼운 장비의 속성이 깃든다오.')
-        + '<br><small style="color:#ff8a7a">⚠️ 한 번 끼운 ' + hp.nm + '은(는) 다시 떼어낼 수 없소</small></div>';
+        + '<br><small style="color:#ff8a7a">⚠️ 한 번 끼운 ' + hp.nm + '은(는) 다시 떼어낼 수 없소</small></div>' + (f.has ? harmElLines(hp.p, f.hm) : '');
     var can = f.ts.filter(function (e) { return !(f.hm & (1 << e)); });
     if (f.cnt < 2) h += '<div class="mine-smith-say">🌈 ' + hp.nm + '이(가) 두 개 이상 있어야 엮을 수 있다오. (지금 ' + f.cnt + '개)</div>';
     else can.forEach(function (e) {
@@ -8517,13 +8517,33 @@ var TowerMine = (function () {
       f.has ? '끼우기' : '바꾸기', function () { if (harmonyNpc) { harmonyPick = true; harmonyPart = p; openSmith(harmonyNpc, 'harmony'); } harmonyFlash = { p: p, e: e, t0: performance.now() + 300 }; equipRing('hfuse:' + p + ':' + e); });
   }
   /** 인벤토리 칸 팝업 -- 그 부위 조화 장비의 켜진 속성 등 + 넣을 수 있는 진 장비(엘프 장로에게서). */
+  // [2026-12-09] "조화의 장비 아이템 창에서 합쳐진 속성별로 설명(길게)" -- 켜진 속성마다 한 덩이: 무엇이 언제 터지는지, 피해, 무엇이 곱해지는지, 그 속성만의 점.
+  var HARM_FX = { 1: ['바위 포격', '모래 회오리'], 2: ['낙뢰', '번개 회오리'], 3: ['물대포', '물 회오리'], 4: ['얼음 창', '눈보라 회오리'], 5: ['돌풍 포격', '바람 회오리'], 6: ['불기둥', '불 회오리'], 7: ['어둠 구체', '어둠 회오리'], 8: ['빛기둥', '빛 회오리'] };
+  var HARM_NOTE = { 1: '', 2: '', 3: '베히모스의 진주목걸이를 함께 끼면 물 회오리는 절반이 아닌 진주목걸이 피해로 돌아요.', 4: '', 5: '', 6: '불 회오리는 하피의 둥지 나무에 불을 붙여요.', 7: '', 8: '' };
+  var ELUP_EL = { 6: 1, 4: 1, 7: 1 }; // 속성 강화사(진 심장)로 올릴 수 있는 속성
+  function harmElLines(p, mask) {
+    var cannon = p === 0 || p === 2, out = '';
+    for (var e = 1; e <= 8; e++) {
+      if (!(mask & (1 << e))) continue;
+      var c = TS_CANNON_COL[e] || '#fff', nm = ELEM_NAME[e], fx = HARM_FX[e][cannon ? 0 : 1];
+      var t = cannon
+        ? '공격이 맞을 때마다 <b>2.5%</b> 확률로 하늘에서 ' + nm + ' ' + fx + '이(가) 떨어져요. 맞은 몬스터 최대 체력의 <b>0.5%</b>를 ' + nm + ' 피해로 줘요(보스류는 그 20% = 0.1%, 해적왕은 1%만).'
+          + ' 켜진 다른 속성과는 따로 굴러서, 한 번 공격에 여러 속성이 함께 터질 수도 있어요.'
+        : '공격할 때 <b>' + 20 + '%</b>(쌍격의 장갑 <b>40%</b>) 확률로 내 둘레 8칸을 ' + nm + ' ' + fx + '가 휘돌아요. 맞은 몬스터마다 최대 체력의 <b>0.5%</b>를 ' + nm + ' 피해로 줘요(보스류는 그 20%).'
+          + ' 진 ' + nm + '의 갑주 · 반지를 함께 끼면 이 속성은 절반이 아닌 온전한 피해(1%)로 돌아요.';
+      t += ' ' + nm + ' 피해 배율(진 ' + nm + ' 장비 세트' + (ELUP_EL[e] ? ' · 속성 강화사 ' + nm + ' 단계' : '') + ')이 그대로 곱해지고, 몬스터 상성(약점)은 따지지 않아요.' + (HARM_NOTE[e] ? ' ' + HARM_NOTE[e] : '');
+      out += '<div style="margin-top:6px;padding:6px 8px;border-left:3px solid ' + c + ';background:' + c + '14;border-radius:4px;font-size:11px;line-height:1.55;font-weight:500;color:#eee">'
+        + '<b style="color:' + c + ';font-size:12px">' + ELEM_ICON[e] + ' ' + nm + ' -- ' + fx + '</b><br>' + t + '</div>';
+    }
+    return out ? '<div class="mine-smith-say" style="margin-top:6px">📜 <b>켜진 속성 설명</b>' + out + '</div>' : '';
+  }
   function harmonyPopHtml(slotId) {
     var hp = null; HARM_P.forEach(function (q) { if (q.slot === slotId) hp = q; }); if (!hp) return '';
     var f = harmInfo(hp); if (!f.has && f.cnt < 2) return '';
     var lamps = '';
     for (var e = 1; e <= 8; e++) { var on = (f.hm & (1 << e)) !== 0; lamps += '<span title="' + ELEM_NAME[e] + '" style="display:inline-flex;flex-direction:column;align-items:center;min-width:30px;padding:3px 2px;border-radius:6px;' + (on ? 'background:' + (TS_CANNON_COL[e] || '#fff') + '33;box-shadow:0 0 8px ' + (TS_CANNON_COL[e] || '#fff') : 'opacity:.3;filter:grayscale(1)') + '">' + ELEM_ICON[e] + '<small style="font-size:10px">' + ELEM_NAME[e] + '</small></span>'; }
     var h = '<div class="mine-smith-say" style="margin-top:8px">🌈 <b>조화의 ' + hp.nm + '</b> ' + (f.has ? '· 켜진 속성 ' + bitCnt(f.hm) + ' / 8' : '· 아직 없음') + '<br><small>진 ' + hp.nm + '을(를) 끼우면 그 속성이 켜져요. 켜진 속성마다 절반 효과예요.<br><b style="color:#ff8a7a">⚠️ 한 번 끼운 장비는 다시 떼어낼 수 없어요.</b></small>'
-        + (f.has ? '<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:6px">' + lamps + '</div>' : '') + '</div>';
+        + (f.has ? '<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:6px">' + lamps + '</div>' : '') + '</div>' + (f.has ? harmElLines(hp.p, f.hm) : '');
     var can = f.ts.filter(function (e) { return !(f.hm & (1 << e)); });
     if (f.has && can.length) h += '<div class="mine-smith-say" style="border:1px dashed #ffd86a">🌈 <b>끼울 수 있는 진 ' + hp.nm + '</b> <small>(끼우면 그 장비는 사라져요 · 엘프 마을 엘프 장로에게서)</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">'
         + can.map(function (e) { return '<span style="padding:2px 8px;border-radius:10px;background:' + (TS_CANNON_COL[e] || '#fff') + '33;border:1px solid ' + (TS_CANNON_COL[e] || '#fff') + '">' + ELEM_ICON[e] + ' 진 ' + ELEM_NAME[e] + ' → ' + ELEM_NAME[e] + ' 켜짐</span>'; }).join('') + '</div></div>';
@@ -13767,6 +13787,7 @@ var TowerMine = (function () {
   function enterState(s) {
     ruinList = []; setTimeout(function () { if (map && RUIN_MAPS[map.id]) api('/api/tower-mine-ruin?action=state').then(function (d) { if (d && d.ruins) ruinList = d.ruins; }).catch(function () { }); }, 1500); // [2026-12-07] 다시 들어와도 드러난 유적 입구
     st = s; mgInv = null; // [2026-12-02] 재접속 -- 용병 장비 목록도 새로
+    if (!fishInvD && !fishInvBusy) setTimeout(function () { try { fishInvHtml(); } catch (e) { } }, 2500); // [2026-12-09] "낚시 탭 열 때 렉" -- 어망(도감)은 접속할 때 미리 받아 둔다
     if (s.opt) optApply(s.opt); // [2026-11-21] 계정에 저장한 화면 옵션
     STEP_MS = s.stepMs || 140; // [2026-10-24] 신속의 장화
     if (s.mercPay) setTimeout(function () { mercPayNote(s.mercPay); }, 1500); // [2026-11-06] 접속하지 않은 동안의 용병 급여
