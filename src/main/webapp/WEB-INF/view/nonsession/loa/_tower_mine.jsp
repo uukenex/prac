@@ -1485,26 +1485,37 @@ var TowerMine = (function () {
       if (!d) return;
       if (d.ruin) { ruinOpen = d.ruin; if (d.found) { flashT0 = performance.now(); setAuto(false); banner = { text: '🏺 유적 입구 발견!', t0: performance.now() }; } msg(d.message, 3600); return; }
       if (d.tooFast) return;
+      if (d.ruinDone) { setAuto(false); msg(d.message, 3600); return; } // [2026-12-09] 오늘 유적 10번 -- 돋보기 끝
       if (d.ok) floats.push({ x: x, y: y - 0.3, text: '🔍 …', color: '#f4e2b8', t0: performance.now() });
       else if (!auto) msg(d.message || '발굴하지 못했어요.');
     }).catch(function () { busy = false; if (!auto) msg('요청 실패 -- 다시 시도해주세요.'); });
   }
+  var ruinArtC = {};
+  /** [2026-12-09] 유적 입구 그림(가로 w x 세로 h칸) -- 사암 테두리 + 금빛 줄 상인방 + 청록 보석, 안쪽 어두운 계단, 넓으면 양옆 돌기둥, 모서리 모래 더미. */
+  function ruinArt(w, h) {
+    var k = w + 'x' + h;
+    if (ruinArtC[k]) return ruinArtC[k];
+    var W = T * w, H = T * h, c = mk(W, H), g = c.getContext('2d');
+    px(g, '#c8a070', 1, 2, W - 2, H - 3); px(g, '#d8b080', 1, 2, W - 2, 2); px(g, '#8a6a44', 1, H - 2, W - 2, 1);
+    var ix = w > 1 ? 5 : 3, iy = 4;
+    px(g, '#2a1a10', ix, iy, W - ix * 2, H - iy - 2);
+    for (var s = 0; iy + 2 + s * 2 < H - 3; s++) px(g, s % 2 ? '#4a3420' : '#5a4430', ix + 1 + Math.min(s, 3), iy + 2 + s * 2, W - (ix + 1 + Math.min(s, 3)) * 2, 1);
+    if (w > 1) { px(g, '#b8905a', 1, 3, 3, H - 4); px(g, '#e0c08a', 1, 3, 1, H - 4); px(g, '#b8905a', W - 4, 3, 3, H - 4); px(g, '#8a6a44', W - 2, 3, 1, H - 4); }
+    px(g, '#c9a050', 2, 1, W - 4, 1); px(g, '#2a9a98', W / 2 - 2, 1, 4, 2); px(g, '#8ae8e0', W / 2 - 1, 1, 2, 1);
+    if (h > 1) { px(g, '#2a9a98', W / 2 - 6, 1, 2, 1); px(g, '#2a9a98', W / 2 + 4, 1, 2, 1); }
+    px(g, '#e3c47a', 0, H - 4, 4, 4); px(g, '#e3c47a', W - 4, 0, 4, 3); px(g, '#e3c47a', W - 3, H - 4, 3, 4);
+    return (ruinArtC[k] = c);
+  }
   function ruinDraw(now, TS, camX, camY) {
     if (!ruinOpen || !map || map.id !== ruinMapOf(ruinOpen)) return;
     if (nowSrv() > ruinOpen.until) { ruinOpen = null; return; }
-    if (!ruinImg) {
-      ruinImg = mk(T, T); var g = ruinImg.getContext('2d');
-      px(g, '#c8a070', 1, 2, 14, 13); px(g, '#d8b080', 1, 2, 14, 2); px(g, '#8a6a44', 1, 14, 14, 1);
-      px(g, '#2a1a10', 3, 4, 10, 10); for (var k = 0; k < 4; k++) px(g, k % 2 ? '#4a3420' : '#5a4430', 4, 6 + k * 2, 8, 1);
-      px(g, '#2a9a98', 6, 2, 4, 1); px(g, '#8ae8e0', 7, 2, 2, 1);
-      px(g, '#e3c47a', 0, 12, 4, 4); px(g, '#e3c47a', 12, 0, 4, 3); px(g, '#e3c47a', 13, 12, 3, 4);
-    }
-    var sx = ruinOpen.x * TS - camX, sy = ruinOpen.y * TS - camY, pl = 0.5 + 0.5 * Math.sin(now / 260);
-    ctx.save(); ctx.globalAlpha = 0.35 + 0.35 * pl; ctx.fillStyle = '#ffd86a'; ctx.beginPath(); ctx.arc(sx + TS / 2, sy + TS / 2, TS * (0.75 + 0.15 * pl), 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    ctx.drawImage(ruinImg, sx, sy, TS, TS);
+    var rw = ruinOpen.w || 1, rh = ruinOpen.h || 1, img = ruinArt(rw, rh); // [2026-12-09] 소형 1x1 · 중형 1x2(가로) · 대형 2x3(가로)
+    var sx = ruinOpen.x * TS - camX, sy = ruinOpen.y * TS - camY, pl = 0.5 + 0.5 * Math.sin(now / 260), cx = sx + rw * TS / 2, cy = sy + rh * TS / 2;
+    ctx.save(); ctx.globalAlpha = 0.35 + 0.35 * pl; ctx.fillStyle = ruinOpen.size === 2 ? '#ffb84a' : '#ffd86a'; ctx.beginPath(); ctx.ellipse(cx, cy, TS * (rw / 2 + 0.3 + 0.15 * pl), TS * (rh / 2 + 0.3 + 0.15 * pl), 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(img, sx, sy, rw * TS, rh * TS);
     ctx.font = 'bold ' + Math.round(11 * (TS / T / 2 + 0.5)) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000';
-    var left = Math.max(0, Math.ceil((ruinOpen.until - nowSrv()) / 1000)), lb = '🏺 유적 입구 ' + Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
-    ctx.strokeText(lb, sx + TS / 2, sy - 4); ctx.fillStyle = '#ffe08a'; ctx.fillText(lb, sx + TS / 2, sy - 4);
+    var left = Math.max(0, Math.ceil((ruinOpen.until - nowSrv()) / 1000)), lb = '🏺 ' + (['소형', '중형', '대형'][ruinOpen.size | 0] || '') + ' 유적 입구 ' + Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
+    ctx.strokeText(lb, cx, sy - 4); ctx.fillStyle = ruinOpen.size === 2 ? '#ffc86a' : '#ffe08a'; ctx.fillText(lb, cx, sy - 4);
   }
 
   // [2026-12-08] "용궁 던전 보스방에서 바다로 올라가는 소용돌이" -- 소용돌이 포탈(w)을 크게: 바깥 물결 고리 + 안으로 감겨 드는 나선 팔 넷 + 가운데 깊은 구멍 + 거품.
@@ -5225,7 +5236,7 @@ var TowerMine = (function () {
       P.moving = false; P.x = P.tx; P.y = P.ty;
       showCoord(); drawMini();
       antFallCheck(); // [2026-10-28] 사막 서쪽 -- 개미굴
-      if (ruinOpen && map && map.id === ruinMapOf(ruinOpen) && P.x === ruinOpen.x && P.y === ruinOpen.y && !busy && !fade) { var ro0 = ruinOpen; ruinOpen = null; setAuto(false); travel('/api/tower-mine-ruin?action=' + encodeURIComponent('enter:' + P.x + ':' + P.y), '🏺 유적에 들어가지 못했어요.', function (d) { if (!d || (!d.ok && !d.gone)) ruinOpen = ro0; }); } // [2026-12-09] 밟은 칸을 함께 보내고, 못 들어가면(입구가 묻힌 게 아니면) 입구를 다시 보인다 // [2026-12-07] 유적 입구를 밟으면
+      if (ruinOpen && map && map.id === ruinMapOf(ruinOpen) && P.x >= ruinOpen.x && P.x < ruinOpen.x + (ruinOpen.w || 1) && P.y >= ruinOpen.y && P.y < ruinOpen.y + (ruinOpen.h || 1) && !busy && !fade) { /* [2026-12-09] 입구 사각형 어느 칸이든 */ var ro0 = ruinOpen; ruinOpen = null; setAuto(false); travel('/api/tower-mine-ruin?action=' + encodeURIComponent('enter:' + P.x + ':' + P.y), '🏺 유적에 들어가지 못했어요.', function (d) { if (!d || (!d.ok && !d.gone)) ruinOpen = ro0; }); } // [2026-12-09] 밟은 칸을 함께 보내고, 못 들어가면(입구가 묻힌 게 아니면) 입구를 다시 보인다 // [2026-12-07] 유적 입구를 밟으면
       if (twSpikeCell(P.x, P.y)) twSpikeStep(now); // [2026-11-16] 탑 함정방 가시
     }
     if (!P.moving && !busy && now - P.digT0 > 380) {
@@ -12064,15 +12075,29 @@ var TowerMine = (function () {
     if (shipGunBusy || !opened || !map || busy || fade || !myShip() || !(map.boat || map.sail) || cellAt(P.x, P.y) !== '~' || !map.mobs) return;
     var pkM = pirateNear(), SHIP_GUN_R = shipGunR(); // [2026-12-08] 해적 · 화포 존 몬스터가 사거리 안이면 3초마다
     if (now - shipGunTry < (pkM ? PK_GUN_MS : SHIP_GUN_MS) / (seaBuffOn('spd') ? 2 : 1)) return; // [2026-12-09] 순풍 깃발
-    if (pkM) { shipGunTry = now; attack({ m: pkM, dir: P.dir }, true); return; }
-    var best = null, bd = 1e9;
-    for (var gy = -SHIP_GUN_R; gy <= SHIP_GUN_R; gy++) for (var gx = -SHIP_GUN_R; gx <= SHIP_GUN_R; gx++) { // 화면에 서 있는 몬스터(mobOcc -- 살아 있고 보이는 칸)
-      var gm = mobOcc[(P.x + gx) + ',' + (P.y + gy)], gd = Math.max(Math.abs(gx), Math.abs(gy));
-      if (gm && gd < bd) { bd = gd; best = gm; }
-    }
-    if (!best) return;
+    var tg = shipGunTargets(!!pkM); // [2026-12-09] "주변에 공격 가능한 대상이 여럿이면 다 공격" -- 사거리 안 가까운 순 SHIP_GUN_MAX마리 일제 사격
+    if (!tg.length) return;
     shipGunTry = now;
-    attack({ m: best, dir: P.dir }, true);
+    shipGunVolley(tg);
+  }
+  var SHIP_GUN_MAX = 8;
+  /** [2026-12-09] 사거리 안 몬스터(가까운 순, 큰 몬스터는 한 번) -- pkOnly면 해적 · 화포 존 몬스터만. */
+  function shipGunTargets(pkOnly) {
+    var R = shipGunR(), l = [], seen = {};
+    for (var gy = -R; gy <= R; gy++) for (var gx = -R; gx <= R; gx++) {
+      var gm = mobOcc[(P.x + gx) + ',' + (P.y + gy)];
+      if (!gm || seen[gm.id]) continue;
+      if (pkOnly && !(PIRATE_NAMES[(map.mobTypes[gm.k] || {}).name] || inGunZone(P.x + gx, P.y + gy))) continue;
+      seen[gm.id] = 1; l.push({ m: gm, d: Math.max(Math.abs(gx), Math.abs(gy)) });
+    }
+    l.sort(function (a, b) { return a.d - b.d; });
+    return l.slice(0, SHIP_GUN_MAX).map(function (q) { return q.m; });
+  }
+  /** 한 발씩 차례로(앞 포탄 결과가 오면 다음) -- 서버는 한 번 장전 안 서로 다른 몬스터를 받는다. */
+  function shipGunVolley(list) {
+    shipGunBusy = true;
+    var i = 0, next = function () { if (i >= list.length || !opened) { shipGunBusy = false; return; } shipGunReq({ m: list[i++], dir: P.dir }, function () { setTimeout(next, 90); }); };
+    next();
   }
   // [2026-12-08] 해적왕(북쪽 바다) -- 화포로만 맞는다. 사거리(SHIP_GUN_R) 안이면 자동 포격 PK_GUN_MS마다, ⚔️ 공격 버튼으로도 바로 쏜다(같은 간격).
   var PK_GUN_MS = 3000, PIRATE_NAMES = { '해적왕': 1, '해적 쾌속선': 1, '해적 포격선': 1 };
@@ -12091,23 +12116,24 @@ var TowerMine = (function () {
   function pirateFireBtn() {
     var zone = inGunZone(P.x, P.y);
     if (!myShip() || !map || !(map.boat || map.sail) || cellAt(P.x, P.y) !== '~') { if (zone) { msg(map.gunAll ? '💣 북쪽 바다에선 화포선을 타야 싸울 수 있어요.' : '💣 화포 존이에요! 화포선을 타야 싸울 수 있어요.', 1200); return true; } return false; }
-    var pk = pirateNear();
+    var pk = pirateNear(), pkl = pk ? shipGunTargets(true) : [];
     if (!pk) { if (zone) { msg('💣 화포 사거리(' + shipGunR() + '칸) 안에 적이 없어요.', 900); return true; } return false; }
     var nw = performance.now();
     var pkMs = PK_GUN_MS / (seaBuffOn('spd') ? 2 : 1); // [2026-12-09] 순풍 깃발 -- 장전 2배
     if (shipGunBusy || nw - shipGunTry < pkMs) { msg('💣 대포 장전 중... ' + Math.max(1, Math.ceil((pkMs - (nw - shipGunTry)) / 1000)) + '초', 700); return true; }
     shipGunTry = nw;
-    attack({ m: pk, dir: P.dir }, true);
+    shipGunVolley(pkl.length ? pkl : [pk]); // [2026-12-09] 일제 사격
     return true;
   }
-  function shipGunReq(a) {
+  function shipGunReq(a, done) { // [2026-12-09] done = 일제 사격의 다음 발(없으면 한 발만)
     var m = a.m, mp = m._p, mc = mp ? mp.cy * map.w + mp.cx : -1;
-    shipGunBusy = true;
+    if (!done) shipGunBusy = true;
+    var fin = function () { if (done) done(); else shipGunBusy = false; };
     apiFast('/api/tower-mine-attack?mapId=' + encodeURIComponent(map.id) + '&x=' + P.x + '&y=' + P.y + '&mob=' + m.id + '&mc=' + mc + '&d=' + encodeURIComponent(P.dir + '@') + verQ()).then(function (d) {
-      shipGunBusy = false;
-      if (!d || d.tooFast || d.gunOff || !d.ok) { if (d && d.reload) reload(); return; }
-      atkResult(d, m, mp);
-    }).catch(function () { shipGunBusy = false; });
+      if (!d || d.tooFast || d.gunOff || !d.ok) { if (d && d.reload) { shipGunBusy = false; reload(); return; } fin(); return; }
+      try { atkResult(d, m, mp); } catch (e) { }
+      fin();
+    }).catch(function () { fin(); });
   }
   function atkResult(d, m, mp) {
     {
@@ -12410,6 +12436,7 @@ var TowerMine = (function () {
           var nhd = np ? (nk === 'mithrilsq' ? sqArt('squirrelCute', Math.floor(now / 480) % 2) : npcHD(nk)) : null; // [2026-11-23] 64x64 NPC // [2026-11-30] 광산지기 다람쥐
           if (np && nk !== 'lighthouse' && !/chest/.test(nk)) npcShadow(sx, sy); // [2026-11-24] "모든 NPC 그림자"
           if (nhd) ctx.drawImage(nhd, sx, sy - 3 * scale, TS, TS);
+          else if (nk === 'relicchest' && tiles.npc[nk]) { var rcs = map.id === 'sandruinl' ? 2.2 : map.id === 'sandruin' ? 1.5 : 1; ctx.drawImage(tiles.npc[nk], Math.round(sx + TS / 2 - TS * rcs / 2), Math.round(sy - 3 * scale + TS - TS * rcs), Math.round(TS * rcs), Math.round(TS * rcs)); } // [2026-12-09] 유적이 클수록 상자도 크게
           else if (np && tiles.npc[nk] && nk !== 'lighthouse') ctx.drawImage(tiles.npc[nk], sx, sy - 3 * scale, TS, TS); // [2026-11-18] 등대는 seaDrawBack이 크게
         }
       }
