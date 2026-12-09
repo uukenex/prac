@@ -951,7 +951,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  능력치(체력 mineHpMax / 공격력 mineAtk / 선공 레벨 차이 mineMobPreempts)는 99레벨 값에서 멈춘다.
     static final int MINE_LV_TRUE_MAX = 9999;
     // [2026-11-27] "플레이어 최고 레벨 150으로 제한" -- 5환생·진환생도 150에서 경험치가 가득 찬 채로 멈춘다(0~4환생 99와 같게). MINE_LV_TRUE_MAX(9999)는 DB 값 범위로만 둔다.
-    static final int MINE_LV_PLAYER_MAX = 150;
+    // [2026-12-09] "150에서 155로 레벨 상한 -- 아직 150에 못 닿은 유저가 많아 평소보다 훨씬 어렵게(150~155 임시 10배)" -- mineTrueRbDiv 참고.
+    static final int MINE_LV_PLAYER_MAX = 155;
+    /** 예전 최고 레벨(150) -- 150에서 가득 찬 채로 멈춰 있던 막대(필요치 - 1)는 155 상한에서 0부터 다시(mineExpAdd). */
+    static final int MINE_LV_OLD_MAX = 150;
     static int mineLvCap(int rb) { return rb > MINE_REBIRTH_BASE ? MINE_LV_PLAYER_MAX : MINE_LV_MAX; } // [2026-11-27 정정] "1~2환생은 99, 진환생부터 150" // [2026-11-18] "5환생 이전은 100레벨 못 찍게" -- 0~4환생은 99에서 멈추고, 5환생·진환생만 99를 넘는다
     /** [2026-11-08] "진환생은 무기/방어구 장착 제한 해제" -- 장비 레벨(20/40/60/80...)이 모자라도 든다. */
     static boolean mineGearLvOk(int lv, Map<String, Integer> items, int need) { return lv >= need || mineTrueRebirth(items); }
@@ -1098,7 +1101,18 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  처치 문구의 "경험치 +N"은 나누기 전 값 그대로. 결과는 예전 식(필요량 x 5 x 1.12^레벨)과 같다. 비공개 -- 화면/신부 설명에 쓰지 않는다.
     static final int MINE_TRUE_RB_EXP80 = 5;
     static long mineExpNeed(int lv, int rb) { return Math.round(15 * Math.pow(1.12, (rb > MINE_REBIRTH_BASE ? Math.min(MINE_LV_MAX, lv) : lv) - 1) * MINE_RB_EXP_X[mineRbStage(rb)]); } // [2026-11-27] 1환생 x10, 2환생 x30, 진환생 x64(예전 2^6)
-    static double mineTrueRbDiv(int lv, int rb) { return rb <= MINE_REBIRTH_BASE ? 1 : (lv >= 80 ? MINE_TRUE_RB_EXP80 : 1) * Math.pow(1.12, Math.max(0, lv - MINE_LV_MAX)); }
+    // [2026-12-09] "100~135는 10씩, 135~150은 20씩, 150~155는 30씩 증가(지금은 x10 해서 300씩)" -- 진환생이 받는 경험치를 나누는 값(비공개).
+    //  예전: 80레벨부터 5 x 1.12^(레벨-99)(100 = 5.6 · 129 = 150 · 149 = 1445). 지금: 80~99 = 5, 100~135 = 이전 + 10(100 = 15 · 135 = 365),
+    //  136~150 = 이전 + 20(149 = 645 · 150 = 665), 151~ = 이전 + 30. 150 이상은 임시로 x MINE_LV150_HARD. 값은 '그 레벨에서 다음 레벨까지' 구간(150 = 150->151 = 6650).
+    static final int MINE_LV150_HARD = 10;
+    static double mineTrueRbDiv(int lv, int rb) {
+        if (rb <= MINE_REBIRTH_BASE) return 1;
+        if (lv < 80) return 1;
+        if (lv <= MINE_LV_MAX) return MINE_TRUE_RB_EXP80;
+        int a = Math.min(lv, 135) - MINE_LV_MAX, b = Math.max(0, Math.min(lv, MINE_LV_OLD_MAX) - 135), c = Math.max(0, lv - MINE_LV_OLD_MAX);
+        double d = MINE_TRUE_RB_EXP80 + 10.0 * a + 20.0 * b + 30.0 * c;
+        return lv >= MINE_LV_OLD_MAX ? d * MINE_LV150_HARD : d;
+    }
     /** 경험치 더하기 + 레벨 업 -- {레벨, 레벨 안 경험치, 오른 레벨 수, 화면에 알릴 오른 경험치}. 5환생까지는 99레벨에서 가득 찬 채로 멈춘다(넘친 건 안 오름). */
     // [2026-11-18] "플레이어 레벨 80부터 너무 안 오른다 -- 지금 대비 경험치 3배쯤" -- 80레벨부터 얻는 경험치 x MINE_EXP80_MUL(처치/검기/필살기/용병 처치 모두 여기로 들어온다).
     //  용병 경험치(mineMercShare)는 곱하기 전 값으로 그대로.
@@ -1111,7 +1125,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  용병 경험치(mineMercShare)는 내 경험치에서 나누니 함께 줄어든다. 채광/낚시 소량 경험치는 원래 1/500 이하라 그대로.
     static final int MINE_EXP_KILL_CAP_PCT = 30;
     // [2026-12-07] "진환생 Lv.150 이하 모두 경험치 3배(어디서든)" -- 진환생이고 Lv.150 이하면 얻는 경험치 x MINE_TRB_EXP_MUL(80레벨 x3 / 130레벨 미만 x2와 겹친다). 한 마리 30% 상한도 같은 배율로 맞춘다.
-    static final int MINE_TRB_EXP_LV = 150, MINE_TRB_EXP_MUL = 3;
+    static final int MINE_TRB_EXP_LV = 155, MINE_TRB_EXP_MUL = 3; // [2026-12-09] 상한 155 -- 진환생 3배도 155까지(어렵게 하는 건 나누는 값 10배로만)
     static int mineTrbExpMul(int lv, int rb) { return rb > MINE_REBIRTH_BASE && lv <= MINE_TRB_EXP_LV ? MINE_TRB_EXP_MUL : 1; }
     static long mineExpCap(int lv, int rb, long g) {
         if (g <= 0) return g;
@@ -1138,6 +1152,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             return new long[] { lv, exp, up, mineExpReal(lv0, exp0, lv, exp, rb) };
         }
         double raw = gain; // 진환생 -- 나누기 전 경험치로 다음 레벨까지 남은 만큼씩 쓴다
+        if (lv == MINE_LV_OLD_MAX && lv < MINE_LV_PLAYER_MAX && exp >= mineExpNeed(lv, rb) - 1) exp = 0; // [2026-12-09] 150 상한에서 가득 찬 채로 멈춰 있던 막대 -- 바로 151이 되지 않게 0부터(아래에서 150은 필요치 - 2까지만 채운다)
         if (lv >= MINE_LV_PLAYER_MAX) return new long[] { lv, Math.max(exp, mineExpNeed(lv, rb) - 1), 0, 0 }; // [2026-11-27] 150에서 멈춤(가득 찬 채로)
         while (lv < MINE_LV_PLAYER_MAX) {
             long need = mineExpNeed(lv, rb);
@@ -1146,7 +1161,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 double add = raw / d;
                 long a = (long) Math.floor(add);
                 if (RND.nextDouble() < add - a) a++; // 작은 값도 평균으로는 들어가게
-                exp = Math.min(need - 1, exp + a);
+                exp = Math.min(lv == MINE_LV_OLD_MAX ? need - 2 : need - 1, exp + a); // [2026-12-09] 150은 필요치 - 2까지(필요치 - 1 = 예전 상한에서 멈춘 막대 표시)
                 break;
             }
             raw -= toNext; exp = 0; lv++; up++;
