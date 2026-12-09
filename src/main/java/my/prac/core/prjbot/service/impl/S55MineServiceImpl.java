@@ -2974,7 +2974,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         for (Map.Entry<String, java.util.LinkedHashMap<String, Integer>> e : b.entrySet()) {
             if (e.getValue().isEmpty() || isMineAdmin(e.getKey())) continue;
             StringBuilder its = new StringBuilder();
-            for (Map.Entry<String, Integer> x : e.getValue().entrySet()) its.append(its.length() > 0 ? " · " : "").append(mineMailItemName(x.getKey())).append(' ').append(x.getValue());
+            for (Map.Entry<String, Integer> x : e.getValue().entrySet()) if (!mineBhGearCode(x.getKey())) its.append(its.length() > 0 ? " · " : "").append(mineMailItemName(x.getKey())).append(' ').append(x.getValue()); // [2026-12-09] 베히모스 장비는 알림에서 뺀다
+            if (its.length() == 0) continue;
             grp.computeIfAbsent(its.toString(), k -> new ArrayList<>()).add(mineNick(e.getKey()));
         }
         if (grp.isEmpty()) return;
@@ -2985,6 +2986,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         my.prac.core.util.S55AdminPush.notify("📮 " + title + " 우편 보냄", body.toString());
     }
+    static boolean mineBhGearCode(String code) { return MINE_ITEM_BH_TREMOR.equals(code) || MINE_ITEM_BH_PEARL.equals(code) || MINE_ITEM_BH_ORB.equals(code) || MINE_ITEM_BH_ARMOR.equals(code); } // [2026-12-09]
     static boolean mineWbGearCode(String code) { return mineWeaponOf(code) != null || mineArmorOf(code) != null || MINE_ITEM_BH_PEARL.equals(code) || MINE_ITEM_BH_ORB.equals(code); }
     /** 우편 아이템 이름(장비 코드도). */
     static String mineMailItemName(String code) {
@@ -3610,7 +3612,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         { // [2026-11-24] "거룡이나 베히모스 장비 드랍되면 알려줘" -- 관리자 알림(관리자 본인 것은 빼고)
             MineWeapon aw = mineWeaponOf(code); if (aw == null) aw = mineArmorOf(code);
             String an = aw != null ? aw.name : MINE_ITEM_BH_PEARL.equals(code) ? "베히모스의 진주목걸이" : "베히모스의 수정구슬";
-            if (!isMineAdmin(u) && !mineWbBagOn() /* [2026-12-08] 우편이면 보낼 때 한꺼번에(mineWbMailAlert) */) try { my.prac.core.util.S55AdminPush.notify("🗡️ 월드보스 장비", mineNick(u) + " -- " + boss + "에게서 " + an); } catch (Exception ignore) { }
+            if (!isMineAdmin(u) && !mineWbBagOn() /* [2026-12-08] 우편이면 보낼 때 한꺼번에(mineWbMailAlert) */ && !mineBhGearCode(code) /* [2026-12-09] 베히모스 장비는 알림 빼기 */) try { my.prac.core.util.S55AdminPush.notify("🗡️ 월드보스 장비", mineNick(u) + " -- " + boss + "에게서 " + an); } catch (Exception ignore) { }
         }
         int gb = MINE_ITEM_WYRM_TOOTH.equals(code) ? 1 : MINE_ITEM_WYRM_SKIN.equals(code) ? 2 : 0; // [2026-11-24] 게시판 -- 거룡 장비 기록(베히모스는 비공개라 안 남긴다)
         if (gb > 0 && !MINE_WB_POOL.test) try { String gk = MINE_ITEM_WBG + MINE_WB_POOL.cycle; dao.upsertMineItem(u, gk, it.getOrDefault(gk, 0) | gb); MINE_WB_BOARD_AT = 0; } catch (Exception ignore) { }
@@ -9460,7 +9462,6 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                         String c0 = bc[RND.nextInt(bc.length)];
                         out.put("relicGear", mineWbGearGrant(userName, c0, "엘프 고고학자의 감정", gi));
                         name = mineMailItemName(c0); gearHit = true; jack = true;
-                        if (!isMineAdmin(userName)) try { my.prac.core.util.S55AdminPush.notify("🐋 유물 감정 -- 베히모스 장비", mineNick(userName) + " -- " + name); } catch (Exception ignore) { }
                         dw = null; g = 7;
                     } else {
                         dw = all.get(RND.nextInt(all.size()));
@@ -15478,7 +15479,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final String MINE_ITEM_GUN_LV = "SEA_GUN_LV", MINE_ITEM_HULL_LV = "SEA_HULL_LV", MINE_ITEM_RANGE_LV = "SEA_RANGE_LV";
     static final int MINE_SEA_LV_MAX = 30, MINE_GUN_RANGE0 = 4, MINE_RANGE_LV_MAX = 5;
     static final int[] MINE_RANGE_COST = { 1, 1, 2, 2, 3 };
-    static final int MINE_POWDER_PIRATE_PCT = 40, MINE_POWDER_MOB_PCT = 15, MINE_SCOPE_PCT = 20, MINE_PLANK_PCT = 15;
+    static final int MINE_POWDER_PIRATE_PCT = 40, MINE_POWDER_MOB_PCT = 15, MINE_SCOPE_PCT = 5 /* [2026-12-09] 이무기 20% -> 5% */, MINE_PLANK_PCT = 15;
     static final long MINE_GUN_BASE = 200_000L, MINE_GUN_STEP = 80_000L, MINE_HULL_STEP = 20_000L;
     static int mineSeaCost(int lv) { return 1 + lv / 5; }
     static int mineSeaLvOf(Map<String, Integer> items, String code) { return Math.max(0, Math.min(MINE_ITEM_RANGE_LV.equals(code) ? MINE_RANGE_LV_MAX : MINE_SEA_LV_MAX, items.getOrDefault(code, 0))); }
@@ -15519,6 +15520,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     void mineShipScopeDrop(String userName, List<HashMap<String, Object>> drops, StringBuilder msg) {
         if (RND.nextInt(100) >= MINE_SCOPE_PCT) return;
         dao.addUserOre(userName, S5MineMap.SHIP_SCOPE_CODE, 1);
+        if (!isMineAdmin(userName)) try { my.prac.core.util.S55AdminPush.notify("🔭 망원 조준경", mineNick(userName) + " -- 이무기에게서 " + S5MineMap.SHIP_SCOPE_NAME + " 1개"); } catch (Exception ignore) { } // [2026-12-09] "뜨면 관리자 알림"
         drops.add(mineDrop(S5MineMap.SHIP_SCOPE_GRADE, S5MineMap.SHIP_SCOPE_NAME, 1));
         msg.append(" · 🔭 ").append(S5MineMap.SHIP_SCOPE_NAME).append(" 1개!");
     }
