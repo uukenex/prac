@@ -9320,10 +9320,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (at == null) return null;
         long[] r = { at[0], at[1], now + MINE_RUIN_OPEN_MS, mineRuinMapCode(map.id), sz };
         MINE_RUIN_OPEN.put(userName, r);
-        dao.upsertMineItem(userName, MINE_ITEM_RUIN_DAY, mineTodayNum() * 100 + mineRuinUsed(userName) + 1);
+        int usedNow = mineRuinUsed(userName) + 1;
+        dao.upsertMineItem(userName, MINE_ITEM_RUIN_DAY, mineTodayNum() * 100 + usedNow);
         out.put("ruin", mineRuinInfo(r));
         if (sz == 2) mineGossipAdd(mineNick(userName) + " 님이 " + S5MineMap.nameOf(map.id) + "에서 거대한 유적 입구를 찾아냈대요!");
-        return "🏺 모래 속에서 " + MINE_RUIN_SIZE_NAME[sz] + " 유적 입구가 드러났어요! " + (MINE_RUIN_OPEN_MS / 60_000L) + "분 안에 밟으면 들어가요.";
+        out.put("ruinUsed", usedNow); out.put("ruinMax", MINE_RUIN_DAILY); // [2026-12-09] "유적 발견 시 오늘 발견 횟수"
+        return "🏺 모래 속에서 " + MINE_RUIN_SIZE_NAME[sz] + " 유적 입구가 드러났어요! " + (MINE_RUIN_OPEN_MS / 60_000L) + "분 안에 밟으면 들어가요. (오늘 발견 " + usedNow + " / " + MINE_RUIN_DAILY + ")";
     }
     /** [2026-12-09] 입구(가로 w x 세로 h) 왼쪽 위 칸 -- 바라보는 쪽 앞에 붙여, 안 되면 다른 세 방향. 모든 칸이 걸을 수 있고 포탈 · NPC · 워프 · 내 칸이 아니어야. */
     static int[] mineRuinSpot(S5MineMap map, int x, int y, String dir, int sz) {
@@ -15482,6 +15484,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_POWDER_PIRATE_PCT = 40, MINE_POWDER_MOB_PCT = 15, MINE_SCOPE_PCT = 5 /* [2026-12-09] 이무기 20% -> 5% */, MINE_PLANK_PCT = 15;
     static final long MINE_GUN_BASE = 200_000L, MINE_GUN_STEP = 80_000L, MINE_HULL_STEP = 20_000L;
     static int mineSeaCost(int lv) { return 1 + lv / 5; }
+    static final int MINE_SEA_WOOD_PER = 20, MINE_SEA_IRON_PER = 10; // [2026-12-09] 화포선 강화 -- 사냥 재료 1개마다 나무 20 · 철괴 10
     static int mineSeaLvOf(Map<String, Integer> items, String code) { return Math.max(0, Math.min(MINE_ITEM_RANGE_LV.equals(code) ? MINE_RANGE_LV_MAX : MINE_SEA_LV_MAX, items.getOrDefault(code, 0))); }
     static long mineShipGunDmgAt(int lv) { return MINE_GUN_BASE + lv * MINE_GUN_STEP; }
     static long mineShipGunDmg(Map<String, Integer> items) { return mineShipGunDmgAt(mineSeaLvOf(items, MINE_ITEM_GUN_LV)); }
@@ -15535,6 +15538,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         m.put("range", rl); m.put("rangeMax", MINE_RANGE_LV_MAX); m.put("rangeCost", rl >= MINE_RANGE_LV_MAX ? 0 : MINE_RANGE_COST[rl]); m.put("rangeCells", MINE_GUN_RANGE0 + rl);
         m.put("hull", hl); m.put("hullMax", MINE_SEA_LV_MAX); m.put("hullCost", hl >= MINE_SEA_LV_MAX ? 0 : mineSeaCost(hl)); m.put("hullAdd", hl * MINE_HULL_STEP); m.put("hullStep", MINE_HULL_STEP);
         m.put("powder", have.getOrDefault(S5MineMap.SHIP_PART_CODE, 0)); m.put("scope", have.getOrDefault(S5MineMap.SHIP_SCOPE_CODE, 0)); m.put("plank", have.getOrDefault(S5MineMap.SHIP_PLANK_CODE, 0));
+        m.put("wood", have.getOrDefault(S5MineMap.WOOD_CODE, 0)); m.put("iron", have.getOrDefault(S5MineMap.BAR_CODES[1], 0)); m.put("woodPer", MINE_SEA_WOOD_PER); m.put("ironPer", MINE_SEA_IRON_PER); // [2026-12-09]
         return m;
     }
     /** which = gun / range / hull */
@@ -15548,13 +15552,19 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int lv = mineSeaLvOf(items, code), max = MINE_ITEM_RANGE_LV.equals(code) ? MINE_RANGE_LV_MAX : MINE_SEA_LV_MAX;
         if (lv >= max) return mineGearResult(userName, false, "⚓ 조선공: " + nm + "는 이미 끝까지 올렸소.");
         String mat = mineSeaMat(code), matNm = mineCodeName(mat);
-        int cost = mineSeaCostOf(code, lv), have = mineOreHave(userName).getOrDefault(mat, 0);
-        if (have < cost || dao.takeUserOre(userName, mat, cost) == 0)
-            return mineGearResult(userName, false, "⚓ 조선공: " + matNm + "이(가) 모자라오. (" + cost + "개 필요 · 가진 것 " + have + "개)");
+        Map<String, Integer> sh = mineOreHave(userName);
+        int cost = mineSeaCostOf(code, lv), have = sh.getOrDefault(mat, 0), wd = cost * MINE_SEA_WOOD_PER, ir = cost * MINE_SEA_IRON_PER; // [2026-12-09] "강화할 때 나무 · 철 · 사냥 재료" -- 재료 n개마다 나무 MINE_SEA_WOOD_PER · 철괴 MINE_SEA_IRON_PER
+        int hw = sh.getOrDefault(S5MineMap.WOOD_CODE, 0), hi = sh.getOrDefault(S5MineMap.BAR_CODES[1], 0);
+        if (have < cost) return mineGearResult(userName, false, "⚓ 조선공: " + matNm + "이(가) 모자라오. (" + cost + "개 필요 · 가진 것 " + have + "개)");
+        if (hw < wd) return mineGearResult(userName, false, "⚓ 조선공: 나무가 모자라오. (" + wd + "개 필요 · 가진 것 " + hw + "개)");
+        if (hi < ir) return mineGearResult(userName, false, "⚓ 조선공: 철괴가 모자라오. (" + ir + "개 필요 · 가진 것 " + hi + "개)");
+        if (dao.takeUserOre(userName, mat, cost) == 0) return mineGearResult(userName, false, "⚓ 조선공: " + matNm + "이(가) 모자라오.");
+        if (dao.takeUserOre(userName, S5MineMap.WOOD_CODE, wd) == 0) { dao.addUserOre(userName, mat, cost); return mineGearResult(userName, false, "⚓ 조선공: 나무가 모자라오."); }
+        if (dao.takeUserOre(userName, S5MineMap.BAR_CODES[1], ir) == 0) { dao.addUserOre(userName, mat, cost); dao.addUserOre(userName, S5MineMap.WOOD_CODE, wd); return mineGearResult(userName, false, "⚓ 조선공: 철괴가 모자라오."); }
         dao.upsertMineItem(userName, code, lv + 1);
         items.put(code, lv + 1);
         String eff = MINE_ITEM_RANGE_LV.equals(code) ? "화포 사거리 " + (MINE_GUN_RANGE0 + lv + 1) + "칸" : MINE_ITEM_HULL_LV.equals(code) ? "배 최대 체력 +" + String.format("%,d", (lv + 1) * MINE_HULL_STEP) : "화포 한 방 " + String.format("%,d", mineShipGunDmgAt(lv + 1));
-        HashMap<String, Object> out = mineGearResult(userName, true, "🔨 " + nm + " " + (lv + 1) + "단계! " + eff + " (" + matNm + " " + cost + "개)");
+        HashMap<String, Object> out = mineGearResult(userName, true, "🔨 " + nm + " " + (lv + 1) + "단계! " + eff + " (" + matNm + " " + cost + " · 나무 " + wd + " · 철괴 " + ir + ")");
         out.put("ores", mineOreList(userName));
         out.put("rewardFlash", true);
         return out;
@@ -16902,7 +16912,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final String[] MINE_FLOAT_NAME = { "", "화약통", "순풍 깃발", "수리 상자", "선체 방패" };
     static final String[] MINE_FLOAT_ICON = { "", "💥", "🌬️", "🧰", "🛡️" };
     static final int MINE_FLOAT_ATK_PCT = 50, MINE_FLOAT_HEAL_PCT = 30, MINE_FLOAT_SHIELD_PCT = 50;
-    static final long MINE_FLOAT_BUFF_MS = 60_000L, MINE_FLOAT_RESPAWN_MS = 45_000L;
+    static final long MINE_FLOAT_BUFF_MS = 60_000L, MINE_FLOAT_RESPAWN_MS = 5 * 60_000L; // [2026-12-09] 같은 날 "리스폰 5분, 나올 때 위치는 무작위" (예전 45초)
+    static boolean mineFloatMap(S5MineMap m) { return m != null && m.boat() && (S5MineMap.OPEN_SEA.equals(m.id) || S5MineMap.NORTH_SEA.equals(m.id)); } // [2026-12-09] "바다 위랑 북쪽 바다만"
     static String mineFloatDesc(int k) { return k == MINE_FLOAT_ATK ? "1분 동안 화포 피해 +" + MINE_FLOAT_ATK_PCT + "%" : k == MINE_FLOAT_SPD ? "1분 동안 화포 장전 2배 빠르게" : k == MINE_FLOAT_HEAL ? "배 체력 · 내 체력 " + MINE_FLOAT_HEAL_PCT + "% 회복" : "1분 동안 배가 받는 피해 -" + MINE_FLOAT_SHIELD_PCT + "%"; }
     static final class FloatItem { final int id; volatile int x = -1, y = -1, k = 1; volatile long backAt; FloatItem(int id) { this.id = id; } }
     static final java.util.concurrent.ConcurrentHashMap<String, List<FloatItem>> MINE_FLOATS = new java.util.concurrent.ConcurrentHashMap<>();
@@ -16937,7 +16948,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     void mineFloatTick(String userName, String mapId, int x, int y, long now, HashMap<String, Object> out) {
         S5MineMap m = mapId == null ? null : S5MineMap.get(mapId);
-        if (m == null || !m.boat()) { HashMap<String, Object> bi = mineFloatBuffInfo(userName, now); if (bi != null) out.put("seaBuff", bi); return; }
+        if (!mineFloatMap(m)) { HashMap<String, Object> bi = mineFloatBuffInfo(userName, now); if (bi != null) out.put("seaBuff", bi); return; }
         List<FloatItem> fl = mineFloatsOf(m, now);
         FloatItem got = null;
         synchronized (fl) {

@@ -1472,7 +1472,7 @@ var TowerMine = (function () {
   }
   /** [2026-12-07] 사막 유적 입구(판 사람에게만 -- ruinOpen {x, y, until, map}) -- 모래 속 사암 테두리 + 아래로 난 어두운 계단 + 금빛 숨결. */
   // [2026-12-09] "거대한 사막도 유적, 사막 지형은 땅 파기 대신 유적 발굴(돋보기) -- 횟수 제한 없이": 두 사막에선 ⛏️ 대신 🔍(ruinDig), 자동채광도 제자리 발굴
-  var RUIN_MAPS = { desert: 1, greatdesert: 1 }, ruinOpen = null, ruinImg = null, ruinBusyT = 0;
+  var RUIN_MAPS = { desert: 1, greatdesert: 1 }, ruinOpen = null, ruinImg = null, ruinBusyT = 0, ruinRun = false;
   function ruinMapOf(r) { return (r && r.map) || 'desert'; }
   function ruinDig(auto) {
     if (!opened || busy || !map || P.moving) return;
@@ -1483,9 +1483,9 @@ var TowerMine = (function () {
     api('/api/tower-mine-ruin?action=' + encodeURIComponent('dig:' + x + ':' + y + ':' + P.dir)).then(function (d) {
       busy = false;
       if (!d) return;
-      if (d.ruin) { ruinOpen = d.ruin; if (d.found) { flashT0 = performance.now(); setAuto(false); banner = { text: '🏺 유적 입구 발견!', t0: performance.now() }; } msg(d.message, 3600); return; }
+      if (d.ruin) { ruinOpen = d.ruin; ruinRun = false; if (d.found) { flashT0 = performance.now(); setAuto(false); banner = { text: '🏺 유적 입구 발견!' + (d.ruinUsed ? ' (오늘 ' + d.ruinUsed + '/' + (d.ruinMax || 10) + ')' : ''), t0: performance.now() }; } msg(d.message, 4200); return; }
       if (d.tooFast) return;
-      if (d.ruinDone) { setAuto(false); msg(d.message, 3600); return; } // [2026-12-09] 오늘 유적 10번 -- 돋보기 끝
+      if (d.ruinDone) { setAuto(false); ruinRun = false; msg(d.message, 3600); return; } // [2026-12-09] 오늘 유적 10번 -- 돋보기 끝
       if (d.ok) floats.push({ x: x, y: y - 0.3, text: '🔍 …', color: '#f4e2b8', t0: performance.now() });
       else if (!auto) msg(d.message || '발굴하지 못했어요.');
     }).catch(function () { busy = false; if (!auto) msg('요청 실패 -- 다시 시도해주세요.'); });
@@ -5222,6 +5222,9 @@ var TowerMine = (function () {
     // [2026-10-28] "광석 캐기가 불가능한 지역에서는 캐기 버튼을 없애도" -- 캘 칸 없는 맵은 ⛏️와 자동채광 숨김(⚔️는 그대로)
     var digShow = map.noDig && !map.trees && !FISH_MAPS[map.id] && !RUIN_MAPS[map.id] && !awkPillarHere() && !awkWall() && !(awkOn() && mapBase() === 'ruins' && (awkSt.pil || []).length) ? 'none' : ''; // [2026-12-07] 성당 옛터는 캘 광석이 없어 ⛏️가 숨겨져 기둥을 못 쳤다 // [2026-11-11] 하피의 둥지 -- 캐기 버튼 = 곡괭이로 나무 찍기 // [2026-11-20] "나루터는 낚시가 안 돼" -- 낚시 지역이면 버튼(낚시)
     if (el.dig.style.display !== digShow) el.dig.style.display = digShow;
+    if (ruinRun && (!RUIN_MAPS[map.id] || P.moving || smithOpen)) ruinRun = false; // [2026-12-09] 계속 발굴 -- 움직이면 멈춤
+    if (ruinRun && !busy && !fade) ruinDig(true);
+    var rro = ruinRun ? '3px solid #ffd24a' : ''; if (el.dig.style.outline !== rro) el.dig.style.outline = rro;
     if (el.sta) { var rsh = RUIN_MAPS[map.id] && !fishHere() ? 'none' : ''; if (el.sta.style.display !== rsh) { el.sta.style.display = rsh; showStamina(); } } // [2026-12-09] 사막 돋보기 -- 횟수 안 보이게(맵을 옮기거나 물가에 서면 다시)
     if (el.auto) { var autoShow = (map.noDig && !RUIN_MAPS[map.id]) || map.vein ? 'none' : ''; if (el.auto.style.display !== autoShow) { el.auto.style.display = autoShow; if ((map.noDig || map.vein) && auto) setAuto(false); } } // [2026-10-28] 설산 동굴은 자동채광 없음
     if (now - hpShownT > 500) { hpShownT = now; renderHp(); }
@@ -8755,8 +8758,9 @@ var TowerMine = (function () {
     var s = a && a.sea;
     if (!s) return '';
     function row(ic, nm, lv, mx, cost, eff, mat, have, act, col) {
-      var pc = Math.round(lv * 100 / mx), can = btn && cost > 0 && have >= cost;
-      return '<div class="mine-smith-row"><span class="nm">' + ic + ' ' + nm + ' <b>' + lv + '단계</b> / ' + mx + '<small>' + eff + (cost ? ' · 다음: ' + mat + ' ' + cost + '개 (보유 ' + fmtN(have) + ')' : ' · 최고 단계') + '</small>'
+      var wd = cost * (s.woodPer | 0), ir = cost * (s.ironPer | 0); // [2026-12-09] 재료마다 나무 · 철괴도
+      var pc = Math.round(lv * 100 / mx), can = btn && cost > 0 && have >= cost && (s.wood | 0) >= wd && (s.iron | 0) >= ir;
+      return '<div class="mine-smith-row"><span class="nm">' + ic + ' ' + nm + ' <b>' + lv + '단계</b> / ' + mx + '<small>' + eff + (cost ? ' · 다음: ' + mat + ' ' + cost + '개 (보유 ' + fmtN(have) + ')' + (wd ? ' · 🪵 나무 ' + wd + ' (보유 ' + fmtN(s.wood | 0) + ')' : '') + (ir ? ' · 철괴 ' + ir + ' (보유 ' + fmtN(s.iron | 0) + ')' : '') : ' · 최고 단계') + '</small>'
         + '<span class="mine-bar hp" style="margin-top:2px"><i style="width:' + pc + '%;background:' + col + '"></i></span></span>'
         + (btn && cost ? '<button type="button" ' + (can ? '' : 'data-lack="1" ') + 'onclick="TowerMine.archiAct(\'' + act + '\')">강화</button>' : '') + '</div>';
     }
@@ -13769,7 +13773,13 @@ var TowerMine = (function () {
     if (map && !auto && map.id === 'lake' && lakeDigHere()) { lakeDig(); return; } // [2026-12-01] 흔들바위 밀기 / 수염 붙잡기
     if (map && !auto && fishHere()) { fishCast(); return; } // [2026-11-18] 바다에선 채광 대신 낚시, [2026-11-19] 모두에게, 같은 날 물가에서 물을 바라보면 어디서나
     if (map && map.trees) { chopTree(); return; } // [2026-11-11] 하피의 둥지
-    if (map && RUIN_MAPS[map.id]) { ruinDig(auto); return; } // [2026-12-09] 사막 = 🔍 유적 발굴(물을 바라보면 위에서 낚시)
+    if (map && RUIN_MAPS[map.id]) { // [2026-12-09] 사막 = 🔍 유적 발굴(물을 바라보면 위에서 낚시). 같은 날 "UX" -- 한 번 누르면 입구가 나오거나 움직이거나 다시 누를 때까지 계속
+      if (auto) { ruinDig(true); return; }
+      ruinRun = !ruinRun;
+      msg(ruinRun ? '🔍 발굴을 시작했어요. 유적 입구가 나올 때까지 계속 살펴요. (움직이거나 다시 누르면 멈춰요)' : '🔍 발굴을 멈췄어요.', 2200);
+      if (ruinRun) ruinDig(true);
+      return;
+    }
     if (map && map.noDig && FISH_MAPS[map.id]) { msg('🎣 물을 바라보고 누르면 낚싯대를 던져요.', 2000); return; } // [2026-11-20] 캘 광석이 없는 낚시 지역(나루터/요새 도시/탑 입구)
     if (map && map.vein) { veinDig(); return; } // [2026-10-28] 설산 동굴
     if (map && map.id === 'demonvillage') { msg('😈 마계 마을의 땅은 파낼 수 없어요. (정제된 마석은 들어올 때 1개)', 2200); return; } // [2026-11-20] 채광 금지
