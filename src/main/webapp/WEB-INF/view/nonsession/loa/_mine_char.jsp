@@ -297,6 +297,10 @@ window.MineChar = (function () {
     }
     var c = mk(T, T), g = c.getContext('2d');
     var top = lookPart(lk.top), hat = lookPart(lk.hat), fem = lk.gender === 1;
+    // [2026-12-09] 해적 밀수상 치장 -- 해적왕 모자(pkhat = 해적 모자 + 안대 + 붉은 깃) / 앵무새 선장 코트(parrot = 망토 + 왼쪽 어깨 앵무새)
+    var pkPatch = hat.s === 'pkhat', pkParrot = top.s === 'parrot';
+    if (pkPatch) hat = { c: hat.c, s: 'pirate' };
+    if (pkParrot) top = { c: top.c, s: 'cape' };
     var skin = '#f6c9a0', hair = lk.hair || '#2b1d16', robe = top.c || '#3f5fd1', robeD = top.c ? shade(top.c, -0.28) : '#2c45a3';
     var shoe = lookPart(lk.shoes); // [2026-10-28] 신발도 '색|모양'(바람의 신 = wing)
     var belt = '#7a4a1f', pants = lk.bottom || '#3a2b22', boot = shoe.c || '#5b3a1e';
@@ -418,6 +422,17 @@ window.MineChar = (function () {
         px(g, hc, 3, 1, 10, 2); px(g, hc, 3, 0); px(g, hc, 6, 0); px(g, hc, 9, 0); px(g, hc, 12, 0);
         px(g, '#3ad1ff', 5, 2); px(g, '#ff3b6b', 7, 1, 2, 1); px(g, '#3ad1ff', 10, 2); px(g, '#ffffff', 8, 2);
       }
+      if (pkPatch) { // [2026-12-09] 안대(오른 눈 -- 앞모습은 보는 쪽 왼눈, 옆모습은 보이는 눈) + 끈 + 모자 붉은 깃
+        if (dir === 'down') { px(g, '#141418', 5, 3, 2, 2); px(g, '#141418', 7, 3, 4, 1); px(g, '#141418', 4, 3); }
+        else if (side) { px(g, '#141418', 9, 3, 2, 2); px(g, '#141418', 5, 3, 4, 1); }
+        else px(g, '#141418', 4, 3, 8, 1);
+        px(g, '#d42a2a', side ? 4 : 11, 0, 2, 1); px(g, '#ffd84a', 3, 2, 10, 1);
+      }
+    }
+    if (pkParrot) { // [2026-12-09] 앵무새(초록 몸 · 빨간 머리 · 노란 부리 · 파란 꽁지)
+      if (dir === 'down') { px(g, '#e8303a', 12, 4, 2, 1); px(g, '#ffcf30', 14, 4); px(g, '#2fbf4a', 12, 5, 2, 2); px(g, '#1a1a1a', 13, 4); px(g, '#2a7ad8', 12, 7, 1, 2); }
+      else if (dir === 'up') { px(g, '#e8303a', 2, 4, 2, 1); px(g, '#2fbf4a', 2, 5, 2, 2); px(g, '#2a7ad8', 3, 7, 1, 2); }
+      else { px(g, '#e8303a', 2, 4, 2, 1); px(g, '#ffcf30', 4, 4); px(g, '#1a1a1a', 3, 4); px(g, '#2fbf4a', 2, 5, 2, 2); px(g, '#2a7ad8', 2, 7, 1, 2); }
     }
     outline(c, '#140d0a');
     // [2026-10-29] "무기, 곡괭이만 32x32" -- 몸(16x16)을 두 배로 키운 32x32 위에 손에 든 것(gear32)을 32 격자로 겹친다(쓰는 곳은 같은 칸 크기로 그려서 화면 배치는 그대로)
@@ -862,10 +877,21 @@ window.MineChar = (function () {
       if (S) pauld(34.4, 1); else { pauld(22.4, -1); pauld(41.6, 1); }
     }
   }
+  /** [2026-12-09] 앵무새(64x64) -- 어깨(x, 35) 위에 앉은 초록 몸 · 빨간 머리 · 노란 부리 · 파란 꽁지. back = 뒷모습(부리/눈 없이). */
+  function parrotHD(add, x, back) {
+    add('pet', '#2a7ad8', hdTri(x - 2.6, 33, x + 1.4, 33, x - 1.8, 45));
+    add('pet', '#2a9a3a', hdEll(x, 28.6, 4.4, 5.6)); add('pet', '#2fbf4a', hdEll(x + 0.4, 28.2, 3.6, 4.8)); add('pet', '#ffcf30', hdEll(x - 1.6, 30.6, 1.6, 2.8));
+    add('pet', '#e8303a', hdEll(x + 0.6, 21.4, 3.6, 3.5));
+    if (!back) { add('pet', '#ffcf30', hdTri(x + 3.4, 20.2, x + 3.4, 24, x + 6.6, 22.6)); add('pet', '#141418', hdEll(x + 1.8, 20.6, 0.9, 0.9)); add('pet', '#ffffff', hdEll(x + 1.5, 20.2, 0.35, 0.35)); }
+    add('pet', '#ffcf30', hdOr(hdRect(x - 2, 33.6, x - 0.8, 35.2), hdRect(x + 0.8, 33.6, x + 2, 35.2)));
+  }
   /** 플레이어 외형(lk) -> hdBuild 값(d). 코스튬은 갈고리로. */
   function heroD(lk) {
     lk = lk || {};
     var top = lookPart(lk.top), hat = lookPart(lk.hat), shoe = lookPart(lk.shoes), fem = lk.gender === 1;
+    var pkPatch = hat.s === 'pkhat', pkParrot = top.s === 'parrot'; // [2026-12-09] 해적 밀수상 치장(16x16과 같게)
+    if (pkPatch) hat = { c: hat.c, s: 'pirate' };
+    if (pkParrot) top = { c: top.c, s: 'cape' };
     var robe = top.c || '#3f5fd1', robeD = shade(robe, -0.28), pants = lk.bottom || '#3a2b22', ts = top.s, hs = hat.s, hc = hat.c || '#c8402a', hdk = shade(hc, -0.3);
     var KN = ts === 'knight' || ts === 'knightlord' ? (ts === 'knightlord' ? { a1: '#d9b44a', a2: '#a8842a', a3: '#f6e3a0', acc: '#c8202a', accD: '#8a1018', lord: true } : { a1: '#9aa3b6', a2: '#666f82', a3: '#dfe4ee', acc: '#3557a8', accD: '#22386e', lord: false }) : null;
     var d = { _k: JSON.stringify(lk), hair: lk.hair || '#2b1d16', style: KN ? 'boy' : lk.hairStyle || (fem ? 'long' : 'boy'), boyFace: !fem, top: robe, skirt: robe, legs: pants, shoes: shoe.c || '#5b3a1e',
@@ -878,6 +904,7 @@ window.MineChar = (function () {
     if (ts === 'blazer') { d.shirt = '#f8f8fa'; d.tie = true; d.acc = '#c03040'; d.noAcc = false; }
     if (ts === 'hanbok' || ts === 'fur' || ts === 'gm' || ts === 'tux' || ts === 'hoodie' || ts === 'sailor' || ts === 'star' || ts === 'rainbow' || ts === 'wings' || ts === 'bat' || ts === 'santa' || ts === 'xsweater' || ts === 'elf' || KN) d.noAcc = true;
     if (KN) { d.pants = KN.a2; d.legs = KN.a2; d.shoes = '#2a2e3c'; d.top = KN.a1; d.skirt = KN.a2; d.noFace = true; }
+    if (pkPatch) d.patch = true;
     if (hs === 'neko' || hs === 'cat') { d.ears = true; d.earC = hc; }
     if (hs === 'beret') d.beret = hc;
     if (hs === 'maidband') { d.band = true; d.bandCol = hc; }
@@ -893,6 +920,7 @@ window.MineChar = (function () {
           if (c.side) add('cape', wc, one(25, -1)); else { add('cape', wc, one(17.5, -1)); add('cape', wc, one(46.5, 1)); }
           if (!c.side) { add('cape', wd, hdEll(16, 41, 3, 4.5)); add('cape', wd, hdEll(48, 41, 3, 4.5)); }
         }
+        if (pkParrot && c.side) parrotHD(add, 19.5, false); // [2026-12-09] 옆모습은 머리 뒤 어깨에
         if (tail && !c.back) add('tail', tail, hdOr(hdEll(c.side ? 22 : 43, 47, 2.4, 2.4), hdEll(c.side ? 19 : 46, 43, 2.4, 2.6), hdEll(c.side ? 18 : 47.5, 38.5, 2.3, 2.8), hdEll(c.side ? 19 : 46.5, 34.5, 2.1, 2.2)));
       },
       body: function (add, c) { // 몸통 위(머리 아래)
@@ -949,7 +977,9 @@ window.MineChar = (function () {
         }
         if (hs === 'straw') { add('hat', hc, hdEll(32, 11.5, S ? 18 : 22, 3.6)); add('hat', hc, HCLIP(hdEll(x0, 9, 11.5, 7.6), -9, 11.5)); add('acc', '#b5251f', HCLIP(hdEll(x0, 9, 11.6, 7.6), 8.2, 10.4)); }
         if (hs === 'helmet') { add('hat', hc, HCLIP(hdEll(32, 16, 16.2, 12.6), -9, 15.5)); add('hat', hdk, hdRect(15.6, 14.6, 48.4, 16.8)); add('acc', '#ffe14d', hdRect(30.4, 2.6, 33.6, 14.6)); }
-        if (hs === 'pirate') { add('hat', hc, HCLIP(hdEll(32, 9.5, 19.5, 6.6), -9, 13)); add('hat', hc, hdTri(13, 12.5, 32, 1.5, 51, 12.5)); add('acc', '#ffffff', hdOr(hdEll(32, 7.6, 2.2, 1.9), hdRect(30.6, 9.2, 33.4, 10.2))); }
+        if (hs === 'pirate') { add('hat', hc, HCLIP(hdEll(32, 9.5, 19.5, 6.6), -9, 13)); add('hat', hc, hdTri(13, 12.5, 32, 1.5, 51, 12.5)); add('acc', '#ffffff', hdOr(hdEll(32, 7.6, 2.2, 1.9), hdRect(30.6, 9.2, 33.4, 10.2)));
+          if (pkPatch) { add('acc', '#ffd84a', hdAnd(hdTri(13, 12.5, 32, 1.5, 51, 12.5), function (u, v) { return v > 11.2; })); add('acc', '#d42a2a', hdOr(hdEll(S ? 22 : 44, 4.5, 2.2, 5), hdEll(S ? 20 : 46.5, 1.5, 1.6, 3))); } } // [2026-12-09] 해적왕 모자 -- 금테 + 붉은 깃
+        if (pkParrot && !c.side) parrotHD(add, c.back ? 19 : 45.5, c.back); // [2026-12-09] 앵무새(앞: 보는 쪽 오른 어깨, 뒤: 왼 어깨)
         if (hs === 'wizard') { add('hat', hdk, hdEll(32, 12.2, S ? 18 : 21, 3.4)); add('hat', hc, hdTri(21.5, 12.2, 42.5, 12.2, S ? 35 : 33, -1)); add('acc', hdk, hdAnd(hdTri(21.5, 12.2, 42.5, 12.2, S ? 35 : 33, -1), function (u, v) { return v > 9.6; })); add('acc', '#ffe14d', HSTAR(S ? 34 : 33, 5, 1.6)); }
         if (hs === 'crown') { add('hat', hc, hdOr(hdRect(21.5, 7.6, 42.5, 11.6), hdTri(21.5, 7.8, 25, 2, 28.5, 7.8), hdTri(28.5, 7.8, 32, 0.8, 35.5, 7.8), hdTri(35.5, 7.8, 39, 2, 42.5, 7.8))); add('acc', '#d4104f', hdEll(32, 9.6, 1.7, 1.4)); add('acc', '#ffffff', hdEll(25, 9.6, 0.9, 0.9)); add('acc', '#ffffff', hdEll(39, 9.6, 0.9, 0.9)); }
         if (hs === 'flower') { add('hat', '#3a9a4a', hdAnd(hdEll(32, 21, 15.4, 14.6), function (u, v) { return v > 8.6 && v < 10.6; }));
@@ -1052,6 +1082,12 @@ window.MineChar = (function () {
       var dot = function (u0, v0, c2, w) { var bx = Math.round(u0 / k), by = Math.round(v0 / k); out[by * N + bx] = c2; if (w && N >= 56) out[by * N + bx + 1] = c2; };
       if (side) { eye(37.8, 42); dot(42.5, 32.3, '#b8505e'); if (!boy) dot(38.5, 31, '#f7a8a8', 1); }
       else { eye(23.6, 29.2); eye(34.8, 40.4); dot(31.5, 32.3, '#b8505e', 1); if (!boy) { dot(24.5, 31, '#f7a8a8', 1); dot(39.5, 31, '#f7a8a8', 1); } }
+      if (d.patch) { // [2026-12-09] 해적왕 모자 안대 -- 오른 눈(앞모습은 보는 쪽 왼눈, 옆모습은 보이는 눈) + 머리를 두르는 끈
+        var pr = function (u0, v0, u1, v1) { for (var yy = Math.round(v0 / k); yy <= Math.round(v1 / k); yy++) for (var xx = Math.round(u0 / k); xx <= Math.round(u1 / k); xx++) if (xx >= 0 && yy >= 0 && xx < N && yy < N) out[yy * N + xx] = '#141418'; };
+        var ln = function (u0, v0, u1, v1) { for (var t = 0; t <= 1.0001; t += 0.02) { var xx = Math.round((u0 + (u1 - u0) * t) / k), yy = Math.round((v0 + (v1 - v0) * t) / k); if (xx >= 0 && yy >= 0 && xx < N && yy < N) out[yy * N + xx] = '#141418'; } };
+        if (side) { pr(37, 22.6, 42.8, 29.8); ln(37, 23.2, 22, 18.5); }
+        else { pr(22.8, 22.6, 30, 29.8); ln(30, 23.4, 46, 17.5); ln(22.8, 23.4, 17.6, 21.5); out[Math.round(24 / k) * N + Math.round(24.4 / k)] = '#3a3a44'; }
+      }
     }
     var fin = out.slice(), at = function (xx, yy) { return xx < 0 || yy < 0 || xx >= N || yy >= N ? null : col[yy * N + xx]; };
     for (y = 0; y < N; y++) for (x = 0; x < N; x++) {

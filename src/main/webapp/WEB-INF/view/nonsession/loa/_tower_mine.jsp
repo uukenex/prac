@@ -1003,7 +1003,7 @@ var TowerMine = (function () {
     Vd.wall = [0, 1].map(function (s) { return tile('#2a2232', [['#221a2a', 10], ['#332a3c', 5]], 980 + s, function (g) { px(g, '#120c16', 0, 0, T, 2); if (s) { px(g, '#120c16', 5, 6, 6, 10); px(g, '#3a1a0e', 6, 7, 4, 9); px(g, '#ff7a2a', 9, 11); } else { px(g, '#120c16', 4, 5, 8, 6); px(g, '#ff5a2a', 5, 6, 2, 4); px(g, '#ff5a2a', 9, 6, 2, 4); px(g, '#ffb04a', 5, 7); px(g, '#ffb04a', 9, 7); } px(g, '#120c16', 0, 15, T, 1); }); });
     tiles.npc = { smith: npcSprite('smith'), captain: npcSprite('captain'), boutique: npcSprite('boutique'), barber: npcSprite('barber') /* [2026-11-20] 미용실 */, priest: npcSprite('priest'), guide: npcSprite('guide'),
       blackmarket: blackSprite(), furrier: furrierSprite(), stall: stallSprite(), daykeeper: keeperSprite(), // [2026-10-26], [2026-10-28] 요일 동굴 문지기
-      ninjaquest: npcSprite('ninjaquest'), boatwright: npcSprite('boatwright'), ferry: npcSprite('ferry'), chest: chestSprite(), antchest: chestSprite(), smelter: npcSprite('smelter'), gemcutter: npcSprite('gemcutter'), mgsmith: npcSprite('mgsmith'), fishshop: npcSprite('fishshop') /* [2026-11-23] 낚시 용품 상인 */, shipwright: npcSprite('shipwright') /* [2026-11-24] 조선공 */, artisan: npcSprite('artisan'), archishop: npcSprite('archishop'), elementalist: npcSprite('gemcutter'), refiner: npcSprite('refiner'), primalsmith: npcSprite('gemcutter'), alchemist: npcSprite('smelter'), ringsmith: npcSprite('gemcutter') /* [2026-12-09] 반지 세공사 */, /* [2026-11-20] 연금술사 */ /* [2026-11-20] 태초의 보석 세공사 */ demonfolk: demonfolkSprite(), wbboard: wbBoardSprite(), mailbox: npcSprite('ferry'), /* [2026-11-17] 우체부(파란 제복) */ wallguard: keeperSprite(), swordmaster: npcSprite('artisan'), elemforge: npcSprite('blackmarket'), /* [2026-12-07] 속성 강화사 */ basecamp: furrierSprite(), forestguard: keeperSprite(), citymerchant: npcSprite('archishop'), mercenary: keeperSprite(), enhancer: npcSprite('smith'), armorer: npcSprite('artisan'), /* [2026-11-18] 방어구 강화사 */ whirlmaster: npcSprite('ferry'), ultmaster: npcSprite('ninjaquest'), riverferry: npcSprite('ferry'), seaferry: npcSprite('ferry'), /* [2026-11-18] 바닷가 뱃사람/해상도시 부두지기 */ seabuoy: seaBuoySprite(), /* [2026-11-18] 신호 부표 */ wpkeeper: npcSprite('guide'), /* [2026-11-18] 워프 포인트 관리인 */ guard: npcSprite('guard'), knight: npcSprite('knight'), towergate: npcSprite('guide'), tokenshop: npcSprite('archishop') }; // [2026-11-15] 강 뱃사공, 탑 관리인 // [2026-10-28] 개미굴 보물 상자 // [2026-10-28] 피라미드 보상 상자 // [2026-10-28] 다도해 NPC(목록에 없으면 그림 없이 이름표만 나왔다)
+      ninjaquest: npcSprite('ninjaquest'), boatwright: npcSprite('boatwright'), ferry: npcSprite('ferry'), chest: chestSprite(), antchest: chestSprite(), smelter: npcSprite('smelter'), gemcutter: npcSprite('gemcutter'), mgsmith: npcSprite('mgsmith'), fishshop: npcSprite('fishshop') /* [2026-11-23] 낚시 용품 상인 */, shipwright: npcSprite('shipwright') /* [2026-11-24] 조선공 */, smuggler: npcSprite('smuggler') /* [2026-12-09] 해적 밀수상 */, artisan: npcSprite('artisan'), archishop: npcSprite('archishop'), elementalist: npcSprite('gemcutter'), refiner: npcSprite('refiner'), primalsmith: npcSprite('gemcutter'), alchemist: npcSprite('smelter'), ringsmith: npcSprite('gemcutter') /* [2026-12-09] 반지 세공사 */, /* [2026-11-20] 연금술사 */ /* [2026-11-20] 태초의 보석 세공사 */ demonfolk: demonfolkSprite(), wbboard: wbBoardSprite(), mailbox: npcSprite('ferry'), /* [2026-11-17] 우체부(파란 제복) */ wallguard: keeperSprite(), swordmaster: npcSprite('artisan'), elemforge: npcSprite('blackmarket'), /* [2026-12-07] 속성 강화사 */ basecamp: furrierSprite(), forestguard: keeperSprite(), citymerchant: npcSprite('archishop'), mercenary: keeperSprite(), enhancer: npcSprite('smith'), armorer: npcSprite('artisan'), /* [2026-11-18] 방어구 강화사 */ whirlmaster: npcSprite('ferry'), ultmaster: npcSprite('ninjaquest'), riverferry: npcSprite('ferry'), seaferry: npcSprite('ferry'), /* [2026-11-18] 바닷가 뱃사람/해상도시 부두지기 */ seabuoy: seaBuoySprite(), /* [2026-11-18] 신호 부표 */ wpkeeper: npcSprite('guide'), /* [2026-11-18] 워프 포인트 관리인 */ guard: npcSprite('guard'), knight: npcSprite('knight'), towergate: npcSprite('guide'), tokenshop: npcSprite('archishop') }; // [2026-11-15] 강 뱃사공, 탑 관리인 // [2026-10-28] 개미굴 보물 상자 // [2026-10-28] 피라미드 보상 상자 // [2026-10-28] 다도해 NPC(목록에 없으면 그림 없이 이름표만 나왔다)
     tiles.npc.yongwang = ygKingSprite(); tiles.npc.byeoljubu = ygTurtleSprite(); // [2026-12-07] 용왕 / 별주부(용궁)
     tiles.npc.elfelder = elfElderSprite(); tiles.npc.elfarch = elfArchSprite(); tiles.npc.relicchest = relicChestSprite(); // [2026-12-07] 엘프 장로 / 엘프 고고학자 / 유물 상자
     hole = mk(T, T);
@@ -1129,6 +1129,7 @@ var TowerMine = (function () {
     fishshop: { gender: 0, hair: '#6a6a6a', hairStyle: 'boy', top: '#2f6a8a', hat: '#e8c84a|straw', bottom: '#3a4a5a', shoes: '', weapon: 'none' },
     shipwright: { gender: 0, hair: '#3a2a1a', hairStyle: 'boy', top: '#23466e', hat: '', bottom: '#4a3420', shoes: '', weapon: 'none' }, // [2026-11-24] 조선공(남색 작업복, 망치는 16px 그림에) // [2026-11-23] 낚시 용품 상인(밀짚모자 + 푸른 조끼)
     captain: { gender: 0, hair: '#2b1d16', hairStyle: 'boy', top: '#2a3a6a|cape', hat: '#222630|pirate', bottom: '#1f1f24', shoes: '', weapon: 'none' },
+    smuggler: { gender: 0, hair: '#1a1418', hairStyle: 'spiky', top: '#5a1a1a|parrot', hat: '#1a1418|pkhat', bottom: '#4a2e1a', shoes: '#241810', weapon: 'none' }, // [2026-12-09] 해적 밀수상(파는 치장 그대로)
     boutique: { gender: 0, hair: '#2b1d16', hairStyle: 'boy', top: '#7b3fa0|tux', hat: '', bottom: '#1f1f24', shoes: '', weapon: 'none' },
     barber: { gender: 1, hair: '#e86aa0', hairStyle: 'wavy', top: '#e86aa0|maid', hat: '', bottom: '#e8e4da', shoes: '', weapon: 'none' },
     priest: { gender: 0, hair: '#d8dde6', hairStyle: 'boy', top: '#24212b|gm', hat: '#f2d060|halo', bottom: '#24212b', shoes: '', weapon: 'none' },
@@ -1180,7 +1181,7 @@ var TowerMine = (function () {
      // [2026-10-24] 명품상점 주인(보라 연미복 + 실크햇 + 콧수염), 성당 신부(검은 사제복 + 흰 깃 + 금 십자가)
     var nq = kind === 'ninjaquest', bw = kind === 'boatwright', fr = kind === 'ferry';
     var so = kind === 'smelter' || kind === 'refiner', gc = kind === 'gemcutter', ar = kind === 'artisan', ah = kind === 'archishop', rf = kind === 'refiner'; // [2026-11-17] 악마 광석 정제사 // [2026-10-28] 다도해 상인(푸른 옷) // [2026-10-28] 광석 전문가(주황 앞치마), 보석 세공사(청록), 왕도 장인(검붉은) // [2026-10-28] 다도해 -- 신궁 수문장(붉은 갑옷), 배 목수(갈색 작업복), 뱃사공(파란 옷)
-    var body = kind === 'shipwright' ? '#23466e' : kind === 'fishshop' ? '#2f6a8a' : kind === 'mgsmith' ? '#c8801a' : kind === 'barber' ? '#e86aa0' : rf ? '#4a1a1a' : ah ? '#2a7ac8' : so ? '#c0682a' : gc ? '#2a8a8a' : ar ? '#7a2a2a' : smith ? '#7a4a1f' : bq ? '#7b3fa0' : pr ? '#24212b' : gd ? '#2f8a5a' : nq ? '#a8202a' : bw ? '#8a6a3a' : fr ? '#2a5aa8' : '#f4f4f0', bodyD = ah ? '#1a5a98' : so ? '#8a4a1a' : gc ? '#1a5e5e' : ar ? '#4e1a1a' : smith ? '#5a3a1c' : bq ? '#5a2a78' : pr ? '#141218' : gd ? '#1f6342' : nq ? '#6a1018' : bw ? '#6a4a22' : fr ? '#1a3a78' : '#c9ccd6', pants = smith ? '#3a2b22' : bq ? '#2a1d3a' : pr ? '#24212b' : gd ? '#5a4630' : nq ? '#1a1a22' : bw ? '#3a2b22' : fr ? '#22305e' : '#22305e';
+    var body = kind === 'smuggler' ? '#5a1a1a' : kind === 'shipwright' ? '#23466e' : kind === 'fishshop' ? '#2f6a8a' : kind === 'mgsmith' ? '#c8801a' : kind === 'barber' ? '#e86aa0' : rf ? '#4a1a1a' : ah ? '#2a7ac8' : so ? '#c0682a' : gc ? '#2a8a8a' : ar ? '#7a2a2a' : smith ? '#7a4a1f' : bq ? '#7b3fa0' : pr ? '#24212b' : gd ? '#2f8a5a' : nq ? '#a8202a' : bw ? '#8a6a3a' : fr ? '#2a5aa8' : '#f4f4f0', bodyD = ah ? '#1a5a98' : so ? '#8a4a1a' : gc ? '#1a5e5e' : ar ? '#4e1a1a' : smith ? '#5a3a1c' : bq ? '#5a2a78' : pr ? '#141218' : gd ? '#1f6342' : nq ? '#6a1018' : bw ? '#6a4a22' : fr ? '#1a3a78' : '#c9ccd6', pants = smith ? '#3a2b22' : bq ? '#2a1d3a' : pr ? '#24212b' : gd ? '#5a4630' : nq ? '#1a1a22' : bw ? '#3a2b22' : fr ? '#22305e' : '#22305e';
     px(g, pants, 5, 12, 2, 3); px(g, pants, 9, 12, 2, 3); px(g, '#2a1d10', 5, 15, 2, 1); px(g, '#2a1d10', 9, 15, 2, 1);
     px(g, body, 4, 7, 8, 5); px(g, bodyD, 4, 7, 1, 5); px(g, bodyD, 11, 7, 1, 5);
     if (smith) { px(g, '#4a2f18', 5, 8, 6, 4); px(g, '#c49a45', 7, 9, 2, 1); } // 앞치마
@@ -1209,6 +1210,12 @@ var TowerMine = (function () {
     } else {
       px(g, '#22305e', 3, 0, 10, 2); px(g, '#1a234a', 4, 2, 8, 1); px(g, '#d9b44a', 7, 0, 2, 1); // 선장 모자
       px(g, '#e8e8e8', 4, 5, 8, 2); // 흰 수염
+    }
+    if (kind === 'smuggler') { // [2026-12-09] 해적 밀수상 -- 검은 삼각모(해골) + 안대 + 검은 수염 + 금 귀걸이 + 어깨 앵무새
+      px(g, '#5a1a1a', 4, 7, 8, 5); px(g, '#3a1010', 4, 7, 1, 5); px(g, '#3a1010', 11, 7, 1, 5); px(g, '#ffd84a', 4, 10, 8, 1); px(g, '#f4f0e6', 7, 7, 2, 2);
+      px(g, skin, 4, 1, 8, 6); px(g, '#1a1418', 3, 0, 10, 2); px(g, '#1a1418', 5, 0, 6, 1); px(g, '#ffd84a', 3, 2, 10, 1); px(g, '#f4f0e6', 7, 0, 2, 1);
+      px(g, '#141418', 5, 3, 2, 2); px(g, '#141418', 7, 3, 5, 1); px(g, '#1a1a1a', 9, 4); px(g, '#2a1a12', 5, 5, 6, 2); px(g, '#ffd84a', 12, 5);
+      px(g, '#e8303a', 12, 4, 2, 1); px(g, '#ffcf30', 14, 4); px(g, '#2fbf4a', 12, 5, 2, 2); px(g, '#1a1a1a', 13, 4); px(g, '#2a7ad8', 12, 7, 1, 2);
     }
     if (kind === 'guard' || kind === 'knight') { // [2026-11-16] 중무장 경비병(강철 판금 + 푸른 깃) / 기사단장·수비대장(금빛 판금 + 붉은 깃·망토) -- 투구, 창, 방패
       var kn = kind === 'knight', a1 = kn ? '#d9b44a' : '#9aa3b6', a2 = kn ? '#a8842a' : '#666f82', a3 = kn ? '#f6e3a0' : '#dfe4ee', acc = kn ? '#c8202a' : '#3557a8';
@@ -5172,7 +5179,7 @@ var TowerMine = (function () {
     g.putImageData(img, 0, 0);
   }
   var NPC_MINI_COL = { yongwang: '#ffd24a', byeoljubu: '#7ac05a', elfelder: '#8ae8e0', elfarch: '#e8c25a', relicchest: '#ffd86a', /* [2026-12-07] */ elemforge: '#c88aff', /* [2026-12-07] */ mithrilsq: '#d08a48', smith: '#ff9a2a', boutique: '#c06bff', priest: '#ffffff', guide: '#3fdc6a', captain: '#5ad8ff', furrier: '#ffd27a', blackmarket: '#3a3a3a',
-    refiner: '#ff8a5a', primalsmith: '#fff4b0', mgsmith: '#ffd24a', fishshop: '#5ad8ff', shipwright: '#c9a050', alchemist: '#b8f06a', ringsmith: '#ffd86a', demonfolk: '#ff6a8a', wbboard: '#ffd27a', mailbox: '#7ab8ff', daykeeper: '#ffe14d', wallguard: '#ffe14d', swordmaster: '#ff6a3a', basecamp: '#bfefff', forestguard: '#ff8a5a', citymerchant: '#7cf08a', mercenary: '#ffb04a', enhancer: '#ff8a3a', armorer: '#9fd0ff', whirlmaster: '#8ef08e', ultmaster: '#ffd27a', ninjaquest: '#ff4a4a', boatwright: '#c8964a', ferry: '#3a8aff', chest: '#ffd23f', smelter: '#ff8a3a', gemcutter: '#3ad8d8', artisan: '#c84a4a', archishop: '#3a9aff' };
+    refiner: '#ff8a5a', primalsmith: '#fff4b0', mgsmith: '#ffd24a', fishshop: '#5ad8ff', shipwright: '#c9a050', smuggler: '#ff6a5a', alchemist: '#b8f06a', ringsmith: '#ffd86a', demonfolk: '#ff6a8a', wbboard: '#ffd27a', mailbox: '#7ab8ff', daykeeper: '#ffe14d', wallguard: '#ffe14d', swordmaster: '#ff6a3a', basecamp: '#bfefff', forestguard: '#ff8a5a', citymerchant: '#7cf08a', mercenary: '#ffb04a', enhancer: '#ff8a3a', armorer: '#9fd0ff', whirlmaster: '#8ef08e', ultmaster: '#ffd27a', ninjaquest: '#ff4a4a', boatwright: '#c8964a', ferry: '#3a8aff', chest: '#ffd23f', smelter: '#ff8a3a', gemcutter: '#3ad8d8', artisan: '#c84a4a', archishop: '#3a9aff' };
   function drawMini() {
     var v = miniView(), ox = v.x0, oy = v.y0; // [2026-10-28] 긴 맵은 플레이어 주변 창만
     var k = Math.max(1, Math.round(v.w / 128)); // 큰 맵은 점을 크게
@@ -7205,6 +7212,7 @@ var TowerMine = (function () {
     if (n.kind === 'primalsmith') { setAuto(false); primalInfo = null; openSmith(n, 'primal'); primalGo('primalInfo'); return; } // [2026-11-20] 태초의 보석 세공사
     if (n.kind === 'mgsmith') { setAuto(false); mgInv = null; openSmith(n, 'mgsmith'); tokenGo('list'); return; } // [2026-11-23] 햇빛 대장장이
     if (n.kind === 'fishshop') { setAuto(false); fishShop = null; openSmith(n, 'fishshop'); fishShopGo('fishshop'); return; } // [2026-11-23] 낚시 용품 상인
+    if (n.kind === 'smuggler') { setAuto(false); smug = null; openSmith(n, 'smuggler'); smugGo('smug'); return; } // [2026-12-09] 해적 밀수상
     if (n.kind === 'shipwright') { setAuto(false); openSmith(n, 'shipyard'); return; } // [2026-11-24] 조선공(화포선)
     if (n.kind === 'mithrilsq') { // [2026-11-30] 광산지기 다람쥐(미스릴 광산)
       setAuto(false); mthInfo = null; openSmith(n, 'mithril');
@@ -7433,7 +7441,7 @@ var TowerMine = (function () {
         + '<button type="button" ' + (st.genderCan ? '' : 'disabled ') + 'onclick="TowerMine.lookAct(\'gender\')">바꾸기</button></div>';
     // [2026-10-28] "치장상점 UI -- 부위별 캐러셀" -- 부위마다 가로로 넘기는 카드 줄(그림을 누르면 입어 보기). 다시 그려도 넘긴 자리는 그대로(renderSmithView).
     ['hat', 'hair', 'top', 'bottom', 'shoes', 'wing', 'wpn'].forEach(function (slot) {
-      var cur = lk[slot + 'Code'] || '', list = (st.cosShop || []).filter(function (c) { return c.slot === slot; });
+      var cur = lk[slot + 'Code'] || '', list = (st.cosShop || []).filter(function (c) { return c.slot === slot && c.code.indexOf('PK_') !== 0; }); // [2026-12-09] 해적 치장(PK_)은 밀수상에서만
       var owned = list.filter(function (c) { return c.owned; }).length;
       h += '<div class="cos-slot"><div class="cos-slot-h">' + LOOK_SLOT_NAME[slot] + ' <small>' + owned + '/' + list.length + ' 보유</small>'
           + (cur ? ' <button type="button" class="mine-mini-btn" onclick="TowerMine.lookAct(\'wear\', \'\', \'' + slot + '\')">기본으로</button>' : ' <span class="mine-worn">기본 착용 중</span>') + '</div>'
@@ -9027,6 +9035,56 @@ var TowerMine = (function () {
   }
   // [2026-11-18] 워프 포인트 관리인 -- 워프 포인트 내구도(모두 함께) + 거룡의 심장 조각. [2026-11-20] 남은 횟수는 숨기고 %만
   // [2026-11-23] 바다마을 윤슬항 낚시 용품 상인 -- 낚싯대 다섯·찌 넷(시즌4와 같은 해금 조건: 낚싯대 = 한 단계 아래 별 도감 완성, 찌 = 낚은 물고기 수).
+  // [2026-12-09] 해적 밀수상(윤슬항) -- 해적의 금화로 재료 교환 · 화포선 외형 · 해적 치장(서버 mineSmuggler, 치장 사고 입기는 명품상점과 같은 lookAct)
+  var smug = null, smugBusy = false;
+  function smugGo(act) {
+    if (smugBusy) return;
+    smugBusy = true;
+    api('/api/tower-mine-archi?action=' + encodeURIComponent(act)).then(function (d) {
+      smugBusy = false;
+      if (!d) return;
+      if (d.smug) smug = d.smug;
+      if (d.ores) st.ores = d.ores;
+      if (act.indexOf('smugskin:') === 0 && d.ok !== false && st.archi && d.smug) st.archi.shipSkin = d.smug.skin;
+      if (d.message) { if (d.rewardFlash) flashT0 = performance.now(); msg(d.message, 3200); }
+      if (smithOpen && smithView === 'smuggler') renderSmith(smithNpc);
+    }).catch(function () { smugBusy = false; msg('요청 실패 -- 다시 시도해주세요.'); });
+  }
+  function smugHtml(n) {
+    var h = npcHead('🏴‍☠️ ' + n.name, false) + talkBlock(n, n.line), d = smug;
+    if (!d) return h + '<div class="mine-smith-say">물건을 꺼내는 중...</div>';
+    var coins = d.coins | 0;
+    h += '<div class="mine-smith-say">🪙 가진 해적의 금화 <b>' + fmtN(coins) + '</b>개 <small>(해적왕을 쓰러뜨리면 받아요)</small></div>';
+    h += '<div class="mine-smith-say"><b>🔁 재료 교환</b> <small>금화로 화포선 강화 재료를 구해 줘요</small></div>';
+    (d.ex || []).forEach(function (e, i) {
+      h += '<div class="mine-smith-row"><span class="nm">' + escAttr(e.name) + '<small>1개 = 🪙 ' + e.price + ' · 가진 것 ' + fmtN(e.have | 0) + '</small></span>'
+          + '<button type="button" ' + (coins < e.price ? 'data-lack="1" ' : '') + 'onclick="TowerMine.smug(\'smugbuy:' + i + ':1\')">1개</button>'
+          + '<button type="button" ' + (coins < e.price * 10 ? 'data-lack="1" ' : '') + 'onclick="TowerMine.smug(\'smugbuy:' + i + ':10\')">10개</button></div>';
+    });
+    h += '<div class="mine-smith-say"><b>⚓ 화포선 외형</b> <small>' + (d.ship ? '배를 띄우면 고른 모습으로 나가요(능력치는 그대로)' : '화포선이 있어야 바꿀 수 있어요(윤슬항 조선공)') + '</small></div>';
+    (d.skins || []).forEach(function (s) {
+      var cur = (d.skin | 0) === s.k, btn = cur ? '<span class="mine-worn">쓰는 중</span>'
+        : !d.ship ? '<button type="button" disabled>🔒</button>'
+        : s.owned ? '<button type="button" onclick="TowerMine.smug(\'smugskin:' + s.k + '\')">바꾸기</button>'
+        : '<button type="button" ' + (coins < s.price ? 'data-lack="1" ' : '') + 'onclick="TowerMine.smug(\'smugskin:' + s.k + '\')">구매</button>';
+      h += '<div class="mine-smith-row' + (cur ? ' worn' : '') + '"><img src="' + shipInvImg(true, s.k) + '" alt="" style="width:92px;height:70px;image-rendering:pixelated;margin-right:6px">'
+          + '<span class="nm">' + escAttr(s.name) + '<small>' + (s.owned ? '가지고 있어요' : '🪙 ' + s.price) + '</small></span>' + btn + '</div>';
+    });
+    var lk = st.look || {}, list = (st.cosShop || []).filter(function (c) { return c.code.indexOf('PK_') === 0; });
+    h += '<div class="mine-smith-say"><b>🏴‍☠️ 해적 치장</b> <small>그림을 누르면 입어 볼 수 있어요(능력치 없음)</small>'
+        + (tryLook ? '<br>👀 입어보기: <b>' + tryName + '</b> <button type="button" class="mine-mini-btn" onclick="TowerMine.tryOn(\'me\')">내 모습</button>' : '') + '</div>'
+        + '<div class="mine-look-prevs">' + ['down', 'right', 'up'].map(function (dd) { return '<img class="mine-look-prev" src="' + lookImg(tryLook || lk, dd) + '" alt="">'; }).join('') + '</div>';
+    h += '<div class="cos-car" data-slot="pk">';
+    list.forEach(function (c) {
+      var cur = (lk[c.slot + 'Code'] || '') === c.code, btn;
+      if (cur) btn = '<button type="button" class="mine-mini-btn" onclick="TowerMine.lookAct(\'wear\', \'\', \'' + c.slot + '\')">벗기</button>';
+      else if (c.owned) btn = '<button type="button" onclick="TowerMine.lookAct(\'wear\', \'' + c.code + '\')">입기</button>';
+      else btn = '<button type="button" ' + (c.can ? '' : 'data-lack="1" ') + 'onclick="TowerMine.lookAct(\'buy\', \'' + c.code + '\')">구매</button>';
+      h += '<div class="cos-card' + (cur ? ' worn' : '') + '"><img src="' + lookImgLazy(lookWith(c.slot, c.look), 'down', 'c:' + c.code) + '" alt="' + c.name + ' 입은 모습" onclick="TowerMine.tryOn(\'' + c.code + '\')">'
+          + '<div class="cos-nm">' + c.name + '</div>' + (c.owned ? '<small class="cos-own">가지고 있어요</small>' : costHtml(c.costs)) + btn + '</div>';
+    });
+    return h + '</div>';
+  }
   var fishShop = null, fishShopBusy = false;
   function fishShopGo(act) {
     if (fishShopBusy) return;
@@ -9042,14 +9100,15 @@ var TowerMine = (function () {
   // [2026-12-08] 화포선 강화(윤슬항 조선공) -- 서버 archi.sea {gun/range/hull 단계 · 최대 · 다음 비용, gunDmg, rangeCells, hullAdd, powder/scope/plank 보유}
   /** [2026-12-09] "배는 현재 내 배 정보(이미지)와 어느 정도 강화되었는지" -- 인벤토리 배 탭: 배 그림(화포선 / 1인용 배, 바다에서 그리는 그림 그대로) + 체력 + 화포선 강화 단계. */
   var shipImgC = {};
-  function shipInvImg(ship) {
-    var k = ship ? 's' : 'b';
+  function shipInvImg(ship, skin) {
+    if (skin == null) skin = myShipSkin();
+    var k = ship ? 's' + skin : 'b'; // [2026-12-09] 외형마다
     if (shipImgC[k]) return shipImgC[k];
     var c = mk(184, 140), oc = ctx, os = scale;
     try {
       ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false; scale = 2;
       var u = T * scale / 16, x = 40 * u, y = 42 * u;
-      if (ship) { drawShip(x, y, 0, false); drawShipFront(x, y, 0, false, 0); } else { drawBoat(x, y, 0, false); drawBoatFront(x, y, 0, false); }
+      if (ship) { drawShip(x, y, 0, false, skin); drawShipFront(x, y, 0, false, 0, skin); } else { drawBoat(x, y, 0, false); drawBoatFront(x, y, 0, false); }
     } catch (e) { } finally { ctx = oc; scale = os; }
     return (shipImgC[k] = c.toDataURL());
   }
@@ -9615,6 +9674,7 @@ var TowerMine = (function () {
     if (smithView === 'refine') { el.smith.innerHTML = refineHtml(n); return; } // [2026-11-17]
     if (smithView === 'primal') { el.smith.innerHTML = primalHtml(n); return; } // [2026-11-20]
     if (smithView === 'mgsmith') { el.smith.innerHTML = mgsmithHtml(n); return; } // [2026-11-23] 햇빛 대장장이
+    if (smithView === 'smuggler') { el.smith.innerHTML = smugHtml(n); return; } // [2026-12-09] 해적 밀수상
     if (smithView === 'fishshop') { el.smith.innerHTML = fishShopHtml(n); return; } // [2026-11-23] 낚시 용품 상인
     if (smithView === 'cook') { el.smith.innerHTML = cookHtml(); return; } // [2026-12-08] 물고기 요리
     if (smithView === 'shipyard') { el.smith.innerHTML = shipyardHtml(n); return; } // [2026-11-24] 조선공
@@ -11339,7 +11399,12 @@ var TowerMine = (function () {
   // [2026-11-23] 화포선(대형선박) 그림 -- 1인용 배처럼 뒤(돛대 둘·가로돛·삼각돛·망루·긴 깃발·고물 누각)는 캐릭터 앞에, 앞(검은 참나무 선체·금빛 띠·남색 포문 띠·포문 셋·
   //  갑판 대포·뱃머리 장식·물보라)은 캐릭터 뒤에 그린다. (x, y) = 캐릭터 그림 왼쪽 위, u = 칸/16. 뱃머리가 보는 쪽(왼쪽이면 뒤집기 -- boatFlip).
   function shipPoly(pts, col, x, y, u, bob) { ctx.fillStyle = col; ctx.beginPath(); pts.forEach(function (p, i) { var px = x + p[0] * u, py = y + p[1] * u + bob; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }); ctx.closePath(); ctx.fill(); }
-  function drawShip(x, y, now, left) {
+  // [2026-12-09] 화포선 외형(해적 밀수상, 금화) -- 0 = 기본(크림 돛 · 남색), 1 = 검은 돛 해적선(해골 · 붉은 띠), 2 = 진홍 돛 해적선(해골 · 금테 · 검은 띠)
+  var SHIP_SKINS = [null, { sail: '#2c2c34', sail2: '#26262e', stripe: '#8a1a24', trim: '#8a8a94', flag: '#141418', band: '#8a1a24', bandHi: '#b8303a' },
+                    { sail: '#b8283a', sail2: '#a8202f', stripe: '#f2c230', trim: '#f2c230', flag: '#141418', band: '#1a1a1e', bandHi: '#3a3a44' }];
+  function myShipSkin() { return (st && st.archi && st.archi.shipSkin) | 0; }
+  function drawShip(x, y, now, left, skin) {
+    var SK = SHIP_SKINS[skin == null ? myShipSkin() : skin] || null;
     y += 3 * (T * scale / 16); // 큰 배는 물에 깊이 -- 갑판 난간 위로 가슴까지 보이게
     var TS = T * scale, u = TS / 16, bob = Math.round(Math.sin(now / 340) * u), R = function (c, a, b, w, h) { ctx.fillStyle = c; ctx.fillRect(x + a * u, y + b * u + bob, w * u, h * u); };
     boatFlip(x, TS, left, function () {
@@ -11359,34 +11424,40 @@ var TowerMine = (function () {
       R('#4a2a12', -11, -29, 8, 3); R('#c9a050', -11, -29, 8, 1); R('#2e1a0a', -10, -26, 6, 1);
       // 가로돛(위/아래, 바람에 부푼다) -- 크림색 + 남색 띠 + 금빛 닻 문양
       var sail = function (l, t, r, b, belly, stripe) {
-        ctx.fillStyle = '#f3ead2';
+        ctx.fillStyle = SK ? SK.sail : '#f3ead2';
         ctx.beginPath(); ctx.moveTo(x + l * u, y + t * u + bob); ctx.lineTo(x + r * u, y + t * u + bob);
         ctx.quadraticCurveTo(x + (r + belly + sw) * u, y + (t + b) / 2 * u + bob, x + r * u, y + b * u + bob);
         ctx.lineTo(x + l * u, y + b * u + bob); ctx.quadraticCurveTo(x + (l + belly * 0.6 + sw) * u, y + (t + b) / 2 * u + bob, x + l * u, y + t * u + bob); ctx.closePath(); ctx.fill();
         ctx.save(); ctx.clip();
-        if (stripe) { ctx.fillStyle = '#23466e'; ctx.fillRect(x + (l - 2) * u, y + (b - 3) * u + bob, (r - l + 6) * u, 2 * u); }
+        if (stripe) { ctx.fillStyle = SK ? SK.stripe : '#23466e'; ctx.fillRect(x + (l - 2) * u, y + (b - 3) * u + bob, (r - l + 6) * u, 2 * u); }
         ctx.fillStyle = 'rgba(120,90,60,.16)'; ctx.fillRect(x + l * u, y + (b - 2) * u + bob, (r - l + 4) * u, 2 * u);
-        ctx.fillStyle = 'rgba(255,255,255,.38)'; ctx.fillRect(x + (l + 1) * u, y + (t + 1) * u + bob, 2 * u, (b - t - 2) * u);
+        ctx.fillStyle = SK ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.38)'; ctx.fillRect(x + (l + 1) * u, y + (t + 1) * u + bob, 2 * u, (b - t - 2) * u);
         ctx.restore();
-        ctx.strokeStyle = '#c9a050'; ctx.lineWidth = Math.max(1, u * 0.6); ctx.strokeRect(x + l * u, y + t * u + bob, (r - l) * u, (b - t) * u);
+        ctx.strokeStyle = SK ? SK.trim : '#c9a050'; ctx.lineWidth = Math.max(1, u * 0.6); ctx.strokeRect(x + l * u, y + t * u + bob, (r - l) * u, (b - t) * u);
       };
       sail(-15, -19, 1, -8, 3, false);
       sail(-17, -6, 3, 6, 4, true);
       sail(19, -15, 33, -1, 3, true);
       // 닻 문양(큰 아래 돛)
-      var ax = -7, ay = -3; R('#c9a050', ax - 0.5, ay - 2, 1, 7); R('#c9a050', ax - 2.5, ay - 1, 5, 1); R('#c9a050', ax - 3, ay + 3, 1, 1); R('#c9a050', ax + 2, ay + 3, 1, 1); R('#c9a050', ax - 2, ay + 4, 5, 1); R('#c9a050', ax - 1, ay - 3, 2, 1);
+      var ax = -7, ay = -3;
+      if (SK) { // [2026-12-09] 해골 + 엇갈린 뼈(해적선 외형)
+        var bw = '#f4f0e6'; [[-12, -5], [-11, -4], [-3, -5], [-2, -4], [-12, 4], [-11, 3], [-3, 4], [-2, 3], [-10, 2], [-4, 2], [-10, -3], [-4, -3]].forEach(function (q) { R(bw, q[0], q[1], 1, 1); });
+        R(bw, -9, -6, 5, 4); R(bw, -8, -7, 3, 1); R(bw, -8, -2, 3, 1); R('#141418', -8, -5, 1, 2); R('#141418', -6, -5, 1, 2); R('#141418', -7, -2, 1, 1);
+      } else { R('#c9a050', ax - 0.5, ay - 2, 1, 7); R('#c9a050', ax - 2.5, ay - 1, 5, 1); R('#c9a050', ax - 3, ay + 3, 1, 1); R('#c9a050', ax + 2, ay + 3, 1, 1); R('#c9a050', ax - 2, ay + 4, 5, 1); R('#c9a050', ax - 1, ay - 3, 2, 1); }
       // 삼각돛(앞 돛대 꼭대기 -> 뱃머리 기움대 끝)
-      ctx.fillStyle = '#ece0c2'; ctx.beginPath(); ctx.moveTo(x + 27 * u, y - 23 * u + bob); ctx.quadraticCurveTo(x + (37 + sw) * u, y - 7 * u + bob, x + 47 * u, y + 7 * u + bob); ctx.lineTo(x + 28 * u, y + 4 * u + bob); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = SK ? SK.sail2 : '#ece0c2'; ctx.beginPath(); ctx.moveTo(x + 27 * u, y - 23 * u + bob); ctx.quadraticCurveTo(x + (37 + sw) * u, y - 7 * u + bob, x + 47 * u, y + 7 * u + bob); ctx.lineTo(x + 28 * u, y + 4 * u + bob); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = Math.max(1, u * 0.4);
       ctx.beginPath(); ctx.moveTo(x - 7 * u, y - 32 * u + bob); ctx.lineTo(x + 26 * u, y - 25 * u + bob); ctx.lineTo(x + 47 * u, y + 7 * u + bob); ctx.moveTo(x - 7 * u, y - 32 * u + bob); ctx.lineTo(x - 32 * u, y + 3 * u + bob); ctx.stroke(); // 밧줄
       // 긴 깃발(큰 돛대 꼭대기) -- 남색 + 금빛, 갈라진 꼬리
-      ctx.fillStyle = '#23466e';
+      ctx.fillStyle = SK ? SK.flag : '#23466e';
       ctx.beginPath(); ctx.moveTo(x - 6 * u, y - 35 * u + bob); ctx.lineTo(x + (-18 - fl) * u, y - (34 + fl * 0.8) * u + bob); ctx.lineTo(x + (-15 - fl) * u, y - (32.6 + fl * 0.6) * u + bob); ctx.lineTo(x + (-19 - fl) * u, y - (31 + fl * 0.5) * u + bob); ctx.lineTo(x - 6 * u, y - 32 * u + bob); ctx.closePath(); ctx.fill();
-      R('#ffd76a', -11, -34, 3, 1); R('#ffd76a', -7, -36, 2, 1);
+      if (SK) { R('#f4f0e6', -12, -35, 2, 2); R('#141418', -12, -35, 1, 1); R('#f4f0e6', -10, -33, 1, 1); R('#f4f0e6', -13, -33, 1, 1); } // 깃발 해골
+      else { R('#ffd76a', -11, -34, 3, 1); R('#ffd76a', -7, -36, 2, 1); }
     });
   }
   /** 화포선 앞(캐릭터 다리를 가리는 뱃전·선체·포문·갑판 대포·뱃머리). recoil = 갑판 대포 반동(0~1). */
-  function drawShipFront(x, y, now, left, recoil) {
+  function drawShipFront(x, y, now, left, recoil, skin) {
+    var SK = SHIP_SKINS[skin == null ? myShipSkin() : skin] || null;
     y += 3 * (T * scale / 16); // 큰 배는 물에 깊이 -- 갑판 난간 위로 가슴까지 보이게
     var TS = T * scale, u = TS / 16, bob = Math.round(Math.sin(now / 340) * u), R = function (c, a, b, w, h) { ctx.fillStyle = c; ctx.fillRect(x + a * u, y + b * u + bob, w * u, h * u); };
     var ph = (now / 650) % 1;
@@ -11397,7 +11468,7 @@ var TowerMine = (function () {
       shipPoly([[-34, 12], [40, 12], [44, 9], [43, 14], [36, 22], [-28, 22], [-33, 18]], '#3a2210', x, y, u, bob);
       shipPoly([[-33, 13], [40, 13], [42, 12], [41, 15], [35, 21], [-27, 21], [-32, 17]], '#5a3418', x, y, u, bob);
       R('#6b3f1e', -30, 19, 64, 1); R('#4a2a12', -27, 20, 62, 1); // 아래 판자 결
-      R('#23466e', -32, 14, 72, 3); R('#3a6a9a', -32, 14, 72, 1); // 남색 포문 띠
+      R(SK ? SK.band : '#23466e', -32, 14, 72, 3); R(SK ? SK.bandHi : '#3a6a9a', -32, 14, 72, 1); // 남색 포문 띠([2026-12-09] 외형)
       R('#e0b050', -34, 13, 76, 1); R('#fff0b0', -34, 13, 10, 1); R('#e0b050', -31, 17, 70, 1); // 금빛 띠
       for (var i = 0; i < 4; i++) { var gx = -26 + i * 14; R('#1a0e08', gx, 14, 4, 3); R('#2b2b33', gx + 1, 15, 2, 2); R('#6a6a78', gx + 1, 15, 1, 1); R('#c9a050', gx - 1, 14, 1, 3); R('#c9a050', gx + 4, 14, 1, 3); } // 포문(쇠 포구)
       R('#ffd76a', 32, 14, 2, 2); R('#1d4a5a', 33, 15, 1, 1); // 둥근 창
@@ -13178,7 +13249,7 @@ var TowerMine = (function () {
       if (ou.look && ou.look.gm) { try { gmAura(ox, oy - 3 * scale, now); } catch (e) { } } // 치장 효과가 화면 그리기를 멈추지 않게
       var oBoat = boatAt(op.x, op.y); // [2026-11-18] 물 위에서만(등대 섬/바닷가 모래에선 내린다)
       var oShip = oBoat && !!ou.sh; // [2026-11-24] 화포선
-      if (oBoat) { if (oShip) drawShip(ox, oy - 3 * scale, now, ou.dir === 'left'); else drawBoat(ox, oy - 3 * scale, now, ou.dir === 'left'); } // [2026-10-28] 다도해 뱃길 -- 배 탄 모습
+      if (oBoat) { if (oShip) drawShip(ox, oy - 3 * scale, now, ou.dir === 'left', Math.max(0, (ou.sh | 0) - 1)); else drawBoat(ox, oy - 3 * scale, now, ou.dir === 'left'); } // [2026-10-28] 다도해 뱃길 -- 배 탄 모습
       var oCrew = []; // [2026-11-19] 배 맵 -- 그 사람 용병도 그 배 고물에
       if (oBoat && map.boat) { if (ou.mc != null) oCrew.push([ou, ou.mp || (ou.mp = { x: null, y: null, dir: 'down' })]); if (ou.m3) oCrew.push([ou.m3, ou.mp3 || (ou.mp3 = { x: null, y: null, dir: 'down' })]); if (ou.m2) oCrew.push([ou.m2, ou.mp2 || (ou.mp2 = { x: null, y: null, dir: 'down' })]); }
       if (oCrew.length) { if (!oShip) boatStern(ox, oy - 3 * scale, now, ou.dir === 'left', oCrew.length, false); boatCrewDraw(oCrew, op.x, op.y, ou.dir === 'left', now, { TS: TS, camX: camX, camY: camY, scale: scale, W: W, H: H }, true, oShip ? 10 : 0); }
@@ -13193,7 +13264,7 @@ var TowerMine = (function () {
       ctx.globalAlpha = 1;
       if (ou.kk) kakAuraFront(ctx, ox, oy - 3 * scale, now, 1, TS);
       if (ou.kkT0 && now - ou.kkT0 < 600) kakCast(ctx, ox, oy - 3 * scale, now - ou.kkT0, TS);
-      if (oBoat) { if (oShip) drawShipFront(ox, oy - 3 * scale, now, ou.dir === 'left', 0); else { boatStern(ox, oy - 3 * scale, now, ou.dir === 'left', oCrew.length, true); drawBoatFront(ox, oy - 3 * scale, now, ou.dir === 'left'); } } // [2026-11-18]
+      if (oBoat) { if (oShip) drawShipFront(ox, oy - 3 * scale, now, ou.dir === 'left', 0, Math.max(0, (ou.sh | 0) - 1)); else { boatStern(ox, oy - 3 * scale, now, ou.dir === 'left', oCrew.length, true); drawBoatFront(ox, oy - 3 * scale, now, ou.dir === 'left'); } } // [2026-11-18]
       if (auraFx.length) whirlDraw(1, ox, oy - 3 * scale, now, oid); // [2026-11-07] 관리자 돌개바람(앞)
       if (ou.look && ou.look.gm) { try { gmSparkle(ox, oy - 3 * scale, now, +oid || 1); } catch (e) { } }
       if (ou.frozen) drawIce(ox, oy - 3 * scale, now); // [2026-10-28] 얼어붙은 동료
@@ -14400,7 +14471,7 @@ var TowerMine = (function () {
     return d.toDateString() === now.toDateString() ? hm : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
   }
 
-  return { stepSet: stepSet, /* [2026-12-09] 다람쥐의 발걸음 */ harmGo: harmGo, /* [2026-12-09] 조화의 장비 */ farmUp: farmUp, farmMake: farmMake, /* [2026-12-09] 농부의 반지 */ eqHide: eqHide, eqShowHid: eqShowHidT, /* [2026-12-09] 장비 숨기기 */ hfuse: hfuse, /* [2026-12-09] 조화의 장갑 */ cookBtn: cookBtn, cookGo: cookGo, /* [2026-12-08] 물고기 요리 */ mercLvSet: mercLvSet, /* [2026-11-24] */ prefetch: prefetch, prefetchBind: prefetchBind, prefetchOk: function () { return preSt.ok; }, /* [2026-11-24] 앱을 켤 때 미리 받기 */ fishInfo: fishInfo, fishBuy: function (k, g) { fishShopGo('fishbuy:' + k + ':' + g); }, /* [2026-11-23] 낚시 용품 상인 */ primal: primalGo, alchemy: function (f, n) { alchemyGo('alchemy', f, n); }, alchemyBack: function (f, n) { alchemyGo('alchemyBack', f, n); }, barber: function (a, i) { tryLook = null; lookAct(a, String(i)); }, barberTry: barberTry, /* [2026-11-20] 미용실 */ dmgSum: function (on) { dmgSumGo(on); }, /* [2026-11-20] 데미지 합산 */ charRes: function (hd) { charResGo(hd); }, /* [2026-11-20] 캐릭터 그림 16/64 */ /* [2026-11-20] 연금술사 복원 */ /* [2026-11-20] 연금술사 */ /* [2026-11-20] 태초의 보석 */ nbAdmin: function (k) { api('/api/tower-mine-archi?action=nb:' + k).then(function (d) { msg((d && d.message) || '요청 실패', 3500); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, /* [2026-12-01] 관리자 */ mgPlus: function (p, k) { tokenGo('mgplus', p, k); }, /* [2026-12-01] 초신성 조각 */ krkRespawn: function () { api('/api/tower-mine-archi?action=krkrespawn').then(function (d) { msg((d && d.message) || '요청 실패', 3500); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, /* [2026-11-19] 관리자 */ wbTest: function (a) { api('/api/tower-mine-wb?action=' + a).then(function (d) { if (d && d.message) msg(d.message, 3000); if (a === 'stop') { wbInfo = null; wbRender(); } }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, tkGem: function (c, n) { tokenGo('gem', c, n); }, mgShard: function (g) { tokenGo('mgshard', 'x', g); }, mgNova: function (n) { tokenGo('mgnova', 'x', n); } /* [2026-12-06] 용병 장비 조각 */, demonRefine: function (n) { refineGo('refine', n); }, /* [2026-11-18] 예전 이름 refine이 구리 정련(refine: refine)과 겹쳐 정제사 버튼이 구리 정련을 불렀다 */ manaSwap: function (n) { refineGo('mana', n); }, mailGet: function (id) { mailGo('mailGet', id); }, mailAll: function () { mailGo('mailAll', null); } /* [2026-11-27] */, tkTab: function (t) { tokenTab = t; if (smithOpen) renderSmith(smithNpc); }, mgPull: function (k, t, n) { tokenGo(n === 10 ? 'pull10' : 'pull', k, t); }, mgOn: function (c, m) { tokenGo('equip', c, m); }, mgOff: function (p, m) { tokenGo('unequip', p, m); }, mg7: function (c, m) { tokenGo('mg7', c, m); }, u3Open: function (s) { tokenGo('u3open', 'x', s | 0); } /* [2026-11-27] 3차 스킬 열기 */, sqGift: sqGiftGo, sqAppraise: sqAppraise, mgPop: mgPopGo, twRoll: twRoll, twFloors: twFloors, twGrp: twGrp, /* [2026-12-09] */ twGo: twGo, twExit: twExit, twFerry: twFerry, wbJoin: wbJoin, bossCall: bossCallGo, worldBoss: function () { worldBossOpen = !worldBossOpen; if (smithOpen && smithView === 'world') renderSmith(smithNpc); if (worldBossOpen) bossListRefresh(); }, hermitGo: hermitGo, open: open, close: close, eqPop: eqPopGo, archiBuy: archiBuy, cityBuy: cityBuy, mercHire: mercHire, wpTab: wpTabGo, mercHireGo: mercHireGo, mercUse: mercUse, mercSkill: mercSkill, mercMode: mercMode, mercView: mercViewGo, mercLv99: mercLv99, mercPay: mercPay, mercAuto: mercAuto, mercSel: mercSelGo, mercTab: mercTabGo, talkNext: talkNext, smelt: smelt, gemCut: gemCut, artisan: artisan, digBtn: digBtn, atkBtn: atkBtn, ult: ultBtn, ultReset: ultReset, ultLearn: ultLearn, ultGift: ultGift, whirlSet: whirlSet, whirlLearn: whirlLearn, elup: function (e) { elupGo('elup', e); }, /* [2026-12-07] 속성 강화사 */ toggleMenu: toggleMenu, menuGo: menuGo, zoom: zoomGo, openEquip: openEquip, eqInfo: eqInfo, equipTab: equipTabGo, auraSet: auraSet, auraLearn: auraLearn, auraGift: auraGift, archiAct: archiAct, sail: sailGo, wpFix: function (id, n) { wpKeepGo('wpfix:' + id + ':' + n); }, wpScale: function (n) { wpKeepGo('wpscale:' + n); } /* [2026-12-07] 비늘 -> 심장 조각 */, boatFix: function (code, n) { gearAct('/api/tower-mine-archi?action=' + encodeURIComponent('boatfix:' + (code || 'PEARL') + ':' + (n || 1))); }, dig: dig, goVillage: goVillage, toggleMini: toggleMini, toggleLog: toggleLog, oreIcon: oreIcon, pickUpgrade: pickUpgrade, helmetUpgrade: helmetUpgrade, closeSmith: closeSmith, smithGo: smithGo, craft: craft, equipRing: equipRing, enhance: enhance, enhanceArmor: enhanceArmor, wbRefine: wbRefine /* [2026-12-06] */, synthGalaxy: synthGalaxy, synth: synth, captain: captain,
+  return { stepSet: stepSet, /* [2026-12-09] 다람쥐의 발걸음 */ harmGo: harmGo, /* [2026-12-09] 조화의 장비 */ farmUp: farmUp, farmMake: farmMake, /* [2026-12-09] 농부의 반지 */ eqHide: eqHide, eqShowHid: eqShowHidT, /* [2026-12-09] 장비 숨기기 */ hfuse: hfuse, /* [2026-12-09] 조화의 장갑 */ cookBtn: cookBtn, cookGo: cookGo, /* [2026-12-08] 물고기 요리 */ mercLvSet: mercLvSet, /* [2026-11-24] */ prefetch: prefetch, prefetchBind: prefetchBind, prefetchOk: function () { return preSt.ok; }, /* [2026-11-24] 앱을 켤 때 미리 받기 */ fishInfo: fishInfo, fishBuy: function (k, g) { fishShopGo('fishbuy:' + k + ':' + g); }, /* [2026-11-23] 낚시 용품 상인 */ primal: primalGo, alchemy: function (f, n) { alchemyGo('alchemy', f, n); }, alchemyBack: function (f, n) { alchemyGo('alchemyBack', f, n); }, barber: function (a, i) { tryLook = null; lookAct(a, String(i)); }, barberTry: barberTry, /* [2026-11-20] 미용실 */ dmgSum: function (on) { dmgSumGo(on); }, /* [2026-11-20] 데미지 합산 */ charRes: function (hd) { charResGo(hd); }, /* [2026-11-20] 캐릭터 그림 16/64 */ /* [2026-11-20] 연금술사 복원 */ /* [2026-11-20] 연금술사 */ /* [2026-11-20] 태초의 보석 */ nbAdmin: function (k) { api('/api/tower-mine-archi?action=nb:' + k).then(function (d) { msg((d && d.message) || '요청 실패', 3500); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, /* [2026-12-01] 관리자 */ mgPlus: function (p, k) { tokenGo('mgplus', p, k); }, /* [2026-12-01] 초신성 조각 */ krkRespawn: function () { api('/api/tower-mine-archi?action=krkrespawn').then(function (d) { msg((d && d.message) || '요청 실패', 3500); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, /* [2026-11-19] 관리자 */ wbTest: function (a) { api('/api/tower-mine-wb?action=' + a).then(function (d) { if (d && d.message) msg(d.message, 3000); if (a === 'stop') { wbInfo = null; wbRender(); } }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, tkGem: function (c, n) { tokenGo('gem', c, n); }, mgShard: function (g) { tokenGo('mgshard', 'x', g); }, mgNova: function (n) { tokenGo('mgnova', 'x', n); } /* [2026-12-06] 용병 장비 조각 */, demonRefine: function (n) { refineGo('refine', n); }, /* [2026-11-18] 예전 이름 refine이 구리 정련(refine: refine)과 겹쳐 정제사 버튼이 구리 정련을 불렀다 */ manaSwap: function (n) { refineGo('mana', n); }, mailGet: function (id) { mailGo('mailGet', id); }, mailAll: function () { mailGo('mailAll', null); } /* [2026-11-27] */, tkTab: function (t) { tokenTab = t; if (smithOpen) renderSmith(smithNpc); }, mgPull: function (k, t, n) { tokenGo(n === 10 ? 'pull10' : 'pull', k, t); }, mgOn: function (c, m) { tokenGo('equip', c, m); }, mgOff: function (p, m) { tokenGo('unequip', p, m); }, mg7: function (c, m) { tokenGo('mg7', c, m); }, u3Open: function (s) { tokenGo('u3open', 'x', s | 0); } /* [2026-11-27] 3차 스킬 열기 */, sqGift: sqGiftGo, sqAppraise: sqAppraise, mgPop: mgPopGo, twRoll: twRoll, twFloors: twFloors, twGrp: twGrp, smug: smugGo, /* [2026-12-09] 해적 밀수상 */ /* [2026-12-09] */ twGo: twGo, twExit: twExit, twFerry: twFerry, wbJoin: wbJoin, bossCall: bossCallGo, worldBoss: function () { worldBossOpen = !worldBossOpen; if (smithOpen && smithView === 'world') renderSmith(smithNpc); if (worldBossOpen) bossListRefresh(); }, hermitGo: hermitGo, open: open, close: close, eqPop: eqPopGo, archiBuy: archiBuy, cityBuy: cityBuy, mercHire: mercHire, wpTab: wpTabGo, mercHireGo: mercHireGo, mercUse: mercUse, mercSkill: mercSkill, mercMode: mercMode, mercView: mercViewGo, mercLv99: mercLv99, mercPay: mercPay, mercAuto: mercAuto, mercSel: mercSelGo, mercTab: mercTabGo, talkNext: talkNext, smelt: smelt, gemCut: gemCut, artisan: artisan, digBtn: digBtn, atkBtn: atkBtn, ult: ultBtn, ultReset: ultReset, ultLearn: ultLearn, ultGift: ultGift, whirlSet: whirlSet, whirlLearn: whirlLearn, elup: function (e) { elupGo('elup', e); }, /* [2026-12-07] 속성 강화사 */ toggleMenu: toggleMenu, menuGo: menuGo, zoom: zoomGo, openEquip: openEquip, eqInfo: eqInfo, equipTab: equipTabGo, auraSet: auraSet, auraLearn: auraLearn, auraGift: auraGift, archiAct: archiAct, sail: sailGo, wpFix: function (id, n) { wpKeepGo('wpfix:' + id + ':' + n); }, wpScale: function (n) { wpKeepGo('wpscale:' + n); } /* [2026-12-07] 비늘 -> 심장 조각 */, boatFix: function (code, n) { gearAct('/api/tower-mine-archi?action=' + encodeURIComponent('boatfix:' + (code || 'PEARL') + ':' + (n || 1))); }, dig: dig, goVillage: goVillage, toggleMini: toggleMini, toggleLog: toggleLog, oreIcon: oreIcon, pickUpgrade: pickUpgrade, helmetUpgrade: helmetUpgrade, closeSmith: closeSmith, smithGo: smithGo, craft: craft, equipRing: equipRing, enhance: enhance, enhanceArmor: enhanceArmor, wbRefine: wbRefine /* [2026-12-06] */, synthGalaxy: synthGalaxy, synth: synth, captain: captain,
            act: act, toggleAuto: toggleAuto, greet: greet, greetPick: greetPick, sail: sail, lookAct: lookAct, openWarp: openWarp, openWarpForm: openWarpForm, worldWarp: worldWarp, worldTab: worldTabGo, worldZoom: worldZoom, worldGo: worldGo, adminWarp: adminWarp, openWorld: openWorld, tryOn: tryOn, priestAct: priestAct, teleport: teleport, guideGo: guideGo, askYes: askYes, coatAct: coatAct, refine: refine, deliver: deliver, noticeOk: noticeOk, dayGo: dayGo, mthGo: mthGo, ORE_NAME: ORE_NAME, digTime: digTime };
 })();
 </script>

@@ -15929,6 +15929,71 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("rewardFlash", true);
         return out;
     }
+    // ---- [2026-12-09] 해적 밀수상(윤슬항) -- "해적의 금화로 뭐할까" -> 1번(부족한 재료 교환) + 2번(해적 치장) 합쳐서.
+    //  교환: 금화 -> 망원 조준경(이무기 5%뿐이라 궁극 강화가 막히던 재료) / 해적의 화약 / 용궁 산호 판자. 한 번에 1개 또는 10개.
+    //  치장: 화포선 외형(SHIP_SKIN = 입은 외형 0~2, SHIP_SKIN_n = 가짐) + 캐릭터 치장(MINE_COS의 PK_ -- 사고 입기는 명품상점과 같은 /api/tower-mine-look).
+    //  actions: smug(정보) / smugbuy:번호:개수 / smugskin:번호(가졌으면 입기, 없으면 사서 입기, 0 = 기본으로).
+    static final String[][] MINE_SMUG_EX = { { S5MineMap.SHIP_SCOPE_CODE, "60" }, { S5MineMap.SHIP_PART_CODE, "3" }, { S5MineMap.SHIP_PLANK_CODE, "3" } }; // {받는 재료, 1개당 금화}
+    static final String MINE_ITEM_SHIP_SKIN = "SHIP_SKIN";
+    static final String[] MINE_SHIP_SKIN_NAMES = { "기본 화포선", "검은 돛 해적선", "진홍 돛 해적선" };
+    static final int[] MINE_SHIP_SKIN_COST = { 0, 300, 300 };
+    static boolean mineShipSkinOwned(Map<String, Integer> items, int n) { return n == 0 || items.getOrDefault(MINE_ITEM_SHIP_SKIN + "_" + n, 0) > 0; }
+    /** 입은 화포선 외형(화포선이 없거나 안 가진 외형이면 0). */
+    static int mineShipSkin(Map<String, Integer> items) { int n = items.getOrDefault(MINE_ITEM_SHIP_SKIN, 0); return items.getOrDefault(MINE_ITEM_SHIP, 0) > 0 && n > 0 && n < MINE_SHIP_SKIN_NAMES.length && mineShipSkinOwned(items, n) ? n : 0; }
+    HashMap<String, Object> mineSmuggler(String userName, String action) {
+        boolean write = !"smug".equals(action);
+        HashMap<String, Object> row = write ? dao.selectMineUserForUpdate(userName) : mineRow(userName, false);
+        if (row == null || !mineAtNpc(row, "smuggler")) return mineGearResult(userName, false, "🏴‍☠️ 바다마을 윤슬항 해적 밀수상에게서만 거래할 수 있어요.");
+        Map<String, Integer> items = mineItems(userName);
+        HashMap<String, Object> out = null;
+        String[] a = action.split(":");
+        if (action.startsWith("smugbuy:")) {
+            int i, n; try { i = Integer.parseInt(a.length > 1 ? a[1] : "-1"); n = Integer.parseInt(a.length > 2 ? a[2] : "1"); } catch (NumberFormatException e) { i = -1; n = 1; }
+            n = Math.max(1, Math.min(100, n));
+            if (i < 0 || i >= MINE_SMUG_EX.length) return mineGearResult(userName, false, "알 수 없는 물건이에요.");
+            String[][] cost = { { S5MineMap.PIRATE_COIN_CODE, String.valueOf(Integer.parseInt(MINE_SMUG_EX[i][1]) * n) } };
+            String nm = mineCodeName(MINE_SMUG_EX[i][0]);
+            if (!mineCostOk(cost, mineOreHave(userName))) return mineSmugInfo(userName, mineGearResult(userName, false, "🏴‍☠️ 밀수상: 금화가 모자라잖아. (" + mineCostText(cost) + " 필요" + mineLackText(cost, userName) + ")"), items);
+            mineTakeCost(userName, cost, 1);
+            dao.addUserOre(userName, MINE_SMUG_EX[i][0], n);
+            out = mineGearResult(userName, true, "🏴‍☠️ " + nm + " " + n + "개를 받았어요! (" + mineCostText(cost) + ")");
+            out.put("rewardFlash", true);
+        } else if (action.startsWith("smugskin:")) {
+            int k; try { k = Integer.parseInt(a.length > 1 ? a[1] : "-1"); } catch (NumberFormatException e) { k = -1; }
+            if (k < 0 || k >= MINE_SHIP_SKIN_NAMES.length) return mineGearResult(userName, false, "알 수 없는 외형이에요.");
+            if (items.getOrDefault(MINE_ITEM_SHIP, 0) <= 0) return mineSmugInfo(userName, mineGearResult(userName, false, "🏴‍☠️ 밀수상: 화포선부터 있어야 돛을 갈아 주지. (윤슬항 조선공)"), items);
+            if (!mineShipSkinOwned(items, k)) {
+                String[][] cost = { { S5MineMap.PIRATE_COIN_CODE, String.valueOf(MINE_SHIP_SKIN_COST[k]) } };
+                if (!mineCostOk(cost, mineOreHave(userName))) return mineSmugInfo(userName, mineGearResult(userName, false, "🏴‍☠️ 밀수상: 금화가 모자라잖아. (" + mineCostText(cost) + " 필요" + mineLackText(cost, userName) + ")"), items);
+                mineTakeCost(userName, cost, 1);
+                dao.upsertMineItem(userName, MINE_ITEM_SHIP_SKIN + "_" + k, 1);
+                items.put(MINE_ITEM_SHIP_SKIN + "_" + k, 1);
+                out = mineGearResult(userName, true, "🏴‍☠️ " + MINE_SHIP_SKIN_NAMES[k] + " 외형을 샀어요! 화포선을 띄우면 이 모습으로 나가요. (" + mineCostText(cost) + ")");
+                out.put("rewardFlash", true);
+            } else out = mineGearResult(userName, true, "⚓ 화포선 외형을 " + MINE_SHIP_SKIN_NAMES[k] + "(으)로 바꿨어요.");
+            dao.upsertMineItem(userName, MINE_ITEM_SHIP_SKIN, k);
+            items.put(MINE_ITEM_SHIP_SKIN, k);
+            MinePresence me = MINE_PRESENCE.get(userName); if (me != null) me.lookAt = 0; // 다른 사람 화면에도 곧
+        }
+        if (out == null) { out = new HashMap<>(); out.put("ok", true); }
+        return mineSmugInfo(userName, out, items);
+    }
+    HashMap<String, Object> mineSmugInfo(String userName, HashMap<String, Object> out, Map<String, Integer> items) {
+        Map<String, Integer> have = mineOreHave(userName);
+        HashMap<String, Object> s = new HashMap<>();
+        s.put("coins", have.getOrDefault(S5MineMap.PIRATE_COIN_CODE, 0));
+        List<HashMap<String, Object>> ex = new ArrayList<>();
+        for (String[] e : MINE_SMUG_EX) { HashMap<String, Object> m = new HashMap<>(); m.put("code", e[0]); m.put("name", mineCodeName(e[0])); m.put("price", Integer.parseInt(e[1])); m.put("have", have.getOrDefault(e[0], 0)); ex.add(m); }
+        s.put("ex", ex);
+        List<HashMap<String, Object>> sk = new ArrayList<>();
+        for (int k = 0; k < MINE_SHIP_SKIN_NAMES.length; k++) { HashMap<String, Object> m = new HashMap<>(); m.put("k", k); m.put("name", MINE_SHIP_SKIN_NAMES[k]); m.put("price", MINE_SHIP_SKIN_COST[k]); m.put("owned", mineShipSkinOwned(items, k)); sk.add(m); }
+        s.put("skins", sk);
+        s.put("skin", mineShipSkin(items));
+        s.put("ship", items.getOrDefault(MINE_ITEM_SHIP, 0) > 0);
+        out.put("smug", s);
+        out.put("ores", mineOreList(userName));
+        return out;
+    }
     static final int MINE_SEA_WOOD_PER = 20, MINE_SEA_IRON_PER = 10; // [2026-12-09] 화포선 강화 -- 사냥 재료 1개마다 나무 20 · 철괴 10
     static int mineSeaLvOf(Map<String, Integer> items, String code) { return Math.max(0, Math.min(MINE_ITEM_RANGE_LV.equals(code) ? MINE_RANGE_LV_MAX : MINE_SEA_LV_MAX, items.getOrDefault(code, 0))); }
     static long mineShipGunDmgAt(int lv) { return MINE_GUN_BASE + lv * MINE_GUN_STEP; }
@@ -16182,6 +16247,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if ("ship".equals(action)) return mineShipBuild(userName); // [2026-11-24] 윤슬항 조선공 -- 화포선
         if ("shipgun".equals(action) || "shiphull".equals(action) || "shiprange".equals(action)) return mineShipUp(userName, action.substring(4)); // [2026-12-08] 화포선 강화
         if ("shipspd".equals(action)) return mineShipUlt(userName); // [2026-12-09] 궁극 강화(화포 장전 속도)
+        if (action != null && action.startsWith("smug")) return mineSmuggler(userName, action); // [2026-12-09] 해적 밀수상
         if ("fishshop".equals(action) || (action != null && action.startsWith("fishbuy:"))) return mineFishShop(userName, action); // [2026-11-23] 윤슬항 낚시 용품 상인
         if (action != null && action.startsWith("nb:")) return mineNbAdmin(userName, action); // [2026-12-01] 관리자 -- 신규 보스 부르기/내리기
         if ("krkrespawn".equals(action) && isMineAdmin(userName)) return mineKrkRespawnNow(); // [2026-11-19] 관리자 -- 크라켄 다시 살리기
@@ -16449,6 +16515,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             ar.put("bossReward", items.getOrDefault(MINE_ITEM_SHRINE_BOSS_REWARD, 0) > 0); // 닌자 두목 첫 처치 보상을 받았는지
             ar.put("boat", items.getOrDefault(S5MineMap.BOAT_ITEM, 0) > 0);
             ar.put("ship", items.getOrDefault(MINE_ITEM_SHIP, 0) > 0); // [2026-11-24] 화포선
+            ar.put("shipSkin", mineShipSkin(items)); // [2026-12-09] 화포선 외형(해적 밀수상)
             ar.put("shipCosts", mineCostList(MINE_SHIP_COST, have));
             ar.put("shipCan", mineCostOk(MINE_SHIP_COST, have));
             long[] bhp = mineBoatHpU(userName, items); // [2026-11-18] 배 체력(아직 안 쓴 피해까지)
@@ -17110,6 +17177,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         volatile int merc2 = -1, mercEl2, mercSt2, mercNi2; // [2026-11-18] 두 번째 용병(직업, -1 = 없음)
         volatile int merc3 = -1, mercEl3, mercSt3, mercNi3; // [2026-11-23] 세 번째 용병
         volatile boolean ship; // [2026-11-24] 화포선(다른 사람 화면 그림)
+        volatile int shipSkin; // [2026-12-09] 화포선 외형
         final java.util.ArrayDeque<HashMap<String, Object>> atks = new java.util.ArrayDeque<>(); // [2026-11-07] 최근 공격(다른 사람 화면용)
         MinePresence(String id) { this.id = id; }
     }
@@ -17261,7 +17329,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
               if (ael > 0 || imm > 0 || weak > 0) out.put("ael", new int[] { left > 0 ? ael : 0, left, imm, weak });
           } }
         if (dir != null && dir.matches("up|down|left|right")) me.dir = dir;
-        if (me.look == null || now - me.lookAt > 30_000L) { Map<String, Integer> lit = mineItems(userName); me.look = mineLookOf(lit); me.merc = mineMercOn(lit); if (me.merc >= 0) { me.mercEl = mineMercEl(lit, me.merc); me.mercSt = mineMercStage(mineMercLv(lit, me.merc)); me.mercNi = mineMercNi(lit, me.merc, "NM"); } me.merc2 = mineMercOn2(lit) ? mineMercCls(lit, MINE_MERC_K2) : -1; if (me.merc2 >= 0) { me.mercEl2 = mineMercEl(lit, MINE_MERC_K2); me.mercSt2 = mineMercStage(mineMercLv(lit, MINE_MERC_K2)); me.mercNi2 = mineMercNi(lit, MINE_MERC_K2, "NM"); } me.merc3 = mineMercOn3(lit) ? mineMercCls(lit, MINE_MERC_K3) : -1; if (me.merc3 >= 0) { me.mercEl3 = mineMercEl(lit, MINE_MERC_K3); me.mercSt3 = mineMercStage(mineMercLv(lit, MINE_MERC_K3)); me.mercNi3 = mineMercNi(lit, MINE_MERC_K3, "NM"); } me.ship = lit.getOrDefault(MINE_ITEM_SHIP, 0) > 0; me.lookAt = now; } // [2026-11-24] 화포선 // 외형은 30초마다 다시 읽는다([2026-11-05] 용병 단계도)
+        if (me.look == null || now - me.lookAt > 30_000L) { Map<String, Integer> lit = mineItems(userName); me.look = mineLookOf(lit); me.merc = mineMercOn(lit); if (me.merc >= 0) { me.mercEl = mineMercEl(lit, me.merc); me.mercSt = mineMercStage(mineMercLv(lit, me.merc)); me.mercNi = mineMercNi(lit, me.merc, "NM"); } me.merc2 = mineMercOn2(lit) ? mineMercCls(lit, MINE_MERC_K2) : -1; if (me.merc2 >= 0) { me.mercEl2 = mineMercEl(lit, MINE_MERC_K2); me.mercSt2 = mineMercStage(mineMercLv(lit, MINE_MERC_K2)); me.mercNi2 = mineMercNi(lit, MINE_MERC_K2, "NM"); } me.merc3 = mineMercOn3(lit) ? mineMercCls(lit, MINE_MERC_K3) : -1; if (me.merc3 >= 0) { me.mercEl3 = mineMercEl(lit, MINE_MERC_K3); me.mercSt3 = mineMercStage(mineMercLv(lit, MINE_MERC_K3)); me.mercNi3 = mineMercNi(lit, MINE_MERC_K3, "NM"); } me.ship = lit.getOrDefault(MINE_ITEM_SHIP, 0) > 0; me.shipSkin = mineShipSkin(lit); me.lookAt = now; } // [2026-11-24] 화포선 // 외형은 30초마다 다시 읽는다([2026-11-05] 용병 단계도)
         int soloF = S5MineMap.towerFloor(mapId);
         boolean soloMap = (soloF > 0 && !S5MineMap.towerTownFloor(soloF)) || S5MineMap.isSandRuin(mapId); // [2026-11-15] 탑 1인 층 -- 다른 사람은 안 보인다 // [2026-12-09] "유적 안에서 사람들끼리 마주쳤다" -- 모래 유적(소형 · 중형 · 대형)도 혼자
         for (java.util.Map.Entry<String, MinePresence> e : MINE_PRESENCE.entrySet()) {
@@ -17274,7 +17342,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             m.put("y", o.y);
             m.put("d", o.dir);
             m.put("look", o.look);
-            if (o.ship) m.put("sh", 1); // [2026-11-24] 화포선
+            if (o.ship) m.put("sh", 1 + o.shipSkin); // [2026-11-24] 화포선([2026-12-09] 1 + 외형)
             if (minePStealthOf(e.getKey(), now) == null) m.put("n", mineNick(e.getKey())); // [2026-11-05] "플레이어 위에 닉네임"(은신 중엔 숨김)
             if (now - o.bubbleAt < MINE_BUBBLE_MS) m.put("bubble", MINE_GREET_LINES[Math.max(0, Math.min(MINE_GREET_LINES.length - 1, o.bubbleT))]); // [2026-11-22] 고른 인사말
             if (o.merc >= 0 && minePStealthOf(e.getKey(), now) == null) { // [2026-11-05] 용병 -- 단계, 쉬는 중, 싸우는 몬스터 칸
@@ -17909,7 +17977,14 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         new MineCos("BOT_ELF", "bottom", "요정 바지", "#2a7a3a", new String[][] { mineCost(7, 2) }),
         new MineCos("SHOE_SANTA", "shoes", "산타 장화", "#1e1a1e|santa", new String[][] { mineOre(1, 120), mineCost(1, 1) }),
         new MineCos("WPN_XBELL", "wpn", "징글벨 지팡이", "xbell", new String[0][]),
-        new MineCos("WPN_GINGER", "wpn", "진저브레드 쿠키", "ginger", new String[0][])
+        new MineCos("WPN_GINGER", "wpn", "진저브레드 쿠키", "ginger", new String[0][]),
+        // [2026-12-09] 해적 밀수상(윤슬항) 치장 -- 해적의 금화로만 산다. 명품상점에는 안 나오고(PK_) 밀수상 창에서 사고 입는다. 맨 뒤에만 붙인다.
+        new MineCos("PK_HAT", "hat", "해적왕 모자(안대)", "#1a1418|pkhat", new String[][] { { S5MineMap.PIRATE_COIN_CODE, "150" } }),
+        new MineCos("PK_HAT_RED", "hat", "진홍 해적 모자", "#8a1a24|pirate", new String[][] { { S5MineMap.PIRATE_COIN_CODE, "60" } }),
+        new MineCos("PK_COAT_PARROT", "top", "앵무새 선장 코트", "#5a1a1a|parrot", new String[][] { { S5MineMap.PIRATE_COIN_CODE, "200" } }),
+        new MineCos("PK_COAT", "top", "검은 선장 코트", "#22202a|cape", new String[][] { { S5MineMap.PIRATE_COIN_CODE, "80" } }),
+        new MineCos("PK_BOT", "bottom", "해적 가죽 바지", "#4a2e1a", new String[][] { { S5MineMap.PIRATE_COIN_CODE, "40" } }),
+        new MineCos("PK_SHOE", "shoes", "해적 장화", "#241810", new String[][] { { S5MineMap.PIRATE_COIN_CODE, "40" } })
     );
     /** [2026-10-28] 바람의 신 -- 화면 한 칸 이동 시간을 기본(140ms)의 1/5로. */
     static final String MINE_COS_SPEED = "SHOE_GM";
