@@ -185,7 +185,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final Map<String, String> MINE_ITEM_NAMES = new LinkedHashMap<>();
     static {
         MINE_ITEM_NAMES.put(MINE_ITEM_HELMET, "광부 투구");
-        MINE_ITEM_NAMES.put(MINE_ITEM_DRAGON_RING, "용왕의 반지");
+        MINE_ITEM_NAMES.put(MINE_ITEM_DRAGON_RING, "용왕의 신발"); // [2026-12-09] 반지 -> 신발(코드는 그대로)
         MINE_ITEM_NAMES.put("WYRM_RING", "용의 반지"); // [2026-11-15] 월드보스 드랍
         MINE_ITEM_NAMES.put("SHIP", "화포선"); // [2026-11-24] MINE_ITEM_SHIP(아래에서 정의 -- 앞 참조 불가)
         MINE_ITEM_NAMES.put("PRIMAL2", "태초의 보석 II"); // [2026-12-06]
@@ -203,6 +203,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     Map<String, Integer> mineItems(String userName) {
         Map<String, Integer> out = new HashMap<>();
         for (HashMap<String, Object> r : dao.selectMineItems(userName)) out.put(strVal(r.get("ITEM_CODE"), ""), intVal(r.get("ITEM_LEVEL"), 0));
+        if (out.getOrDefault(MINE_ITEM_RING_SLOT, 0) == MINE_RING_DRAGON) { // [2026-12-09] "용왕의 반지 -> 용왕의 신발" -- 반지 칸에 끼던 사람은 신발 칸에 신은 것으로
+            try { dao.upsertMineItem(userName, MINE_ITEM_RING_SLOT, 0); dao.upsertMineItem(userName, MINE_ITEM_BOOTS_SLOT, 1); out.put(MINE_ITEM_RING_SLOT, 0); out.put(MINE_ITEM_BOOTS_SLOT, 1); } catch (Exception ignore) { }
+        }
         for (int k = 0; k <= MINE_MERC_K3; k++) { MercXp mx = MINE_MERC_XP.get(mineMercXpKey(userName, k)); if (mx != null && mx.p > 0) out.put(mineMercKey(k, "XPP"), (int) mx.p); } // [2026-11-18] 아직 DB에 안 쓴 용병 경험치(화면용)
         if (isMineAdminName(userName) && mineShoesGm(out)) mineAdminSkills(out); // [2026-11-23] 고침: isMineAdmin(신발 확인 -> mineItems)을 여기서 부르면 서로 끝없이 불러 관리자 접속이 안 됐다 -- 이름 + 방금 읽은 아이템의 신발로 // [2026-11-07] "관리자는 전부 5레벨" -- 배운 단계만 덮어 읽는다(DB는 그대로, 켜는 단계는 스킬 탭에서)
         try { long fu = out.getOrDefault(MINE_ITEM_FEAST_UNTIL, 0) * 1000L; if (out.getOrDefault(MINE_ITEM_FEAST_EF, 0) == MINE_FEAST_HP && fu > System.currentTimeMillis()) MINE_FEAST_HP_OF.put(userName, new long[] { out.getOrDefault(MINE_ITEM_FEAST_PCT, 0), fu }); else MINE_FEAST_HP_OF.remove(userName); } catch (Exception ignore) { } // [2026-12-08] 만찬 최대 체력
@@ -9656,8 +9659,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
         } else {
             // [2026-10-24] 심연의 반지 -- 확률로 한 등급 위 광석(미스릴까지, 별빛석은 맵당 1칸 희귀성 유지를 위해 제외). 캔 칸 기록도 받은 등급으로.
-            int upPct = MINE_ABYSS_UP_PCT[mineRingTier(items, MINE_ITEM_ABYSS_RING)];
-            if (g < 5 && upPct > 0 && RND.nextInt(100) < upPct) {
+            int upPm = mineRingPermil(items, false); // [2026-12-09] 농부의 반지(절반)도
+            if (g < 5 && upPm > 0 && RND.nextInt(1000) < upPm) {
                 g++;
                 upgraded = true;
             }
@@ -9671,8 +9674,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
         }
         // [2026-10-24] 풍요의 반지 -- 확률로 2개
-        int dbl = MINE_PLENTY_DOUBLE_PCT[mineRingTier(items, MINE_ITEM_PLENTY_RING)];
-        int gain = (dbl > 0 && RND.nextInt(100) < dbl ? 2 : 1) * mineRebirthGain(items, g, code); // [2026-10-28] 환생 x(1 + 회차) -- 미스릴 이하 광석만
+        int dbl = mineRingPermil(items, true); // [2026-12-09] 농부의 반지(절반)도
+        int gain = (dbl > 0 && RND.nextInt(1000) < dbl ? 2 : 1) * mineRebirthGain(items, g, code); // [2026-10-28] 환생 x(1 + 회차) -- 미스릴 이하 광석만
         String dugU = mineDugUser(userName, map);
         if (!dugU.equals(userName)) { // [2026-11-30] 공유 광산 -- 먼저 기록한 한 명만(기본 키), 늦으면 아무것도 안 받는다
             try { dao.insertMineDug(dugU, dugKey, y * map.w + x, g, now); } catch (org.springframework.dao.DuplicateKeyException e) { return null; }
@@ -15077,8 +15080,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         "신기하지? 금광석이 사라졌잖나. 껄껄껄.",
         "음... 내가 그런 말을 했던가? 요즘 깜빡깜빡해서 말이야."
     };
-    static final String MINE_CAPTAIN_STORY = "좋아, 보여주지. 이건 바다 밑 용왕이 끼던 반지 이야기라네. 그 반지를 낀 자는 물 위를 땅처럼 걸었다더군. "
-            + "아쿠아마린 30개, 스타 사파이어 5개, 칠요석 1개, 다이아몬드 1개를 가져오면 내가 그 반지를 만들어 주지.";
+    static final String MINE_CAPTAIN_STORY = "좋아, 보여주지. 이건 바다 밑 용왕이 신던 신발 이야기라네. 그 신발을 신은 자는 물 위를 땅처럼 걸었다더군. "
+            + "아쿠아마린 30개, 스타 사파이어 5개, 칠요석 1개, 다이아몬드 1개를 가져오면 내가 그 신발을 만들어 주지.";
 
     static String[] mineCost(int gemIdx, int qty) {
         return new String[] { S5MineMap.GEM_CODES[gemIdx], String.valueOf(qty) };
@@ -15354,6 +15357,47 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return null;
     }
 
+    // [2026-12-09] "풍요 반지랑 심연 반지 두 효과를 반반 가진 농부의 반지 -- 두 개가 있다면 두 개를 소모해서 만들어 주는 NPC" -- 왕도 11시 공방 반지 세공사(ringsmith).
+    //  농부의 반지(FARMER_RING) 값 = 풍요 단계 x 10 + 심연 단계(만들 때 두 반지의 단계 그대로). 반지 칸 5. 효과는 각각 그 단계의 절반(천분율로 굴림).
+    static final String MINE_ITEM_FARMER_RING = "FARMER_RING";
+    static final int MINE_RING_FARMER = 5;
+    static boolean mineFarmerOn(Map<String, Integer> items) { return items.getOrDefault(MINE_ITEM_FARMER_RING, 0) > 0 && items.getOrDefault(MINE_ITEM_RING_SLOT, 0) == MINE_RING_FARMER; }
+    static int mineFarmerTier(Map<String, Integer> items, boolean plenty) { int v = items.getOrDefault(MINE_ITEM_FARMER_RING, 0); return Math.max(0, Math.min(MINE_PLENTY_DOUBLE_PCT.length - 1, plenty ? v / 10 : v % 10)); }
+    /** 캘 때 2개(풍요) / 한 등급 위(심연) 확률 천분율 -- 낀 반지(풍요 · 심연은 그대로, 농부의 반지는 절반). */
+    static int mineRingPermil(Map<String, Integer> items, boolean plenty) {
+        if (mineFarmerOn(items)) return (plenty ? MINE_PLENTY_DOUBLE_PCT : MINE_ABYSS_UP_PCT)[mineFarmerTier(items, plenty)] * 5;
+        return (plenty ? MINE_PLENTY_DOUBLE_PCT : MINE_ABYSS_UP_PCT)[mineRingTier(items, plenty ? MINE_ITEM_PLENTY_RING : MINE_ITEM_ABYSS_RING)] * 10;
+    }
+    static String mineFarmerEffect(Map<String, Integer> items) {
+        int p = mineFarmerTier(items, true), a = mineFarmerTier(items, false);
+        return "캘 때 2개 나올 확률 " + (MINE_PLENTY_DOUBLE_PCT[p] / 2.0) + "% · 한 등급 위 광석이 나올 확률 " + (MINE_ABYSS_UP_PCT[a] / 2.0) + "% (미스릴까지) · 풍요 " + p + "단계 + 심연 " + a + "단계의 절반";
+    }
+    /** 반지 세공사 -- action "info" / "make": 풍요의 반지 + 심연의 반지를 녹여 농부의 반지(이미 있으면 못 만든다). */
+    @SuppressWarnings("unused")
+    HashMap<String, Object> mineFarmerRing(String userName, String action) {
+        HashMap<String, Object> row = dao.selectMineUser(userName);
+        if (row == null || !mineAtNpc(row, "ringsmith")) return mineGearResult(userName, false, "왕도 공방의 반지 세공사에게서만 할 수 있어요.");
+        Map<String, Integer> it = mineItems(userName);
+        int p = Math.min(it.getOrDefault(MINE_ITEM_PLENTY_RING, 0), MINE_PLENTY_DOUBLE_PCT.length - 1), a = Math.min(it.getOrDefault(MINE_ITEM_ABYSS_RING, 0), MINE_ABYSS_UP_PCT.length - 1);
+        boolean has = it.getOrDefault(MINE_ITEM_FARMER_RING, 0) > 0;
+        HashMap<String, Object> fr = new HashMap<>();
+        fr.put("plenty", p); fr.put("abyss", a); fr.put("has", has);
+        fr.put("plentyPct", MINE_PLENTY_DOUBLE_PCT[p]); fr.put("abyssPct", MINE_ABYSS_UP_PCT[a]);
+        fr.put("effect", has ? mineFarmerEffect(it) : "캘 때 2개 나올 확률 " + (MINE_PLENTY_DOUBLE_PCT[p] / 2.0) + "% · 한 등급 위 광석이 나올 확률 " + (MINE_ABYSS_UP_PCT[a] / 2.0) + "% (미스릴까지)");
+        if (!"make".equals(action)) { HashMap<String, Object> o = mineGearResult(userName, true, null); o.put("farmer", fr); return o; }
+        if (has) return mineGearResult(userName, false, "🌾 농부의 반지는 이미 가지고 있어요.");
+        if (p < 1 || a < 1) return mineGearResult(userName, false, "🌾 풍요의 반지와 심연의 반지가 둘 다 있어야 만들 수 있어요.");
+        int slot = it.getOrDefault(MINE_ITEM_RING_SLOT, 0);
+        dao.upsertMineItem(userName, MINE_ITEM_PLENTY_RING, 0);
+        dao.upsertMineItem(userName, MINE_ITEM_ABYSS_RING, 0);
+        dao.upsertMineItem(userName, MINE_ITEM_FARMER_RING, p * 10 + a);
+        if (slot == 1 || slot == 2) dao.upsertMineItem(userName, MINE_ITEM_RING_SLOT, MINE_RING_FARMER); // 끼던 반지가 녹았으면 농부의 반지를 대신 낀다
+        it.put(MINE_ITEM_FARMER_RING, p * 10 + a);
+        HashMap<String, Object> o = mineGearResult(userName, true, "🌾 풍요의 반지(" + p + "단계)와 심연의 반지(" + a + "단계)를 녹여 농부의 반지를 만들었어요! " + mineFarmerEffect(it) + (slot == 1 || slot == 2 ? " -- 바로 꼈어요." : ""));
+        o.put("craftedRing", true);
+        fr.put("has", true); fr.put("effect", mineFarmerEffect(it)); o.put("farmer", fr);
+        return o;
+    }
     /** 끼고 있는 반지면 그 단계, 아니면 0. */
     static int mineRingTier(Map<String, Integer> items, String ringCode) {
         int slot = items.getOrDefault(MINE_ITEM_RING_SLOT, 0);
@@ -15369,7 +15413,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
 
     // [2026-10-28] "인벤토리에 부위별 장착 장비, 누르면 장착/해제 + 신발이 빠져서 추가" -- 신속의 장화(신발)와 사막의 목걸이도 벗을 수 있게(BOOTS_OFF / NECK_OFF = 1이면 벗음).
     static final String MINE_ITEM_BOOTS_OFF = "BOOTS_OFF", MINE_ITEM_NECK_OFF = "NECK_OFF";
-    static int mineBootsTier(Map<String, Integer> items) { return items.getOrDefault(MINE_ITEM_BOOTS_OFF, 0) == 1 ? 0 : items.getOrDefault(MINE_ITEM_SWIFT_BOOTS, 0); }
+    static int mineBootsTier(Map<String, Integer> items) { return items.getOrDefault(MINE_ITEM_BOOTS_OFF, 0) == 1 || mineDragonBootsOn(items) ? 0 : items.getOrDefault(MINE_ITEM_SWIFT_BOOTS, 0); } // [2026-12-09] 용왕의 신발을 신으면 장화는 벗은 것
     /** 걸고 있는 목걸이 코드(없으면 null) -- NECK_SLOT 2 = 정신, 그 밖 = 사막(예전엔 사막 목걸이만 있었다). NECK_OFF = 1이면 풀었음. */
     static String mineNeckCode(Map<String, Integer> items) {
         if (items.getOrDefault(MINE_ITEM_NECK_OFF, 0) == 1) return null;
@@ -15404,8 +15448,19 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static boolean mineWyrmOn(Map<String, Integer> items) { return items.getOrDefault(MINE_ITEM_WYRM_RING, 0) > 0 && items.getOrDefault(MINE_ITEM_RING_SLOT, 0) == MINE_RING_WYRM; }
     static final String MINE_ITEM_GLOVES_OFF = "GLOVES_OFF";
 
+    // [2026-12-09] "용왕의 반지를 대체할 아이템을 만들 예정 -- 용왕의 신발로 옮겨 줘, 효과는 같게" -- 신발 칸(BOOTS_SLOT 1 = 용왕의 신발). 신으면 신속의 장화는 벗는다.
+    static final String MINE_ITEM_BOOTS_SLOT = "BOOTS_SLOT";
+    static final String MINE_DRAGON_NAME = "용왕의 신발";
+    static boolean mineDragonBootsOn(Map<String, Integer> items) { return mineHasDragonRing(items) && (items.getOrDefault(MINE_ITEM_BOOTS_SLOT, 0) == 1 || items.getOrDefault(MINE_ITEM_RING_SLOT, 0) == MINE_RING_DRAGON); }
     static boolean mineWaterWalk(Map<String, Integer> items) {
-        return mineHasDragonRing(items) && items.getOrDefault(MINE_ITEM_RING_SLOT, 0) == MINE_RING_DRAGON;
+        return mineDragonBootsOn(items);
+    }
+    /** 지금 물 칸(~)에 서 있는지(DB 자리). */
+    boolean mineStandOnWater(String userName) {
+        HashMap<String, Object> row = dao.selectMineUser(userName);
+        S5MineMap mp = row == null ? null : mineMapOf(row);
+        int[] pos = mp == null ? null : minePos(row, mp, 1);
+        return pos != null && mp.inside(pos[0], pos[1]) && mp.terrainAt(pos[0], pos[1]) == '~';
     }
 
     static boolean mineHasDragonRing(Map<String, Integer> items) {
@@ -15969,7 +16024,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             int t = Math.min(items.getOrDefault(g.code, 0), g.cost.length);
             out.add(mineEquipRow("ring", g.code, g.name + " " + t + "단계", g.effect[t - 1], ring == (MINE_ITEM_PLENTY_RING.equals(g.code) ? 1 : 2)));
         }
-        if (mineHasDragonRing(items)) out.add(mineEquipRow("ring", MINE_ITEM_DRAGON_RING, "용왕의 반지", "물 위를 걸을 수 있음", ring == MINE_RING_DRAGON));
+        if (items.getOrDefault(MINE_ITEM_FARMER_RING, 0) > 0) out.add(mineEquipRow("ring", MINE_ITEM_FARMER_RING, "농부의 반지", mineFarmerEffect(items), ring == MINE_RING_FARMER)); // [2026-12-09]
+        if (mineHasDragonRing(items)) out.add(mineEquipRow("boots", MINE_ITEM_DRAGON_RING, MINE_DRAGON_NAME, "물 위를 걸을 수 있음", mineDragonBootsOn(items))); // [2026-12-09] 신발 칸
         if (items.getOrDefault(MINE_ITEM_WYRM_RING, 0) > 0) out.add(mineEquipRow("ring", MINE_ITEM_WYRM_RING, "용의 반지 Lv." + items.get(MINE_ITEM_WYRM_RING), "전체 지도에서 누른 곳으로 이동 (한 시간에 한 번)", ring == MINE_RING_WYRM)); // [2026-11-15]
         int coat = mineCoatDef(items);
         if (false) out.add(mineEquipRow("coat", MINE_ITEM_COAT1, "방한 외투", "한기 방어 1 · 받는 피해 2배", coat == 1));
@@ -16330,7 +16386,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             boolean neck = false;
             if (it.getOrDefault(code, 0) < 1) return mineGearResult(userName, false, "신속의 장화가 없어요. 대장장이에게서 만들 수 있어요.");
             String flag = neck ? MINE_ITEM_NECK_OFF : MINE_ITEM_BOOTS_OFF;
-            boolean on = it.getOrDefault(flag, 0) == 1;
+            boolean on = mineBootsTier(it) <= 0; // [2026-12-09] 용왕의 신발을 신고 있으면 장화로 바꿔 신는다
+            if (on && mineDragonBootsOn(it)) {
+                if (mineStandOnWater(userName)) return mineGearResult(userName, false, "🌊 물 위에 서 있어서 " + MINE_DRAGON_NAME + "을 벗을 수 없어요. 땅으로 나간 뒤에 바꿔 신으세요.");
+                dao.upsertMineItem(userName, MINE_ITEM_BOOTS_SLOT, 0);
+            }
             dao.upsertMineItem(userName, flag, on ? 0 : 1);
             return mineGearResult(userName, true, (neck ? "📿 사막의 목걸이를 " : "👢 신속의 장화를 ") + (on ? "장착했어요." : "해제했어요."));
         }
@@ -16395,13 +16455,28 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (on) dao.upsertMineItem(userName, MINE_ITEM_ARMOR_SLOT, 0); // [2026-11-06] "갑옷과 옷은 한 칸" -- 갑옷은 벗는다
             return mineGearResult(userName, true, on ? "🧥 " + MINE_COAT_NAMES[cs - 1] + "을(를) 장착했어요. " + mineCoatEffect(cs) : "🧥 " + MINE_COAT_NAMES[cs - 1] + "을(를) 해제했어요.");
         }
+        if (code != null && code.startsWith("farmer:")) return mineFarmerRing(userName, code.substring(7)); // [2026-12-09] 반지 세공사
+        if (MINE_ITEM_FARMER_RING.equals(code)) { // [2026-12-09] 농부의 반지 -- 반지 칸 5
+            if (it.getOrDefault(code, 0) < 1) return mineGearResult(userName, false, "🌾 농부의 반지가 없어요. 왕도 공방 반지 세공사가 풍요 · 심연의 반지를 녹여 만들어 줘요.");
+            boolean on = it.getOrDefault(MINE_ITEM_RING_SLOT, 0) != MINE_RING_FARMER;
+            dao.upsertMineItem(userName, MINE_ITEM_RING_SLOT, on ? MINE_RING_FARMER : 0);
+            return mineGearResult(userName, true, "💍 농부의 반지를 " + (on ? "장착했어요. " + mineFarmerEffect(it) : "해제했어요."));
+        }
+        if (MINE_ITEM_DRAGON_RING.equals(code)) { // [2026-12-09] 용왕의 신발 -- 신발 칸
+            if (!mineHasDragonRing(it)) return mineGearResult(userName, false, MINE_DRAGON_NAME + "이 없어요. 바닷가 늙은 선장에게 받을 수 있어요.");
+            boolean on = !mineDragonBootsOn(it);
+            if (!on && mineStandOnWater(userName)) return mineGearResult(userName, false, "🌊 물 위에 서 있어서 " + MINE_DRAGON_NAME + "을 벗을 수 없어요. 땅으로 나간 뒤에 바꿔 신으세요.");
+            dao.upsertMineItem(userName, MINE_ITEM_BOOTS_SLOT, on ? 1 : 0);
+            if (it.getOrDefault(MINE_ITEM_RING_SLOT, 0) == MINE_RING_DRAGON) dao.upsertMineItem(userName, MINE_ITEM_RING_SLOT, 0);
+            return mineGearResult(userName, true, on ? "🌊 " + MINE_DRAGON_NAME + "을 신었어요. 물 위를 걸을 수 있어요." : "🌊 " + MINE_DRAGON_NAME + "을 벗었어요.");
+        }
         boolean dragon = MINE_ITEM_DRAGON_RING.equals(code), wyrm = MINE_ITEM_WYRM_RING.equals(code); // [2026-11-15] 용의 반지
         if (!dragon && !wyrm && (g == null || !"ring".equals(g.kind))) return mineGearResult(userName, false, "낄 수 없는 물건이에요.");
         String nm = dragon ? "용왕의 반지" : wyrm ? "용의 반지" : g.name;
         if (it.getOrDefault(code, 0) < 1) return mineGearResult(userName, false, nm + "이(가) 없어요. " + (dragon ? "바닷가 늙은 선장에게 받을 수 있어요." : wyrm ? "월드보스 " + MINE_WB_NAME + "이(가) 드물게 떨어뜨려요." : "먼저 만들어 주세요."));
         int want = dragon ? MINE_RING_DRAGON : wyrm ? MINE_RING_WYRM : MINE_ITEM_PLENTY_RING.equals(code) ? 1 : 2, cur = it.getOrDefault(MINE_ITEM_RING_SLOT, 0);
         int next = cur == want ? 0 : want;
-        if (mineWaterWalk(it) && next != MINE_RING_DRAGON) { // 물 위에 서 있으면 용왕의 반지를 빼면 빠진다
+        if (false && mineWaterWalk(it) && next != MINE_RING_DRAGON) { // 물 위에 서 있으면 용왕의 반지를 빼면 빠진다 -- [2026-12-09] 신발로 옮겨 반지를 바꿔도 그대로
             HashMap<String, Object> row = dao.selectMineUser(userName);
             S5MineMap mp = row == null ? null : mineMapOf(row);
             int[] pos = mp == null ? null : minePos(row, mp, 1);
@@ -16574,7 +16649,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         dao.selectMineUserForUpdate(userName);
         Map<String, Integer> items = mineItems(userName);
         int quest = items.getOrDefault(MINE_ITEM_DRAGON_QUEST, 0);
-        if (mineHasDragonRing(items)) return mineGearResult(userName, false, "늙은 선장: 허허, 물 위를 걷는 기분은 어떤가? (반지는 🎒 장비에서 바꿔 낄 수 있다네)");
+        if (mineHasDragonRing(items)) return mineGearResult(userName, false, "늙은 선장: 허허, 물 위를 걷는 기분은 어떤가? (신발은 🎒 장비에서 바꿔 신을 수 있다네)");
         if ("craft".equals(action)) {
             if (quest < 1) return mineGearResult(userName, false, "늙은 선장: 무슨 반지 말인가? 금광석이나 가져오게.");
             if (!mineCostOk(MINE_DRAGON_RING_COST, mineOreHave(userName))) {
@@ -16583,8 +16658,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             mineTakeCost(userName, MINE_DRAGON_RING_COST, 1);
             dao.upsertMineItem(userName, MINE_ITEM_DRAGON_RING, 1);
             dao.upsertMineItem(userName, MINE_ITEM_DRAGON_QUEST, 2);
-            dao.upsertMineItem(userName, MINE_ITEM_RING_SLOT, MINE_RING_DRAGON); // [2026-10-28] 반지 칸에 바로 낀다(반지는 하나만)
-            HashMap<String, Object> out = mineGearResult(userName, true, "🌊 늙은 선장: 자, 용왕의 반지일세. 끼고 있으면 물 위를 땅처럼 걸을 수 있을 거야! (반지는 하나만 -- 🎒 장비에서 바꿔 끼기)");
+            dao.upsertMineItem(userName, MINE_ITEM_BOOTS_SLOT, 1); // [2026-12-09] 신발 칸에 바로 신는다
+            HashMap<String, Object> out = mineGearResult(userName, true, "🌊 늙은 선장: 자, 용왕의 신발일세. 신고 있으면 물 위를 땅처럼 걸을 수 있을 거야! (신발은 하나만 -- 🎒 장비에서 바꿔 신기)");
             out.put("craftedRing", true);
             return out;
         }
@@ -17328,7 +17403,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     : "tool".equals(g.kind) ? pickSlot == minePickSlotOf(g.code) : true;
             gear.add(mineOverviewGear(g.name, g.kind, tier, g.cost.length, worn));
         }
-        if (mineHasDragonRing(items)) gear.add(mineOverviewGear("용왕의 반지", "dragon", 1, 1, mineWaterWalk(items)));
+        if (mineHasDragonRing(items)) gear.add(mineOverviewGear(MINE_DRAGON_NAME, "dragon", 1, 1, mineWaterWalk(items)));
         int oct = mineCoatTier(items), ogt = mineGloveTier(items); // [2026-10-28] 외투/장갑은 단계 하나씩
         if (oct > 0) gear.add(mineOverviewGear(MINE_COAT_NAMES[oct - 1], "coat", oct, 3, mineCoatDef(items) > 0));
         if (ogt > 0) gear.add(mineOverviewGear(MINE_GLOVE_NAMES[ogt - 1], "coat", ogt, 3, mineGlovesOn(items)));
