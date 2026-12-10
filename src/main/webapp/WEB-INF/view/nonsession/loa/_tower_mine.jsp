@@ -9044,14 +9044,14 @@ var TowerMine = (function () {
   // [2026-11-23] 바다마을 윤슬항 낚시 용품 상인 -- 낚싯대 다섯·찌 넷(시즌4와 같은 해금 조건: 낚싯대 = 한 단계 아래 별 도감 완성, 찌 = 낚은 물고기 수).
   // [2026-12-09] 해적 밀수상(윤슬항) -- 해적의 금화로 재료 교환 · 화포선 외형 · 해적 치장(서버 mineSmuggler, 치장 사고 입기는 명품상점과 같은 lookAct)
   // [2026-12-10] 월드보스 장비 공방장(왕도 게시판 옆) -- 부위별 조각 100개로 그 장비(서버 mineWbCraft)
-  var wbCraft = null, wbCraftNeed = 100, wbCraftBusy = false;
+  var wbCraft = null, wbCraftNeed = 50, wbCraftEx = 2, wbCraftSh = 0, wbCraftBusy = false;
   function wbCraftGo(act) {
     if (wbCraftBusy) return;
     wbCraftBusy = true;
     api('/api/tower-mine-archi?action=' + encodeURIComponent(act)).then(function (d) {
       wbCraftBusy = false;
       if (!d) return;
-      if (d.wbcraft) { wbCraft = d.wbcraft; wbCraftNeed = d.need || 100; }
+      if (d.wbcraft) { wbCraft = d.wbcraft; wbCraftNeed = d.need || 50; wbCraftEx = d.ex || 2; wbCraftSh = d.wbsh | 0; }
       if (d.ores) st.ores = d.ores;
       try { applyGear(d); } catch (e) { }
       if (d.message) { if (d.rewardFlash) flashT0 = performance.now(); msg(d.message, 4200); }
@@ -9061,12 +9061,14 @@ var TowerMine = (function () {
   function wbCraftHtml(n) {
     var h = npcHead('🔨 ' + n.name, false) + talkBlock(n, n.line), d = wbCraft, need = wbCraftNeed;
     if (!d) return h + '<div class="mine-smith-say">조각을 살펴보는 중...</div>';
-    h += '<div class="mine-smith-say">거룡 · 베히모스를 함께 쓰러뜨리면 부위별 조각이 0~2개씩 나와요. <b>' + need + '개</b>를 모으면 그 장비를 만들어 줘요.<br><small>이미 가진 장비를 만들면 월드보스 장비 조각으로 분해돼요(재련용).</small></div>';
+    var ex = wbCraftEx || 2;
+    h += '<div class="mine-smith-say">거룡 · 베히모스를 함께 쓰러뜨리면 부위별 조각이 0~5개씩 나와요. <b>' + need + '개</b>를 모으면 그 장비를 만들어 줘요.<br><small>남는 조각은 <b>' + ex + '개 = 월드보스 장비 조각(재련) 1개</b>로 녹여 줘요(왕도 무기 강화사에서 재련). 가진 재련 조각 ' + fmtN(wbCraftSh | 0) + '개</small></div>';
     d.forEach(function (w) {
       var ok = (w.have | 0) >= need;
       h += '<div class="mine-smith-row"><img src="' + oreIcon(w.grade) + '" alt="" style="width:28px;height:28px;image-rendering:pixelated;margin-right:6px">'
           + '<span class="nm">' + escAttr(w.gear) + (w.owned ? ' <small style="color:#9fe0ff">(가지고 있어요)</small>' : '') + '<small>' + escAttr(w.piece) + ' ' + fmtN(w.have | 0) + ' / ' + need + '</small></span>'
-          + '<button type="button" ' + (ok ? '' : 'data-lack="1" ') + 'onclick="TowerMine.wbCraft(\'wbcraft:' + w.i + '\')">' + (w.owned ? '분해 제작' : '만들기') + '</button></div>';
+          + '<button type="button" ' + (ok ? '' : 'data-lack="1" ') + 'onclick="TowerMine.wbCraft(\'wbcraft:' + w.i + '\')">' + (w.owned ? '분해 제작' : '만들기') + '</button>'
+          + '<button type="button" ' + ((w.have | 0) >= ex ? '' : 'data-lack="1" ') + 'onclick="TowerMine.wbCraft(\'wbcraftx:' + w.i + ':0\')" title="' + ex + '개 = 재련 조각 1개">재련 조각으로</button></div>';
     });
     return h;
   }

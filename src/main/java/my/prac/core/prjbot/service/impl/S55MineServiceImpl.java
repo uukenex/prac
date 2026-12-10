@@ -3641,7 +3641,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  처치할 때 함께 싸운 사람마다 그 보스 부위마다 0~MINE_WB_PIECE_MAX개(거룡 2부위 = 0~4개 · 베히모스 4부위 = 0~8개 -- 사용자 선택), 우편으로.
     //  왕도 월드보스 장비 공방장(wbsmith)에게 그 부위 조각 MINE_WB_PIECE_NEED개를 내면 그 장비(신화). 이미 가진 장비면 지금 겹친 드랍처럼 분해(월드보스 장비 조각, mineWbGearGrant).
     static final String[] MINE_WB_PIECE_GEAR = { S55MineServiceImpl.MINE_ITEM_WYRM_TOOTH, S55MineServiceImpl.MINE_ITEM_WYRM_SKIN, S55MineServiceImpl.MINE_ITEM_BH_TREMOR, S55MineServiceImpl.MINE_ITEM_BH_PEARL, S55MineServiceImpl.MINE_ITEM_BH_ORB, S55MineServiceImpl.MINE_ITEM_BH_ARMOR }; // 거룡의 이빨 · 피부조각 · 베히모스의 전율 · 진주목걸이 · 수정구슬 · 비늘 갑옷
-    static final int MINE_WB_PIECE_MAX = 2, MINE_WB_PIECE_NEED = 100;
+    // [2026-12-10] 같은 날 "0~5개로, 필요 수량 50개, 남은 건 강화로" -- 부위 조각 MINE_WB_PIECE_EX개 = 월드보스 장비 조각(재련) 1개(공방장, 사용자 선택 2:1)
+    static final int MINE_WB_PIECE_MAX = 5, MINE_WB_PIECE_NEED = 50, MINE_WB_PIECE_EX = 2;
     void mineWbPieceRoll(String u, boolean bh) {
         StringBuilder m = new StringBuilder();
         for (int i = bh ? 2 : 0; i < (bh ? 6 : 2); i++) {
@@ -3662,6 +3663,18 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         HashMap<String, Object> row = write ? dao.selectMineUserForUpdate(userName) : mineRow(userName, false);
         if (row == null || !mineAtNpc(row, "wbsmith")) return mineGearResult(userName, false, "🔨 왕도 월드보스 게시판 옆 공방장에게서만 만들 수 있어요.");
         HashMap<String, Object> out = null;
+        if (action.startsWith("wbcraftx:")) { // [2026-12-10] 부위 조각 -> 월드보스 장비 조각(재련). wbcraftx:번호:개수(받을 재련 조각 수, 0 = 되는 만큼)
+            String[] a = action.split(":");
+            int i, n; try { i = Integer.parseInt(a[1]); n = a.length > 2 ? Integer.parseInt(a[2]) : 1; } catch (Exception e) { i = -1; n = 1; }
+            if (i < 0 || i >= MINE_WB_PIECE_GEAR.length) return mineGearResult(userName, false, "그런 조각은 없어요.");
+            int have = mineOreHave(userName).getOrDefault(S5MineMap.WB_PIECE_CODES[i], 0), can = have / MINE_WB_PIECE_EX;
+            n = n <= 0 ? can : Math.min(n, can);
+            if (n <= 0) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: " + S5MineMap.WB_PIECE_NAMES[i] + "이(가) " + MINE_WB_PIECE_EX + "개는 있어야 재련 조각 하나로 녹여 주지. (가진 것 " + have + "개)"));
+            if (dao.takeUserOre(userName, S5MineMap.WB_PIECE_CODES[i], n * MINE_WB_PIECE_EX) == 0) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 조각이 모자라요."));
+            mineWbsAdd(userName, n);
+            out = mineGearResult(userName, true, "🔨 " + S5MineMap.WB_PIECE_NAMES[i] + " " + (n * MINE_WB_PIECE_EX) + "개를 녹여 " + MINE_WBS_NAME + " " + n + "개로 바꿨어요! (왕도 무기 강화사에게서 재련)");
+            return mineWbCraftInfo(userName, out);
+        }
         if (write) {
             int i; try { i = Integer.parseInt(action.substring("wbcraft:".length())); } catch (Exception e) { i = -1; }
             if (i < 0 || i >= MINE_WB_PIECE_GEAR.length) return mineGearResult(userName, false, "그런 장비는 없어요.");
@@ -3684,7 +3697,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             m.put("gear", mineMailItemName(MINE_WB_PIECE_GEAR[i])); m.put("have", have.getOrDefault(S5MineMap.WB_PIECE_CODES[i], 0)); m.put("owned", mineWbGearOwned(it, MINE_WB_PIECE_GEAR[i]));
             l.add(m);
         }
-        out.put("wbcraft", l); out.put("need", MINE_WB_PIECE_NEED);
+        out.put("wbcraft", l); out.put("need", MINE_WB_PIECE_NEED); out.put("ex", MINE_WB_PIECE_EX); out.put("wbsh", it.getOrDefault(MINE_ITEM_WBSH, 0)); // [2026-12-10] 재련 조각으로 바꾸기
         out.put("ores", mineOreList(userName));
         return out;
     }
@@ -16324,7 +16337,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if ("shipgun".equals(action) || "shiphull".equals(action) || "shiprange".equals(action)) return mineShipUp(userName, action.substring(4)); // [2026-12-08] 화포선 강화
         if ("shipspd".equals(action)) return mineShipUlt(userName); // [2026-12-09] 궁극 강화(화포 장전 속도)
         if (action != null && action.startsWith("smug")) return mineSmuggler(userName, action); // [2026-12-09] 해적 밀수상
-        if (action != null && ("wbcraft".equals(action) || action.startsWith("wbcraft:"))) return mineWbCraft(userName, action); // [2026-12-10] 월드보스 장비 공방장
+        if (action != null && ("wbcraft".equals(action) || action.startsWith("wbcraft:") || action.startsWith("wbcraftx:"))) return mineWbCraft(userName, action); // [2026-12-10] 월드보스 장비 공방장
         if ("fishshop".equals(action) || (action != null && action.startsWith("fishbuy:"))) return mineFishShop(userName, action); // [2026-11-23] 윤슬항 낚시 용품 상인
         if (action != null && action.startsWith("nb:")) return mineNbAdmin(userName, action); // [2026-12-01] 관리자 -- 신규 보스 부르기/내리기
         if ("krkrespawn".equals(action) && isMineAdmin(userName)) return mineKrkRespawnNow(); // [2026-11-19] 관리자 -- 크라켄 다시 살리기
