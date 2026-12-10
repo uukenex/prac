@@ -16158,6 +16158,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (!mineCostOk(MINE_SHIP_COST, mineOreHave(userName))) return mineGearResult(userName, false, "⚓ 조선공: 재료가 모자라오. (" + mineCostText(MINE_SHIP_COST) + mineLackText(MINE_SHIP_COST, userName) + ")");
         mineTakeCost(userName, MINE_SHIP_COST, 1);
         dao.upsertMineItem(userName, MINE_ITEM_SHIP, 1);
+        { MinePresence shp = MINE_PRESENCE.get(userName); if (shp != null) shp.lookAt = 0; } // [2026-12-10] 다른 사람 화면에도 바로 화포선
         HashMap<String, Object> out = mineGearResult(userName, true, "⚓ 화포선이 완성됐어요! 이제 배를 띄우면 화포선으로 나가요. 물 위에 있으면 갑판 대포가 " + (MINE_SHIP_GUN_MS / 1000) + "초마다 " + MINE_GUN_RANGE0 + "칸 안 가장 가까운 몬스터를 저절로 쏴요. 배 체력도 2배!");
         out.put("ores", mineOreList(userName));
         out.put("rewardFlash", true);
