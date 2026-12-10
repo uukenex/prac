@@ -12139,7 +12139,7 @@ var TowerMine = (function () {
       c.lastChild.textContent = it.text;
       lootBox.appendChild(c);
       while (lootBox.children.length > 8) lootBox.removeChild(lootBox.firstChild);
-      setTimeout(function () { c.style.opacity = '1'; c.style.transform = 'none'; }, 30 + i * 90);
+      setTimeout(function () { c.style.opacity = '1'; c.style.transform = 'none'; }, 30); // [2026-12-10] 한 번에(예전: 0.09초씩)
       setTimeout(function () { // 왼쪽 아래 메뉴 버튼 쪽으로
         if (!c.parentNode) return;
         var r = c.getBoundingClientRect(), tg = el.menuBtn ? el.menuBtn.getBoundingClientRect() : null; if (tg && !tg.width) tg = null; // 메뉴 버튼이 숨어 있으면(NPC 창) 왼쪽 아래 구석으로
@@ -12270,18 +12270,18 @@ var TowerMine = (function () {
     var anc = 0; (dmgSum ? [] : d.aura || []).forEach(function (h) { if (h.length > 3 && h[3] + 1 > anc) anc = h[3] + 1; }); // [2026-11-15] 보스가 검기에 걸친 칸 수 -- 칸마다 숫자를 옆으로 벌려 따로
     (dmgSum ? [] : d.aura || []).forEach(function (h, i) { // [2026-11-20] 합산이면 맞은 몬스터 숫자는 공격 쪽에서 하나로
       var q = h.length > 3 ? h[4] : i, ox = h.length > 3 ? (h[3] - (anc - 1) / 2) * 0.9 : 0;
-      floats.push({ x: fxp + ox + (q % 2 ? 0.3 : -0.3) * (anc > 1 ? 0.5 : 1), y: fyp - 0.32 * (q + 1), text: ELEM_ICON[h[0]] + h[1], /* [2026-11-21] x1.5 표기 뺌(이미 계산된 값) */ color: AURA_COL[h[0]], big: !!h[2], t0: t + 70 * (q + 1) + (h.length > 3 ? 45 * h[3] : 0) });
+      floats.push({ x: fxp + ox + (q % 2 ? 0.3 : -0.3) * (anc > 1 ? 0.5 : 1), y: fyp - 0.32 * (q + 1), text: ELEM_ICON[h[0]] + h[1], /* [2026-11-21] x1.5 표기 뺌(이미 계산된 값) */ color: AURA_COL[h[0]], big: !!h[2], t0: t }); // [2026-12-10] "검기 숫자가 나눠 올라온다 -- 한 번에"
     });
     var anyKill = false;
     (d.auraMobs || []).forEach(function (am, j) {
       var mm = map.mobs && map.mobs[am.id], p = mm && mm._p ? { x: mm._p.x, y: mm._p.y } : { x: am.row[3], y: am.row[4] };
       mobSt[am.id] = mobStOf(am.row, mobSt[am.id]);
       mobHitAt[am.id] = performance.now();
-      var dl = 60 + j * 40;
+      var dl = 0; // [2026-12-10] 한 번에(예전: 몬스터마다 0.04초씩 늦게)
       if (dmgSum && (am.hits || []).length) { var st2 = 0, x15 = false; am.hits.forEach(function (h) { st2 += h[1] | 0; if (h[2]) x15 = true; }); floats.push({ x: p.x, y: p.y - 0.2, text: '⚔️' + st2.toLocaleString(), /* [2026-11-21] '합산 데미지에 x1.5는 표기만 없애줘 -- 이미 계산된 건데 헷갈려' */ color: x15 ? '#ff8a3a' : '#ffe9a8', big: x15, t0: t + dl }); } // [2026-11-20] 합산
       else (am.hits || []).forEach(function (h, i) {
         var cc = am.cells && h.length > 3 ? am.cells[h[3]] : null, q = cc ? h[4] : i, bx = cc ? am.row[3] + cc[0] : p.x, by = cc ? am.row[4] + cc[1] : p.y; // [2026-11-15] 보스가 걸친 칸마다 그 칸 위에 따로
-        floats.push({ x: bx + (q % 2 ? 0.3 : -0.3) * (cc ? 0.5 : 1), y: by - 0.32 * q, text: ELEM_ICON[h[0]] + h[1], /* [2026-11-21] x1.5 표기 뺌(이미 계산된 값) */ color: AURA_COL[h[0]], big: !!h[2], t0: t + dl + 70 * q + (cc ? 40 * h[3] : 0) });
+        floats.push({ x: bx + (q % 2 ? 0.3 : -0.3) * (cc ? 0.5 : 1), y: by - 0.32 * q, text: ELEM_ICON[h[0]] + h[1], /* [2026-11-21] x1.5 표기 뺌(이미 계산된 값) */ color: AURA_COL[h[0]], big: !!h[2], t0: t });
       });
       if (am.killed) { anyKill = true; if (!d.expFull) floats.push({ x: p.x, y: p.y + 0.4, text: '+' + am.exp + ' EXP', color: '#9fe0ff', t0: t + dl + 100 }); } // [2026-11-07] 경험치가 가득 찬(안 오르는) 처치는 EXP 숫자를 안 띄운다
     });
@@ -14526,28 +14526,30 @@ var TowerMine = (function () {
         recent.unshift({ mapName: map.name, x: x, y: y, grade: d.grade, at: Date.now() });
         var img = new Image(); img.src = oreIcon(d.grade);
         var rare = (d.grade >= 5 && d.grade <= 6) || !!RARE_GEM[d.grade]; // 미스릴/별빛석, 귀한 보석(바닷길에서 캔 칸은 보석)
-        floats.push({ x: x, y: y, text: '+' + (d.gain || 1) + ' ' + d.oreName, color: (ORE_COL[d.grade] || ORE_COL[1])[1], big: rare, icon: img, t0: performance.now() });
+        var wideN = (d.wide || []).length; // [2026-12-10] 광역이면 가운데 칸도 아래 모음에
+        if (!wideN) floats.push({ x: x, y: y, text: '+' + (d.gain || 1) + ' ' + d.oreName, color: (ORE_COL[d.grade] || ORE_COL[1])[1], big: rare, icon: img, t0: performance.now() });
         if (rare) { flashT0 = performance.now(); msg('✨ ' + d.oreName + '! ' + map.name, 3200); } // [2026-10-28] 좌표 빼기
         if (specialDrop(d.grade)) banner = { text: '✨ ' + d.oreName + '!', t0: performance.now() }; // [2026-10-29] 귀한 것은 가운데 이름까지
         smallExpFx(d, 0); // [2026-11-20] 채광 경험치
         // [2026-10-24] 광역 곡괭이 -- 주변 칸도 함께 캔 결과
-        (d.wide || []).forEach(function (w, i) {
+        // [2026-12-10] "초광역 곡괭이로 땅 팔 때 광물 및 보석 텍스트가 너무 순차적으로 올라와 -- 한 번에" -- 함께 캔 칸(가운데 칸 포함)의 광석 · 보석 · 세공 보석을
+        //  이름별로 모아 가운데 칸 위에 줄줄이, 같은 순간에 띄운다(예전: 칸마다 0.06초씩 늦게 -- 10x10이면 6초 동안).
+        var wAgg = {}, wOrd = [], wAdd = function (key, n, name, grade, big, col) { if (!wAgg[key]) { wAgg[key] = { n: 0, name: name, grade: grade, big: false, col: col }; wOrd.push(key); } wAgg[key].n += n; if (big) wAgg[key].big = true; };
+        if (wideN) wAdd('o' + d.grade, d.gain || 1, d.oreName, d.grade, rare, (ORE_COL[d.grade] || ORE_COL[1])[1]);
+        (d.wide || []).forEach(function (w) {
           dug[w.x + ',' + w.y] = w.grade;
           recent.unshift({ mapName: map.name, x: w.x, y: w.y, grade: w.grade, at: Date.now() });
-          var wi = new Image(); wi.src = oreIcon(w.grade);
-          floats.push({ x: w.x, y: w.y, text: '+' + (w.gain || 1) + ' ' + w.oreName, color: (ORE_COL[w.grade] || ORE_COL[1])[1], icon: wi, t0: performance.now() + 60 * (i + 1) });
-          if (w.gemGrade) { // [2026-11-13] 함께 캔 칸에서 나온 보석도(예전엔 가운데 칸 것만 보였다)
-            var wgi = new Image(), wgc = (ORE_COL[w.gemGrade] || ORE_COL[1])[1]; wgi.src = oreIcon(w.gemGrade);
-            floats.push({ x: w.x, y: w.y - 0.6, text: '+1 ' + w.gemName, color: wgc, big: !!RARE_GEM[w.gemGrade], icon: wgi, t0: performance.now() + 250 + 60 * (i + 1) });
-            killFeed('+1 ' + w.gemName, wgc, wgi.src);
+          wAdd('o' + w.grade, w.gain || 1, w.oreName, w.grade, false, (ORE_COL[w.grade] || ORE_COL[1])[1]);
+          if (w.gemGrade) { // [2026-11-13] 함께 캔 칸에서 나온 보석도
+            wAdd('g' + w.gemGrade, 1, w.gemName, w.gemGrade, !!RARE_GEM[w.gemGrade], (ORE_COL[w.gemGrade] || ORE_COL[1])[1]);
             if (RARE_GEM[w.gemGrade]) { flashT0 = performance.now(); msg('💎 ' + w.gemName + '! ' + map.name, 3600); }
           }
-          if (w.cutGrade) {
-            var wci = new Image(); wci.src = oreIcon(w.cutGrade);
-            floats.push({ x: w.x, y: w.y - 1.0, text: '+1 ' + w.cutName, color: '#fff4b0', big: true, icon: wci, t0: performance.now() + 350 });
-            flashT0 = performance.now(); rainbowGo(w.x, w.y); killFeed('+1 ' + w.cutName, '#fff4b0', wci.src);
-          }
+          if (w.cutGrade) { wAdd('c' + w.cutGrade, 1, w.cutName, w.cutGrade, true, '#fff4b0'); flashT0 = performance.now(); rainbowGo(w.x, w.y); }
         });
+        if (wOrd.length) {
+          var wt0 = performance.now();
+          wOrd.forEach(function (k, i) { var a = wAgg[k], wim = new Image(); wim.src = oreIcon(a.grade); floats.push({ x: x, y: y - 0.55 * i, text: '+' + a.n + ' ' + a.name, color: a.col, big: a.big, icon: wim, t0: wt0 }); if (k.charAt(0) !== 'o') killFeed('+' + a.n + ' ' + a.name, a.col, wim.src); });
+        }
         if (wide5On()) lastDig = { m: map.id, x: x, y: y }; // [2026-11-13] 대광역 -- 자동채광은 5칸 떨어진 곳에서 다음
         if (d.ores) st.ores = d.ores;
         if (d.manaStone) { // [2026-11-18] 마계 마을 -- 캘 때마다 정제된 마석
