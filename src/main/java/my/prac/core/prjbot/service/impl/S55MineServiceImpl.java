@@ -2134,7 +2134,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             boolean wide = items.getOrDefault(MINE_ITEM_AURA_WIDE, 0) > 0;
             int gem = mineOreHave(userName).getOrDefault(S5MineMap.PRIMAL_GEM_CODE, 0);
             boolean gem2 = items.getOrDefault(MINE_ITEM_PRIMAL2, 0) > 0;
-            if (gem > 0 && !wide) { dao.upsertMineItem(userName, MINE_ITEM_AURA_WIDE, 1); items.put(MINE_ITEM_AURA_WIDE, 1); MINE_AURA_WIDE_U.put(userName, true); wide = true; } // [2026-12-06] "소모하지 않고 소지만 하면" -- 가진 사람은 바로 3줄
+            if ((gem > 0 || gem2) && !wide) { dao.upsertMineItem(userName, MINE_ITEM_AURA_WIDE, 1); items.put(MINE_ITEM_AURA_WIDE, 1); MINE_AURA_WIDE_U.put(userName, true); wide = true; } // [2026-12-06] "소모하지 않고 소지만 하면" -- 가진 사람은 바로 3줄
             if ("primalMake2".equals(action)) { // [2026-12-06] 태초의 보석 II -- 태초의 보석(가진 것 또는 예전에 검에 깃들인 것) + 같은 재료 한 번 더
                 if (!mineAtNpc(row, "primalsmith")) { out.put("message", "태초의 보석 세공사에게서만 만들 수 있어요."); return out; }
                 if (gem2) out.put("message", "💎 이미 " + MINE_PRIMAL2_NAME + "을(를) 가지고 있군.");
@@ -10019,7 +10019,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             boolean jack = false, gearHit = false;
             if (roll < MINE_RELIC_PRIMAL_P1M) {
                 Map<String, Integer> gi = mineItems(userName);
-                if (gi.getOrDefault(MINE_ITEM_PRIMAL2, 0) < 1 && RND.nextBoolean()) { dao.upsertMineItem(userName, MINE_ITEM_PRIMAL2, 1); name = MINE_PRIMAL2_NAME; }
+                if (gi.getOrDefault(MINE_ITEM_PRIMAL2, 0) < 1 && RND.nextBoolean()) { dao.upsertMineItem(userName, MINE_ITEM_PRIMAL2, 1); dao.upsertMineItem(userName, MINE_ITEM_AURA_WIDE, 1); MINE_AURA_WIDE_U.put(userName, true); name = MINE_PRIMAL2_NAME; } // [2026-12-11] II는 I 효과(검기 3칸)도 함께
                 else { code = S5MineMap.PRIMAL_GEM_CODE; dao.addUserOre(userName, code, 1); name = S5MineMap.PRIMAL_GEM_NAME; }
                 jack = true;
             } else if (roll < MINE_RELIC_PRIMAL_P1M + MINE_RELIC_TOPGEAR_P1M + MINE_RELIC_GEAR_P1M) {
@@ -12360,8 +12360,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final java.util.concurrent.ConcurrentHashMap<String, Boolean> MINE_AURA_WIDE_U = new java.util.concurrent.ConcurrentHashMap<>();
     boolean mineAuraWideOn(String userName) { // [2026-12-06] 태초의 보석을 가지고만 있어도 -- 가진 사람은 AURA_WIDE도 적어 둔다(화면 검기 폭 표시도 3칸)
         return userName != null && MINE_AURA_WIDE_U.computeIfAbsent(userName, u -> {
-            if (mineItems(u).getOrDefault(MINE_ITEM_AURA_WIDE, 0) > 0) return true;
-            if (mineOreHave(u).getOrDefault(S5MineMap.PRIMAL_GEM_CODE, 0) <= 0) return false;
+            Map<String, Integer> it = mineItems(u);
+            if (it.getOrDefault(MINE_ITEM_AURA_WIDE, 0) > 0) return true;
+            if (it.getOrDefault(MINE_ITEM_PRIMAL2, 0) <= 0 && mineOreHave(u).getOrDefault(S5MineMap.PRIMAL_GEM_CODE, 0) <= 0) return false; // [2026-12-11] 유물 감정으로 II만 받은 사람도 3칸
             try { dao.upsertMineItem(u, MINE_ITEM_AURA_WIDE, 1); } catch (Exception ignore) { }
             return true;
         });
