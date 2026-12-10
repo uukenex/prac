@@ -9032,7 +9032,7 @@ var TowerMine = (function () {
       var c = TS_CANNON_COL[e] || '#fff';
       out += '<div style="margin-top:3px;padding-left:6px;border-left:3px solid ' + c + ';font-size:11px;font-weight:600;color:#eee">' + ELEM_ICON[e] + ' '
         + (cannon ? '공격 시 3.75% 확률로 대상 몬스터 최대 체력의 0.75% <b style="color:' + c + '">' + ELEM_NAME[e] + ' 속성</b> 공격'
-          : '공격 시 20%(쌍격의 장갑 40%) 확률로 둘레 8칸 몬스터 최대 체력의 0.75% <b style="color:' + c + '">' + ELEM_NAME[e] + ' 속성</b> 회오리') + '</div>';
+          : '공격 시 20% 확률로 둘레 8칸 몬스터 최대 체력의 0.75% <b style="color:' + c + '">' + ELEM_NAME[e] + ' 속성</b> 회오리') + '</div>';
     }
     return out ? '<div class="mine-smith-say" style="margin-top:6px">📜 <b>켜진 속성</b>' + out + '<small style="display:block;margin-top:4px;opacity:.75">보스류는 피해 20%</small></div>' : '';
   }
@@ -9347,7 +9347,7 @@ var TowerMine = (function () {
   var EQ_TIPS = { ASSASSIN_NECKLACE: '공격할 때 15% 확률로 은신. 은신 중엔 몸이 반투명해지고 몬스터의 일반 공격을 2번 회피(15초지속). 회피가 남아 있을 때 공격하면 은신이 풀리며 2배 피해! 원거리 공격과 한기·더위는 못 피해요. ',
     MIND_NECKLACE: '착용시 몬스터 처치 경험치 추가(1~3단계 +10/20/30%)',
     HUNT_NECKLACE: '착용시 몬스터를 쓰러뜨릴 때 보석이 나올 확률 증가(1~5단계 1.3/1.6/2.2/3/4배)', // [2026-11-13]
-    BH_PEARL_NECKLACE: '베히모스가 떨어뜨린 진주목걸이. 공격할 때 20%(쌍격의 장갑 40%) 확률로 둘레 8칸을 휘도는 물 회오리(몬스터 최대 체력 1% · 보스에게는 피해 20%)', // [2026-11-23] [2026-12-07] 최대 체력 1%
+    BH_PEARL_NECKLACE: '베히모스가 떨어뜨린 진주목걸이. 공격할 때 20% 확률로 둘레 8칸을 휘도는 물 회오리(몬스터 최대 체력 1% · 보스에게는 피해 20%)', // [2026-11-23] [2026-12-07] 최대 체력 1%
     BH_ORB_GLOVES: '베히모스가 떨어뜨린 수정구슬. 공격이 맞으면 20% 확률로 하늘에서 물대포(물 속성, 몬스터 최대 체력 1% · 보스에게는 피해 20%)', // [2026-12-07]
     MERC_DMG_NECKLACE: '착용시 용병 피해 증가(1~5단계 +3/6/10/15/20%)', // [2026-11-23]
     MERC_CD_NECKLACE: '착용시 용병 스킬 쿨타임 감소(1~5단계 -3/6/10/15/20%)',
@@ -12275,7 +12275,7 @@ var TowerMine = (function () {
       ctx.restore();
     }
   }
-  // [2026-12-09] 장비 회오리(진 반지 · 갑주, 진주목걸이)는 20%(쌍격의 장갑 40%) -- 서버가 터뜨렸을 때(d.gWhirl)만 그린다. 공격 즉시 그리는 건 배운 돌개베기만.
+  // [2026-12-09] 장비 회오리(진 반지 · 갑주, 진주목걸이)는 20% -- 서버가 터뜨렸을 때(d.gWhirl)만 그린다. 공격 즉시 그리는 건 배운 돌개베기만.
   function gWhirlFx(d) {
     if (!d || !d.gWhirl || !d.gWhirl.length) return;
     var t = performance.now(), els = d.gWhirl.filter(function (e) { return !(e === 3 && pearlOn()); });
