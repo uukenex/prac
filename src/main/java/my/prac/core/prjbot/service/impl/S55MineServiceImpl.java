@@ -17668,7 +17668,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // [2026-12-09] "/패치 -- 인게임에 '30초 뒤 서버가 다운됩니다', 화면 위 게이지가 줄고 30초 뒤 종료, 다시 들어와도 '서버가 다운 중입니다'" -- 다운 시각(메모리, 배포하면 0)
     static volatile long minePatchDownAt = 0;
     static final long MINE_PATCH_DOWN_MS = 30_000L;
-    static final String MINE_PATCH_DOWN_MSG = "🔧 서버가 다운 중입니다. 패치가 끝나면 다시 들어와 주세요.";
+    static final String MINE_PATCH_DOWN_MSG = "🔧 점검 중입니다. 패치가 끝나면 다시 들어와 주세요."; // [2026-12-10] "들어가기를 눌러도 점검 중입니다"
 
     @Override
     public String setMinePatchNotice(String userName, String text) {

@@ -11624,6 +11624,24 @@ var TowerMine = (function () {
   // [2026-10-28] 패치 전 공지(/패치공지) -- 위치 알림 응답에 실려 오면 화면 맨 위 띠로 계속 띄우고, 새 공지면 한 번 크게 알린다.
   //  공지가 내려가면(끄기/배포) 띠도 내린다. 띠 높이만큼 좌표/미니맵을 아래로(--patch-h).
   var patchShownId = 0;
+  // [2026-12-10] "서버 다운 1초 남았을 때 점점 어두워져서 검은 화면, 강제 종료(접속 화면)" -- 화면 맨 위를 덮는 검은 막(누름도 막는다).
+  //  남은 시간은 서버 다운 시각 - 서버 시각(nowSrv)으로 매 프레임 계산(응답이 끊겨도). 0이 되면 잠깐 검게 둔 뒤 광산을 닫고(접속 화면) 막을 걷는다.
+  var patchDownAtG = 0, patchBlackEl = null, patchKicked = false;
+  function patchBlackTick() {
+    if (!opened || !patchDownAtG) { if (patchBlackEl && !patchKicked) patchBlackEl.style.display = 'none'; return; }
+    var dl = patchDownAtG - nowSrv();
+    if (dl > 1000) { if (patchBlackEl) patchBlackEl.style.display = 'none'; return; }
+    if (!patchBlackEl) { patchBlackEl = document.createElement('div'); patchBlackEl.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;background:#000;z-index:2147483000;opacity:0;pointer-events:auto;transition:none'; document.body.appendChild(patchBlackEl); }
+    patchBlackEl.style.display = 'block';
+    patchBlackEl.style.opacity = String(Math.max(0, Math.min(1, 1 - dl / 1000)));
+    if (dl <= 0 && !patchKicked) {
+      patchKicked = true; setAuto(false);
+      setTimeout(function () {
+        close();
+        setTimeout(function () { if (patchBlackEl) { patchBlackEl.style.display = 'none'; patchBlackEl.style.opacity = '0'; } patchKicked = false; }, 500);
+      }, 600);
+    }
+  }
   function patchShow(d) {
     var box = el.patch;
     if (!box) return;
@@ -11633,11 +11651,11 @@ var TowerMine = (function () {
         var dl = Math.max(0, d.patchDownAt - nowSrv()), dms = d.patchDownMs || 30000, dp = Math.max(0, Math.min(100, dl * 100 / dms));
         var key = text + '|' + Math.ceil(dl / 1000);
         if (box._k !== key) { box._k = key; box.innerHTML = escAttr(text) + '<br><b>⏳ ' + Math.ceil(dl / 1000) + '초 뒤 서버가 다운됩니다</b><span style="display:block;height:6px;margin-top:4px;background:rgba(0,0,0,.45);border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:' + dp.toFixed(1) + '%;background:linear-gradient(90deg,#ff5a3a,#ffd24a);transition:width 1s linear"></i></span>'; }
-        if (dl <= 0 && opened) { msg('🔧 서버가 다운 중입니다. 패치가 끝나면 다시 들어와 주세요.', 4000); setTimeout(close, 2500); }
-      } else if (box.textContent !== text) { box._k = null; box.textContent = text; }
+        patchDownAtG = d.patchDownAt; // [2026-12-10] 1초 남으면 점점 어두워지고 다운 시각에 검은 화면 -> 접속 화면(patchBlackTick)
+      } else if (box.textContent !== text) { box._k = null; box.textContent = text; patchDownAtG = 0; }
       box.style.display = 'block';
       if (d.patchId !== patchShownId) { patchShownId = d.patchId; flashT0 = performance.now(); msg('📢 패치 공지: ' + d.patchText, 5000); }
-    } else box.style.display = 'none';
+    } else { box.style.display = 'none'; if (!d.down) patchDownAtG = 0; } // 다운 응답(공지 없이 down)은 검은 화면을 이어 간다
     el.ov.style.setProperty('--patch-h', box.style.display === 'block' ? (box.offsetHeight + 4) + 'px' : '0px');
   }
   // [2026-11-07] "같은 아이디로 이미 접속 중이면 안 되게" -- 이 광산 화면(탭)의 번호. 같은 탭 새로고침은 같은 번호(sessionStorage).
@@ -13779,6 +13797,7 @@ var TowerMine = (function () {
     raf = requestAnimationFrame(loop);
     if (lastFrameT && !document.hidden && now - lastFrameT > frameGapMax) frameGapMax = now - lastFrameT; // [2026-11-04] 화면 멈춤(핑 옆 "화면 n")
     lastFrameT = now;
+    try { patchBlackTick(); } catch (e) { } // [2026-12-10] 서버 다운 직전 검은 화면
     if (!map) return;
     update(now);
     draw(now);
@@ -13804,6 +13823,7 @@ var TowerMine = (function () {
   }
   function apiPost(d) {
     // [2026-10-23] 2일 주기 맵 리셋 중 -- 안내 후 광산에서 나간다(리셋이 끝나면 다시 들어오면 새 맵)
+    if (d && d.down && opened) { if (!patchDownAtG || patchDownAtG > nowSrv() + 1000) patchDownAtG = nowSrv() + 1000; return d; } // [2026-12-10] 서버 점검 -- 1초 동안 어두워지고 접속 화면으로(patchBlackTick)
     if (d && d.resetting && opened && map) { msg(d.message || d.error, 4000); setTimeout(close, 2500); }
     return d;
   }
@@ -14415,6 +14435,7 @@ var TowerMine = (function () {
   function open(o) {
     cfg = o;
     bindDom();
+    patchDownAtG = 0; patchKicked = false; if (patchBlackEl) patchBlackEl.style.display = 'none'; // [2026-12-10]
     if (!tiles) { buildTiles(); buildSprites(); }
     el.ov.classList.add('open');
     el.load.style.display = 'flex';
@@ -14436,6 +14457,7 @@ var TowerMine = (function () {
     if (netMode() === 'ws') wsOpen(); // [2026-11-06] 입장 요청도 소켓으로 -- 기억해 둔 서울 주소로 먼저 열고(최대 1.5초) 보낸다
     wsReady(500).then(function () { return api('/api/tower-mine?enter=1&cid=' + mineCid); }) /* [2026-11-24] 소켓 기다림 1.5초 -> 0.5초(늦으면 HTTP로 바로 들어가고 소켓은 뒤에서 이어진다) */.then(function (s) { // enter=1: 서버가 입장 로그를 남긴다
       if (s.dup) { var de = new Error(s.message); de.dup = true; throw de; } // [2026-11-07] 같은 캐릭터로 이미 접속 중
+      if (s.down) { var dn = new Error('🔧 점검 중입니다.\n패치가 끝나면 다시 들어와 주세요.'); dn.dup = true; throw dn; } // [2026-12-10] "들어가기를 눌러도 점검 중입니다" -- 안내만(다시 시도 안 함)
       if (s.error) throw new Error(s.error);
       vers = s.mapVers;
       return enterState(s);
