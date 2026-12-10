@@ -134,6 +134,26 @@ public class S5MineSessionLog {
         }
     }
 
+    /** [2026-12-10] "진 장비(속성 · 월드보스)나 장비를 얻으면 접속 전 화면(광산 한 판 카드)과 획득 기록(📜 최근 기록)에 남게" -- 장비는 광석이 아니라서
+     *  광석 증감으로는 안 잡혔다(같이 잡은 보스의 다른 사람 몫은 아예 안 남았다). 최근 기록엔 언제나, 접속 기록엔 세션이 있을 때 "drop" 한 줄. */
+    public static void gear(String user, String src, String name, String text) {
+        if (user == null || user.trim().isEmpty() || name == null) return;
+        long now = System.currentTimeMillis();
+        java.util.LinkedList<HashMap<String, Object>> l = RECENT.computeIfAbsent(user, u -> new java.util.LinkedList<HashMap<String, Object>>());
+        synchronized (l) {
+            HashMap<String, Object> e = new HashMap<String, Object>();
+            e.put("at", now); e.put("t", "get"); e.put("src", src == null ? "장비" : src); e.put("name", name); e.put("qty", 1);
+            l.addFirst(e);
+            while (l.size() > RECENT_MAX) l.removeLast();
+        }
+        Session s = SESSIONS.get(user);
+        if (s == null) return;
+        synchronized (s) {
+            if (s.why != null) return;
+            add(s, ev(now, "drop", "장비 획득", trim(text == null ? name : text, MSG_MAX), null));
+        }
+    }
+
     /** 최근 획득/구매(새것부터). */
     public static List<HashMap<String, Object>> recent(String user) {
         java.util.LinkedList<HashMap<String, Object>> l = user == null ? null : RECENT.get(user);
@@ -209,7 +229,7 @@ public class S5MineSessionLog {
                 int lv = levelOf(out);
                 if (lv > 0) s.killRun.lv = lv;
                 merge(s.killRun, ore);
-                if (out != null && out.get("dropName") != null) { // [2026-10-29] "무기 얻으면 로그에 뜨지?" -- 처치 묶음과 따로 한 줄(관리자 로그엔 등급 이름도)
+                if (out != null && out.get("dropName") != null && !Boolean.TRUE.equals(out.get("dropLogged"))) { // [2026-12-10] dropLogged = mineGearGrant가 이미 gear()로 남김 // [2026-10-29] "무기 얻으면 로그에 뜨지?" -- 처치 묶음과 따로 한 줄(관리자 로그엔 등급 이름도)
                     Object g = out.get("dropGrade"), sh = out.get("dropShard");
                     String gn = g instanceof Integer && (Integer) g >= 0 && (Integer) g < GRADE_NAMES.length ? GRADE_NAMES[(Integer) g] : "?";
                     add(s, ev(now, "drop", "무기 드랍", out.get("dropName") + " (" + gn + ")" + (sh != null ? " -- 이미 있어 분해: " + out.get("dropShardName") + " +" + sh : ""), null));
