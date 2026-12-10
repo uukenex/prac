@@ -7507,7 +7507,12 @@ var TowerMine = (function () {
     if (n.kind === 'mgsmith') { setAuto(false); mgInv = null; openSmith(n, 'mgsmith'); tokenGo('list'); return; } // [2026-11-23] 햇빛 대장장이
     if (n.kind === 'fishshop') { setAuto(false); fishShop = null; openSmith(n, 'fishshop'); fishShopGo('fishshop'); return; } // [2026-11-23] 낚시 용품 상인
     if (n.kind === 'smuggler') { setAuto(false); smug = null; openSmith(n, 'smuggler'); smugGo('smug'); return; } // [2026-12-09] 해적 밀수상
-    if (n.kind === 'awkfix') { setAuto(false); openSmith(n, 'awkfix'); return; } // [2026-12-10] 불바다 수리공
+    if (n.kind === 'awkfix') { // [2026-12-10] 불바다 수리공
+      setAuto(false); openSmith(n, 'awkfix');
+      // [2026-12-10] "배가 부서져 체력 0인데 멀쩡하다고 나온다" -- 창이 화면을 처음 열 때 받아 둔 수리 정보(boatFix · boatMats, 그땐 멀쩡)를 썼다. 열 때 새로 받는다.
+      api('/api/tower-mine').then(function (s2) { if (s2 && !s2.error && s2.archi && st) { st.archi = s2.archi; if (s2.ores) st.ores = s2.ores; } if (smithOpen && smithView === 'awkfix') renderSmith(smithNpc); }).catch(function () { });
+      return;
+    }
     if (n.kind === 'wbsmith') { setAuto(false); wbCraft = null; openSmith(n, 'wbcraft'); wbCraftGo('wbcraft'); return; } // [2026-12-10] 월드보스 장비 공방장
     if (n.kind === 'shipwright') { setAuto(false); openSmith(n, 'shipyard'); return; } // [2026-11-24] 조선공(화포선)
     if (n.kind === 'mithrilsq') { // [2026-11-30] 광산지기 다람쥐(미스릴 광산)
@@ -10024,7 +10029,7 @@ var TowerMine = (function () {
     if (smithView === 'mgsmith') { el.smith.innerHTML = mgsmithHtml(n); return; } // [2026-11-23] 햇빛 대장장이
     if (smithView === 'smuggler') { el.smith.innerHTML = smugHtml(n); return; } // [2026-12-09] 해적 밀수상
     if (smithView === 'wbcraft') { el.smith.innerHTML = wbCraftHtml(n); return; }
-    if (smithView === 'awkfix') { var fa = st.archi || {}, fhp = fa.boatHp || 0, fmx = fa.boatHpMax || 1; el.smith.innerHTML = npcHead('🔨 ' + n.name, false) + talkBlock(n, n.line) + '<div class="mine-smith-say">' + (fa.boat ? '⛵ 1인용 배 · 체력 ' + fmtN(fhp) + ' / ' + fmtN(fmx) + '<span class="mine-bar hp" style="margin-top:4px"><i style="width:' + Math.round(fhp * 100 / fmx) + '%;background:#4fc3f7"></i></span>' : '⛵ 1인용 배가 없어요 -- 불바다에선 빌린 나룻배로 싸워요(부서지지 않아요).') + '</div>' + (fa.boat && fa.boatFix > 0 ? boatFixHtml(fa) : fa.boat ? '<div class="mine-smith-say">배는 멀쩡해요.</div>' : ''); return; } // [2026-12-10] 불바다 수리공 // [2026-12-10] 월드보스 장비 공방장
+    if (smithView === 'awkfix') { var fa = st.archi || {}, fhp = fa.boatHp || 0, fmx = fa.boatHpMax || 1; el.smith.innerHTML = npcHead('🔨 ' + n.name, false) + talkBlock(n, n.line) + '<div class="mine-smith-say">' + (fa.boat ? '⛵ 1인용 배 · 체력 ' + fmtN(fhp) + ' / ' + fmtN(fmx) + '<span class="mine-bar hp" style="margin-top:4px"><i style="width:' + Math.round(fhp * 100 / fmx) + '%;background:#4fc3f7"></i></span>' : '⛵ 1인용 배가 없어요 -- 불바다에선 빌린 나룻배로 싸워요(부서지지 않아요).') + '</div>' + (fa.boat && fhp < fmx ? boatFixHtml(fa) : fa.boat ? '<div class="mine-smith-say">배는 멀쩡해요.</div>' : ''); return; } // [2026-12-10] 불바다 수리공 // [2026-12-10] 월드보스 장비 공방장
     if (smithView === 'fishshop') { el.smith.innerHTML = fishShopHtml(n); return; } // [2026-11-23] 낚시 용품 상인
     if (smithView === 'cook') { el.smith.innerHTML = cookHtml(); return; } // [2026-12-08] 물고기 요리
     if (smithView === 'shipyard') { el.smith.innerHTML = shipyardHtml(n); return; } // [2026-11-24] 조선공
