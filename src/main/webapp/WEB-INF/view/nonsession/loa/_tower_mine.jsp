@@ -5272,6 +5272,7 @@ var TowerMine = (function () {
   function cellAt(x, y) { return map && x >= 0 && y >= 0 && x < map.w && y < map.h ? map.rows[y].charAt(x) : '^'; }
   function walk(x, y) {
     var c = cellAt(x, y);
+    if (awkSeaAt(x, y) && !awkSeaAt(P.x, P.y) && st && st.archi && st.archi.boat && (st.archi.boatHp | 0) <= 0) { var tb = Date.now(); if (tb - awkNoBoatT > 2500) { awkNoBoatT = tb; msg('⛵ 배가 부서져서 불바다에 들어갈 수 없어요. 서문 앞 불바다 수리공에게 고쳐요.', 2600); } return false; } // [2026-12-10] "배 체력 0이면 불바다에 못 들어가게"
     if (c === 'N' && (nbEvac() || npcGone(npcAt[x + ',' + y]))) return !mobOcc[x + ',' + y]; // [2026-12-10] 불바다가 아닐 때 수리공 자리 // [2026-12-02] 대피한 NPC 자리는 빈 땅(지나간다)
     if (st && st.look && st.look.shoesCode === 'SHOE_GM') return !!map && x >= 0 && y >= 0 && x < map.w && y < map.h && (PORTALS.indexOf(c) < 0 || c === 'X') && c !== 'N'; /* [2026-11-18] "워프 포인트 근처를 밟는 순간 창이 뜬다" -- 바람의 신은 X(문 칸)를 못 지나가 부딪힐 때마다 창이 열렸다 -> X는 지나간다(멈춰 서서/공격 버튼으로 연다) */ // [2026-10-28] 바람의 신(운영자) -- 장애물/몬스터 통과, NPC/포탈 칸에선 멈춘다(말 걸기/들어가기)
     if (mobOcc[x + ',' + y]) return false; // [2026-10-24] 몬스터가 있는 칸은 못 지나간다
@@ -7295,6 +7296,7 @@ var TowerMine = (function () {
     var w = wbInfo, tn = nowSrv();
     if (w && w.down && w.down > wbDownUntil) { wbDownUntil = w.down; wbDownShow(); }
     if (!w || !map || tn >= w.end) { wbBar.style.display = 'none'; wbBarOpen = false; if (!noteQ && noteBtn) noteBtn.style.display = 'none'; return; }
+    if (map.id === (w.map || 'castle')) { wbBar.style.display = 'none'; wbBarOpen = false; noteQ = null; if (noteBtn) noteBtn.style.display = 'none'; return; } // [2026-12-10] "월드보스 맵에선 종 모양 알림 안 나오게"
     // [2026-11-20] "심연의 거룡이 나와 있을 때도 오른쪽 알림 버튼을 눌러야만 나오게, 너무 불편해" -- 띠는 🔔를 눌렀을 때만(누를 때마다 열고 닫기), 그동안 🔔는 늘 보인다(새 알림 없으면 반짝이지 않게)
     noteBtnMake();
     noteBtn.style.display = '';
@@ -7317,6 +7319,7 @@ var TowerMine = (function () {
   function noteBtnMake() { if (!noteBtn && el.ov) { noteBtn = document.createElement('button'); noteBtn.type = 'button'; noteBtn.className = 'mine-note-btn'; noteBtn.setAttribute('aria-label', '알림'); noteBtn.textContent = '🔔'; noteBtn.onclick = noteOpen; el.ov.appendChild(noteBtn); } }
   function wbAlert(title, sub, join) {
     if (!el.ov) return;
+    if (wbInfo && map && map.id === (wbInfo.map || 'castle')) { killFeed(title + ' -- ' + sub, '#d8a8ff'); return; } // [2026-12-10] 월드보스 맵에선 🔔 없이
     noteQ = { title: title, sub: sub, join: join, at: Date.now() };
     noteBtnMake();
     noteBtn.style.display = '';
@@ -7474,6 +7477,7 @@ var TowerMine = (function () {
   /** NPC에게 말 걸기 -- 머리 위 말풍선 + 대장장이면 강화 창. */
   /** [2026-12-02] 몰락한 용병왕이 지금 이 맵에 있으면 NPC들이 대피(대화/거래 멈춤). */
   function nbEvac() { return !!(typeof nbDk !== 'undefined' && nbDk && nbDk.on && map && map.id === nbDk.host); }
+  var awkNoBoatT = 0;
   function npcGone(n) { return !!(n && n.kind === 'awkfix' && !wbAwk()); } // [2026-12-10] "불바다 수리공은 평소엔 안 보이다가 불바다일 때만" -- 대피한 NPC처럼 빈 자리(그림 · 이름 · 미니맵 · 말 걸기 없음)
   function talk(n, now) {
     if (!n || npcGone(n)) return; // [2026-12-10] 불바다가 아닐 때 수리공
@@ -10029,7 +10033,7 @@ var TowerMine = (function () {
     if (smithView === 'mgsmith') { el.smith.innerHTML = mgsmithHtml(n); return; } // [2026-11-23] 햇빛 대장장이
     if (smithView === 'smuggler') { el.smith.innerHTML = smugHtml(n); return; } // [2026-12-09] 해적 밀수상
     if (smithView === 'wbcraft') { el.smith.innerHTML = wbCraftHtml(n); return; }
-    if (smithView === 'awkfix') { var fa = st.archi || {}, fhp = fa.boatHp || 0, fmx = fa.boatHpMax || 1; el.smith.innerHTML = npcHead('🔨 ' + n.name, false) + talkBlock(n, n.line) + '<div class="mine-smith-say">' + (fa.boat ? '⛵ 1인용 배 · 체력 ' + fmtN(fhp) + ' / ' + fmtN(fmx) + '<span class="mine-bar hp" style="margin-top:4px"><i style="width:' + Math.round(fhp * 100 / fmx) + '%;background:#4fc3f7"></i></span>' : '⛵ 1인용 배가 없어요 -- 불바다에선 빌린 나룻배로 싸워요(부서지지 않아요).') + '</div>' + (fa.boat && fhp < fmx ? boatFixHtml(fa) : fa.boat ? '<div class="mine-smith-say">배는 멀쩡해요.</div>' : ''); return; } // [2026-12-10] 불바다 수리공 // [2026-12-10] 월드보스 장비 공방장
+    if (smithView === 'awkfix') { var fa = st.archi || {}, fhp = fa.boatHp || 0, fmx = fa.boatHpMax || 1; el.smith.innerHTML = npcHead('🔨 ' + n.name, false) + talkBlock(n, n.line) + '<div class="mine-smith-say">' + (fa.boat ? '⛵ 1인용 배 · 체력 ' + fmtN(fhp) + ' / ' + fmtN(fmx) + '<span class="mine-bar hp" style="margin-top:4px"><i style="width:' + Math.round(fhp * 100 / fmx) + '%;background:#4fc3f7"></i></span>' : '⛵ 1인용 배가 없어요 -- 불바다에선 빌린 나룻배로 싸워요(부서지지 않아요).') + '</div>' + (fa.boat && fhp < fmx ? '<div class="mine-smith-row"><span class="nm">🔨 전체 수리 <small>불바다 수리공은 공짜로 말끔히 고쳐 줘요</small></span><button type="button" onclick="TowerMine.boatFix(\'FREE\', 1)">무료 수리</button></div>' : fa.boat ? '<div class="mine-smith-say">배는 멀쩡해요.</div>' : ''); return; } // [2026-12-10] 불바다 수리공 // [2026-12-10] 월드보스 장비 공방장
     if (smithView === 'fishshop') { el.smith.innerHTML = fishShopHtml(n); return; } // [2026-11-23] 낚시 용품 상인
     if (smithView === 'cook') { el.smith.innerHTML = cookHtml(); return; } // [2026-12-08] 물고기 요리
     if (smithView === 'shipyard') { el.smith.innerHTML = shipyardHtml(n); return; } // [2026-11-24] 조선공

@@ -1478,7 +1478,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         out.put("mobs", list);
         if (S5MineMap.WESTROAD.equals(map.id) && mineThunderOn(now)) out.put("hideUntil", mineThunderUntil);
-        if (mineNpcEvac(map.id)) out.put("dkHide", now + 5_000L); // [2026-12-02] 용병왕이 있는 맵 -- 일반 몬스터(보스·소환 몬스터 제외)는 화면에서 지운다(줄을 보내지 않고 시각만) // [2026-11-05] 천둥 황소 -- 이때까지 마물(보스 제외)은 없음
+        if (mineNpcEvac(map.id) || mineWbFightMap(map, now)) out.put("dkHide", now + 5_000L); // [2026-12-10] 월드보스 싸움 동안 동쪽 성곽도 // [2026-12-02] 용병왕이 있는 맵 -- 일반 몬스터(보스·소환 몬스터 제외)는 화면에서 지운다(줄을 보내지 않고 시각만) // [2026-11-05] 천둥 황소 -- 이때까지 마물(보스 제외)은 없음
         if (S5MineMap.WESTROAD.equals(map.id)) { mineThunderLoad(); out.put("thunderKills", mineThunderKills); out.put("thunderNeed", MINE_THUNDER_NEED); } // [2026-11-06] 절반부터 화면에 전기(점점 세게)
         return out;
     }
@@ -1616,7 +1616,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static int mineThunderKills = 0;
     static boolean mineThunderOn(long now) { return now < mineThunderUntil && !mineThunderKilled; }
     /** 황소가 나와 있는 동안 마물의 숲 입구 마물(보스 제외)은 없는 것으로 본다. */
-    static boolean mineHidden(S5MineMap map, S5MineMobs.Type t, long now) { return (S5MineMap.WESTROAD.equals(map.id) && !t.boss && mineThunderOn(now)) || (!t.boss && !t.minion && mineNpcEvac(map.id)); } // [2026-12-02] "용병왕 출현 지역은 NPC처럼 일반 몬스터도 일시적으로 사라지고 안 나오게"
+    static boolean mineHidden(S5MineMap map, S5MineMobs.Type t, long now) { return (S5MineMap.WESTROAD.equals(map.id) && !t.boss && mineThunderOn(now)) || (!t.boss && !t.minion && mineNpcEvac(map.id)) || (!t.boss && !t.minion && mineWbFightMap(map, now)); }
+    /** [2026-12-10] "월드보스 전투 중에 잡몹이 나와, 없애줘" -- 월드보스(거룡 · 베히모스 · 각성 거룡)가 나와 있는 동안 동쪽 성곽의 일반 몬스터는 숨는다(불새 같은 소환 몬스터는 그대로). */
+    static boolean mineWbFightMap(S5MineMap map, long now) { return map != null && S5MineMap.CASTLE.equals(map.id) && MINE_WB.start > 0 && mineWbOn(now); } // [2026-12-02] "용병왕 출현 지역은 NPC처럼 일반 몬스터도 일시적으로 사라지고 안 나오게"
 
     void mineThunderKill(S5MineMap map, S5MineMobs.Type t, long now) {
         mineDkMinionKill(t); // [2026-12-01] 언데드 용병 15마리마다 용병왕 보호막 -20%
@@ -8464,7 +8466,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         java.util.Set<String> bossHitters = null;
         synchronized (s) {
             if (s.deadUntil > now) { out.put("message", "이미 쓰러진 " + type.name + "이에요."); out.put("mobDeadUntil", s.deadUntil); return out; }
-            if (mineHidden(map, type, now) || (mob.type == S5MineMobs.THUNDER_BOSS_TYPE && mineBossDead(mob.type))) { out.put("message", "⚡ 마물이 숲 속으로 사라졌어요."); out.put("mobDeadUntil", Math.max(now + 3_000L, mineThunderUntil)); return out; } // [2026-11-05] 숨은 마물 / 나오지 않은 천둥 황소
+            if (mineHidden(map, type, now) || (mob.type == S5MineMobs.THUNDER_BOSS_TYPE && mineBossDead(mob.type))) { out.put("message", S5MineMap.CASTLE.equals(map.id) ? "🐉 월드보스가 나타나 몬스터들이 모두 숨었어요." : "⚡ 마물이 숲 속으로 사라졌어요."); out.put("mobDeadUntil", Math.max(now + 3_000L, mineThunderUntil)); return out; } // [2026-11-05] 숨은 마물 / 나오지 않은 천둥 황소
             if (s.deadUntil > 0) s.respawn(mobMax); // 다시 나타남
             int[] harpyAt = mob.type == S5MineMobs.HARPY_BOSS_TYPE ? mineHarpyNow(map, now) : null; // [2026-11-08] 하피 -- 지금 자리로
             if (harpyAt != null) { s.fx = harpyAt[0]; s.fy = harpyAt[1]; s.frozenUntil = Math.max(s.frozenUntil, now + MINE_MOB_FREEZE_MS); }
@@ -16707,6 +16709,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (items.getOrDefault(S5MineMap.BOAT_ITEM, 0) < 1) return mineGearResult(userName, false, "⛵ 고칠 배가 없어요.");
         long[] bh = mineBoatHpU(userName, items);
         if (bh[0] >= bh[1]) return mineGearResult(userName, false, "⛵ 배는 멀쩡해요.");
+        if (S5MineMap.CASTLE.equals(at)) { // [2026-12-10] "불바다 수리공은 전체 수리를 무료로"
+            MINE_BOAT_BUF.remove(userName);
+            dao.upsertMineItem(userName, MINE_ITEM_BOAT_DMG, 0);
+            HashMap<String, Object> fo = mineGearResult(userName, true, "🔨 불바다 수리공이 배를 말끔히 고쳐 줬어요! (무료) 배 체력 " + String.format("%,d", bh[1]) + " / " + String.format("%,d", bh[1]));
+            fo.put("ores", mineOreList(userName));
+            return fo;
+        }
         int pct = mineBoatMatPct(code);
         if (pct <= 0) return mineGearResult(userName, false, "⛵ 그 재료로는 배를 고칠 수 없어요. (바다 보석 또는 나무)");
         int need = mineBoatMatNeed(bh, pct), use = Math.max(1, Math.min(n, need)), haveN = mineOreHave(userName).getOrDefault(code, 0);
