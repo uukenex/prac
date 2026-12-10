@@ -5930,7 +5930,7 @@ var TowerMine = (function () {
           + (bh.killed ? '✅ 처치 -- <b>' + (bh.killedAt ? wbWhen(bh.killedAt) : '시각 기록 없음') + '</b>' : (bh.hp < bh.max ? '⚔️ 남은 체력 ' + bpct + '%' : '💤 아직 아무도 상처 내지 못함') + (k[0] === 'prev' ? ' -- 쓰러뜨리지 못함' : ''));
         h += '<div class="mine-bar hp" style="display:block;width:100%;margin:4px 0"><i style="width:' + (bh.killed ? 0 : Math.min(100, bpct)) + '%;background:#2f8fd8"></i></div>';
         if (!bps.length) h += '<small>함께 싸운 사람이 아직 없어요.</small>';
-        if (bh.killed) h += '<div style="margin:4px 0"><small>☀️ 처치 보상 -- 광산의 모두에게 햇빛석 1개</small></div>'; // [2026-11-26]
+        if (bh.killed) h += '<div style="margin:4px 0"><small>☀️ 처치 보상 -- 최근 3일 안에 광산에 온 모두에게 햇빛석 1개</small></div>'; // [2026-11-26] [2026-12-10] 최근 3일
         bps.forEach(function (p, i) { // [2026-11-26] "베히모스 보상 내역 -- 이번 주기에 얻은 전체": 햇빛석(10%마다 + 처치), 장비, 용병 장비
           var rwl = p.sun > 0 ? '☀️ 햇빛석 ' + p.sun + '개' : p.sun === 0 ? '☀️ 햇빛석은 안 나옴' : bh.killed ? '☀️ 햇빛석 (10%마다 받은 것은 기록 전)' : '';
           if (p.gear && p.gear.length) rwl += (rwl ? ' · ' : '') + '🗡️ 신화 ' + p.gear.map(escAttr).join(', ');

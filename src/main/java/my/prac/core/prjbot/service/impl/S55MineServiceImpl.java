@@ -2974,8 +2974,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (!own) return;
         java.util.LinkedHashMap<String, java.util.LinkedHashMap<String, Integer>> b = MINE_WB_BAG.get();
         MINE_WB_BAG.remove();
-        if (b == null) return;
+        if (b == null) { mineWbAlertFlush(); return; }
         try { mineWbMailAlert(title, b); } catch (Exception ignore) { } // [2026-12-08]
+        try { mineWbBagSend0(b, title, body); } finally { mineWbAlertFlush(); } // [2026-12-10] 처치 알림과 우편 알림을 한 통으로
+    }
+    void mineWbBagSend0(java.util.LinkedHashMap<String, java.util.LinkedHashMap<String, Integer>> b, String title, String body) {
         for (Map.Entry<String, java.util.LinkedHashMap<String, Integer>> e : b.entrySet()) {
             String u = e.getKey();
             if (e.getValue().isEmpty()) continue;
@@ -3008,7 +3011,19 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             List<String> who = g.getValue();
             body.append(body.length() > 0 ? "\n" : "").append(who.size() > 5 ? String.join(", ", who.subList(0, 5)) + " 외 " + (who.size() - 5) + "명" : String.join(", ", who)).append(" -- ").append(g.getKey());
         }
-        my.prac.core.util.S55AdminPush.notify("📮 " + title + " 우편 보냄", body.toString());
+        // [2026-12-10] "우편 보낼 때 각각 말고 한 개의 알림으로" -- 우편마다(구간 · 처치 · 늦게 받은 몫) 바로 보내던 관리자 알림을 모아 두었다가,
+        //  월드보스가 쓰러질 때 처치 알림과 함께 한 통으로 보낸다(mineWbAlertFlush). 쌓아 두는 건 메모리에만(서버를 다시 켜면 그동안 몫은 알림 없이 사라진다 -- 우편은 그대로).
+        synchronized (MINE_WB_ALERT_PEND) { if (MINE_WB_ALERT_PEND.size() < 40) MINE_WB_ALERT_PEND.add("📮 " + title + "\n" + body); }
+    }
+    static final List<String> MINE_WB_ALERT_PEND = new ArrayList<>();
+    static String MINE_WB_KILL_LINE = null; // 처치 알림 한 줄(보낼 때까지)
+    /** 처치 알림이 있으면 쌓인 우편 알림과 함께 한 통으로 보낸다. */
+    void mineWbAlertFlush() {
+        String kill; List<String> l;
+        synchronized (MINE_WB_ALERT_PEND) { kill = MINE_WB_KILL_LINE; if (kill == null) return; MINE_WB_KILL_LINE = null; l = new ArrayList<>(MINE_WB_ALERT_PEND); MINE_WB_ALERT_PEND.clear(); }
+        String body = kill + (l.isEmpty() ? "" : "\n\n" + String.join("\n\n", l));
+        if (body.length() > 3000) body = body.substring(0, 2990) + "\n...";
+        try { my.prac.core.util.S55AdminPush.notify("🐉 월드보스 처치 · 우편 보냄", body); } catch (Exception ignore) { }
     }
     static boolean mineBhGearCode(String code) { return MINE_ITEM_BH_TREMOR.equals(code) || MINE_ITEM_BH_PEARL.equals(code) || MINE_ITEM_BH_ORB.equals(code) || MINE_ITEM_BH_ARMOR.equals(code); } // [2026-12-09]
     static boolean mineWbGearCode(String code) { return mineWeaponOf(code) != null || mineArmorOf(code) != null || MINE_ITEM_BH_PEARL.equals(code) || MINE_ITEM_BH_ORB.equals(code); }
@@ -3451,6 +3466,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             mineWbHalf(u, true);
         } catch (Exception e) { MINE_BH_COM_GIVEN.remove(u + "|" + cyc); }
     }
+    static final long MINE_WB_RECENT3D_MS = 3L * 24 * 3600_000L; // [2026-12-10] 베히모스 처치 햇빛석 -- 최근 3일 안에 광산에 온 사람만
     /** [2026-12-09] 이번 맵 주기(2일)에 광산에 들어온 적 있는 사람 -- 마지막 위치 저장 시각(POS_AT_MS)이 주기 시작 뒤(랭킹 제외 관리자도 포함, 관리자 거르기는 받는 쪽에서). */
     List<String> mineCycleVisitors(long now) {
         List<String> l = new ArrayList<>();
@@ -3676,15 +3692,17 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     /** [2026-11-23] 베히모스 처치 -- 광산에 들어온 적이 있는 모두(광산 유저 행이 있는 사람)에게 햇빛석 1개(접속해 있지 않아도 바로 넣는다). */
     /** [2026-11-24] 관리자 알림 -- 월드보스(거룡/베히모스)가 쓰러지면 바로(마지막 일격, 함께 싸운 수). 시간별 정리 알림은 껐다(S55AdminPush.DIGEST_ON). */
-    void mineWbAlert(String boss, String lastHit, int fighters) {
-        try { my.prac.core.util.S55AdminPush.notify("🐉 월드보스 처치", boss + " -- 마지막 일격 " + mineNick(lastHit) + ", 함께 싸운 " + Math.max(1, fighters) + "명"); } catch (Exception ignore) { }
+    void mineWbAlert(String boss, String lastHit, int fighters) { // [2026-12-10] 바로 보내지 않고 처치 보상 우편을 보낸 뒤 함께(mineWbAlertFlush)
+        String line = boss + " -- 마지막 일격 " + mineNick(lastHit) + ", 함께 싸운 " + Math.max(1, fighters) + "명";
+        synchronized (MINE_WB_ALERT_PEND) { MINE_WB_KILL_LINE = line; }
     }
     void mineBhFinish(long now) { boolean own = mineWbBagOpen(); try { mineBhFinish0(now); } finally { mineWbBagSend(own, "☀️ " + MINE_BH_NAME + " 처치 보상", "하늘고래가 쓰러지며 쏟아진 햇빛이에요."); } } // [2026-11-27] 우편으로
     void mineBhFinish0(long now) {
         MINE_WB_DOWN.clear();
         java.util.Set<String> all = new java.util.LinkedHashSet<>();
         if (MINE_WB_POOL.test) { for (String u : MINE_BH_SHARE.keySet()) if (isMineAdmin(u)) all.add(u); }
-        else try { for (HashMap<String, Object> r : dao.selectAllMineUsers()) { String u = strVal(r.get("USER_NAME"), "").trim(); if (u.length() > 1) all.add(u); } }
+        // [2026-12-10] "처치 보상도 최근 접속 3일 유저만" -- 광산 마지막 위치 저장 시각(POS_AT_MS)이 3일 안인 사람만(예전: 광산 유저 행이 있는 모두)
+        else try { for (HashMap<String, Object> r : dao.selectAllMineUsers()) { String u = strVal(r.get("USER_NAME"), "").trim(); if (u.length() > 1 && now - longOf(r.get("POS_AT_MS"), 0L) <= MINE_WB_RECENT3D_MS) all.add(u); } }
         catch (Exception e) { System.out.println("[광산] 베히모스 보상 대상 읽기 실패: " + e.getMessage()); }
         int n = 0;
         for (String u : all) {
