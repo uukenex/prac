@@ -569,6 +569,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         sc = java.util.stream.Stream.concat(java.util.Arrays.stream(sc), java.util.Arrays.stream(S5MineMap.ARMOR_SHARD_CODES)).toArray(String[]::new); // [2026-11-06] 갑옷 조각
         sc = java.util.stream.Stream.concat(java.util.Arrays.stream(sc), java.util.stream.Stream.of(S5MineMap.GALAXY_CODE, S5MineMap.TOWER_TOKEN_CODE, S5MineMap.DUSK_SEAL_CODE, S5MineMap.DAWN_SEAL_CODE, S5MineMap.DEMON_ORE_CODE, S5MineMap.DOOM_SHARD_CODE, S5MineMap.LIGHT_HEART_CODE, S5MineMap.DARK_HEART_CODE, S5MineMap.JUDGE_TOKEN_CODE, S5MineMap.MANA_STONE_CODE, S5MineMap.WATER_HEART_CODE, S5MineMap.WP_KIT_CODE, S5MineMap.WOOD_CODE, S5MineMap.PRIMAL_GEM_CODE, S5MineMap.SUN_STONE_CODE, S5MineMap.SQ_MEDAL_CODE, S5MineMap.SQ_MEDAL_R_CODE, S5MineMap.SUPERNOVA_CODE, S5MineMap.BH_SCALE_CODE /* [2026-12-07] */, S5MineMap.PEARL_SHARD_CODE /* [2026-12-07] 여의주 조각 */, S5MineMap.RELIC_CODE /* [2026-12-07] 고대 유물 */, S5MineMap.PIRATE_COIN_CODE /* [2026-12-08] 해적의 금화 */, S5MineMap.SHIP_PART_CODE, S5MineMap.SHIP_SCOPE_CODE, S5MineMap.SHIP_PLANK_CODE /* [2026-12-08] 화포선 강화 재료 */, S5MineMap.TRUE_DARK_HEART_CODE, S5MineMap.TRUE_ICE_HEART_CODE, S5MineMap.TRUE_VOLCANO_HEART_CODE)).toArray(String[]::new); /* [2026-12-06] 진 심장 */ /* [2026-12-01] 초신성 조각 */ // [2026-11-23] 햇빛석 // [2026-11-18] 어둠의 심장, 심판의 증표 // [2026-11-06] 은하수 조각, [2026-11-15] 탑의 증표, [2026-11-17] 인장 둘 / 악마의 광석 조각 / 종말의 파편
         sc = java.util.stream.Stream.concat(java.util.Arrays.stream(sc), java.util.Arrays.stream(S5MineMap.WB_PIECE_CODES)).toArray(String[]::new); // [2026-12-10] 월드보스 장비 조각(부위별)
+        sc = java.util.stream.Stream.concat(java.util.Arrays.stream(sc), java.util.Arrays.stream(S5MineMap.TWB_PIECE_CODES)).toArray(String[]::new); // [2026-12-10] 진 월드보스 장비 조각
         { // [2026-10-28] 괴 / 세공된 보석
             List<String> scl = new ArrayList<>(java.util.Arrays.asList(sc));
             scl.addAll(java.util.Arrays.asList(S5MineMap.BAR_CODES));
@@ -1094,7 +1095,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final double MINE_RB_ATK_BONUS = 0.5;
     /** [2026-11-27] 월드보스 무기(거룡의 이빨 / 베히모스의 전율) -- 피해 증가 +15%(다른 공격력 증가와 곱연산). */
     static final int MINE_WB_WEAPON_DMG_PCT = 15;
-    static double mineWbDmgMul(Map<String, Integer> items) { MineWeapon w = items == null ? null : mineWeaponOn(items); return w != null && (MINE_ITEM_WYRM_TOOTH.equals(w.code) || MINE_ITEM_BH_TREMOR.equals(w.code)) ? 1 + MINE_WB_WEAPON_DMG_PCT / 100.0 * mineWbrUniq(items, w.code) : 1; } // [2026-12-06] 재련
+    static double mineWbDmgMul(Map<String, Integer> items) { return 1 + MINE_WB_WEAPON_DMG_PCT / 100.0 * (mineWbU(items, MINE_ITEM_WYRM_TOOTH) + mineWbU(items, MINE_ITEM_BH_TREMOR)); } // [2026-12-06] 재련 // [2026-12-10] 진 장비 · 조화 각인(75%)
     /** [2026-10-28] "1환생당 경험치 필요량 5배에서 2배로" -- 필요 경험치 x MINE_RB_EXP_MUL^rb. */
     static final double MINE_RB_EXP_MUL = 2;
     // [2026-11-08] 진환생 -- "80레벨부터 필요 경험치 5배(비공개)", "필요량은 컬럼을 늘리기보다 들어오는 경험치 감소로, 플레이어한테는 그대로 들어오는 것처럼".
@@ -3055,13 +3056,14 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         try { my.prac.core.util.S55AdminPush.notify("🐉 월드보스 처치 · 우편 보냄", body); } catch (Exception ignore) { }
     }
     static boolean mineBhGearCode(String code) { return MINE_ITEM_BH_TREMOR.equals(code) || MINE_ITEM_BH_PEARL.equals(code) || MINE_ITEM_BH_ORB.equals(code) || MINE_ITEM_BH_ARMOR.equals(code); } // [2026-12-09]
-    static boolean mineWbGearCode(String code) { return mineWeaponOf(code) != null || mineArmorOf(code) != null || MINE_ITEM_BH_PEARL.equals(code) || MINE_ITEM_BH_ORB.equals(code); }
+    static boolean mineWbGearCode(String code) { return mineWeaponOf(code) != null || mineArmorOf(code) != null || MINE_ITEM_BH_PEARL.equals(code) || MINE_ITEM_BH_ORB.equals(code) || MINE_TWB_PEARL.equals(code) || MINE_TWB_ORB.equals(code); }
     /** 우편 아이템 이름(장비 코드도). */
     static String mineMailItemName(String code) {
         MineWeapon w = mineWeaponOf(code); if (w == null) w = mineArmorOf(code);
         if (w != null) return "신화 " + w.name;
         if (MINE_ITEM_BH_PEARL.equals(code)) return "베히모스의 진주목걸이";
         if (MINE_ITEM_BH_ORB.equals(code)) return "베히모스의 수정구슬";
+        if (mineTwbCode(code)) return MINE_TWB_NAMES[mineTwbIdx(code)]; // [2026-12-10]
         if (MINE_ITEM_WYRM_RING.equals(code)) return "용의 반지 Lv.1";
         if (code.startsWith("MG_")) { String[] p = code.split("_"); if (p.length == 3 && p[1].length() == 2) try { return mgName(p[1].substring(0, 1), p[1].charAt(1) - '0', Integer.parseInt(p[2])); } catch (Exception ignore) { } }
         return mineCodeName(code);
@@ -3069,7 +3071,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static int mineMailItemGrade(String code) { return mineWbGearCode(code) || MINE_ITEM_WYRM_RING.equals(code) || code.startsWith("MG_") ? S5MineMap.GALAXY_GRADE : mineCodeGrade(code); }
     /** 우편 아이템을 실제로 넣는다 -- 장비는 월드보스 장비 넣기(mineWbGearGrant), 용병 장비는 개수 +, 용의 반지는 이미 있으면 은하수 조각, 나머지는 재료. 장비면 안내 문구. */
     String mineMailGive(String u, String code, int q) {
-        if (mineWbGearCode(code)) { String last = null; for (int i = 0; i < q; i++) last = mineWbGearGrant(u, code, MINE_ITEM_WYRM_TOOTH.equals(code) || MINE_ITEM_WYRM_SKIN.equals(code) ? MINE_WB_NAME : MINE_BH_NAME, mineItems(u)); return last; }
+        if (mineWbGearCode(code)) { String last = null; for (int i = 0; i < q; i++) last = mineWbGearGrant(u, code, mineTwbCode(code) ? MINE_AWK_NAME : MINE_ITEM_WYRM_TOOTH.equals(code) || MINE_ITEM_WYRM_SKIN.equals(code) ? MINE_WB_NAME : MINE_BH_NAME, mineItems(u)); return last; }
         if (code.startsWith("MG_")) { dao.upsertMineItem(u, code, mineItems(u).getOrDefault(code, 0) + q); return null; }
         if (MINE_ITEM_WYRM_RING.equals(code)) {
             if (mineItems(u).getOrDefault(code, 0) > 0) { dao.addUserOre(u, S5MineMap.GALAXY_CODE, q); return "💍 용의 반지는 이미 있어서 " + S5MineMap.GALAXY_NAME + " " + q + "개로 받았어요."; }
@@ -3372,9 +3374,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (awk) MINE_AWK_SEG.add(userName); // [2026-12-10]
             else if (bh) MINE_BH_SEG.add(userName); // [2026-11-23] 이 10% 구간에 때렸다
             else MINE_WB_SEG.add(userName); // [2026-11-27] 거룡 30% 구간
-            if (awk && after > 0) { // [2026-12-10] 각성 거룡 -- 체력 50%가 깎이면 그 구간에 때린 사람에게 구간 보상
-                int ml = (int) Math.min(1, (max - after) * 2L / Math.max(1, max));
-                if (ml > p.mile) { p.mile = ml; mineWbPoolSave(now); List<String> seg = new ArrayList<>(MINE_AWK_SEG); MINE_AWK_SEG.clear(); MINE_AWK_SEG.add(userName); mineAwkMile(seg, now); }
+            if (awk && after > 0) { // [2026-12-10] 각성 거룡 -- 체력 5%가 깎일 때마다 그 구간에 때린 사람에게 구간 보상(사용자 "5% 구간마다")
+                int ml = (int) Math.min(19, (max - after) * 20L / Math.max(1, max));
+                if (ml > p.mile) { int nm = ml - p.mile; p.mile = ml; mineWbPoolSave(now); List<String> seg = new ArrayList<>(MINE_AWK_SEG); MINE_AWK_SEG.clear(); MINE_AWK_SEG.add(userName); mineAwkMile(seg, nm, ml, now); }
             }
             if (!bh && !awk && after > 0) { // [2026-11-27] 거룡 -- 체력이 30% / 60% / 90% 깎일 때 그 구간에 때린 사람에게 구간 보상(mineWbMile), 넷째는 처치
                 int ml = (int) Math.min(3, (max - after) * 10L / Math.max(1, max) / 3);
@@ -3396,10 +3398,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
             if (after <= 0 && !p.killed && awk) { // [2026-12-10] 각성 거룡 처치 -- 마지막 구간 + 처치 보상, 이번 주기는 끝
                 mineWbAlert(MINE_AWK_NAME, userName, MINE_AWK_SHARE.size());
-                p.killed = true; p.killedAt = now; p.mile = 2; st.killed = true; mineWbPoolSave(now);
+                int anm = Math.max(0, 20 - p.mile); p.killed = true; p.killedAt = now; p.mile = 20; st.killed = true; mineWbPoolSave(now);
                 List<String> seg = new ArrayList<>(MINE_AWK_SEG); MINE_AWK_SEG.clear();
                 boolean aown = mineWbBagOpen();
-                try { mineAwkMile(seg, now); mineAwkFinish(now); } finally { mineWbBagSend(aown, "🔥 " + MINE_AWK_NAME + " 처치 보상", "불바다 위에서 각성한 거룡을 함께 쓰러뜨린 보상이에요."); }
+                try { if (anm > 0) mineAwkMile(seg, anm, 20, now); mineAwkFinish(now); } finally { mineWbBagSend(aown, "🔥 " + MINE_AWK_NAME + " 처치 보상", "불바다 위에서 각성한 거룡을 함께 쓰러뜨린 보상이에요."); }
                 mineGossipAdd("용사들이 불바다가 된 동쪽 성곽에서 " + MINE_AWK_NAME + "을(를) 쓰러뜨렸대요!");
             }
             else if (after <= 0 && !p.killed) {
@@ -3509,20 +3511,26 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         MINE_AWK_SHARE_SAVED.put(userName, now);
         try { dao.upsertMineItem(userName, MINE_ITEM_AWS + p.cycle, mineWbShareInt(share)); } catch (Exception e) { /* 다음 저장 때 */ }
     }
-    /** [2026-12-10] 각성 거룡 구간 보상(체력 50% · 처치) -- 그 구간에 때린 사람마다: 별빛석 · 칠요석 · 햇빛석 + 용병 장비(★6 5% / ★7 3%). 우편으로(꾸러미). */
-    void mineAwkMile(List<String> seg, long now) { boolean own = mineWbBagOpen(); try { mineAwkMile0(seg, now); } finally { mineWbBagSend(own, "🔥 " + MINE_AWK_NAME + " 구간 보상 (체력 50%)", "각성한 거룡의 체력을 50% 깎은 구간에 함께 싸운 보상이에요."); } }
-    void mineAwkMile0(List<String> seg, long now) {
+    /** [2026-12-10] 각성 거룡 구간 보상(체력 5%마다 -- 사용자) -- 그 구간에 때린 사람마다 nm번: 진 월드보스 장비 조각 여섯 부위 0~1개씩. 우편으로(꾸러미). */
+    void mineAwkMile(List<String> seg, int nm, int ml, long now) { boolean own = mineWbBagOpen(); try { mineAwkMile0(seg, nm); } finally { mineWbBagSend(own, "🔥 " + MINE_AWK_NAME + " 구간 보상 (체력 " + ml * 5 + "% 깎음)", "각성한 거룡의 체력을 5% 깎은 구간에 함께 싸운 보상이에요."); } }
+    void mineAwkMile0(List<String> seg, int nm) {
         WbPool p = MINE_WB_POOL;
         for (String u : seg) {
             if (p.test && !isMineAdmin(u)) continue;
             try {
-                mineWbOre(u, S5MineMap.ORE_CODES[5], MINE_WB_STAR); mineWbOre(u, S5MineMap.SEVEN_STONE_CODE, MINE_WB_SEVEN); mineWbOre(u, S5MineMap.SUN_STONE_CODE, MINE_AWK_SUN);
-                MINE_SHRINE_REWARD_MSG.merge(u, "🔥 " + MINE_AWK_NAME + " 구간 보상! ⭐ 별빛석 " + MINE_WB_STAR + " · 칠요석 " + MINE_WB_SEVEN + " · ☀️ 햇빛석 " + MINE_AWK_SUN, (a, b) -> a + " / " + b);
-                if (!p.test) mineWbMercRoll(u, false); // 진 월드보스 장비 · 조각은 다음 작업(사용자 지시 -- 조화 합치기 시안 뒤)
+                mineTwbPieceRoll(u, nm, 1, "구간 보상");
             } catch (Exception e) { System.out.println("[광산] 각성 거룡 구간 보상 실패 " + u + ": " + e.getMessage()); }
         }
     }
-    /** [2026-12-10] 각성 거룡 처치 -- 이번 주기에 싸운 모두(저장된 몫 AWS_ 포함): 은하수 조각 1 + 햇빛석 MINE_AWK_KILL_SUN. */
+    /** [2026-12-10] 진 월드보스 장비 조각 -- n번, 여섯 부위마다 0~max개. */
+    void mineTwbPieceRoll(String u, int n, int max, String why) {
+        int[] q = new int[6];
+        for (int k = 0; k < Math.max(1, n); k++) for (int i = 0; i < 6; i++) q[i] += RND.nextInt(max + 1);
+        StringBuilder m = new StringBuilder();
+        for (int i = 0; i < 6; i++) if (q[i] > 0) { mineWbOre(u, S5MineMap.TWB_PIECE_CODES[i], q[i]); m.append(m.length() > 0 ? " · " : "").append(S5MineMap.TWB_PIECE_NAMES[i]).append(' ').append(q[i]); }
+        MINE_SHRINE_REWARD_MSG.merge(u, "🔥 " + MINE_AWK_NAME + " " + why + (m.length() > 0 ? "! 🧩 " + m + " (" + MINE_WB_PIECE_NEED + "개 모으면 왕도 공방장이 진 장비를)" : " -- 이번엔 조각이 나오지 않았어요"), (a, b) -> a + " / " + b);
+    }
+    /** [2026-12-10] 각성 거룡 처치 -- 이번 주기에 싸운 모두(저장된 몫 AWS_ 포함): 은하수 조각 1 + 햇빛석 MINE_AWK_KILL_SUN + 진 장비 조각 부위마다 0~5 + 진 장비(부위마다 MINE_WB_GEAR_PCT%). */
     void mineAwkFinish(long now) {
         WbPool p = MINE_WB_POOL;
         java.util.Set<String> fs = new java.util.LinkedHashSet<>(MINE_AWK_SHARE.keySet());
@@ -3532,6 +3540,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (p.test && !isMineAdmin(u)) continue;
             try {
                 mineWbOre(u, S5MineMap.GALAXY_CODE, 1); mineWbOre(u, S5MineMap.SUN_STONE_CODE, MINE_AWK_KILL_SUN);
+                mineTwbPieceRoll(u, 1, 5, "처치 보상");
+                if (!p.test) { double dm = mineWbDropMul(u); int pct = MINE_WB_GEAR_PCT * (isMineAdmin(u) ? 10 : 1);
+                    for (String tc : MINE_TWB_CODES) if (dm > 0 && RND.nextDouble() * 100 < pct * dm) { mineWbItem(u, tc, 1); MINE_SHRINE_REWARD_MSG.merge(u, "🔥 " + MINE_AWK_NAME + "에게서 " + MINE_TWB_NAMES[mineTwbIdx(tc)] + "이(가) 나왔어요!!", (a, b) -> a + " / " + b); } }
                 MINE_SHRINE_REWARD_MSG.merge(u, "🔥 " + MINE_AWK_NAME + "을(를) 쓰러뜨렸어요! 🌌 " + S5MineMap.GALAXY_NAME + " 1 · ☀️ 햇빛석 " + MINE_AWK_KILL_SUN, (a, b) -> a + " / " + b);
                 MINE_REWARD_FX.add(u);
             } catch (Exception e) { System.out.println("[광산] 각성 거룡 처치 보상 실패 " + u + ": " + e.getMessage()); }
@@ -3739,6 +3750,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         if (m.length() > 0) MINE_SHRINE_REWARD_MSG.merge(u, "🧩 " + m + " (" + MINE_WB_PIECE_NEED + "개 모으면 왕도 월드보스 장비 공방장이 그 장비를 만들어 줘요)", (a, b) -> a + " / " + b);
     }
+    static boolean mineTwbHas(Map<String, Integer> it, String code) { MineWeapon w = mineWeaponOf(code); if (w == null) w = mineArmorOf(code); return w != null ? (mineWeaponMask(it, w) & (1 << 7)) != 0 : it.getOrDefault(code, 0) > 0; }
     static boolean mineWbGearOwned(Map<String, Integer> it, String code) {
         MineWeapon w = mineWeaponOf(code); if (w == null) w = mineArmorOf(code);
         return w != null ? (mineWeaponMask(it, w) & (1 << 7)) != 0 : it.getOrDefault(code, 0) > 0;
@@ -3752,7 +3764,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (action.startsWith("wbcraftx:")) { // [2026-12-10] 부위 조각 -> 월드보스 장비 조각(재련). wbcraftx:번호:개수(받을 재련 조각 수, 0 = 되는 만큼)
             String[] a = action.split(":");
             int i, n; try { i = Integer.parseInt(a[1]); n = a.length > 2 ? Integer.parseInt(a[2]) : 1; } catch (Exception e) { i = -1; n = 1; }
-            if (i < 0 || i >= MINE_WB_PIECE_GEAR.length) return mineGearResult(userName, false, "그런 조각은 없어요.");
+            if (i < 0 || i >= MINE_WB_PIECE_GEAR.length) return mineGearResult(userName, false, "그런 조각은 없어요. (진 장비 조각은 재련 조각으로 바꿀 수 없어요)");
             int have = mineOreHave(userName).getOrDefault(S5MineMap.WB_PIECE_CODES[i], 0), can = have / MINE_WB_PIECE_EX;
             n = n <= 0 ? can : Math.min(n, can);
             if (n <= 0) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: " + S5MineMap.WB_PIECE_NAMES[i] + "이(가) " + MINE_WB_PIECE_EX + "개는 있어야 재련 조각 하나로 녹여 주지. (가진 것 " + have + "개)"));
@@ -3763,6 +3775,18 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         if (write) {
             int i; try { i = Integer.parseInt(action.substring("wbcraft:".length())); } catch (Exception e) { i = -1; }
+            if (i >= MINE_WB_PIECE_GEAR.length && i < MINE_WB_PIECE_GEAR.length + MINE_TWB_CODES.length) { // [2026-12-10] 진 월드보스 장비 -- 진 조각 50개, 이미 있으면 못 만든다(재련 없음)
+                int t = i - MINE_WB_PIECE_GEAR.length;
+                Map<String, Integer> it0 = mineItems(userName);
+                if (mineTwbHas(it0, MINE_TWB_CODES[t])) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: " + MINE_TWB_NAMES[t] + "은(는) 이미 가지고 있구먼."));
+                String[][] tc = { { S5MineMap.TWB_PIECE_CODES[t], String.valueOf(MINE_WB_PIECE_NEED) } };
+                if (!mineCostOk(tc, mineOreHave(userName))) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: 조각이 모자라네. (" + mineCostText(tc) + " 필요" + mineLackText(tc, userName) + ")"));
+                mineTakeCost(userName, tc, 1);
+                HashMap<String, Object> tout = mineGearResult(userName, true, mineTwbGrant(userName, MINE_TWB_CODES[t], "월드보스 장비 공방장", it0));
+                tout.put("rewardFlash", true);
+                if (!isMineAdmin(userName)) try { my.prac.core.util.S55AdminPush.notify("🔨 진 월드보스 장비 제작", mineNick(userName) + " -- " + MINE_TWB_NAMES[t]); } catch (Exception ignore) { }
+                return mineWbCraftInfo(userName, tout);
+            }
             if (i < 0 || i >= MINE_WB_PIECE_GEAR.length) return mineGearResult(userName, false, "그런 장비는 없어요.");
             String[][] cost = { { S5MineMap.WB_PIECE_CODES[i], String.valueOf(MINE_WB_PIECE_NEED) } };
             if (!mineCostOk(cost, mineOreHave(userName))) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: 조각이 모자라네. (" + mineCostText(cost) + " 필요" + mineLackText(cost, userName) + ")"));
@@ -3781,6 +3805,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             HashMap<String, Object> m = new HashMap<>();
             m.put("i", i); m.put("piece", S5MineMap.WB_PIECE_NAMES[i]); m.put("grade", S5MineMap.WB_PIECE_GRADE_BASE + i);
             m.put("gear", mineMailItemName(MINE_WB_PIECE_GEAR[i])); m.put("have", have.getOrDefault(S5MineMap.WB_PIECE_CODES[i], 0)); m.put("owned", mineWbGearOwned(it, MINE_WB_PIECE_GEAR[i]));
+            l.add(m);
+        }
+        for (int t = 0; t < MINE_TWB_CODES.length; t++) { // [2026-12-10] 진 월드보스 장비(번호 6~11)
+            HashMap<String, Object> m = new HashMap<>();
+            m.put("i", MINE_WB_PIECE_GEAR.length + t); m.put("piece", S5MineMap.TWB_PIECE_NAMES[t]); m.put("grade", S5MineMap.TWB_PIECE_GRADE_BASE + t); m.put("tw", true);
+            m.put("gear", MINE_TWB_NAMES[t]); m.put("have", have.getOrDefault(S5MineMap.TWB_PIECE_CODES[t], 0)); m.put("owned", mineTwbHas(it, MINE_TWB_CODES[t]));
             l.add(m);
         }
         out.put("wbcraft", l); out.put("need", MINE_WB_PIECE_NEED); out.put("ex", MINE_WB_PIECE_EX); out.put("wbsh", it.getOrDefault(MINE_ITEM_WBSH, 0)); // [2026-12-10] 재련 조각으로 바꾸기
@@ -3817,6 +3847,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** [2026-12-06] 월드보스 장비 조각 +n(아이템 WBSHARD). */
     void mineWbsAdd(String u, int n) { Map<String, Integer> it = mineItems(u); int q = it.getOrDefault(MINE_ITEM_WBSH, 0) + n; dao.upsertMineItem(u, MINE_ITEM_WBSH, q); it.put(MINE_ITEM_WBSH, q); }
     String mineWbGearGrant(String u, String code, String boss, Map<String, Integer> it) {
+        if (mineTwbCode(code)) return mineTwbGrant(u, code, boss, it); // [2026-12-10] 진 월드보스 장비
         MineWeapon w = mineWeaponOf(code);
         if (w == null) w = mineArmorOf(code);
         String msg;
@@ -3840,6 +3871,19 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
         }
         return msg;
+    }
+    /** [2026-12-10] 진 월드보스 장비 넣기 -- 무기 · 갑옷은 신화 단일, 목걸이 · 장갑은 하나. 이미 있으면 그 부위 진 조각 MINE_TWB_DUP_PIECES개로(재련 없음). */
+    String mineTwbGrant(String u, String code, String boss, Map<String, Integer> it) {
+        int i = mineTwbIdx(code);
+        String nm = MINE_TWB_NAMES[i];
+        MineWeapon w = mineWeaponOf(code); if (w == null) w = mineArmorOf(code);
+        boolean has = w != null ? (mineWeaponMask(it, w) & (1 << 7)) != 0 : it.getOrDefault(code, 0) > 0;
+        if (has) { dao.addUserOre(u, S5MineMap.TWB_PIECE_CODES[i], MINE_TWB_DUP_PIECES); return "🧩 " + boss + "에게서 " + nm + "이(가) 또 나와 " + S5MineMap.TWB_PIECE_NAMES[i] + " " + MINE_TWB_DUP_PIECES + "개로 바꿨어요"; }
+        if (w != null) { dao.upsertMineItem(u, w.code + "_M", mineWeaponMask(it, w) | (1 << 7)); if (mineWeaponGrade(it, w) < 0) dao.upsertMineItem(u, w.code, 8); mineMythLog(u, nm, boss); }
+        else dao.upsertMineItem(u, code, 1);
+        mineGossipAdd(mineNick(u) + " 님이 " + boss + "에게서 " + nm + "을(를) 손에 넣었대요!");
+        MINE_REWARD_FX.add(u);
+        return "🔥 " + boss + "에게서 " + nm + "을(를) 얻었어요!! (원래 장비와 같은 옵션 · 엘프 장로가 조화의 장비에 75%로 각인)";
     }
     /** [2026-11-23] 베히모스 처치 -- 광산에 들어온 적이 있는 모두(광산 유저 행이 있는 사람)에게 햇빛석 1개(접속해 있지 않아도 바로 넣는다). */
     /** [2026-11-24] 관리자 알림 -- 월드보스(거룡/베히모스)가 쓰러지면 바로(마지막 일격, 함께 싸운 수). 시간별 정리 알림은 껐다(S55AdminPush.DIGEST_ON). */
@@ -8428,7 +8472,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 int wbB = s.hp; // [2026-11-15] 월드보스 기여도
                 s.hp -= dmg;
                 if (auraRange > 0) { auraMain = mineAuraMainHits(userName, map, type, hitCell, x, y, dir, auraRange, aura, atkBase, vul); for (int[] h : auraMain) { if (mob.type == S5MineMobs.PIRATE_TYPE) h[1] = Math.max(1, h[1] * MINE_PK_EL_TAKEN / 100); s.hp -= h[1]; } } // [2026-11-04] 검기 속성 피해 // [2026-12-09] 해적왕 속성 피해 90% 면역
-                if (MINE_ITEM_BH_ORB.equals(mineGloveCode(items)) && s.hp > 0 && RND.nextInt(100) < MINE_BH_ORB_PCT) { double omul = mineWbrUniq(items, MINE_ITEM_BH_ORB) * mineTsElMul(items)[S5MineMobs.EL_WATER]; int odm = mob.type == S5MineMobs.WB_BOSS_TYPE ? (int) Math.round(MINE_BH_ORB_DMG * omul * MINE_PROC_BOSS_TAKEN) /* [2026-12-08] 베히모스는 물대포 50% 면역 -> [2026-12-09] 월드보스 모두 80% 덜 */ : mineProcDmg(type, mobMax, omul); /* [2026-12-07] 최대 체력 1% */ /* [2026-12-07] 물 세트 속성 피해 */ /* [2026-12-06] 재련 */ if (mob.type == S5MineMobs.PIRATE_TYPE) odm = Math.max(1, odm * MINE_PK_EL_TAKEN / 100); /* [2026-12-09] 해적왕 속성 피해 90% 면역 */ s.hp -= odm; out.put("waterCannon", odm); } // [2026-11-23] 베히모스의 수정구슬 -- 공중 물대포(물 속성 고정 20만)
+                if (mineWbU(items, MINE_ITEM_BH_ORB) > 0 && s.hp > 0 && RND.nextInt(100) < MINE_BH_ORB_PCT) { double omul = mineWbU(items, MINE_ITEM_BH_ORB) * /* [2026-12-10] 진 · 각인 */ mineTsElMul(items)[S5MineMobs.EL_WATER]; int odm = mob.type == S5MineMobs.WB_BOSS_TYPE ? (int) Math.round(MINE_BH_ORB_DMG * omul * MINE_PROC_BOSS_TAKEN) /* [2026-12-08] 베히모스는 물대포 50% 면역 -> [2026-12-09] 월드보스 모두 80% 덜 */ : mineProcDmg(type, mobMax, omul); /* [2026-12-07] 최대 체력 1% */ /* [2026-12-07] 물 세트 속성 피해 */ /* [2026-12-06] 재련 */ if (mob.type == S5MineMobs.PIRATE_TYPE) odm = Math.max(1, odm * MINE_PK_EL_TAKEN / 100); /* [2026-12-09] 해적왕 속성 피해 90% 면역 */ s.hp -= odm; out.put("waterCannon", odm); } // [2026-11-23] 베히모스의 수정구슬 -- 공중 물대포(물 속성 고정 20만)
                 if (s.hp > 0 && mob.type != S5MineMobs.WB_BOSS_TYPE) { List<int[]> tsc = mineTsCannon(items, type, mobMax); if (!tsc.isEmpty()) { for (int[] q : tsc) { if (mob.type == S5MineMobs.PIRATE_TYPE) q[0] = Math.max(1, q[0] * MINE_PK_EL_TAKEN / 100); s.hp -= q[0]; } out.put("tsCannon", tsc); } } // [2026-12-07] 진 검 · 장갑 -- 그 속성 포격
                 if (mob.type == S5MineMobs.WB_BOSS_TYPE) s.hp = mineWbApply(userName, wbB, wbB - Math.max(0, s.hp), now, true); // [2026-11-15] 몫으로 바꿔 깎는다
                 mineKrkFloor(s, now); // [2026-11-19] 기믹 전엔 크라켄 50% 아래로 안 내려간다
@@ -8866,8 +8910,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 int rs = gi.getOrDefault(MINE_ITEM_RING_SLOT, 0); if (rs > 20 && rs <= 28) { dao.upsertMineItem(userName, MINE_ITEM_RING_SLOT, 0); out.put("weaponOffMsg", "💍 진 속성 반지는 Lv." + MINE_TS_LV + "부터라 뺐어요."); }
             }
             if (!mineGearLvOk(mineLv(row), gi, MINE_WB_ACC_LV)) { // [2026-12-06] 베히모스 목걸이·장갑도 Lv.125(진환생은 제한 없음)
-                if (MINE_ITEM_BH_ORB.equals(mineGloveCode(gi))) { dao.upsertMineItem(userName, MINE_ITEM_GLOVE_SLOT, 0); out.put("weaponOffMsg", "🧤 베히모스의 수정구슬은 Lv." + MINE_WB_ACC_LV + "부터라 벗었어요."); }
-                if (MINE_ITEM_BH_PEARL.equals(mineNeckCode(gi))) { dao.upsertMineItem(userName, MINE_ITEM_NECK_OFF, 1); out.put("weaponOffMsg", "📿 베히모스의 진주목걸이는 Lv." + MINE_WB_ACC_LV + "부터라 벗었어요."); }
+                if (MINE_ITEM_BH_ORB.equals(mineWbBase(mineGloveCode(gi)))) { dao.upsertMineItem(userName, MINE_ITEM_GLOVE_SLOT, 0); out.put("weaponOffMsg", "🧤 베히모스의 수정구슬은 Lv." + MINE_WB_ACC_LV + "부터라 벗었어요."); }
+                if (MINE_ITEM_BH_PEARL.equals(mineWbBase(mineNeckCode(gi)))) { dao.upsertMineItem(userName, MINE_ITEM_NECK_OFF, 1); out.put("weaponOffMsg", "📿 베히모스의 진주목걸이는 Lv." + MINE_WB_ACC_LV + "부터라 벗었어요."); }
             }
         }
         putMinePick(out, minePickDur(row), minePickMax(row));
@@ -11396,12 +11440,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 int p = pctAt(g), pe = pctEnh(g, e);
                 if (p > 0) s += " · 공격력 +" + (p + pe) + "%" + (pe > 0 ? " (등급 " + p + "% + 강화 " + pe + "%)" : "");
             }
-            if (MINE_ITEM_WYRM_TOOTH.equals(code)) s += " · 피해 증가 +" + MINE_WB_WEAPON_DMG_PCT + "%(곱연산) · 용병 공격력 +5%"; // [2026-11-23] 월드보스 장비 옵션, [2026-11-27] 피해 증가
-            if (MINE_ITEM_BH_TREMOR.equals(code)) s += " · 피해 증가 +" + MINE_WB_WEAPON_DMG_PCT + "%(곱연산) · 용병 공격력 +10%";
-            if (MINE_ITEM_BH_ARMOR.equals(code)) s += " · 용병 2차 스킬 쿨타임 -" + MINE_BH_ARMOR_CD2 + "% · 3차 스킬 쿨타임 -" + MINE_BH_ARMOR_CD3 + "%"; // [2026-11-27]
+            if (mineTwbCode(code)) s += " · 진 장비(옵션은 원래 장비와 같고 재련 없음 · 엘프 장로가 조화의 장비에 75%로 각인)"; // [2026-12-10]
+            if (MINE_ITEM_WYRM_TOOTH.equals(mineWbBase(code))) s += " · 피해 증가 +" + MINE_WB_WEAPON_DMG_PCT + "%(곱연산) · 용병 공격력 +5%"; // [2026-11-23] 월드보스 장비 옵션, [2026-11-27] 피해 증가
+            if (MINE_ITEM_BH_TREMOR.equals(mineWbBase(code))) s += " · 피해 증가 +" + MINE_WB_WEAPON_DMG_PCT + "%(곱연산) · 용병 공격력 +10%";
+            if (MINE_ITEM_BH_ARMOR.equals(mineWbBase(code))) s += " · 용병 2차 스킬 쿨타임 -" + MINE_BH_ARMOR_CD2 + "% · 3차 스킬 쿨타임 -" + MINE_BH_ARMOR_CD3 + "%"; // [2026-11-27]
             if (mineTsCode(code)) s += " · " + mineTsEffect(mineTsPart(code), mineTsEl(code)).replace(" · Lv." + MINE_TS_LV + "↑", "") + " ▸ " + mineTsSetText(mineTsEl(code), -1); // [2026-12-06] 진 속성 장비
             if (mineHarmonyPart(code) >= 0) s += " · " + mineHarmonyEffect(mineHarmonyPart(code), -1).replace(" · Lv." + MINE_TS_LV + "↑", ""); // [2026-12-09] 조화의 검 · 갑주
-            if (MINE_ITEM_WYRM_SKIN.equals(code)) s += " · 받는 피해 -20% · 즉사 방지(체력이 남았는데 한 번에 쓰러질 피해면 체력 1로 버팀, 1분에 한 번)";
+            if (MINE_ITEM_WYRM_SKIN.equals(mineWbBase(code))) s += " · 받는 피해 -20% · 즉사 방지(체력이 남았는데 한 번에 쓰러질 피해면 체력 1로 버팀, 1분에 한 번)";
             return s;
         }
     }
@@ -11471,6 +11516,37 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  검 · 장갑 = 켜진 속성마다 포격(2.5%, 피해 절반), 갑주 · 반지 = 켜진 속성 회오리(장비 회오리 확률 그대로, 피해 절반). 검 · 갑주 몸통 성능은 진 검 · 진 갑주(신화)와 같다.
     //  켜진 속성: 장갑 · 반지는 아이템 값, 검 · 갑주는 HARMONY_W_EL / HARMONY_A_EL(무기 아이템 값은 등급이라). 칸: 검 19 · 갑주 17 · 장갑 16 · 반지 30.
     static final String MINE_HARMONY_W = "HARMONY_W", MINE_HARMONY_A = "HARMONY_A", MINE_ITEM_HARMONY_RING = "HARMONY_RNG";
+    // ---- [2026-12-10] 진 월드보스 장비(각성한 거룡) -- "진 거룡의 이빨을 드랍, 옵션은 동일, 다른 것도 진을 붙여 동일, 조화의 장비에 합칠 수 있게(75% 성능), 목걸이는 조화 없이, 기본 공격력은 미포함".
+    //  여섯 가지(원래 장비와 같은 옵션 · 신화 단일 · 재련 없음). 조화의 검(이빨 1 · 전율 2) / 갑주(피부조각 1 · 비늘 갑옷 2) / 장갑(수정구슬 1)에 엘프 장로가 각인으로 넣는다
+    //  (넣은 진 장비는 사라짐, 아이템 HWB_<조화 코드> = 넣은 비트) -- 그 조화 장비를 끼면 고유 효과만 MINE_HWB_MUL배(무기 · 갑옷 기본 성능은 조화 장비 것 그대로).
+    static final String MINE_TWB_TOOTH = "TRUE_WYRM_TOOTH", MINE_TWB_SKIN = "TRUE_WYRM_SKIN", MINE_TWB_TREMOR = "TRUE_BH_TREMOR", MINE_TWB_PEARL = "TRUE_BH_PEARL", MINE_TWB_ORB = "TRUE_BH_ORB", MINE_TWB_SCALE = "TRUE_BH_SCALE";
+    static final String[] MINE_TWB_CODES = { MINE_TWB_TOOTH, MINE_TWB_SKIN, MINE_TWB_TREMOR, MINE_TWB_PEARL, MINE_TWB_ORB, MINE_TWB_SCALE }; // 월드보스 장비 조각과 같은 순서
+    static final String[] MINE_TWB_BASE = { "WYRM_TOOTH", "ARMOR_WYRM_SKIN", "BH_TREMOR", "BH_PEARL_NECKLACE", "BH_ORB_GLOVES", "ARMOR_BH_SCALE" };
+    static final String[] MINE_TWB_NAMES = { "진 거룡의 이빨", "진 거룡의 피부조각", "진 베히모스의 전율", "진 베히모스의 진주목걸이", "진 베히모스의 수정구슬", "진 베히모스의 비늘 갑옷" };
+    static final double MINE_HWB_MUL = 0.75;
+    static final int MINE_TWB_GLOVE_SLOT = 17, MINE_TWB_NECK_SLOT = 16, MINE_TWB_DUP_PIECES = 10;
+    static int mineTwbIdx(String code) { if (code != null) for (int i = 0; i < MINE_TWB_CODES.length; i++) if (MINE_TWB_CODES[i].equals(code)) return i; return -1; }
+    static boolean mineTwbCode(String code) { return mineTwbIdx(code) >= 0; }
+    /** 진 장비면 원래 장비 코드(옵션 판정용), 아니면 그대로. */
+    static String mineWbBase(String code) { int i = mineTwbIdx(code); return i >= 0 ? MINE_TWB_BASE[i] : code; }
+    /** 조화 장비 각인 -- 부위(0 검 / 1 갑주 / 2 장갑)마다 넣을 수 있는 진 장비와 비트. */
+    static final String[][] MINE_HWB_PART = { { MINE_TWB_TOOTH, MINE_TWB_TREMOR }, { MINE_TWB_SKIN, MINE_TWB_SCALE }, { MINE_TWB_ORB } };
+    static String mineHwbKey(int p) { return "HWB_" + mineHarmonyCode(p); }
+    static int mineHwbMask(Map<String, Integer> it, int p) { return it == null || p < 0 || p > 2 ? 0 : it.getOrDefault(mineHwbKey(p), 0); }
+    /** 월드보스 장비 고유 효과 배율 -- 그 효과(원래 코드 base)를 주는 장비를 끼고 있으면: 원래 장비 = 재련 배율, 진 장비 = 1, 각인한 조화 장비 = MINE_HWB_MUL, 없으면 0. */
+    static double mineWbU(Map<String, Integer> it, String base) {
+        if (it == null || base == null) return 0;
+        String c; int p;
+        if (MINE_ITEM_WYRM_TOOTH.equals(base) || MINE_ITEM_BH_TREMOR.equals(base)) { MineWeapon w = mineWeaponOn(it); c = w == null ? null : w.code; p = 0; }
+        else if (MINE_ITEM_WYRM_SKIN.equals(base) || MINE_ITEM_BH_ARMOR.equals(base)) { MineWeapon a = mineArmorOn(it); c = a == null ? null : a.code; p = 1; }
+        else if (MINE_ITEM_BH_ORB.equals(base)) { c = mineGloveCode(it); p = 2; }
+        else if (MINE_ITEM_BH_PEARL.equals(base)) { c = mineNeckCode(it); p = -1; }
+        else return 0;
+        if (c == null) return 0;
+        if (base.equals(mineWbBase(c))) return mineWbrUniq(it, c); // 진 장비는 재련 기록이 없어 1
+        if (p >= 0 && mineHarmonyCode(p).equals(c)) { String[] ps = MINE_HWB_PART[p]; for (int i = 0; i < ps.length; i++) if (base.equals(mineWbBase(ps[i])) && (mineHwbMask(it, p) & (1 << i)) != 0) return MINE_HWB_MUL; }
+        return 0;
+    }
     static final int MINE_HARMONY_W_SLOT = 19, MINE_HARMONY_A_SLOT = 17, MINE_HARMONY_RING_SLOT = 30;
     static String mineHarmonyCode(int p) { return p == 0 ? MINE_HARMONY_W : p == 1 ? MINE_HARMONY_A : p == 2 ? MINE_ITEM_HARMONY_GLOVES : MINE_ITEM_HARMONY_RING; }
     static String mineHarmonyMaskKey(int p) { return p == 0 ? "HARMONY_W_EL" : p == 1 ? "HARMONY_A_EL" : mineHarmonyCode(p); }
@@ -11503,6 +11579,47 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         String ef = p == 0 || p == 2 ? "켜진 속성마다 맞히면 " + (MINE_TS_CANNON_PCT * MINE_HARMONY_MUL) + "% 그 속성 포격(최대 체력 " + (MINE_PROC_PCT * MINE_HARMONY_MUL) + "% · 보스에게는 피해 20%)"
                 : "공격할 때 " + MINE_GEAR_WHIRL_PCT + "%(쌍격의 장갑 " + (MINE_GEAR_WHIRL_PCT * 2) + "%) 확률로 켜진 속성 회오리(피해 75% -- 최대 체력 " + (MINE_PROC_PCT * MINE_HARMONY_MUL) + "% · 보스에게는 피해 20%)";
         return ef + (mask >= 0 ? " · 켜진 속성: " + mineHarmonyEls(mask) : "") + " · 엘프 장로에게 진 " + MINE_TS_PART_NAME[p] + "을(를) 넣으면 그 속성이 켜져요(넣은 장비는 다시 떼어낼 수 없음) · 켜진 속성마다 그 속성 세트 1개로 세요 · Lv." + MINE_TS_LV + "↑";
+    }
+    /** [2026-12-10] 조화 장비 각인 설명 -- " · 🐉 진 거룡의 이빨 각인(75%) ..." */
+    static String mineHwbText(int p, int mask) {
+        StringBuilder s = new StringBuilder();
+        String[] ps = MINE_HWB_PART[p];
+        for (int i = 0; i < ps.length; i++) if ((mask & (1 << i)) != 0) s.append(" · 🔥 ").append(MINE_TWB_NAMES[mineTwbIdx(ps[i])]).append(" 각인(").append((int) Math.round(MINE_HWB_MUL * 100)).append("%) -- ").append(mineHwbEffect(ps[i]));
+        return s.toString();
+    }
+    static String mineHwbEffect(String tw) {
+        String b = mineWbBase(tw);
+        double m = MINE_HWB_MUL;
+        if (MINE_ITEM_WYRM_TOOTH.equals(b)) return "피해 증가 +" + Math.round(MINE_WB_WEAPON_DMG_PCT * m * 10) / 10.0 + "% · 용병 공격력 +" + Math.round(5 * m * 10) / 10.0 + "%";
+        if (MINE_ITEM_BH_TREMOR.equals(b)) return "피해 증가 +" + Math.round(MINE_WB_WEAPON_DMG_PCT * m * 10) / 10.0 + "% · 용병 공격력 +" + Math.round(10 * m * 10) / 10.0 + "%";
+        if (MINE_ITEM_WYRM_SKIN.equals(b)) return "받는 피해 -" + Math.round((1 - MINE_WYRM_SKIN_TAKE) * 100 * m) + "% · 즉사 방지";
+        if (MINE_ITEM_BH_ARMOR.equals(b)) return "용병 2차 스킬 쿨타임 -" + Math.round(MINE_BH_ARMOR_CD2 * m) + "% · 3차 -" + Math.round(MINE_BH_ARMOR_CD3 * m) + "%";
+        if (MINE_ITEM_BH_ORB.equals(b)) return MINE_BH_ORB_PCT + "% 확률 공중 물대포(피해 " + Math.round(m * 100) + "%)";
+        return "";
+    }
+    /** [2026-12-10] "hwb:부위:번호" -- 엘프 장로 곁에서 조화의 검(0) · 갑주(1) · 장갑(2)에 진 월드보스 장비(MINE_HWB_PART[부위][번호])를 각인으로 넣는다(넣은 장비는 사라짐).
+     *  낀 진 장비를 넣으면 조화 장비를 대신 낀다. 조화 장비가 먼저 있어야 한다. */
+    HashMap<String, Object> mineHarmonyWbFuse(String userName, String arg) {
+        int p, i;
+        try { String[] ps = arg.trim().split(":"); p = Integer.parseInt(ps[0]); i = Integer.parseInt(ps[1]); } catch (Exception ex) { p = -1; i = -1; }
+        if (p < 0 || p > 2 || i < 0 || i >= MINE_HWB_PART[p].length) return mineGearResult(userName, false, "그런 장비는 없어요.");
+        HashMap<String, Object> hrow = dao.selectMineUserForUpdate(userName);
+        if (hrow == null || !S5MineMap.ELF_VILLAGE.equals(mineMapOf(hrow).id) || !mineAtNpc(hrow, "elfelder")) return mineGearResult(userName, false, "🌈 각인은 엘프 마을의 엘프 장로에게서만 넣을 수 있어요.");
+        Map<String, Integer> it = mineItems(userName);
+        String tc = MINE_HWB_PART[p][i], tn = MINE_TWB_NAMES[mineTwbIdx(tc)], hn = mineHarmonyName(p);
+        if (!mineHarmonyHas(it, p)) return mineGearResult(userName, false, "🌈 " + hn + "이(가) 먼저 있어야 해요. (진 속성 " + MINE_TS_PART_NAME[p] + " 두 개 이상을 엮어 만들어요)");
+        int mask = mineHwbMask(it, p);
+        if ((mask & (1 << i)) != 0) return mineGearResult(userName, false, "🌈 " + hn + "에 " + tn + " 각인은 이미 있어요.");
+        MineWeapon w = mineWeaponOf(tc); if (w == null) w = mineArmorOf(tc);
+        boolean has = w != null ? (mineWeaponMask(it, w) & (1 << 7)) != 0 : it.getOrDefault(tc, 0) > 0;
+        if (!has) return mineGearResult(userName, false, "🌈 " + tn + "이(가) 없어요. 각성한 거룡에게서 나오거나 왕도 장비 공방장이 만들어 줘요.");
+        boolean worn = p == 0 ? (mineWeaponOn(it) != null && tc.equals(mineWeaponOn(it).code)) : p == 1 ? (mineArmorOn(it) != null && tc.equals(mineArmorOn(it).code)) : tc.equals(mineGloveCode(it));
+        if (w != null) { dao.upsertMineItem(userName, tc, 0); dao.upsertMineItem(userName, tc + "_M", 0); } else dao.upsertMineItem(userName, tc, 0);
+        dao.upsertMineItem(userName, mineHwbKey(p), mask | (1 << i));
+        if (worn) dao.upsertMineItem(userName, p == 0 ? MINE_ITEM_WEAPON_SLOT : p == 1 ? MINE_ITEM_ARMOR_SLOT : MINE_ITEM_GLOVE_SLOT, p == 0 ? MINE_HARMONY_W_SLOT : p == 1 ? MINE_HARMONY_A_SLOT : MINE_HARMONY_SLOT);
+        HashMap<String, Object> o = mineGearResult(userName, true, "🔥 " + tn + "을(를) " + hn + "에 각인했어요! 고유 효과가 " + (int) Math.round(MINE_HWB_MUL * 100) + "%로 깃들어요. (" + mineHwbEffect(tc) + ")" + (worn ? " -- " + hn + "을(를) 대신 꼈어요." : ""));
+        o.put("hwbLit", new int[] { p, i });
+        return o;
     }
     /** "hfuse:부위:속성"(예전 "hfuse:속성" = 장갑) -- 그 부위 진 장비를 조화 장비에 넣는다(없으면 새로 만든다). 낀 진 장비를 넣으면 조화 장비를 대신 낀다. */
     HashMap<String, Object> mineHarmonyFuse(String userName, String arg) {
@@ -11537,7 +11654,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     /** 무기/갑옷 목록 끝에 진 장비 8개씩. */
     static MineWeapon[] mineTsJoin(MineWeapon[] base, boolean armor) {
-        MineWeapon[] o = java.util.Arrays.copyOf(base, base.length + 9); // [2026-12-09] + 조화의 검 · 갑주(맨 끝)
+        MineWeapon[] o = java.util.Arrays.copyOf(base, base.length + 11); // [2026-12-09] + 조화의 검 · 갑주 // [2026-12-10] + 진 월드보스 장비 둘(맨 끝 -- 옵션은 원래 것과 같고 재련 없음)
         for (int e = 1; e <= 8; e++) {
             o[base.length + e - 1] = armor ? new MineWeapon(mineTsCode(1, e), mineTsName(1, e), 8 + e, MINE_TS_LV, 9000, 0.2, 7, -1, 0, S5MineMap.ARMOR_SHARD_CODES[3], true)
                     : new MineWeapon(mineTsCode(0, e), mineTsName(0, e), 10 + e, MINE_TS_LV, 9000, 0.2, 7, 0, 3, S5MineMap.WEAPON_SHARD_CODES[3]);
@@ -11546,6 +11663,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         o[base.length + 8] = armor ? new MineWeapon(MINE_HARMONY_A, "조화의 갑주", MINE_HARMONY_A_SLOT, MINE_TS_LV, 9000, 0.2, 7, -1, 0, S5MineMap.ARMOR_SHARD_CODES[3], true)
                 : new MineWeapon(MINE_HARMONY_W, "조화의 검", MINE_HARMONY_W_SLOT, MINE_TS_LV, 9000, 0.2, 7, 0, 3, S5MineMap.WEAPON_SHARD_CODES[3]);
         if (armor) MINE_ARMOR_HP.put(MINE_HARMONY_A, new int[] { 300_000, 600_000 });
+        o[base.length + 9] = armor ? new MineWeapon(MINE_TWB_SKIN, "진 거룡의 피부조각", 18, 125, 5000, 0.2, 7, -1, 0, S5MineMap.ARMOR_SHARD_CODES[3], true) : new MineWeapon(MINE_TWB_TOOTH, "진 거룡의 이빨", 20, 125, 8000, 0.2, 7, 0, 8, S5MineMap.WEAPON_SHARD_CODES[3]);
+        o[base.length + 10] = armor ? new MineWeapon(MINE_TWB_SCALE, "진 베히모스의 비늘 갑옷", 19, 125, 10000, 0.2, 7, -1, 0, S5MineMap.ARMOR_SHARD_CODES[3], true) : new MineWeapon(MINE_TWB_TREMOR, "진 베히모스의 전율", 21, 125, 10000, 0.2, 7, 0, 8, S5MineMap.WEAPON_SHARD_CODES[3]);
+        if (armor) { MINE_ARMOR_HP.put(MINE_TWB_SKIN, new int[] { 200_000, 400_000 }); MINE_ARMOR_HP.put(MINE_TWB_SCALE, new int[] { 400_000, 800_000 }); }
         return o;
     }
     /** 지금 낀 진 장비 -- [속성] = 부위 비트(1 무기 · 2 갑주 · 4 장갑 · 8 목걸이 · 16 반지). */
@@ -11835,7 +11955,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final String MINE_ITEM_WYRM_TOOTH = "WYRM_TOOTH", MINE_ITEM_BH_TREMOR = "BH_TREMOR", MINE_ITEM_WYRM_SKIN = "ARMOR_WYRM_SKIN";
     static final String MINE_ITEM_BH_ARMOR = "ARMOR_BH_SCALE"; // [2026-11-27] 베히모스의 비늘 갑옷
     static final int MINE_BH_ARMOR_CD2 = 30, MINE_BH_ARMOR_CD3 = 20; // 용병 2차 / 3차 스킬 쿨타임 감소 %
-    static boolean mineBhArmorOn(Map<String, Integer> items) { MineWeapon a = items == null ? null : mineArmorOn(items); return a != null && MINE_ITEM_BH_ARMOR.equals(a.code); }
+    static boolean mineBhArmorOn(Map<String, Integer> items) { return mineWbU(items, MINE_ITEM_BH_ARMOR) > 0; } // [2026-12-10] 진 장비 · 조화 각인도
     static final String MINE_ITEM_BH_PEARL = "BH_PEARL_NECKLACE", MINE_ITEM_BH_ORB = "BH_ORB_GLOVES";
     static final int MINE_WB_ACC_LV = 125; // [2026-12-06] 베히모스 목걸이·장갑 장착 레벨(무기·갑옷과 같게, 진환생은 제한 없음)
     // [2026-12-06] "월드보스 장비 재련 -- 강화 말고, 확률로 오르게": 6종(거룡의 이빨·베히모스의 전율·거룡의 피부조각·베히모스의 비늘 갑옷·진주목걸이·수정구슬) 장비마다 +0~+10(아이템 WBRF_<코드>).
@@ -11861,15 +11981,15 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         String uq = "BH_PEARL_NECKLACE".equals(code) ? "돌개베기(물 회오리) 피해" : "BH_ORB_GLOVES".equals(code) ? "물대포 피해" : "ARMOR_WYRM_SKIN".equals(code) ? "받는 피해 감소(-20%)" : "ARMOR_BH_SCALE".equals(code) ? "용병 스킬 쿨타임 감소" : "피해 증가 · 용병 공격력";
         return (mineWbrAcc(code) ? "" : (code.startsWith("ARMOR_") ? "받는 피해 감소·체력" : "공격력") + " +" + MINE_WBR_BASE_PCT * n + "% · ") + uq + " +" + u + "%";
     }
-    static double mineWyrmTake(Map<String, Integer> items) { return 1 - (1 - MINE_WYRM_SKIN_TAKE) * mineWbrUniq(items, "ARMOR_WYRM_SKIN"); } // [2026-12-06] 재련
-    static int mineBhCd2(Map<String, Integer> items) { return Math.min(90, (int) Math.round(MINE_BH_ARMOR_CD2 * mineWbrUniq(items, "ARMOR_BH_SCALE"))); }
-    static int mineBhCd3(Map<String, Integer> items) { return Math.min(90, (int) Math.round(MINE_BH_ARMOR_CD3 * mineWbrUniq(items, "ARMOR_BH_SCALE"))); }
+    static double mineWyrmTake(Map<String, Integer> items) { return 1 - (1 - MINE_WYRM_SKIN_TAKE) * mineWbU(items, MINE_ITEM_WYRM_SKIN); } // [2026-12-06] 재련 // [2026-12-10] 진 · 각인
+    static int mineBhCd2(Map<String, Integer> items) { return Math.min(90, (int) Math.round(MINE_BH_ARMOR_CD2 * mineWbU(items, MINE_ITEM_BH_ARMOR))); }
+    static int mineBhCd3(Map<String, Integer> items) { return Math.min(90, (int) Math.round(MINE_BH_ARMOR_CD3 * mineWbU(items, MINE_ITEM_BH_ARMOR))); }
     static final int MINE_WB_GEAR_PCT = 2; // [2026-11-23] 월드보스 장비 -- 장비마다 1%, [2026-11-27] "베히모스·거룡 장비 확률 두 배(거룡 반지 제외)" -> 2%
     static final double MINE_BH_ORB_SELF_TAKEN = 0.5; // [2026-12-08] "베히모스 물대포에 50% 면역" -- 수정구슬 물대포가 베히모스에게는 절반
     static final int MINE_BH_ORB_PCT = 20, MINE_BH_ORB_DMG = 200_000; // 베히모스의 수정구슬 -- 적중 시 20%로 물대포(물 속성 고정 20만)
     static final double MINE_WYRM_SKIN_TAKE = 0.8; // 거룡의 피부조각 -- 받는 피해 20% 감소
     /** 든 무기의 용병 공격력 %(거룡의 이빨 5 / 베히모스의 전율 10). */
-    static int mineWeaponMercPct(Map<String, Integer> items) { MineWeapon w = items == null ? null : mineWeaponOn(items); return w == null ? 0 : (int) Math.round((MINE_ITEM_BH_TREMOR.equals(w.code) ? 10 : MINE_ITEM_WYRM_TOOTH.equals(w.code) ? 5 : 0) * mineWbrUniq(items, w.code)); } // [2026-12-06] 재련
+    static int mineWeaponMercPct(Map<String, Integer> items) { return (int) Math.round(10 * mineWbU(items, MINE_ITEM_BH_TREMOR) + 5 * mineWbU(items, MINE_ITEM_WYRM_TOOTH)); } // [2026-12-06] 재련 // [2026-12-10] 진 장비 · 조화 각인
     // [2026-11-23] 같은 날 "즉사 방지는 쿨타임 1분, 광전사 장갑보다 먼저" -- 마지막으로 버틴 시각(유저별 메모리)
     static final long MINE_WYRM_SAVE_CD_MS = 60_000L;
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_WYRM_SAVE_AT = new java.util.concurrent.ConcurrentHashMap<>();
@@ -11880,7 +12000,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (out != null) { out.put("wyrmSave", true); out.put("wyrmCd", MINE_WYRM_SAVE_CD_MS); }
         return true;
     }
-    static boolean mineWyrmSkinOn(Map<String, Integer> items) { MineWeapon a = items == null ? null : mineArmorOn(items); return a != null && MINE_ITEM_WYRM_SKIN.equals(a.code); }
+    static boolean mineWyrmSkinOn(Map<String, Integer> items) { return mineWbU(items, MINE_ITEM_WYRM_SKIN) > 0; } // [2026-12-10] 진 장비 · 조화 각인도
     static final int MINE_WEAPON_DROP_LV_GAP = 4;
     /** 등급 뽑기 가중치(1만분율, 일반 -> 신화): 41.22% / 30% / 16% / 8% / 3.5% / 1% / 0.25% / 0.03%. maxGrade까지만(영웅까지인 무기는 그 안에서 비율대로).
      *  [2026-10-31] "고등급 확률 두 배 이상" -- 예전 56 / 30 / 8 / 4 / 1.5 / 0.4 / 0.09 / 0.01%. */
@@ -11951,8 +12071,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             case "BAEKHWA_SWORD": return "baekhwa";
             case MINE_ITEM_HARPY_SWORD: return "harpy";
             case MINE_ITEM_SEA_SWORD: return "sea";
-            case MINE_ITEM_WYRM_TOOTH: return "immortal"; // [2026-11-23] 전용 그림 전까지 심판의 검 그림
-            case MINE_ITEM_BH_TREMOR: return "sea"; // [2026-11-23] 전용 그림 전까지 바다의 검 그림 // [2026-11-18] 바다의 검(_mine_char.jsp W32.sea)
+            case MINE_ITEM_WYRM_TOOTH: case MINE_TWB_TOOTH: return "immortal"; // [2026-12-10] 진 거룡의 이빨도 // [2026-11-23] 전용 그림 전까지 심판의 검 그림
+            case MINE_ITEM_BH_TREMOR: case MINE_TWB_TREMOR: return "sea"; // [2026-11-23] 전용 그림 전까지 바다의 검 그림 // [2026-11-18] 바다의 검(_mine_char.jsp W32.sea)
             case "TS_W3": return "sea"; // [2026-12-06] 진 물의 검 -- 전용 그림 전까지 바다의 검
             case "TS_W1": case "TS_W2": case "TS_W4": case "TS_W5": case "TS_W6": case "TS_W7": case "TS_W8": return "immortal"; // [2026-12-06] 진 속성 검 -- 전용 그림 전까지 심판의 검
             case MINE_ITEM_IMMORTAL_SWORD: return "immortal"; // [2026-11-17] 심판의 검(_mine_char.jsp W32.immortal) // [2026-11-11] 하피의 검(시안 승인 -- _mine_char.jsp W32.harpy)
@@ -12606,7 +12726,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** [2026-12-07] "장비 옵션 소용돌이는 배운 검기 · 소용돌이와 다른 판정으로 추가 데미지(베히모스 장비 포함)" -- 장비 회오리(진주목걸이 물, 진 갑주 · 반지 그 속성), 돌개베기 5단계 세기로 따로 한 번 더. */
     static int[] mineWhirlGear(Map<String, Integer> items) {
         int[] a = new int[9];
-        if (MINE_ITEM_BH_PEARL.equals(mineNeckCode(items))) a[S5MineMobs.EL_WATER] = MINE_AURA_MAX; // [2026-11-23] 베히모스의 진주목걸이 -- 공격할 때 둘레를 휘도는 물 회오리(물 돌개베기 5단계)
+        if (MINE_ITEM_BH_PEARL.equals(mineWbBase(mineNeckCode(items)))) a[S5MineMobs.EL_WATER] = MINE_AURA_MAX; // [2026-12-10] 진 진주목걸이도 // [2026-11-23] 베히모스의 진주목걸이 -- 공격할 때 둘레를 휘도는 물 회오리(물 돌개베기 5단계)
         { int[] tw = mineTsWorn(items); for (int e = 1; e <= 8; e++) if ((tw[e] & (2 | 16)) != 0) a[e] = MINE_AURA_MAX; } // [2026-12-07] 진 갑주 · 반지 -- 그 속성 회오리(돌개베기 5단계)
         { int hm = mineHarmonyWornMask(items, 1) | mineHarmonyWornMask(items, 4); for (int e = 1; e <= 8; e++) if ((hm & (1 << e)) != 0) a[e] = MINE_AURA_MAX; } // [2026-12-09] 조화의 갑주 · 반지
         return a;
@@ -12637,7 +12757,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if ((ox != 0 || oy != 0) && lx >= 0 && ly >= 0 && lx < map.w && ly < map.h) cells.put(ly * map.w + lx, 1);
         }
         if (S5MineMap.HARPY_NEST.equals(map.id) && (w[6] > 0 || w[2] > 0)) mineTreeFire(map, cells.keySet(), w[6], w[2], now, out); // [2026-11-08] 불 돌개베기 -- 나무에 불, [2026-11-11] 번개도
-        final double gBase = atkBase * (MINE_ITEM_BH_PEARL.equals(mineNeckCode(items)) ? mineWbrUniq(items, MINE_ITEM_BH_PEARL) : 1); // [2026-12-06] 진주목걸이 재련(장비 회오리에만)
+        final double gBase = atkBase * (MINE_ITEM_BH_PEARL.equals(mineWbBase(mineNeckCode(items))) ? mineWbU(items, MINE_ITEM_BH_PEARL) : 1); // [2026-12-06] 진주목걸이 재련(장비 회오리에만)
         final int[] wl = mineWhirlLearned(items), wg = mineWhirlGear(items); // [2026-12-07] 배운 돌개베기와 장비 회오리는 따로 -- 둘 다면 두 번
         final double[] eb = mineTsElMul(items);
         final boolean lOn = mineWhirlOn(wl), gOn = mineWhirlOn(wg) && RND.nextInt(100) < mineGearWhirlPct(items); // [2026-12-09] 장비 회오리는 확률로
@@ -12647,8 +12767,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             java.util.Set<Integer> sk = MINE_SWEEP_SKIP.get();
             MINE_SWEEP_SKIP.set(new java.util.HashSet<Integer>());
             double[] gm = new double[9]; // [2026-12-07] 최대 체력 1% x 세트 속성 배율(진주목걸이 물은 재련도)
-            for (int e = 1; e <= 8; e++) gm[e] = eb[e] * (e == S5MineMobs.EL_WATER && MINE_ITEM_BH_PEARL.equals(mineNeckCode(items)) ? mineWbrUniq(items, MINE_ITEM_BH_PEARL) : 1);
-            { int[] tw = mineTsWorn(items); int hm = mineHarmonyWornMask(items, 1) | mineHarmonyWornMask(items, 4); boolean pearl = MINE_ITEM_BH_PEARL.equals(mineNeckCode(items));
+            for (int e = 1; e <= 8; e++) gm[e] = eb[e] * (e == S5MineMobs.EL_WATER && MINE_ITEM_BH_PEARL.equals(mineWbBase(mineNeckCode(items))) ? mineWbU(items, MINE_ITEM_BH_PEARL) : 1);
+            { int[] tw = mineTsWorn(items); int hm = mineHarmonyWornMask(items, 1) | mineHarmonyWornMask(items, 4); boolean pearl = MINE_ITEM_BH_PEARL.equals(mineWbBase(mineNeckCode(items)));
               for (int e = 1; e <= 8; e++) if ((hm & (1 << e)) != 0 && (tw[e] & (2 | 16)) == 0 && !(pearl && e == S5MineMobs.EL_WATER)) gm[e] *= MINE_HARMONY_MUL; } // [2026-12-09] 조화 장비로만 켜진 속성은 절반
             MINE_SWEEP_PCT.set(gm);
             MINE_SWEEP_PEARL.set(Boolean.TRUE); // [2026-12-09] 장비 회오리 중(진주목걸이 · 진 갑주 · 반지)
@@ -15625,7 +15745,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
     }
 
-    static int mineNeckSlotOf(String code) { return MINE_ITEM_MIND_NECKLACE.equals(code) ? 2 : MINE_ITEM_ASSASSIN_NECKLACE.equals(code) ? 3 : MINE_ITEM_HUNT_NECKLACE.equals(code) ? 4 : MINE_ITEM_MERC_DMG_NECK.equals(code) ? 5 : MINE_ITEM_MERC_CD_NECK.equals(code) ? 6 : MINE_ITEM_BH_PEARL.equals(code) ? 7 : 1; }
+    static int mineNeckSlotOf(String code) { if (MINE_TWB_PEARL.equals(code)) return MINE_TWB_NECK_SLOT; return MINE_ITEM_MIND_NECKLACE.equals(code) ? 2 : MINE_ITEM_ASSASSIN_NECKLACE.equals(code) ? 3 : MINE_ITEM_HUNT_NECKLACE.equals(code) ? 4 : MINE_ITEM_MERC_DMG_NECK.equals(code) ? 5 : MINE_ITEM_MERC_CD_NECK.equals(code) ? 6 : MINE_ITEM_BH_PEARL.equals(code) ? 7 : 1; }
     // [2026-11-23] 용병 목걸이 -- NECK_SLOT 5 = 투지의 목걸이(용병 피해 +%), 6 = 지휘관의 목걸이(용병 스킬 쿨타임 -%), 걸고 있을 때만
     static final String MINE_ITEM_MERC_DMG_NECK = "MERC_DMG_NECKLACE", MINE_ITEM_MERC_CD_NECK = "MERC_CD_NECKLACE";
     static final int[] MINE_MERC_NECK_PCT = { 0, 3, 6, 10, 15, 20 };
@@ -15663,7 +15783,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
 
     /** 끼고 있는 장갑 코드(없으면 null). */
-    static int mineGloveSlotOf(String code) { return MINE_ITEM_REGEN_GLOVES.equals(code) ? 2 : MINE_ITEM_TWIN_GLOVES.equals(code) ? 4 : MINE_ITEM_ULT_DMG_GLOVES.equals(code) ? 5 : MINE_ITEM_ULT_CD_GLOVES.equals(code) ? 6 : MINE_ITEM_BH_ORB.equals(code) ? 7 : 3; }
+    static int mineGloveSlotOf(String code) { if (MINE_TWB_ORB.equals(code)) return MINE_TWB_GLOVE_SLOT; return MINE_ITEM_REGEN_GLOVES.equals(code) ? 2 : MINE_ITEM_TWIN_GLOVES.equals(code) ? 4 : MINE_ITEM_ULT_DMG_GLOVES.equals(code) ? 5 : MINE_ITEM_ULT_CD_GLOVES.equals(code) ? 6 : MINE_ITEM_BH_ORB.equals(code) ? 7 : 3; }
     // ---- [2026-11-20] "장비 장착이 너무 획일화 -- 쌍격/광전사 상향, 필살기 장갑 둘" ----
     //  쌍격의 장갑: 공격할 때(평타) MINE_TWIN_STUN_PCT(2단계 _2)% 확률로 대상 2초 기절(월드보스/크라켄/허수아비 빼고).
     //  광전사의 장갑 -- 불굴: 체력이 0 이하로 떨어질 일격을 체력 1로 버티고 MINE_BERSERK_INV_MS 무적(그동안 받는 피해 0), MINE_BERSERK_CD_MS마다 한 번(유저별 메모리).
@@ -15699,6 +15819,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (s == 5 && items.getOrDefault(MINE_ITEM_ULT_DMG_GLOVES, 0) > 0) return MINE_ITEM_ULT_DMG_GLOVES; // [2026-11-20]
         if (s == 6 && items.getOrDefault(MINE_ITEM_ULT_CD_GLOVES, 0) > 0) return MINE_ITEM_ULT_CD_GLOVES;
         if (s == 7 && items.getOrDefault(MINE_ITEM_BH_ORB, 0) > 0) return MINE_ITEM_BH_ORB; // [2026-11-23]
+        if (s == MINE_TWB_GLOVE_SLOT && items.getOrDefault(MINE_TWB_ORB, 0) > 0) return MINE_TWB_ORB; // [2026-12-10] 진 수정구슬
         if (s >= 8 && s <= 15 && items.getOrDefault(mineTsCode(2, s - 7), 0) > 0) return mineTsCode(2, s - 7); // [2026-12-06] 진 속성 장갑
         if (s == MINE_HARMONY_SLOT && items.getOrDefault(MINE_ITEM_HARMONY_GLOVES, 0) > 0) return MINE_ITEM_HARMONY_GLOVES; // [2026-12-09] 조화의 장갑
         return items.getOrDefault(MINE_ITEM_GLOVES, 0) > 0 && items.getOrDefault(MINE_ITEM_GLOVES_OFF, 0) != 1 ? MINE_ITEM_GLOVES : null;
@@ -15874,6 +15995,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (s == 5 && items.getOrDefault(MINE_ITEM_MERC_DMG_NECK, 0) > 0) return MINE_ITEM_MERC_DMG_NECK; // [2026-11-23]
         if (s == 6 && items.getOrDefault(MINE_ITEM_MERC_CD_NECK, 0) > 0) return MINE_ITEM_MERC_CD_NECK;
         if (s == 7 && items.getOrDefault(MINE_ITEM_BH_PEARL, 0) > 0) return MINE_ITEM_BH_PEARL; // [2026-11-23]
+        if (s == MINE_TWB_NECK_SLOT && items.getOrDefault(MINE_TWB_PEARL, 0) > 0) return MINE_TWB_PEARL; // [2026-12-10] 진 진주목걸이
         if (s >= 8 && s <= 15 && items.getOrDefault(mineTsCode(3, s - 7), 0) > 0) return mineTsCode(3, s - 7); // [2026-12-06] 진 속성 목걸이
         if (sand) return MINE_ITEM_SAND_NECKLACE;
         return mind ? MINE_ITEM_MIND_NECKLACE : null;
@@ -15967,6 +16089,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (S5MineMap.PEARL_SHARD_CODE.equals(code)) return S5MineMap.PEARL_SHARD_GRADE; // [2026-12-07] 여의주 조각
         if (S5MineMap.PIRATE_COIN_CODE.equals(code)) return S5MineMap.PIRATE_COIN_GRADE; // [2026-12-08] 해적의 금화
         for (int wi = 0; wi < S5MineMap.WB_PIECE_CODES.length; wi++) if (S5MineMap.WB_PIECE_CODES[wi].equals(code)) return S5MineMap.WB_PIECE_GRADE_BASE + wi; // [2026-12-10] 월드보스 장비 조각
+        for (int wi = 0; wi < S5MineMap.TWB_PIECE_CODES.length; wi++) if (S5MineMap.TWB_PIECE_CODES[wi].equals(code)) return S5MineMap.TWB_PIECE_GRADE_BASE + wi; // [2026-12-10] 진 월드보스 장비 조각
         if (S5MineMap.SHIP_PART_CODE.equals(code)) return S5MineMap.SHIP_PART_GRADE; // [2026-12-08] 해적의 화약
         if (S5MineMap.SHIP_SCOPE_CODE.equals(code)) return S5MineMap.SHIP_SCOPE_GRADE; // [2026-12-08] 망원 조준경
         if (S5MineMap.SHIP_PLANK_CODE.equals(code)) return S5MineMap.SHIP_PLANK_GRADE; // [2026-12-08] 용궁 산호 판자
@@ -16017,6 +16140,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (g == S5MineMap.PEARL_SHARD_GRADE) return S5MineMap.PEARL_SHARD_NAME; // [2026-12-07]
         if (g == S5MineMap.PIRATE_COIN_GRADE) return S5MineMap.PIRATE_COIN_NAME; // [2026-12-08]
         if (g >= S5MineMap.WB_PIECE_GRADE_BASE && g < S5MineMap.WB_PIECE_GRADE_BASE + S5MineMap.WB_PIECE_NAMES.length) return S5MineMap.WB_PIECE_NAMES[g - S5MineMap.WB_PIECE_GRADE_BASE]; // [2026-12-10]
+        if (g >= S5MineMap.TWB_PIECE_GRADE_BASE && g < S5MineMap.TWB_PIECE_GRADE_BASE + S5MineMap.TWB_PIECE_NAMES.length) return S5MineMap.TWB_PIECE_NAMES[g - S5MineMap.TWB_PIECE_GRADE_BASE];
         if (g == S5MineMap.SHIP_PART_GRADE) return S5MineMap.SHIP_PART_NAME; // [2026-12-08]
         if (g == S5MineMap.SHIP_SCOPE_GRADE) return S5MineMap.SHIP_SCOPE_NAME;
         if (g == S5MineMap.SHIP_PLANK_GRADE) return S5MineMap.SHIP_PLANK_NAME;
@@ -16573,7 +16697,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         MineWeapon w = mineWeaponOf(code); if (w == null) w = mineArmorOf(code);
         if (w != null) return w.lv;
         if (mineTsCode(code) || mineHarmonyPart(code) >= 0) return MINE_TS_LV;
-        if (MINE_ITEM_BH_ORB.equals(code) || MINE_ITEM_BH_PEARL.equals(code)) return MINE_WB_ACC_LV;
+        if (MINE_ITEM_BH_ORB.equals(mineWbBase(code)) || MINE_ITEM_BH_PEARL.equals(mineWbBase(code))) return MINE_WB_ACC_LV; // [2026-12-10] 진도
         return 0;
     }
     static List<HashMap<String, Object>> mineEquipList(Map<String, Integer> items) {
@@ -16606,6 +16730,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
         }
         if (items.getOrDefault(MINE_ITEM_HARMONY_GLOVES, 0) > 0) { HashMap<String, Object> hr = mineEquipRow("gloves", MINE_ITEM_HARMONY_GLOVES, "조화의 장갑", mineHarmonyEffect(2, mineHarmonyMask(items)), MINE_ITEM_HARMONY_GLOVES.equals(mineGloveCode(items))); hr.put("hm", mineHarmonyMask(items)); hr.put("grade", 6); out.add(hr); } // [2026-12-09]
+        if (items.getOrDefault(MINE_TWB_PEARL, 0) > 0) out.add(mineEquipRow("necklace", MINE_TWB_PEARL, "진 베히모스의 진주목걸이", "공격할 때 " + MINE_GEAR_WHIRL_PCT + "%(쌍격의 장갑 " + (MINE_GEAR_WHIRL_PCT * 2) + "%) 확률로 둘레를 휘도는 물 회오리 -- 베히모스의 진주목걸이와 같은 옵션(재련 없음) · 조화의 장비에는 넣을 수 없어요 · Lv." + MINE_WB_ACC_LV + "↑", MINE_TWB_PEARL.equals(mineNeckCode(items)))); // [2026-12-10]
         if (items.getOrDefault(MINE_ITEM_BH_PEARL, 0) > 0) out.add(mineEquipRow("necklace", MINE_ITEM_BH_PEARL, "베히모스의 진주목걸이", "공격할 때 " + MINE_GEAR_WHIRL_PCT + "%(쌍격의 장갑 " + (MINE_GEAR_WHIRL_PCT * 2) + "%) 확률로 둘레를 휘도는 물 회오리(몬스터 최대 체력 1% · 보스에게는 피해 20%)", MINE_ITEM_BH_PEARL.equals(mineNeckCode(items)))); // [2026-11-23]
         boolean pon = mineParasolOn(items); // [2026-10-28] 무기 칸 -- 칼(기본), 양산
         MineWeapon won = mineWeaponOn(items); // [2026-10-29] 드랍 무기(등급 = 색)
@@ -16642,6 +16767,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int gt = mineGloveTier(items);
         if (gt > 0) out.add(mineEquipRow("gloves", MINE_ITEM_GLOVES, MINE_GLOVE_NAMES[gt - 1] + " " + gt + "단계", mineGloveEffect(gt), mineGlovesOn(items)));
         String gw = mineGloveCode(items); // [2026-10-28] 재생/광전사의 장갑
+        if (items.getOrDefault(MINE_TWB_ORB, 0) > 0) out.add(mineEquipRow("gloves", MINE_TWB_ORB, "진 베히모스의 수정구슬", "공격이 맞으면 " + MINE_BH_ORB_PCT + "% 확률로 공중 물대포 -- 베히모스의 수정구슬과 같은 옵션(재련 없음) · 엘프 장로가 조화의 장갑에 75%로 각인해 줘요 · Lv." + MINE_WB_ACC_LV + "↑", MINE_TWB_ORB.equals(gw))); // [2026-12-10]
         if (items.getOrDefault(MINE_ITEM_BH_ORB, 0) > 0) out.add(mineEquipRow("gloves", MINE_ITEM_BH_ORB, "베히모스의 수정구슬", "공격이 맞으면 " + MINE_BH_ORB_PCT + "% 확률로 공중 물대포(물 속성, 몬스터 최대 체력 1% · 보스에게는 피해 20%)", MINE_ITEM_BH_ORB.equals(gw))); // [2026-11-23]
         for (MineGear g : MINE_GEAR) if ("gloves".equals(g.kind) && items.getOrDefault(g.code, 0) > 0) out.add(mineEquipRow("gloves", g.code, g.name + (items.getOrDefault(g.code, 0) >= 2 ? " (" + items.get(g.code) + "단계)" : ""), g.effect[Math.min(g.effect.length, items.getOrDefault(g.code, 1)) - 1], g.code.equals(gw))); // [2026-11-04] 단계 효과
         // [2026-10-28] "장비창에서 곡괭이도 선택" -- 가진 특수 곡괭이(광역/탐지/쌍날), 끼기/빼기는 반지와 같은 /api/tower-mine-ring
@@ -16654,7 +16780,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             boolean dim = MINE_ITEM_DETECT_PICK.equals(g.code) && mineDetectDim(items);
             out.add(mineEquipRow("tool", g.code, g.name, (dim ? "🌑 빛을 잃음(" + mineDetectLeft(items) + " 뒤 회복) · " : "") + g.effect[t - 1], pick == minePickSlotOf(g.code)));
         }
-        for (HashMap<String, Object> r : out) { r.put("lv", mineEquipLv(String.valueOf(r.get("code")))); int hp = mineHarmonyPart(String.valueOf(r.get("code"))); if (hp >= 0) r.put("hm", mineHarmonyMaskOf(items, hp)); } // [2026-12-09] 조화 장비 켜진 속성 // [2026-12-09] "장비들은 Lv 높은 순" -- 화면이 이 값으로 정렬
+        for (HashMap<String, Object> r : out) { r.put("lv", mineEquipLv(String.valueOf(r.get("code")))); int hp = mineHarmonyPart(String.valueOf(r.get("code"))); if (hp >= 0) r.put("hm", mineHarmonyMaskOf(items, hp)); if (hp >= 0 && hp <= 2) { int hw = mineHwbMask(items, hp); r.put("hwb", hw); if (hw != 0) r.put("effect", r.get("effect") + mineHwbText(hp, hw)); } } // [2026-12-10] 진 월드보스 장비 각인 // [2026-12-09] 조화 장비 켜진 속성 // [2026-12-09] "장비들은 Lv 높은 순" -- 화면이 이 값으로 정렬
 
         return out;
     }
@@ -16870,6 +16996,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     public HashMap<String, Object> mineEquipRing(String userName, String code) {
         if (!mineAccess(userName)) return mineClosed();
         if (code != null && code.startsWith("tsset:")) return mineTsSetWear(userName, code.substring(6)); // [2026-12-09] 세트 장비 일괄 착용
+        if (code != null && code.startsWith("hwb:")) return mineHarmonyWbFuse(userName, code.substring(4)); // [2026-12-10] 조화 장비에 진 월드보스 장비 각인
         if (code != null && code.startsWith("hfuse:")) return mineHarmonyFuse(userName, code.substring(6)); // [2026-12-09] 조화의 장갑에 진 장갑 넣기
         MineGear g = mineGear(code);
         if (g != null && "tool".equals(g.kind)) { // [2026-10-24] 곡괭이 바꿔 끼기(같은 걸 다시 누르면 기본 곡괭이로)
@@ -16909,9 +17036,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (!on) MINE_HEAL.remove(userName);
             return mineGearResult(userName, true, "🌈 조화의 장갑" + (on ? "을(를) 장착했어요. (켜진 속성: " + mineHarmonyEls(mineHarmonyMask(it)) + ")" : "을(를) 해제했어요."));
         }
-        if (MINE_ITEM_BH_ORB.equals(code) || MINE_ITEM_BH_PEARL.equals(code)) { // [2026-11-23] 베히모스 장비(장갑/목걸이) -- 같은 걸 다시 누르면 뺀다
-            boolean glove = MINE_ITEM_BH_ORB.equals(code);
-            String nm = glove ? "베히모스의 수정구슬" : "베히모스의 진주목걸이";
+        if (MINE_ITEM_BH_ORB.equals(mineWbBase(code)) || MINE_ITEM_BH_PEARL.equals(mineWbBase(code))) { // [2026-11-23] 베히모스 장비(장갑/목걸이) -- 같은 걸 다시 누르면 뺀다 // [2026-12-10] 진 장비도
+            boolean glove = MINE_ITEM_BH_ORB.equals(mineWbBase(code)), twb = mineTwbCode(code);
+            String nm = (twb ? "진 " : "") + (glove ? "베히모스의 수정구슬" : "베히모스의 진주목걸이");
             if (it.getOrDefault(code, 0) < 1) return mineGearResult(userName, false, nm + "이(가) 없어요. 하늘고래 베히모스에게서 아주 가끔 나와요.");
             boolean on = !code.equals(glove ? mineGloveCode(it) : mineNeckCode(it));
             if (on) { // [2026-12-06] "월드보스 아이템은 장착 레벨 제한 125" -- 무기·갑옷(Lv.125)처럼 목걸이·장갑도(진환생은 제한 없음, mineGearLvOk)
@@ -16920,10 +17047,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 if (!mineGearLvOk(lv, it, MINE_WB_ACC_LV)) return mineGearResult(userName, false, (glove ? "🧤 " : "📿 ") + nm + "은(는) Lv." + MINE_WB_ACC_LV + "부터 장착할 수 있어요. (지금 Lv." + lv + ")");
             }
             if (glove) {
-                dao.upsertMineItem(userName, MINE_ITEM_GLOVE_SLOT, on ? 7 : 0);
+                dao.upsertMineItem(userName, MINE_ITEM_GLOVE_SLOT, on ? (twb ? MINE_TWB_GLOVE_SLOT : 7) : 0);
                 if (on && it.getOrDefault(MINE_ITEM_GLOVES, 0) > 0) dao.upsertMineItem(userName, MINE_ITEM_GLOVES_OFF, 1);
             } else {
-                if (on) dao.upsertMineItem(userName, MINE_ITEM_NECK_SLOT, 7);
+                if (on) dao.upsertMineItem(userName, MINE_ITEM_NECK_SLOT, twb ? MINE_TWB_NECK_SLOT : 7);
                 dao.upsertMineItem(userName, MINE_ITEM_NECK_OFF, on ? 0 : 1);
             }
             return mineGearResult(userName, true, (glove ? "🧤 " : "📿 ") + nm + (on ? "을(를) 장착했어요." : "을(를) 해제했어요."));

@@ -146,6 +146,10 @@ public final class S5MineMap {
     public static final String[] WB_PIECE_CODES = { "WBPC_TOOTH", "WBPC_SKIN", "WBPC_TREMOR", "WBPC_PEARL", "WBPC_ORB", "WBPC_BHARMOR" };
     public static final String[] WB_PIECE_NAMES = { "거룡의 이빨 조각", "거룡의 피부 갑옷 조각", "베히모스의 전율 조각", "베히모스의 진주 조각", "베히모스의 수정 조각", "베히모스의 비늘 갑옷 조각" };
     public static final int WB_PIECE_GRADE_BASE = 100; // 100~105
+    // [2026-12-10] 진 월드보스 장비 조각(각성 거룡) -- 같은 순서(이빨 · 피부조각 · 전율 · 진주목걸이 · 수정구슬 · 비늘 갑옷), 50개로 공방장이 진 장비를(재련 없음)
+    public static final String[] TWB_PIECE_CODES = { "TWPC_TOOTH", "TWPC_SKIN", "TWPC_TREMOR", "TWPC_PEARL", "TWPC_ORB", "TWPC_BHARMOR" };
+    public static final String[] TWB_PIECE_NAMES = { "진 거룡의 이빨 조각", "진 거룡의 피부 갑옷 조각", "진 베히모스의 전율 조각", "진 베히모스의 진주 조각", "진 베히모스의 수정 조각", "진 베히모스의 비늘 갑옷 조각" };
+    public static final int TWB_PIECE_GRADE_BASE = 106; // 106~111
     /** [2026-12-08] 선박 부품(등급 값 96) -- 바다 몬스터가 20%로 떨어뜨린다, 윤슬항 조선공 화포선 강화 재료. */
     public static final String SHIP_PART_CODE = "SHIP_POWDER", SHIP_PART_NAME = "해적의 화약";
     public static final int SHIP_PART_GRADE = 96;
