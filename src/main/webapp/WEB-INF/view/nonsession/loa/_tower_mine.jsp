@@ -4251,7 +4251,7 @@ var TowerMine = (function () {
   function wbAwk() { return !!(wbInfo && wbInfo.awk && wbInfo.on && map && map.id === (wbInfo.map || 'castle')); }
   function awkSeaAt(x, y) { var K = KEEP_RECT; return wbAwk() && x >= K[0] && x <= K[2] && y >= K[1] && y <= K[3]; }
   function awkH(a, b) { var h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
-  var AWK_SEA = null;
+  var AWK_SEA = null, AWK_SEA_ALPHA = 0.78;
   /** 불바다 칸 그림 -- 4가지 x 4장면(16x16): 검붉은 바다 위 주황 물결 + 불꽃 혀. */
   function awkSeaTiles() {
     if (AWK_SEA) return AWK_SEA;
@@ -4262,7 +4262,7 @@ var TowerMine = (function () {
         var c = mk(16, 16), g = c.getContext('2d');
         for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) {
           var wx = v * 16 + x, wy = v * 9 + y, q = Math.sin(wx * 0.39 + wy * 0.22 + f * Math.PI / 2) + Math.sin(wx * 0.13 - wy * 0.41 - f * Math.PI / 2) * 0.8 + (awkH(wx, wy) - 0.5) * 0.3;
-          g.fillStyle = q > 1.75 ? '#ffd070' : q > 1.25 ? '#ff8a2a' : q > 0.6 ? '#c8320e' : q > -0.2 ? '#7a120a' : q > -1.0 ? '#4a0808' : '#2a0404';
+          g.fillStyle = q > 1.75 ? '#ffe89a' : q > 1.25 ? '#ffb04a' : q > 0.6 ? '#f0682a' : q > -0.2 ? '#c8461e' : q > -1.0 ? '#a8381a' : '#8a2e18'; // [2026-12-10] "진거룡 나올 때 맵이 너무 빨갛고 어두워"(시안 승인) -- 검붉은색 -> 밝은 주황
           g.fillRect(x, y, 1, 1);
         }
         for (var i = 0; i < 2; i++) { if (awkH(v * 7 + i, f) > 0.7) continue; var fx = 2 + Math.floor(awkH(v, i * 3) * 12), h = 2 + ((f + i * 2 + v) % 4); for (var k = 0; k < h; k++) { g.fillStyle = k > h - 2 ? '#fff4c0' : k > h / 2 ? '#ffd04a' : '#ff7a1a'; g.fillRect(fx + (k % 2 && f % 2 ? 1 : 0), 12 - k, k < h - 2 ? 2 : 1, 1); } }
@@ -4277,7 +4277,7 @@ var TowerMine = (function () {
     for (var y = Math.max(y0, K[1]); y <= Math.min(y1, K[3]); y++) for (var x = Math.max(x0, K[0]); x <= Math.min(x1, K[2]); x++) {
       if (WALK.indexOf(cellAt(x, y)) < 0 && !mobOcc[x + ',' + y]) continue; // 성벽 · 건물은 그대로
       var d = Math.sqrt((x + 0.5 - c.x) * (x + 0.5 - c.x) + (y + 0.5 - c.y) * (y + 0.5 - c.y)), sx = x * TS - camX, sy = y * TS - camY;
-      if (d < R) ctx.drawImage(tl[(x * 3 + y * 5) & 3][(fr + x + y * 2) & 3], sx, sy, TS, TS);
+      if (d < R) { ctx.globalAlpha = AWK_SEA_ALPHA; ctx.drawImage(tl[(x * 3 + y * 5) & 3][(fr + x + y * 2) & 3], sx, sy, TS, TS); ctx.globalAlpha = 1; } // [2026-12-10] 밑의 돌길이 살짝 비치게
       if (d >= R - 1.2 && d < R + 0.4) for (var j = 0; j < 3; j++) { var fh = TS * (0.3 + 0.25 * (Math.sin(now / 90 + j * 2 + x) + 1)), fx0 = sx + TS * (0.18 + j * 0.32); ctx.fillStyle = j === 1 ? 'rgba(255,200,70,.9)' : 'rgba(255,90,20,.9)'; ctx.beginPath(); ctx.moveTo(fx0 - TS * 0.14, sy + TS); ctx.quadraticCurveTo(fx0 + Math.sin(now / 70 + j) * TS * 0.08, sy + TS - fh * 0.6, fx0, sy + TS - fh); ctx.quadraticCurveTo(fx0 + TS * 0.05, sy + TS - fh * 0.4, fx0 + TS * 0.14, sy + TS); ctx.fill(); }
     }
     if (el < 2500) { var gl = 0.25 * (1 - el / 2500); ctx.fillStyle = 'rgba(255,90,20,' + gl + ')'; ctx.fillRect(0, 0, el ? ctx.canvas.width : 0, ctx.canvas.height); }
@@ -4423,6 +4423,63 @@ var TowerMine = (function () {
     }
     g.restore();
   }
+  /**
+   * 유성우 예고(새 것) -- g = 2d, safes = [[x, y], ...] 안전 칸 가운데(칸), K = [x0, y0, x1, y1] 내성, wleft = 남은 ms, warn = 예고 길이,
+   * TS = 칸(px), camX/camY, me = {x, y}(칸, 내 자리), W/H = 화면, dpr.
+   */
+  function awkShowerWarnDraw(g, safes, K, wleft, warn, now, TS, camX, camY, me, W, H, dpr) {
+    var p = 0.5 + 0.5 * Math.sin(now / 90), urgent = wleft < 1200;
+    var kx = K[0] * TS - camX, ky = K[1] * TS - camY, kw = (K[2] - K[0] + 1) * TS, kh = (K[3] - K[1] + 1) * TS;
+    // 1) 위험한 곳 -- 어둡게 + 붉은 빗금(빨간 바닥 위에서도 구분되게), 안전 칸만 뚫는다
+    g.save(); g.beginPath(); g.rect(kx, ky, kw, kh);
+    safes.forEach(function (s) { g.rect((s[0] + 2) * TS - camX, (s[1] - 1) * TS - camY, -3 * TS, 3 * TS); });
+    g.fillStyle = 'rgba(24,0,4,' + (0.42 + (urgent ? 0.12 * p : 0.06 * p)) + ')'; g.fill('evenodd'); g.clip('evenodd');
+    g.strokeStyle = 'rgba(255,60,40,' + (urgent ? 0.3 + 0.25 * p : 0.22) + ')'; g.lineWidth = 3 * dpr; g.beginPath();
+    var off = (now / 30) % (TS * 1.2);
+    for (var d = -H; d < W + H; d += TS * 1.2) { g.moveTo(d + off, 0); g.lineTo(d + off - H, H); }
+    g.stroke(); g.restore();
+    // 2) 안전 칸 -- 빛기둥 + 둘레 빛 + 밝은 초록 칸 + 흰 테두리
+    safes.forEach(function (s) {
+      var cx = (s[0] + 0.5) * TS - camX, cy = (s[1] + 0.5) * TS - camY, sx = (s[0] - 1) * TS - camX, sy = (s[1] - 1) * TS - camY;
+      g.save(); g.globalCompositeOperation = 'lighter';
+      var bm = g.createLinearGradient(0, sy + TS * 3, 0, sy - TS * 5); bm.addColorStop(0, 'rgba(140,255,170,.55)'); bm.addColorStop(1, 'rgba(140,255,170,0)');
+      g.fillStyle = bm; g.fillRect(sx + TS * 0.35, sy - TS * 5, TS * 2.3, TS * 8);
+      var gl = g.createRadialGradient(cx, cy, TS * 0.8, cx, cy, TS * 2.8); gl.addColorStop(0, 'rgba(120,255,150,' + (0.35 + 0.2 * p) + ')'); gl.addColorStop(1, 'rgba(120,255,150,0)');
+      g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, TS * 2.8, 0, 7); g.fill();
+      g.restore();
+      g.fillStyle = 'rgba(70,235,120,' + (0.5 + 0.15 * p) + ')'; g.fillRect(sx, sy, TS * 3, TS * 3);
+      g.lineWidth = 4 * dpr; g.strokeStyle = '#ffffff'; g.strokeRect(sx + 2 * dpr, sy + 2 * dpr, TS * 3 - 4 * dpr, TS * 3 - 4 * dpr);
+      g.lineWidth = 2 * dpr; g.strokeStyle = '#2ad86a'; g.strokeRect(sx + 5 * dpr, sy + 5 * dpr, TS * 3 - 10 * dpr, TS * 3 - 10 * dpr);
+      // 남은 시간 고리(줄어든다)
+      g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3 * dpr; g.beginPath(); g.arc(cx, cy, TS * 0.62, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, wleft / warn)); g.stroke();
+      g.font = 'bold ' + Math.round(14 * dpr) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4 * dpr; g.strokeStyle = '#0a3a18'; g.strokeText('안전', cx, cy); g.fillStyle = '#ffffff'; g.fillText('안전', cx, cy);
+    });
+    // 3) 내 자리에서 가장 가까운 안전 칸으로 화살표(이미 안에 있으면 없음) + 화면 밖이면 가장자리 표시
+    var best = null, bd = 1e9;
+    safes.forEach(function (s) { var dd = Math.max(Math.abs(s[0] - me.x), Math.abs(s[1] - me.y)); if (dd < bd) { bd = dd; best = s; } });
+    if (best && bd > 1) {
+      var mx = (me.x + 0.5) * TS - camX, my = (me.y + 0.5) * TS - camY, tx = (best[0] + 0.5) * TS - camX, ty = (best[1] + 0.5) * TS - camY, an = Math.atan2(ty - my, tx - mx);
+      var bob = Math.sin(now / 110) * TS * 0.12, ar = TS * 1.05 + bob;
+      g.save(); g.translate(mx + Math.cos(an) * ar, my + Math.sin(an) * ar); g.rotate(an);
+      g.beginPath(); g.moveTo(TS * 0.5, 0); g.lineTo(-TS * 0.15, -TS * 0.38); g.lineTo(-TS * 0.15, -TS * 0.14); g.lineTo(-TS * 0.45, -TS * 0.14); g.lineTo(-TS * 0.45, TS * 0.14); g.lineTo(-TS * 0.15, TS * 0.14); g.lineTo(-TS * 0.15, TS * 0.38); g.closePath();
+      g.lineWidth = 3 * dpr; g.strokeStyle = '#0a3a18'; g.stroke(); g.fillStyle = urgent && p > 0.5 ? '#ffffff' : '#7dffa8'; g.fill();
+      g.restore();
+      var m = 22 * dpr, ex = Math.max(m, Math.min(W - m, tx)), ey = Math.max(m + 40 * dpr, Math.min(H - m - 60 * dpr, ty));
+      if (tx < 0 || tx > W || ty < 0 || ty > H) { // 화면 밖 -- 가장자리에 초록 점 + 화살
+        var a2 = Math.atan2(ty - ey, tx - ex);
+        g.save(); g.translate(ex, ey); g.fillStyle = 'rgba(10,40,20,.75)'; g.beginPath(); g.arc(0, 0, 15 * dpr, 0, 7); g.fill(); g.strokeStyle = '#7dffa8'; g.lineWidth = 2 * dpr; g.stroke();
+        g.rotate(a2); g.fillStyle = '#7dffa8'; g.beginPath(); g.moveTo(11 * dpr, 0); g.lineTo(-5 * dpr, -7 * dpr); g.lineTo(-5 * dpr, 7 * dpr); g.closePath(); g.fill(); g.restore();
+      }
+    }
+    // 4) 위쪽 큰 글자
+    var tx2 = '☄️ 유성우 ' + (Math.max(0, wleft) / 1000).toFixed(1) + '초 -- 초록 칸으로!';
+    g.font = 'bold ' + Math.round(18 * dpr) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    var tw = g.measureText(tx2).width + 24 * dpr, ty2 = H * 0.2;
+    g.fillStyle = 'rgba(20,4,6,.8)'; g.fillRect(W / 2 - tw / 2, ty2 - 17 * dpr, tw, 34 * dpr);
+    g.strokeStyle = urgent && p > 0.5 ? '#ff6a4a' : '#7dffa8'; g.lineWidth = 2 * dpr; g.strokeRect(W / 2 - tw / 2, ty2 - 17 * dpr, tw, 34 * dpr);
+    g.fillStyle = urgent && p > 0.5 ? '#ffb0a0' : '#eaffef'; g.fillText(tx2, W / 2, ty2);
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  }
   function awkZone2(wz, wleft, TS, camX, camY, now, all) {
     var k = wz[4] | 0, warn = wz[5] || 2500, cx = (wz[0] + 0.5) * TS - camX, cy = (wz[1] + 0.5) * TS - camY;
     if (k === 64) { // [2026-12-10] 용암 소용돌이 -- 도트 그림(시안 승인, awkVxDraw)
@@ -4434,13 +4491,8 @@ var TowerMine = (function () {
     }
     if (k === 65) { // 유성우 -- 안전 칸 하나마다 불린다. 첫 칸이 내성 전체 붉은 막 + 떨어지는 유성을 함께 그린다
       var K = KEEP_RECT, first = all.filter(function (z) { return (z[4] | 0) === 65 && z[2] === wz[2]; })[0] === wz;
-      if (wleft > 0) {
-        if (first) { var kx = K[0] * TS - camX, ky = K[1] * TS - camY, kw = (K[2] - K[0] + 1) * TS, kh = (K[3] - K[1] + 1) * TS, p = 0.5 + 0.5 * Math.sin(now / 80);
-          ctx.save(); ctx.beginPath(); ctx.rect(kx, ky, kw, kh); all.forEach(function (z) { if ((z[4] | 0) === 65 && z[2] === wz[2]) ctx.rect((z[0] - 1) * TS - camX + 3 * TS, (z[1] - 1) * TS - camY, -3 * TS, 3 * TS); }); ctx.fillStyle = 'rgba(255,30,20,' + (0.2 + 0.15 * p) + ')'; ctx.fill('evenodd'); ctx.restore();
-          drawTextImg(textImg('☄️ 유성우 ' + (wleft / 1000).toFixed(1) + ' -- 초록 칸으로 빨리!', 'bold ' + Math.round(15 * dpr) + 'px sans-serif', '#ffe0a0', 3 * dpr, true), ctx.canvas.width / 2, TS * 2.2); }
-        var sx = (wz[0] - 1) * TS - camX, sy = (wz[1] - 1) * TS - camY;
-        ctx.fillStyle = 'rgba(80,230,120,.4)'; ctx.fillRect(sx, sy, TS * 3, TS * 3); ctx.strokeStyle = '#8affb0'; ctx.lineWidth = 3 * dpr; ctx.strokeRect(sx + 1, sy + 1, TS * 3 - 2, TS * 3 - 2);
-        drawTextImg(textImg('안전', 'bold ' + Math.round(12 * dpr) + 'px sans-serif', '#eaffef', 3 * dpr, true), cx, cy + TS * 0.2);
+      if (wleft > 0) { // [2026-12-10] "안전지대 더 잘 보이게"(시안 승인) -- 위험한 곳은 어둡게 + 붉은 빗금, 안전 칸은 빛기둥 · 흰 테두리 · 남은 시간 고리, 내 둘레에 가장 가까운 안전 칸 화살표(화면 밖이면 가장자리 표시)
+        if (first) { var sfs = all.filter(function (z) { return (z[4] | 0) === 65 && z[2] === wz[2]; }).map(function (z) { return [z[0], z[1]]; }); awkShowerWarnDraw(ctx, sfs, K, wleft, warn, now, TS, camX, camY, curPos(now), ctx.canvas.width, ctx.canvas.height, dpr); }
       } else if (first && -wleft < 1800) { // 유성 -- 내성 곳곳에 차례로
         for (var i = 0; i < 26; i++) { var t0 = i * 60, q = (-wleft - t0) / 500; if (q < 0 || q > 1.6) continue; var mx2 = (K[0] + 1 + awkH(i, wz[2] % 997) * (K[2] - K[0] - 2) + 0.5) * TS - camX, my2 = (K[1] + 1 + awkH(wz[2] % 991, i) * (K[3] - K[1] - 2) + 0.5) * TS - camY;
           if (q < 1) { var fx = mx2 + TS * 2.6 * (1 - q), fy = my2 - TS * 7 * (1 - q); for (var j = 0; j < 8; j++) { var u = j / 8; ctx.fillStyle = 'rgba(255,' + Math.round(200 - u * 140) + ',40,' + (0.85 - u * 0.6) + ')'; ctx.beginPath(); ctx.arc(fx + u * TS * 1.2, fy - u * TS * 3, TS * 0.25 * (1 - u * 0.6), 0, 7); ctx.fill(); } }
@@ -7291,6 +7343,63 @@ var TowerMine = (function () {
       ctx.globalAlpha = out; ctx.fillStyle = p % 3 ? col : '#ffffff'; ctx.fillRect(px - ps / 2, py - ps / 2, ps, ps); }
     ctx.restore();
   }
+  // [2026-12-10] 베히모스의 수정구슬 -- 물 브레스(시안 승인, 예전: 하늘에서 내리꽂는 물줄기)(캐릭터 앞에서 목표 쪽으로 넓게 뿜어 나간다, 0.7초). 화면과 시안이 같이 쓴다.
+  var BHB_MS = 700;
+  function bhbHash(a, b) { var h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  /** g = 2d, (ox, oy) 뿜는 곳(px), (tx, ty) 목표 가운데(px), e0 = 지난 ms, TS = 칸 크기(px), seed = 번호. */
+  function bhBreathDraw(g, ox, oy, tx, ty, e0, TS, seed) {
+    if (e0 < 0 || e0 > BHB_MS) return;
+    var dx = tx - ox, dy = ty - oy, L0 = Math.max(TS, Math.sqrt(dx * dx + dy * dy)), ang = Math.atan2(dy, dx);
+    var L = L0 + TS * 1.4, W = TS * 1.5; // 목표 너머까지 · 끝 폭(반)
+    var px = Math.max(2, Math.round(TS / 12)); // 도트 크기
+    var grow = Math.min(1, e0 / 260), fade = e0 < 430 ? 1 : Math.max(0, 1 - (e0 - 430) / 270);
+    var head = L * grow, tail = e0 > 430 ? L * Math.min(1, (e0 - 430) / 270) * 0.9 : 0;
+    g.save(); g.translate(ox, oy); g.rotate(ang);
+    function q(v) { return Math.round(v / px) * px; }
+    // 1) 모으기(처음 0.12초) -- 입 앞 물방울 구슬
+    if (e0 < 160) { var cr = TS * 0.35 * Math.min(1, e0 / 120); g.globalAlpha = 1; g.fillStyle = '#1a6ad8'; g.fillRect(q(-cr), q(-cr), q(cr * 2), q(cr * 2)); g.fillStyle = '#8ad8ff'; g.fillRect(q(-cr * 0.6), q(-cr * 0.6), q(cr * 1.2), q(cr * 1.2)); g.fillStyle = '#fff'; g.fillRect(q(-cr * 0.2), q(-cr * 0.5), px * 2, px * 2); }
+    // 2) 브레스 몸통 -- 칸(도트)으로 쌓은 부채꼴: 바깥 진파랑 -> 안 하늘색 -> 가운데 흰 물줄기
+    var layers = [[1.0, '#1450b8', 0.85], [0.74, '#2e8cf0', 0.9], [0.48, '#8ad8ff', 0.95], [0.2, '#ffffff', 1]];
+    for (var li = 0; li < layers.length; li++) {
+      var lf = layers[li]; g.fillStyle = lf[1];
+      for (var x = q(Math.max(tail, TS * 0.25)); x < head; x += px) {
+        var t = x / L, half = (TS * 0.18 + W * Math.pow(t, 0.8)) * lf[0];
+        var wob = Math.sin(x / (TS * 0.35) - e0 / 40 + li) * TS * 0.08 * t;
+        var edge = x > head - TS * 0.6 ? (head - x) / (TS * 0.6) : 1; // 앞머리는 둥글게
+        half *= Math.sqrt(Math.max(0, edge));
+        if (half < px) continue;
+        g.globalAlpha = lf[2] * fade;
+        g.fillRect(x, q(-half + wob), px, q(half * 2));
+      }
+    }
+    // 3) 흐르는 물결 줄(흰 줄이 앞으로 흐른다)
+    g.globalAlpha = 0.9 * fade; g.fillStyle = '#e8f8ff';
+    for (var s = 0; s < 26; s++) {
+      var sx = ((bhbHash(s, seed) * L + e0 * 0.9 * TS / 30) % L), st = sx / L, hw = (TS * 0.18 + W * Math.pow(st, 0.8)) * 0.85;
+      if (sx > head - px * 2 || sx < tail) continue;
+      var sy = (bhbHash(s, seed + 7) * 2 - 1) * hw;
+      g.fillRect(q(sx), q(sy), px * (2 + (s % 3)), px);
+    }
+    // 4) 튀는 물방울(가장자리 밖으로)
+    for (var d = 0; d < 34; d++) {
+      var dt = (bhbHash(d, seed + 3) + e0 / BHB_MS * 0.6) % 1, dxp = dt * head, dh = (TS * 0.18 + W * Math.pow(dxp / L, 0.8));
+      if (dxp < tail || dxp < TS * 0.4) continue;
+      var side = bhbHash(d, seed + 5) > 0.5 ? 1 : -1, off = dh * (1 + bhbHash(d, seed + 9) * 0.45) * side;
+      g.globalAlpha = 0.85 * fade; g.fillStyle = d % 3 ? '#8ad8ff' : '#ffffff'; g.fillRect(q(dxp), q(off), px * (d % 4 === 0 ? 2 : 1), px * (d % 4 === 0 ? 2 : 1));
+    }
+    g.restore();
+    // 5) 맞은 자리 -- 물보라 고리 + 솟구치는 물방울(0.22초부터)
+    var hs = e0 - 220;
+    if (hs > 0) {
+      var hp = Math.min(1, hs / 380), r = TS * (0.4 + hp * 1.3), al = (1 - hp) * fade;
+      g.save(); g.globalAlpha = al; g.strokeStyle = '#ffffff'; g.lineWidth = px * 2; g.beginPath(); g.ellipse(tx, ty + TS * 0.3, r, r * 0.45, 0, 0, 7); g.stroke();
+      g.strokeStyle = '#4aa8ff'; g.lineWidth = px; g.beginPath(); g.ellipse(tx, ty + TS * 0.3, r * 0.7, r * 0.32, 0, 0, 7); g.stroke();
+      for (var k = 0; k < 14; k++) { var a = bhbHash(k, seed + 11) * 6.283, v = TS * (0.6 + bhbHash(k, seed + 13) * 1.2), h = hp * v, up = Math.sin(hp * Math.PI) * TS * (0.5 + bhbHash(k, seed) * 0.8);
+        g.fillStyle = k % 2 ? '#8ad8ff' : '#ffffff'; g.fillRect(Math.round(tx + Math.cos(a) * h - px), Math.round(ty + Math.sin(a) * h * 0.45 - up), px * 2, px * 2); }
+      g.restore();
+    }
+  }
+  var bhbFx = []; // {x, y(목표 칸), t0, seed}
   function wcDraw(ctx, w, wn, TS, camX, camY) {
     if (w.el) try { tsBurstDraw(ctx, w, wn, TS, camX, camY, 0); } catch (e) { } // [2026-12-09] 속성 포격 -- 바닥 마법진
     if (w.el && TS_CANNON_FILT[w.el]) { ctx.save(); ctx.filter = TS_CANNON_FILT[w.el]; try { wcDraw0(ctx, w, wn, TS, camX, camY); } finally { ctx.restore(); } }
@@ -13150,7 +13259,7 @@ var TowerMine = (function () {
       if (d.twinStun) floats.push({ x: fxp, y: fyp - 1.0, text: '💫 기절!', color: '#ffe14d', t0: t + 200 }); // [2026-11-20] 쌍격의 장갑
       if (d.shipShot) { var ssn = performance.now(), sf = d.shipShot[3] || 1; shipGunAt = ssn; shipShots.push({ tx: d.shipShot[0] + sf / 2, ty: d.shipShot[1] + sf / 2, at: ssn }); floats.push({ x: d.shipShot[0] + (sf - 1) / 2, y: d.shipShot[1] - 0.9, text: '💣 포격 -' + fmtN(d.shipShot[2]), color: '#ffb04a', big: true, t0: t + SHIP_SHOT_MS }); } // [2026-11-24] 화포선 갑판 대포
       if (d.tsCannon) d.tsCannon.forEach(function (q, qi) { wcFx.push({ x: fxp + qi * 0.35, y: fyp, t0: t, el: q[1] }); floats.push({ x: fxp, y: fyp - 1.3 - qi * 0.4, text: (ELEM_ICON[q[1]] || '') + ' ' + ELEM_NAME[q[1]] + ' 포격 -' + fmtN(q[0]), color: TS_CANNON_COL[q[1]] || '#fff', big: true, t0: t + 280 + qi * 180 }); }); // [2026-12-07] 진 검 · 장갑
-      if (d.waterCannon) { wcFx.push({ x: fxp, y: fyp, t0: t }); floats.push({ x: fxp, y: fyp - 1.3, text: '💧 물대포 -' + fmtN(d.waterCannon), color: '#5ac8ff', big: true, t0: t + 280 }); } // [2026-11-23] 베히모스의 수정구슬
+      if (d.waterCannon) { bhbFx.push({ x: fxp, y: fyp, t0: t, seed: Math.floor(Math.random() * 997) }); /* [2026-12-10] 물 브레스(시안 승인) */ floats.push({ x: fxp, y: fyp - 1.3, text: '💧 물대포 -' + fmtN(d.waterCannon), color: '#5ac8ff', big: true, t0: t + 280 }); } // [2026-11-23] 베히모스의 수정구슬
       if (d.evade) floats.push({ x: fxp, y: fyp, text: d.stealthLeft ? '💨 은신! (' + d.stealthLeft + ')' : '💨 은신!', color: '#c8c8ff', big: true, t0: t }); // [2026-10-28] 닌자 두목 -- 남은 공격 수
       else if (d.clone) floats.push({ x: fxp, y: fyp, text: '💨 펑! 분신', color: '#d8c8ff', big: true, t0: t });
       else if (d.dkShield) floats.push({ x: fxp, y: fyp, text: '🛡️ 0 무효', color: '#b9a3ff', big: true, t0: t }); // [2026-12-02] 용병왕 보호막
@@ -13495,6 +13604,12 @@ var TowerMine = (function () {
         for (var sj = 1; sj < 6; sj++) { var sq2 = sj / 6; ctx.lineTo(x0 + (x1 - x0) * sq2 + (sj % 2 ? 1 : -1) * TS * 0.3, y0 + (y1 - y0) * sq2 + (sj % 2 ? -1 : 1) * TS * 0.25); }
         ctx.lineTo(x1, y1); ctx.stroke(); ctx.restore();
       });
+    }
+    if (bhbFx.length) { // [2026-12-10] 수정구슬 물 브레스 -- 내 앞에서 맞힌 몬스터 쪽으로 넓게 뿜는다(피해는 그 몬스터 하나)
+      var bn = performance.now(), bp = curPos(now), bsm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+      bhbFx = bhbFx.filter(function (b) { return bn - b.t0 < BHB_MS; });
+      bhbFx.forEach(function (b) { var ox = (bp.x + 0.5) * TS - camX, oy = (bp.y + 0.55) * TS - camY, tx = (b.x + 0.5) * TS - camX, ty = (b.y + 0.55) * TS - camY, dd = Math.sqrt((tx - ox) * (tx - ox) + (ty - oy) * (ty - oy)) || 1; try { bhBreathDraw(ctx, ox + (tx - ox) / dd * TS * 0.35, oy + (ty - oy) / dd * TS * 0.35, tx, ty, bn - b.t0, TS, b.seed); } catch (e) { } });
+      ctx.imageSmoothingEnabled = bsm;
     }
     if (wcFx.length) { // [2026-11-24] 수정구슬 물대포(시안 승인) -- 왼쪽 위 하늘에서 대각선으로 0.3초 날아와(물줄기 + 물방울 머리), 맞은 자리에서 0.42초 동안 물이 퍼진다
       var wn = performance.now(), wsm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
@@ -13869,7 +13984,8 @@ var TowerMine = (function () {
       ctx.fillRect(0, 0, W, H);
     }
     // [2026-10-28] 다도해 밤 -- 푸르스름하게 어둡게(낮엔 햇살이 살짝 노랗게)
-    if (map.dayCycleMs && (map.archi ? map.id.indexOf('shrine') !== 0 : map.outdoor)) { // [2026-10-28] 신궁 1~3층/닌자 두목의 방은 실내, [2026-11-05] 모든 바깥 맵에 밤
+    if (wbAwk()) { ctx.fillStyle = 'rgba(255,150,60,0.05)'; ctx.fillRect(0, 0, W, H); } // [2026-12-10] 진거룡이 나와 있는 동안은 불바다가 밝혀 준다(밤 어둠 없음, 시안 승인)
+    else if (map.dayCycleMs && (map.archi ? map.id.indexOf('shrine') !== 0 : map.outdoor)) { // [2026-10-28] 신궁 1~3층/닌자 두목의 방은 실내, [2026-11-05] 모든 바깥 맵에 밤
       var isDay = archiDay(nowSrv());
       ctx.fillStyle = isDay ? 'rgba(255,220,120,0.06)' : 'rgba(10,20,70,0.38)';
       ctx.fillRect(0, 0, W, H);
