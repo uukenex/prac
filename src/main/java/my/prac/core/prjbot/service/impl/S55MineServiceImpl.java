@@ -14577,7 +14577,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  아이템 칸 BRW<보스 종류> = yyyyMMdd * 10 + 받은 횟수(날짜가 바뀌면 0부터). 관리자는 세기만 하고 막지 않는다(시험용).
     static final int MINE_BOSS_RW_MAX = 5;
     static final int[] MINE_BOSS_RW_TYPES = { S5MineMobs.BOSS_TYPE, S5MineMobs.RAID_BOSS_TYPE, S5MineMobs.ICE_BOSS_TYPE, S5MineMobs.SHRINE_BOSS_TYPE, S5MineMobs.LAVA_BOSS_TYPE,
-            S5MineMobs.PHARAOH_BOSS_TYPE, S5MineMobs.THUNDER_BOSS_TYPE, S5MineMobs.HARPY_BOSS_TYPE, S5MineMobs.BORO_BOSS_TYPE, S5MineMobs.KRAKEN_TYPE, S5MineMobs.DK_TYPES[0], S5MineMobs.CAT_TYPE, S5MineMobs.PIRATE_TYPE /* [2026-12-08] */ }; // [2026-12-01] 신규 보스(용병왕은 들판마다 종류가 달라도 하나로 센다)
+            S5MineMobs.PHARAOH_BOSS_TYPE, S5MineMobs.THUNDER_BOSS_TYPE, S5MineMobs.HARPY_BOSS_TYPE, S5MineMobs.BORO_BOSS_TYPE, S5MineMobs.KRAKEN_TYPE, S5MineMobs.DK_TYPES[0], S5MineMobs.CAT_TYPE, S5MineMobs.PIRATE_TYPE /* [2026-12-08] */, S5MineMobs.IMUGI_TYPE /* [2026-12-10] "오늘 남은 보상에 이무기 횟수가 없다" -- 빠져 있어 횟수 제한 없이 보상을 받고 목록에도 없었다 */ }; // [2026-12-01] 신규 보스(용병왕은 들판마다 종류가 달라도 하나로 센다)
     static int mineRwCanon(int t) { return S5MineMobs.dkHostIndex(t) >= 0 ? S5MineMobs.DK_TYPES[0] : t; }
     static boolean mineBossRwCounted(int t) { t = mineRwCanon(t); for (int x : MINE_BOSS_RW_TYPES) if (x == t) return true; return false; }
     static String mineBossRwKey(int t) { int c = mineRwCanon(t); return (mineAwkT(S5MineMobs.TYPES.get(c)) ? "BRWA" : "BRW") + c; } // [2026-12-09] "진 보스와 일반 보스는 횟수 공유 없이 각각 5번" -- 각성(진) 전투 맵에서 잡으면 BRWA<종류>
