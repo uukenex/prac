@@ -3098,7 +3098,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         HashMap<String, Object> out = new HashMap<>();
         List<String> codes = java.util.Arrays.asList(MINE_ITEM_WBS + cur, MINE_ITEM_WBR + cur, MINE_ITEM_WBS + (cur - 1), MINE_ITEM_WBR + (cur - 1), MINE_ITEM_WB_SHARE, MINE_ITEM_WB_SHARE_CYC, MINE_ITEM_WB_CYCLE,
             MINE_ITEM_WBC + cur, MINE_ITEM_WBC + (cur - 1), MINE_ITEM_WB_COM, MINE_ITEM_WBK + cur, MINE_ITEM_WBK + (cur - 1), MINE_ITEM_WBG + cur, MINE_ITEM_WBG + (cur - 1), MINE_ITEM_BHS + cur, MINE_ITEM_BHS + (cur - 1),
-            MINE_ITEM_BHR + cur, MINE_ITEM_BHR + (cur - 1), MINE_ITEM_BHG + cur, MINE_ITEM_BHG + (cur - 1), MINE_ITEM_WBM + cur, MINE_ITEM_WBM + (cur - 1), MINE_ITEM_BHM + cur, MINE_ITEM_BHM + (cur - 1), MINE_ITEM_WBP + cur, MINE_ITEM_WBP + (cur - 1)); // [2026-11-27] 거룡 구간 보상 // [2026-11-26] 베히모스 보상, 용병 장비 // [2026-11-23] 공통 보상, 심장 조각, [2026-11-24] 장비, [2026-11-25] 베히모스 몫
+            MINE_ITEM_BHR + cur, MINE_ITEM_BHR + (cur - 1), MINE_ITEM_BHG + cur, MINE_ITEM_BHG + (cur - 1), MINE_ITEM_WBM + cur, MINE_ITEM_WBM + (cur - 1), MINE_ITEM_BHM + cur, MINE_ITEM_BHM + (cur - 1), MINE_ITEM_WBP + cur, MINE_ITEM_WBP + (cur - 1), MINE_ITEM_AWS + cur, MINE_ITEM_AWS + (cur - 1)); // [2026-12-10] 각성 거룡 몫 // [2026-11-27] 거룡 구간 보상 // [2026-11-26] 베히모스 보상, 용병 장비 // [2026-11-23] 공통 보상, 심장 조각, [2026-11-24] 장비, [2026-11-25] 베히모스 몫
         List<HashMap<String, Object>> rows;
         try { rows = dao.selectMineItemsByCodes(codes); } catch (Exception e) { rows = new ArrayList<>(); }
         for (int k = 0; k < 2; k++) {
@@ -3107,6 +3107,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             Map<String, Integer> rw = new HashMap<>(), kit = new HashMap<>(), gear = new HashMap<>();
             Map<String, Integer> bsun = new HashMap<>(), bgear = new HashMap<>(), wmg = new HashMap<>(), bmg = new HashMap<>(); // [2026-11-26]
             Map<String, Integer> wmile = new HashMap<>(); // [2026-11-27] 거룡 구간 보상
+            Map<String, Double> ash = new HashMap<>(); // [2026-12-10] "게시판에 진거룡 체력 상황도" -- 각성 거룡 몫
             Map<String, Integer> oldSh = new HashMap<>(), oldCyc = new HashMap<>(), oldRw = new HashMap<>();
             java.util.Set<String> com = new java.util.TreeSet<>(); // [2026-11-23] 공통 보상 받은 사람
             for (HashMap<String, Object> r : rows) {
@@ -3122,6 +3123,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 else if ((MINE_ITEM_WBM + c).equals(code)) wmg.put(u, v);
                 else if ((MINE_ITEM_BHM + c).equals(code)) bmg.put(u, v);
                 else if ((MINE_ITEM_WBP + c).equals(code)) wmile.put(u, v); // [2026-11-27]
+                else if ((MINE_ITEM_AWS + c).equals(code)) ash.put(u, (double) v); // [2026-12-10]
                 else if (MINE_ITEM_WB_SHARE.equals(code)) oldSh.put(u, v);
                 else if (MINE_ITEM_WB_SHARE_CYC.equals(code)) oldCyc.put(u, v);
                 else if (MINE_ITEM_WB_CYCLE.equals(code)) oldRw.put(u, v);
@@ -3141,6 +3143,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     if (MINE_WB_POOL.stage >= 2) { bb.put("hp", 0); bb.put("max", max); bb.put("killed", true); bb.put("killedAt", MINE_WB_POOL.bKilledAt); } // [2026-12-10] 각성 거룡 단계
                     else { bb.put("hp", Math.max(0, MINE_WB_POOL.hp)); bb.put("max", max); bb.put("killed", MINE_WB_POOL.killed); bb.put("killedAt", MINE_WB_POOL.killedAt); }
                     b.put("bh", bb);
+                    if (MINE_WB_POOL.stage >= 2) { // [2026-12-10] 각성 거룡(진거룡) -- 베히모스가 쓰러진 뒤
+                        for (Map.Entry<String, Double> e : MINE_AWK_SHARE.entrySet()) ash.merge(e.getKey(), e.getValue(), Math::max);
+                        HashMap<String, Object> ab = new HashMap<>();
+                        ab.put("hp", Math.max(0, MINE_WB_POOL.hp)); ab.put("max", max); ab.put("killed", MINE_WB_POOL.killed); ab.put("killedAt", MINE_WB_POOL.killedAt);
+                        b.put("awk", ab);
+                    }
                 }
                 else { b.put("hp", Math.max(0, MINE_WB_POOL.hp)); b.put("max", max); b.put("killed", MINE_WB_POOL.killed); b.put("killedAt", MINE_WB_POOL.killedAt); }
             } else {
@@ -3153,6 +3161,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 try { bv = dao.selectConfigValue(MINE_BH_CYC_KEY + c); } catch (Exception ignore) { }
                 String[] ba = bv == null ? new String[0] : bv.trim().split("\\|");
                 if (ba.length >= 4) { HashMap<String, Object> bb = new HashMap<>(); bb.put("hp", Integer.parseInt(ba[0])); bb.put("max", Integer.parseInt(ba[1])); bb.put("killed", "1".equals(ba[2])); bb.put("killedAt", Long.parseLong(ba[3])); b.put("bh", bb); }
+                String av = null; // [2026-12-10] 그 주기 각성 거룡
+                try { av = dao.selectConfigValue(MINE_AWK_CYC_KEY + c); } catch (Exception ignore) { }
+                String[] aa = av == null ? new String[0] : av.trim().split("\\|");
+                if (aa.length >= 4) { HashMap<String, Object> ab = new HashMap<>(); ab.put("hp", Integer.parseInt(aa[0])); ab.put("max", Integer.parseInt(aa[1])); ab.put("killed", "1".equals(aa[2])); ab.put("killedAt", Long.parseLong(aa[3])); b.put("awk", ab); }
             }
             double tot = 0;
             for (double d : sh.values()) tot += d;
@@ -3206,6 +3218,23 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 }
                 bp.sort((p1, p2) -> Long.compare((Long) p2.get("share"), (Long) p1.get("share")));
                 bb.put("players", bp);
+            }
+            if (b.get("awk") != null) { // [2026-12-10] 각성 거룡과 싸운 사람(몫 순)
+                @SuppressWarnings("unchecked") HashMap<String, Object> ab = (HashMap<String, Object>) b.get("awk");
+                int am = intVal(ab.get("max"), max);
+                double at = 0; for (double d : ash.values()) at += d;
+                List<HashMap<String, Object>> ap = new ArrayList<>();
+                for (Map.Entry<String, Double> e : ash.entrySet()) {
+                    if (e.getValue() <= 0) continue;
+                    HashMap<String, Object> q = new HashMap<>();
+                    q.put("nick", mineNick(e.getKey()));
+                    q.put("share", (long) mineWbShareInt(e.getValue()));
+                    q.put("pct", at > 0 ? Math.round(e.getValue() * 1000 / at) / 10.0 : 0);
+                    q.put("dmg", Math.round(e.getValue() * am / (MINE_WB_TOTAL * MINE_BH_HP_MUL * MINE_AWK_HP_X))); // 몫 하나 = 최대 체력 / (MINE_WB_TOTAL x 각성 체력 배율)
+                    ap.add(q);
+                }
+                ap.sort((p1, p2) -> Long.compare((Long) p2.get("share"), (Long) p1.get("share")));
+                ab.put("players", ap);
             }
             b.put("com", new ArrayList<>(com));
             b.put("minShare", MINE_WB_MIN_SHARE);
@@ -3537,7 +3566,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** [2026-12-10] 진 월드보스 장비 조각 -- n번, 여섯 부위마다 0~max개. */
     void mineTwbPieceRoll(String u, int n, int max, String why) {
         int[] q = new int[6];
-        for (int k = 0; k < Math.max(1, n); k++) for (int i = 0; i < 6; i++) q[i] += RND.nextInt(max + 1);
+        for (int k = 0; k < Math.max(1, n); k++) for (int i = 0; i < MINE_TWB_OPEN; i++) q[i] += RND.nextInt(max + 1); // [2026-12-10] 진 베히모스 조각은 출시 전
         StringBuilder m = new StringBuilder();
         for (int i = 0; i < 6; i++) if (q[i] > 0) { mineWbOre(u, S5MineMap.TWB_PIECE_CODES[i], q[i]); m.append(m.length() > 0 ? " · " : "").append(S5MineMap.TWB_PIECE_NAMES[i]).append(' ').append(q[i]); }
         MINE_SHRINE_REWARD_MSG.merge(u, "🔥 " + MINE_AWK_NAME + " " + why + (m.length() > 0 ? "! 🧩 " + m + " (" + MINE_WB_PIECE_NEED + "개 모으면 왕도 공방장이 진 장비를)" : " -- 이번엔 조각이 나오지 않았어요"), (a, b) -> a + " / " + b);
@@ -3554,7 +3583,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 mineWbOre(u, S5MineMap.GALAXY_CODE, 1); mineWbOre(u, S5MineMap.SUN_STONE_CODE, MINE_AWK_KILL_SUN);
                 mineTwbPieceRoll(u, 1, 5, "처치 보상");
                 if (!p.test) { double dm = mineWbDropMul(u); int pct = MINE_WB_GEAR_PCT * (isMineAdmin(u) ? 10 : 1);
-                    for (String tc : MINE_TWB_CODES) if (dm > 0 && RND.nextDouble() * 100 < pct * dm) { mineWbItem(u, tc, 1); MINE_SHRINE_REWARD_MSG.merge(u, "🔥 " + MINE_AWK_NAME + "에게서 " + MINE_TWB_NAMES[mineTwbIdx(tc)] + "이(가) 나왔어요!!", (a, b) -> a + " / " + b); } }
+                    for (int ti = 0; ti < MINE_TWB_OPEN; ti++) { String tc = MINE_TWB_CODES[ti]; if (dm > 0 && RND.nextDouble() * 100 < pct * dm) { mineWbItem(u, tc, 1); MINE_SHRINE_REWARD_MSG.merge(u, "🔥 " + MINE_AWK_NAME + "에게서 " + MINE_TWB_NAMES[mineTwbIdx(tc)] + "이(가) 나왔어요!!", (a, b) -> a + " / " + b); } } }
                 MINE_SHRINE_REWARD_MSG.merge(u, "🔥 " + MINE_AWK_NAME + "을(를) 쓰러뜨렸어요! 🌌 " + S5MineMap.GALAXY_NAME + " 1 · ☀️ 햇빛석 " + MINE_AWK_KILL_SUN, (a, b) -> a + " / " + b);
                 MINE_REWARD_FX.add(u);
             } catch (Exception e) { System.out.println("[광산] 각성 거룡 처치 보상 실패 " + u + ": " + e.getMessage()); }
@@ -3789,6 +3818,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             int i; try { i = Integer.parseInt(action.substring("wbcraft:".length())); } catch (Exception e) { i = -1; }
             if (i >= MINE_WB_PIECE_GEAR.length && i < MINE_WB_PIECE_GEAR.length + MINE_TWB_CODES.length) { // [2026-12-10] 진 월드보스 장비 -- 진 조각 50개, 이미 있으면 못 만든다(재련 없음)
                 int t = i - MINE_WB_PIECE_GEAR.length;
+                if (t >= MINE_TWB_OPEN && !isMineAdmin(userName)) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: 그건 아직 만들 수 없구먼.")); // [2026-12-10] 출시 전
                 Map<String, Integer> it0 = mineItems(userName);
                 if (mineTwbHas(it0, MINE_TWB_CODES[t])) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: " + MINE_TWB_NAMES[t] + "은(는) 이미 가지고 있구먼."));
                 String[][] tc = { { S5MineMap.TWB_PIECE_CODES[t], String.valueOf(MINE_WB_PIECE_NEED) } };
@@ -3819,7 +3849,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             m.put("gear", mineMailItemName(MINE_WB_PIECE_GEAR[i])); m.put("have", have.getOrDefault(S5MineMap.WB_PIECE_CODES[i], 0)); m.put("owned", mineWbGearOwned(it, MINE_WB_PIECE_GEAR[i]));
             l.add(m);
         }
-        for (int t = 0; t < MINE_TWB_CODES.length; t++) { // [2026-12-10] 진 월드보스 장비(번호 6~11)
+        for (int t = 0; t < (isMineAdmin(userName) ? MINE_TWB_CODES.length : MINE_TWB_OPEN); t++) { // [2026-12-10] 진 월드보스 장비(번호 6~11) -- 진 베히모스는 출시 전이라 관리자만
             HashMap<String, Object> m = new HashMap<>();
             m.put("i", MINE_WB_PIECE_GEAR.length + t); m.put("piece", S5MineMap.TWB_PIECE_NAMES[t]); m.put("grade", S5MineMap.TWB_PIECE_GRADE_BASE + t); m.put("tw", true);
             m.put("gear", MINE_TWB_NAMES[t]); m.put("have", have.getOrDefault(S5MineMap.TWB_PIECE_CODES[t], 0)); m.put("owned", mineTwbHas(it, MINE_TWB_CODES[t]));
@@ -10011,7 +10041,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                         if (!isMineAdmin(userName)) try { my.prac.core.util.S55AdminPush.notify("⚜️ 유물 감정 -- 진 속성 장비", mineNick(userName) + " -- " + name); } catch (Exception ignore) { }
                         dw = null; g = 7;
                     } else if (sub < MINE_RELIC_TS_P100K + MINE_RELIC_TWB_P100K) { // [2026-12-10] 진 월드보스 장비(신화 -- 이미 있으면 진 조각)
-                        String c0 = MINE_TWB_CODES[RND.nextInt(MINE_TWB_CODES.length)];
+                        String c0 = MINE_TWB_CODES[RND.nextInt(MINE_TWB_OPEN)]; // [2026-12-10] 진 베히모스 장비는 출시 전
                         out.put("relicGear", mineTwbGrant(userName, c0, "엘프 고고학자의 감정", gi));
                         name = MINE_TWB_NAMES[mineTwbIdx(c0)]; gearHit = true; jack = true;
                         dw = null; g = 7;
@@ -11645,6 +11675,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final String[] MINE_TWB_BASE = { "WYRM_TOOTH", "ARMOR_WYRM_SKIN", "BH_TREMOR", "BH_PEARL_NECKLACE", "BH_ORB_GLOVES", "ARMOR_BH_SCALE" };
     static final String[] MINE_TWB_NAMES = { "진 거룡의 이빨", "진 거룡의 피부조각", "진 베히모스의 전율", "진 베히모스의 진주목걸이", "진 베히모스의 수정구슬", "진 베히모스의 비늘 갑옷" };
     static final double MINE_HWB_MUL = 0.75;
+    // [2026-12-10] "진베히모스는 아직 출시 안 했다" -- 앞의 MINE_TWB_OPEN개(진 거룡의 이빨 · 피부조각)만 나오고 만들 수 있다. 진 베히모스 조각 · 장비는 출시 때 이 값을 6으로.
+    static final int MINE_TWB_OPEN = 2;
     static final int MINE_TWB_GLOVE_SLOT = 17, MINE_TWB_NECK_SLOT = 16, MINE_TWB_DUP_PIECES = 10;
     static int mineTwbIdx(String code) { if (code != null) for (int i = 0; i < MINE_TWB_CODES.length; i++) if (MINE_TWB_CODES[i].equals(code)) return i; return -1; }
     static boolean mineTwbCode(String code) { return mineTwbIdx(code) >= 0; }
