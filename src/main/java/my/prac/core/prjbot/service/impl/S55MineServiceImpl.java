@@ -2800,7 +2800,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final double MINE_AWK_HP_X = 20, MINE_AWK_DMG_MUL = 1.5, MINE_AWK_VULN_MUL = 1.5;
     static final long MINE_AWK_CHAIN_FIRST_MS = 40_000L, MINE_AWK_CHAIN_GAP_MS = 55_000L, MINE_AWK_CHAIN_MS = 8_000L, MINE_AWK_CHAIN_STUN_MS = 10_000L;
     static final int MINE_AWK_WAVE_SPD = 18; // 불의 파도 -- 칸/초
-    static final int MINE_AWK_SUN = 2, MINE_AWK_KILL_SUN = 3;
+    static final int MINE_AWK_SUN = 2, MINE_AWK_KILL_SUN = 3, MINE_AWK_MILE_KIT = 2; // [2026-12-10] 5% 구간마다 거룡의 심장 조각
     static boolean mineWbAwk() { return MINE_WB_POOL.stage >= 2; }
     static double mineWbDmgMul() { return mineWbAwk() ? MINE_AWK_DMG_MUL : mineWbBh() ? MINE_BH_DMG_MUL : 1; }
     static double mineWbHpMul() { return mineWbAwk() ? MINE_BH_HP_MUL * MINE_AWK_HP_X : mineWbBh() ? MINE_BH_HP_MUL : 1; }
@@ -3511,13 +3511,15 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         MINE_AWK_SHARE_SAVED.put(userName, now);
         try { dao.upsertMineItem(userName, MINE_ITEM_AWS + p.cycle, mineWbShareInt(share)); } catch (Exception e) { /* 다음 저장 때 */ }
     }
-    /** [2026-12-10] 각성 거룡 구간 보상(체력 5%마다 -- 사용자) -- 그 구간에 때린 사람마다 nm번: 진 월드보스 장비 조각 여섯 부위 0~1개씩. 우편으로(꾸러미). */
+    /** [2026-12-10] 각성 거룡 구간 보상(체력 5%마다 -- 사용자) -- 그 구간에 때린 사람마다 nm번: 거룡의 심장 조각 MINE_AWK_MILE_KIT개 + 진 월드보스 장비 조각 여섯 부위 0~1개씩. 우편으로(꾸러미). */
     void mineAwkMile(List<String> seg, int nm, int ml, long now) { boolean own = mineWbBagOpen(); try { mineAwkMile0(seg, nm); } finally { mineWbBagSend(own, "🔥 " + MINE_AWK_NAME + " 구간 보상 (체력 " + ml * 5 + "% 깎음)", "각성한 거룡의 체력을 5% 깎은 구간에 함께 싸운 보상이에요."); } }
     void mineAwkMile0(List<String> seg, int nm) {
         WbPool p = MINE_WB_POOL;
         for (String u : seg) {
             if (p.test && !isMineAdmin(u)) continue;
             try {
+                mineWbOre(u, S5MineMap.WP_KIT_CODE, MINE_AWK_MILE_KIT * Math.max(1, nm)); // [2026-12-10] "5% 상시 보상으로 참여자들에게 거룡의 심장 조각 2개씩"
+                MINE_SHRINE_REWARD_MSG.merge(u, "🐉 " + S5MineMap.WP_KIT_NAME + " " + MINE_AWK_MILE_KIT * Math.max(1, nm) + "개 (왕도 워프 포인트 관리인)", (a, b) -> a + " / " + b);
                 mineTwbPieceRoll(u, nm, 1, "구간 보상");
             } catch (Exception e) { System.out.println("[광산] 각성 거룡 구간 보상 실패 " + u + ": " + e.getMessage()); }
         }
