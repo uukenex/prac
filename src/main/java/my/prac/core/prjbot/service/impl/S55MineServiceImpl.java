@@ -2800,7 +2800,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final double MINE_AWK_HP_X = 20, MINE_AWK_DMG_MUL = 1.5, MINE_AWK_VULN_MUL = 1.5;
     static final long MINE_AWK_CHAIN_FIRST_MS = 40_000L, MINE_AWK_CHAIN_GAP_MS = 55_000L, MINE_AWK_CHAIN_MS = 8_000L, MINE_AWK_CHAIN_STUN_MS = 10_000L;
     static final int MINE_AWK_WAVE_SPD = 18; // 불의 파도 -- 칸/초
-    static final int MINE_AWK_SUN = 2, MINE_AWK_KILL_SUN = 3, MINE_AWK_MILE_KIT = 2; // [2026-12-10] 5% 구간마다 거룡의 심장 조각
+    static final int MINE_AWK_SUN = 2, MINE_AWK_KILL_SUN = 3, MINE_AWK_MILE_KIT = 2;
+    // [2026-12-10] "3시부터 나오게 하자" -- 첫 공개는 2026-12-10 15:00(KST) 정각부터(그 전 정각엔 안 나온다)
+    static final long MINE_AWK_OPEN_AT = java.time.ZonedDateTime.of(2026, 12, 10, 15, 0, 0, 0, java.time.ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli(); // [2026-12-10] 5% 구간마다 거룡의 심장 조각
     static boolean mineWbAwk() { return MINE_WB_POOL.stage >= 2; }
     static double mineWbDmgMul() { return mineWbAwk() ? MINE_AWK_DMG_MUL : mineWbBh() ? MINE_BH_DMG_MUL : 1; }
     static double mineWbHpMul() { return mineWbAwk() ? MINE_BH_HP_MUL * MINE_AWK_HP_X : mineWbBh() ? MINE_BH_HP_MUL : 1; }
@@ -2915,7 +2917,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             return now >= b + mineWbLen() ? b + MINE_BH_PERIOD_MS : b;
         }
         long s = now / MINE_WB_PERIOD_MS * MINE_WB_PERIOD_MS; // [2026-11-15] 매시 정각(KST는 UTC와 시간 단위로만 달라 정각이 같다)
-        return now >= s + mineWbLen() ? s + MINE_WB_PERIOD_MS : s;
+        s = now >= s + mineWbLen() ? s + MINE_WB_PERIOD_MS : s;
+        return mineWbAwk() && s < MINE_AWK_OPEN_AT ? MINE_AWK_OPEN_AT : s; // [2026-12-10] 각성 거룡 첫 공개
     }
     // ---- [2026-11-16] "체력은 맵 초기화마다 초기화되는 거 맞지?" -- 거룡의 체력은 회차(매시 정각 10분)마다 다시 차지 않고 맵 초기화 주기(2일) 동안 이어진다.
     //  회차가 끝나면 날아가고(깎인 체력 그대로), 다음 정각에 그 체력으로 다시 온다. 쓰러지면 그 주기엔 다시 안 나온다(다음 맵 초기화에 가득 차서).
@@ -3258,6 +3261,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     String v0 = dao.selectConfigValue(MINE_WB_POOL_KEY);
                     if (v0 != null && v0.trim().split("\\|").length < 7) { p.stage = 1; p.dKilledAt = p.killedAt; p.killed = false; p.killedAt = 0; p.hp = max; p.mile = 0; mineWbPoolSave(now); System.out.println("[광산] 이번 주기 거룡은 이미 쓰러짐 -- 베히모스 단계로"); }
                 } catch (Exception e) { System.out.println("[광산] 베히모스 단계 넘기기 실패: " + e.getMessage()); }
+            }
+            if (!p.test && fresh && p.stage == 1 && p.killed) { // [2026-12-10] 각성 거룡 전 코드에서 베히모스가 쓰러진 주기 -- 다음 정각(첫 공개 뒤)부터 각성 거룡(가득 찬 체력)
+                p.stage = 2; p.bKilledAt = p.killedAt; p.killed = false; p.killedAt = 0; p.hp = max; p.mile = 0; mineWbPoolSave(now); System.out.println("[광산] 이번 주기 베히모스는 이미 쓰러짐 -- 각성 거룡 단계로");
             }
             if (!p.test && !fresh) mineWbPoolSave(now); // 맵 초기화 -- 가득 찬 체력으로
         }
