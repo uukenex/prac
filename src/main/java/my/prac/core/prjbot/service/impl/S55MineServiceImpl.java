@@ -7884,7 +7884,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // [2026-11-20] "1~10위 거룡 보상으로 심장 조각을 무작위로, 개수도 0~5개" -- 토벌 몫 순 MINE_WP_KIT_RANKS위까지 사람마다 0~MINE_WP_KIT_MAX개(예전: 1·2위 10개씩)
     static final int MINE_WP_KIT_RANKS = 10, MINE_WP_KIT_MAX = 5;
     static final int MINE_BH_SCALE_MAX = 2, MINE_BH_SCALE_RATE = 3; // [2026-12-07] 베히모스를 함께 쓰러뜨린 사람마다 비늘 0~2개, 비늘 1 = 심장 조각 3
-    static final java.util.Set<String> MINE_WP_TOWNS = new java.util.HashSet<>(java.util.Arrays.asList("field", "city", "snowtown", "archi", "tcity", "seacity"));
+    static final java.util.Set<String> MINE_WP_TOWNS = new java.util.HashSet<>(java.util.Arrays.asList("field", "city", "snowtown", "archi", "tcity", "seacity", "elfvillage", "yonggung")); // [2026-12-10] "엘프 마을, 용궁도 워프 무제한" -- 마을처럼 힘이 줄지 않는다
     static final java.util.concurrent.ConcurrentHashMap<String, Integer> MINE_WP_DUR = new java.util.concurrent.ConcurrentHashMap<>();
     static volatile boolean mineWpDurLoaded = false;
     static boolean mineWpTown(S5MineMap.Waypoint w) { return w == null || MINE_WP_TOWNS.contains(w.id); }
