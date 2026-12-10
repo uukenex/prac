@@ -5248,12 +5248,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
     }
     /** [2026-12-10] "유성우 피해는 화포선 체력 10강화일 때 배 체력 100%" -- 화포선(20만 x 2) + 선체 강화 10단계(2만씩) = 60만. 안전 칸 밖에서 맞으면 그 아래 배는 한 번에 부서진다. */
-    static long mineAwkShowerBoat() { return MINE_BOAT_HP * MINE_SHIP_HP_MUL + 10 * MINE_HULL_STEP; }
+    static final long MINE_AWK_SHOWER_BOAT_DMG = 1_000_000L; // [2026-12-10] 같은 날 "유성우 피해는 100만" (예전 60만 = 화포선 선체 10강화)
     /** [2026-12-10] 불바다 위 배가 받는 피해 -- 패턴 종류마다 / 거룡 한 대 / 불새 한 대. */
     long mineAwkBoatDmg(S5MineMap map, List<HashMap<String, Object>> hits) {
         long b = 0;
         for (HashMap<String, Object> h : hits) {
-            if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); b += zk == 60 ? 30_000 : zk == 61 ? 25_000 : zk == 62 ? 40_000 : zk == 64 ? 50_000 : zk == 65 ? mineAwkShowerBoat() : zk == 67 ? 15_000 : 0; continue; }
+            if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); b += zk == 60 ? 30_000 : zk == 61 ? 25_000 : zk == 62 ? 40_000 : zk == 64 ? 50_000 : zk == 65 ? MINE_AWK_SHOWER_BOAT_DMG : zk == 67 ? 15_000 : 0; continue; }
             int id = intVal(h.get("mobId"), -1);
             if (id < 0 || id >= map.mobs().size()) continue;
             int t = map.mobs().get(id).type;
@@ -8793,7 +8793,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (type.noReward) msg.append(" (여왕개미는 따로 주는 게 없어요 -- 10분 뒤 다시 나타나요)"); // [2026-10-28]
             if (mob.type == S5MineMobs.PIRATE_TYPE) { msg.insert(0, "👑 해적왕을 쓰러뜨렸어요! "); out.put("bossKilled", true); } // [2026-12-08]
             boolean twNo = mineTwNoRw(userName, map, type); // [2026-11-23] 탑 수문장 하루 횟수를 다 썼으면 장비도 없다(안내는 mineTowerKill이)
-            if (bossRw && !twNo && mob.type != S5MineMobs.PIRATE_TYPE /* [2026-12-08] 해적왕은 금화만 */) mineWeaponDrop(userName, items, type, mob.rank, msg, out); // [2026-11-04] 검기로 쓰러뜨린 몬스터도 같은 규칙이라 따로 뺐다
+            if (bossRw && !twNo) { if (mob.type != S5MineMobs.PIRATE_TYPE /* [2026-12-08] 해적왕은 금화만 */) mineWeaponDrop(userName, items, type, mob.rank, msg, out); } // [2026-11-04] 검기로 쓰러뜨린 몬스터도 같은 규칙이라 따로 뺐다 // [2026-12-10] "멘트 이상해" -- 해적왕을 보상을 받고 잡아도 아래 "5번을 다 받았어요"가 함께 붙었다(해적왕 예외가 else로 빠짐)
             else if (!twNo && !sqNoRw) msg.append(mineBossRwNoMsg(type.name)); // [2026-11-20] // [2026-11-25] 최강다람쥐 안내는 mineSqReward
             if (mob.type == S5MineMobs.HARPY_BOSS_TYPE) { // [2026-11-08] 하피 처치 -- 2시간 뒤 다시
                 mineBossKilledNow(MINE_HARPY_KEY, userName, now);
