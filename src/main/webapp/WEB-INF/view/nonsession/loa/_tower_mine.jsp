@@ -6267,6 +6267,18 @@ var TowerMine = (function () {
       var b = d[k[0]];
       if (!b) return;
       var hasHp = b.hp >= 0, pct = hasHp && b.max ? Math.round(b.hp * 1000 / b.max) / 10 : null;
+      var ak = b.awk; // [2026-12-10] "게시판에 진거룡 체력 상황도" -- 베히모스가 쓰러진 뒤 그 주기의 각성 거룡. [2026-12-10] "진거룡 데미지 · 남은 체력이 안 나와" -- 맨 아래(거룡 · 베히모스 목록 뒤)라 안 보였다 -> 그 주기 맨 위 칸으로
+      if (ak) {
+        var apct = ak.max ? Math.round(ak.hp * 1000 / ak.max) / 10 : 0, aps = ak.players || [];
+        h += '<div class="mine-smith-say" style="border:1px solid #ff6a3a"><b>🔥 ' + escAttr(lv.awk && k[0] === 'cur' && lv.name ? lv.name : '각성한 거룡') + '</b> <small>' + (k[0] === 'cur' ? '지금 보스' : '지난 주기') + ' · ' + aps.length + '명 참여</small><br>'
+          + (ak.killed ? '✅ 처치 -- <b>' + (ak.killedAt ? wbWhen(ak.killedAt) : '시각 기록 없음') + '</b>' : (ak.hp < ak.max ? '⚔️ 남은 체력 ' + apct + '% <small>(' + fmtN(ak.hp) + ' / ' + fmtN(ak.max) + ')</small>' : '💤 아직 아무도 상처 내지 못함') + (k[0] === 'prev' ? ' -- 쓰러뜨리지 못함' : ''));
+        h += '<div class="mine-bar hp" style="display:block;width:100%;margin:4px 0"><i style="width:' + (ak.killed ? 0 : Math.min(100, apct)) + '%;background:#ff5a1a"></i></div>';
+        if (!aps.length) h += '<small>함께 싸운 사람이 아직 없어요.</small>';
+        aps.forEach(function (p, i) {
+          h += '<div class="mine-smith-row"><span class="nm">' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : (i + 1) + '.') + ' ' + escAttr(p.nick) + ' <b>' + p.pct + '%</b><small>피해 약 ' + fmtN(p.dmg) + '</small></span></div>';
+        });
+        h += '</div>';
+      }
       h += '<div class="mine-smith-say"><b>' + (k[0] === 'cur' ? '🔥 ' : '🕰️ ') + k[1] + '</b> <small>맵 주기 ' + b.cycle + ' (' + wbWhen(b.from) + ' ~)</small><br>'
         + (b.killed ? '✅ 처치 -- <b>' + (b.killedAt ? wbWhen(b.killedAt) : '시각 기록 없음') + '</b>' : hasHp ? (b.hp < b.max ? '⚔️ 남은 체력 ' + pct + '%' : '💤 아직 아무도 상처 내지 못함') + (k[0] === 'prev' ? ' -- 쓰러뜨리지 못함' : '') : '기록 없음');
       if (hasHp && b.max) h += '<div class="mine-bar hp" style="display:block;width:100%;margin:4px 0"><i style="width:' + (b.killed ? 0 : Math.min(100, pct)) + '%;background:#c8381a"></i></div>';
@@ -6294,18 +6306,6 @@ var TowerMine = (function () {
           if (p.gear && p.gear.length) rwl += (rwl ? ' · ' : '') + '🗡️ 신화 ' + p.gear.map(escAttr).join(', ');
           if (p.merc && p.merc.length) rwl += (rwl ? ' · ' : '') + '🎁 ' + p.merc.map(escAttr).join(', ');
           h += '<div class="mine-smith-row"><span class="nm">' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : (i + 1) + '.') + ' ' + escAttr(p.nick) + ' <b>' + p.pct + '%</b><small>피해 약 ' + fmtN(p.dmg) + '</small>' + (rwl ? '<small style="color:#bfe3ff">' + rwl + '</small>' : '') + '</span></div>';
-        });
-        h += '</div>';
-      }
-      var ak = b.awk; // [2026-12-10] "게시판에 진거룡 체력 상황도" -- 베히모스가 쓰러진 뒤 그 주기의 각성 거룡
-      if (ak) {
-        var apct = ak.max ? Math.round(ak.hp * 1000 / ak.max) / 10 : 0, aps = ak.players || [];
-        h += '<div style="margin-top:8px;padding-top:6px;border-top:1px dashed #ff6a3a"><b>🔥 ' + escAttr(lv.awk && k[0] === 'cur' && lv.name ? lv.name : '각성한 거룡') + '</b> <small>베히모스가 쓰러진 뒤</small><br>'
-          + (ak.killed ? '✅ 처치 -- <b>' + (ak.killedAt ? wbWhen(ak.killedAt) : '시각 기록 없음') + '</b>' : (ak.hp < ak.max ? '⚔️ 남은 체력 ' + apct + '% <small>(' + fmtN(ak.hp) + ' / ' + fmtN(ak.max) + ')</small>' : '💤 아직 아무도 상처 내지 못함') + (k[0] === 'prev' ? ' -- 쓰러뜨리지 못함' : ''));
-        h += '<div class="mine-bar hp" style="display:block;width:100%;margin:4px 0"><i style="width:' + (ak.killed ? 0 : Math.min(100, apct)) + '%;background:#ff5a1a"></i></div>';
-        if (!aps.length) h += '<small>함께 싸운 사람이 아직 없어요.</small>';
-        aps.forEach(function (p, i) {
-          h += '<div class="mine-smith-row"><span class="nm">' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : (i + 1) + '.') + ' ' + escAttr(p.nick) + ' <b>' + p.pct + '%</b><small>피해 약 ' + fmtN(p.dmg) + '</small></span></div>';
         });
         h += '</div>';
       }

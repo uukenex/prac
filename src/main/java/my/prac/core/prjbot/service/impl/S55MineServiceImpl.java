@@ -3146,7 +3146,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     if (MINE_WB_POOL.stage >= 2) { // [2026-12-10] 각성 거룡(진거룡) -- 베히모스가 쓰러진 뒤
                         for (Map.Entry<String, Double> e : MINE_AWK_SHARE.entrySet()) ash.merge(e.getKey(), e.getValue(), Math::max);
                         HashMap<String, Object> ab = new HashMap<>();
-                        ab.put("hp", Math.max(0, MINE_WB_POOL.hp)); ab.put("max", max); ab.put("killed", MINE_WB_POOL.killed); ab.put("killedAt", MINE_WB_POOL.killedAt);
+                        ab.put("hp", Math.round(Math.max(0, MINE_WB_POOL.hp) * MINE_BH_HP_MUL * MINE_AWK_HP_X)); ab.put("max", Math.round(max * MINE_BH_HP_MUL * MINE_AWK_HP_X)); ab.put("killed", MINE_WB_POOL.killed); // [2026-12-10] "게시판에 진거룡 데미지 · 남은 체력" -- 풀 체력은 거룡 기준이라 실제 체력(x 각성 배율)으로 ab.put("killedAt", MINE_WB_POOL.killedAt);
                         b.put("awk", ab);
                     }
                 }
@@ -3164,7 +3164,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 String av = null; // [2026-12-10] 그 주기 각성 거룡
                 try { av = dao.selectConfigValue(MINE_AWK_CYC_KEY + c); } catch (Exception ignore) { }
                 String[] aa = av == null ? new String[0] : av.trim().split("\\|");
-                if (aa.length >= 4) { HashMap<String, Object> ab = new HashMap<>(); ab.put("hp", Integer.parseInt(aa[0])); ab.put("max", Integer.parseInt(aa[1])); ab.put("killed", "1".equals(aa[2])); ab.put("killedAt", Long.parseLong(aa[3])); b.put("awk", ab); }
+                if (aa.length >= 4) { HashMap<String, Object> ab = new HashMap<>(); ab.put("hp", Math.round(Integer.parseInt(aa[0]) * MINE_BH_HP_MUL * MINE_AWK_HP_X)); ab.put("max", Math.round(Integer.parseInt(aa[1]) * MINE_BH_HP_MUL * MINE_AWK_HP_X)); ab.put("killed", "1".equals(aa[2])); ab.put("killedAt", Long.parseLong(aa[3])); b.put("awk", ab); }
             }
             double tot = 0;
             for (double d : sh.values()) tot += d;
@@ -3221,7 +3221,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
             if (b.get("awk") != null) { // [2026-12-10] 각성 거룡과 싸운 사람(몫 순)
                 @SuppressWarnings("unchecked") HashMap<String, Object> ab = (HashMap<String, Object>) b.get("awk");
-                int am = intVal(ab.get("max"), max);
+                double am = ab.get("max") instanceof Number ? ((Number) ab.get("max")).doubleValue() : max * MINE_BH_HP_MUL * MINE_AWK_HP_X; // 실제 최대 체력
                 double at = 0; for (double d : ash.values()) at += d;
                 List<HashMap<String, Object>> ap = new ArrayList<>();
                 for (Map.Entry<String, Double> e : ash.entrySet()) {
@@ -3230,7 +3230,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     q.put("nick", mineNick(e.getKey()));
                     q.put("share", (long) mineWbShareInt(e.getValue()));
                     q.put("pct", at > 0 ? Math.round(e.getValue() * 1000 / at) / 10.0 : 0);
-                    q.put("dmg", Math.round(e.getValue() * am / (MINE_WB_TOTAL * MINE_BH_HP_MUL * MINE_AWK_HP_X))); // 몫 하나 = 최대 체력 / (MINE_WB_TOTAL x 각성 체력 배율)
+                    q.put("dmg", Math.round(e.getValue() * am / (MINE_WB_TOTAL * MINE_BH_HP_MUL * MINE_AWK_HP_X))); // 몫 하나 = 실제 최대 체력 / (MINE_WB_TOTAL x 각성 체력 배율) = 거룡 체력 / MINE_WB_TOTAL
                     ap.add(q);
                 }
                 ap.sort((p1, p2) -> Long.compare((Long) p2.get("share"), (Long) p1.get("share")));
