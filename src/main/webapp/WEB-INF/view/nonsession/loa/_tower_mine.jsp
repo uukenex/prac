@@ -14526,30 +14526,31 @@ var TowerMine = (function () {
         recent.unshift({ mapName: map.name, x: x, y: y, grade: d.grade, at: Date.now() });
         var img = new Image(); img.src = oreIcon(d.grade);
         var rare = (d.grade >= 5 && d.grade <= 6) || !!RARE_GEM[d.grade]; // 미스릴/별빛석, 귀한 보석(바닷길에서 캔 칸은 보석)
-        var wideN = (d.wide || []).length; // [2026-12-10] 광역이면 가운데 칸도 아래 모음에
-        if (!wideN) floats.push({ x: x, y: y, text: '+' + (d.gain || 1) + ' ' + d.oreName, color: (ORE_COL[d.grade] || ORE_COL[1])[1], big: rare, icon: img, t0: performance.now() });
+        var digT0 = performance.now(); // [2026-12-10] 함께 캔 칸도 모두 이 순간에
+        floats.push({ x: x, y: y, text: '+' + (d.gain || 1) + ' ' + d.oreName, color: (ORE_COL[d.grade] || ORE_COL[1])[1], big: rare, icon: img, t0: performance.now() });
         if (rare) { flashT0 = performance.now(); msg('✨ ' + d.oreName + '! ' + map.name, 3200); } // [2026-10-28] 좌표 빼기
         if (specialDrop(d.grade)) banner = { text: '✨ ' + d.oreName + '!', t0: performance.now() }; // [2026-10-29] 귀한 것은 가운데 이름까지
         smallExpFx(d, 0); // [2026-11-20] 채광 경험치
         // [2026-10-24] 광역 곡괭이 -- 주변 칸도 함께 캔 결과
-        // [2026-12-10] "초광역 곡괭이로 땅 팔 때 광물 및 보석 텍스트가 너무 순차적으로 올라와 -- 한 번에" -- 함께 캔 칸(가운데 칸 포함)의 광석 · 보석 · 세공 보석을
-        //  이름별로 모아 가운데 칸 위에 줄줄이, 같은 순간에 띄운다(예전: 칸마다 0.06초씩 늦게 -- 10x10이면 6초 동안).
-        var wAgg = {}, wOrd = [], wAdd = function (key, n, name, grade, big, col) { if (!wAgg[key]) { wAgg[key] = { n: 0, name: name, grade: grade, big: false, col: col }; wOrd.push(key); } wAgg[key].n += n; if (big) wAgg[key].big = true; };
-        if (wideN) wAdd('o' + d.grade, d.gain || 1, d.oreName, d.grade, rare, (ORE_COL[d.grade] || ORE_COL[1])[1]);
+        // [2026-12-10] "초광역 곡괭이로 땅 팔 때 광물 · 보석 텍스트가 6초 동안 차례로 올라온다 -- 동시에" -- 칸마다 제 자리 글자는 그대로, 모두 같은 순간(digT0)에 띄운다
+        //  (예전: 칸마다 0.06초씩 늦게, 보석은 0.25초 더). 합산하지 않는다(사용자 -- "합산이 아니고 동시에").
         (d.wide || []).forEach(function (w) {
           dug[w.x + ',' + w.y] = w.grade;
           recent.unshift({ mapName: map.name, x: w.x, y: w.y, grade: w.grade, at: Date.now() });
-          wAdd('o' + w.grade, w.gain || 1, w.oreName, w.grade, false, (ORE_COL[w.grade] || ORE_COL[1])[1]);
+          var wi = new Image(); wi.src = oreIcon(w.grade);
+          floats.push({ x: w.x, y: w.y, text: '+' + (w.gain || 1) + ' ' + w.oreName, color: (ORE_COL[w.grade] || ORE_COL[1])[1], icon: wi, t0: digT0 });
           if (w.gemGrade) { // [2026-11-13] 함께 캔 칸에서 나온 보석도
-            wAdd('g' + w.gemGrade, 1, w.gemName, w.gemGrade, !!RARE_GEM[w.gemGrade], (ORE_COL[w.gemGrade] || ORE_COL[1])[1]);
+            var wgi = new Image(), wgc = (ORE_COL[w.gemGrade] || ORE_COL[1])[1]; wgi.src = oreIcon(w.gemGrade);
+            floats.push({ x: w.x, y: w.y - 0.6, text: '+1 ' + w.gemName, color: wgc, big: !!RARE_GEM[w.gemGrade], icon: wgi, t0: digT0 });
+            killFeed('+1 ' + w.gemName, wgc, wgi.src);
             if (RARE_GEM[w.gemGrade]) { flashT0 = performance.now(); msg('💎 ' + w.gemName + '! ' + map.name, 3600); }
           }
-          if (w.cutGrade) { wAdd('c' + w.cutGrade, 1, w.cutName, w.cutGrade, true, '#fff4b0'); flashT0 = performance.now(); rainbowGo(w.x, w.y); }
+          if (w.cutGrade) {
+            var wci = new Image(); wci.src = oreIcon(w.cutGrade);
+            floats.push({ x: w.x, y: w.y - 1.0, text: '+1 ' + w.cutName, color: '#fff4b0', big: true, icon: wci, t0: digT0 });
+            flashT0 = performance.now(); rainbowGo(w.x, w.y); killFeed('+1 ' + w.cutName, '#fff4b0', wci.src);
+          }
         });
-        if (wOrd.length) {
-          var wt0 = performance.now();
-          wOrd.forEach(function (k, i) { var a = wAgg[k], wim = new Image(); wim.src = oreIcon(a.grade); floats.push({ x: x, y: y - 0.55 * i, text: '+' + a.n + ' ' + a.name, color: a.col, big: a.big, icon: wim, t0: wt0 }); if (k.charAt(0) !== 'o') killFeed('+' + a.n + ' ' + a.name, a.col, wim.src); });
-        }
         if (wide5On()) lastDig = { m: map.id, x: x, y: y }; // [2026-11-13] 대광역 -- 자동채광은 5칸 떨어진 곳에서 다음
         if (d.ores) st.ores = d.ores;
         if (d.manaStone) { // [2026-11-18] 마계 마을 -- 캘 때마다 정제된 마석
