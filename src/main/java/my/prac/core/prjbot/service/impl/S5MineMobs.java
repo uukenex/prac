@@ -453,6 +453,7 @@ public final class S5MineMobs {
     public static final int IMUGI_TYPE = indexOf("이무기"); // [2026-12-07] 이무기의 굴
     public static final int PIRATE_TYPE = indexOf("해적왕"); // [2026-12-08] 윤슬항 북쪽 바다
     public static final int PIRATE_SKIFF = indexOf("해적 쾌속선"), PIRATE_GUNBOAT = indexOf("해적 포격선");
+    public static final int FIREBIRD_TYPE = indexOf("불새"), FIREBIRD_SLOTS = 3; // [2026-12-10] 각성 거룡이 부르는 불새(동쪽 성곽, 보스 바로 앞 자리)
     public static final int GULL_TYPE = indexOf("갈매기"), GULL_SLOTS = 2; // [2026-12-09] 해적왕이 부르는 갈매기 // [2026-12-08] 해적왕 둘레 해적(화포로만)
     public static final int AWK_CLONE_SLOTS = 4;
     /** [2026-10-28] 보스가 돌아다니는 거리(집에서 마름모 칸 수). */
@@ -574,6 +575,8 @@ public final class S5MineMobs {
         l.add(new Type("해적 포격선", 26, "human", "#3a2a1a").asStay().asRanged().fix(8_000_000, 52_000).expx(60).showLv(116).respawn(180_000L));
         // [2026-12-09] "해적왕이 갈매기도 소환(2마리), 2x1 크기" -- 해적왕이 부르는 졸개(평소엔 없음), 물 위를 날아 쫓아와 쪼는다. 화포로만(북쪽 바다 전체 화포 존). 맨 끝(앞 번호 그대로)
         l.add(new Type("갈매기", 26, "flyer", "#f4f4f0").fix(3_000_000, 38_000).expx(5).showLv(112).el(3).asMinion().asFirstStrike());
+        // [2026-12-10] "각성 거룡 -- 불새 소환(시안 승인, 64x64)" -- 각성 거룡이 부르는 졸개(평소엔 없음), 불바다 위를 날아 배를 쫓는다. 화포로만 잡힌다(mineCannonOnly).
+        l.add(new Type("불새", 26, "flyer", "#ff7a1a").fix(4_000_000, 40_000).expx(5).showLv(120).el(6).asMinion().asFirstStrike());
         return l;
     }
     private static List<Type> withTowerFloors(List<Type> base) {
@@ -964,6 +967,7 @@ public final class S5MineMobs {
             int[] ca = new int[cells.size()];
             for (int i = 0; i < ca.length; i++) ca[i] = cells.get(i);
             int bt = S5MineMap.towerFloor(m.id) > 0 ? towerBossType(S5MineMap.towerFloor(m.id)) : S5MineMap.CASTLE.equals(m.id) ? WB_BOSS_TYPE : S5MineMap.PEAK.equals(m.id) ? ICE_BOSS_TYPE : raid ? RAID_BOSS_TYPE : S5MineMap.SHRINE_BOSS.equals(m.id) ? SHRINE_BOSS_TYPE : S5MineMap.ISLE7.equals(m.id) ? LAVA_BOSS_TYPE : S5MineMap.ANTNEST.equals(m.id) ? ANT_BOSS_TYPE : S5MineMap.PYRAMID_UNDER.equals(m.id) ? PHARAOH_BOSS_TYPE : S5MineMap.HARPY_NEST.equals(m.id) ? HARPY_BOSS_TYPE : S5MineMap.IMUGI_LAIR.equals(m.id) ? IMUGI_TYPE /* [2026-12-07] */ : BOSS_TYPE; // [2026-10-28] 설산 봉우리 = 얼음 여왕, 닌자 두목의 방 = 닌자 두목
+            if (S5MineMap.CASTLE.equals(m.id)) for (int i = 0; i < FIREBIRD_SLOTS; i++) out.add(new S5MineMap.Mob(out.size(), FIREBIRD_TYPE, m.bossX(), m.bossY(), new int[] { m.bossY() * m.w + m.bossX() })); // [2026-12-10] 불새 자리(평소엔 없음)
             if (ca.length > 0) out.add(new S5MineMap.Mob(out.size(), bt, m.bossX(), m.bossY(), ca)); // 보스는 늘 목록 맨 끝
         }
         return out;
