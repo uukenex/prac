@@ -9147,7 +9147,7 @@ var TowerMine = (function () {
   // [2026-11-06] "메뉴에 용병 관리(최대 3칸, 직업별)" + "용병 관리 창은 인벤토리의 장비/치장/스킬 탭을 그대로" -- 위에 직업 3칸(계약한 용병 고르기), 아래 탭.
   //  장비 = 기본 칼/활/지팡이 + 기본 갑옷(바꿀 수 없음), 스킬 = 특화 속성 + 20레벨마다 단계.
   var mercSel = null, mercTabV = 'gear'; // [2026-11-06] 치장 탭은 없앰(이름마다 모습)
-  function fmtN(v) { v = +v || 0; return v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e4 ? (v / 1e3).toFixed(1) + 'k' : String(v); }
+  function fmtN(v) { v = Math.round(+v || 0); return v.toLocaleString(); } // [2026-12-10] "장비 옵션 추가 피해가 180k처럼 나온다, 숫자가 다 나오게 통일" -- 예전: 1만 넘으면 12.3k, 100만 넘으면 1.2M (체력바 옆 숫자는 칸이 좁아 그대로 줄임)
   function mercSumHtml(m) {
     return MERC_ICON[m.t | 0] + ' <b>' + (m.name || '전사') + '</b> Lv.' + (m.lv || '?') + (m.elName ? ' · ' + (EL_ICON[m.el] || '') + m.elName : '') + '<br>공격력 ' + fmtN(m.atk) + ' · 체력 ' + (m.hp != null ? fmtN(m.hp) + '/' : '') + fmtN(m.max);
   }
