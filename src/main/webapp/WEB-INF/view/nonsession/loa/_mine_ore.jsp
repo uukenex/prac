@@ -19,6 +19,8 @@ window.MineOre = (function () {
   [['#f4eee4', '#ffffff'], ['#ff7a8a', '#ffd0d8'], ['#9a5ad8', '#e0c8ff'], ['#8ad8d0', '#fff0f8'], ['#3a3a4a', '#b8b8d0']].forEach(function (c, i) { col[34 + i] = c; });
   name[39] = '사막의 심장'; col[39] = ['#e8a23a', '#fff0c0'];
   name[64] = '화산의 심장'; col[64] = ['#d8341a', '#ffd08a']; // [2026-10-30]
+  name[100] = '거룡의 이빨 조각'; col[100] = ['#b8a878', '#fff8e0']; name[101] = '거룡의 피부 갑옷 조각'; col[101] = ['#5a3a8a', '#d8b8ff']; name[102] = '베히모스의 전율 조각'; col[102] = ['#2a6ad8', '#bfe8ff']; // [2026-12-10]
+  name[103] = '베히모스의 진주 조각'; col[103] = ['#c8c0d8', '#ffffff']; name[104] = '베히모스의 수정 조각'; col[104] = ['#3ab8d8', '#e8fbff']; name[105] = '베히모스의 비늘 갑옷 조각'; col[105] = ['#1a5a8a', '#9fe0ff'];
   name[92] = '하늘고래의 비늘 조각'; name[95] = '해적의 금화'; col[95] = ['#c8962a', '#fff0a0']; name[96] = '해적의 화약'; col[96] = ['#3a3a3a', '#e8c27a']; name[97] = '망원 조준경'; col[97] = ['#8a6a2a', '#bfe8ff']; name[98] = '용궁 산호 판자'; col[98] = ['#c85a6a', '#ffd0d8']; /* [2026-12-08] */ col[92] = ['#3a7ac8', '#d8f4ff']; /* [2026-12-07] */ name[89] = '진 어둠의 심장'; col[89] = ['#2a0a3a', '#e0b0ff']; name[90] = '진 얼음의 심장'; col[90] = ['#2a8ad8', '#f0fcff']; name[91] = '진 화산의 심장'; col[91] = ['#b8200a', '#ffe08a']; // [2026-12-06] 각성 보스
   name[65] = '번개의 심장'; col[65] = ['#2a6ad8', '#ffe94a']; name[71] = '바람의 심장'; col[71] = ['#3ac8a0', '#f0fff8']; // [2026-11-11]
   name[60] = '닌자의 검 조각'; col[60] = ['#4a4f5c', '#d8dee8']; // [2026-10-29] 무기 조각 60~63
@@ -35,7 +37,7 @@ window.MineOre = (function () {
     ['✨ 세공', function (g) { return g >= 45 && g <= 59; }],
     ['📅 요일석', function (g) { return g >= 11 && g <= 18; }],
     ['👑 고유 증표', function (g) { return g === 31 || g === 32 || g === 33 || g === 39 || g === 64 || g === 65 || g === 71 || g === 77 || g === 78 || g === 79 || g === 81; }],
-    ['🧩 조각', function (g) { return g >= 60 && g <= 63; }]
+    ['🧩 조각', function (g) { return (g >= 60 && g <= 63) || (g >= 100 && g <= 105); }]
   ];
   var byNameMap = {};
   name.forEach(function (n, g) { if (n) byNameMap[n] = g; });
