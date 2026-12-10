@@ -4001,7 +4001,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     int n = Math.min(us.size(), Math.min(8, k == 4 || k == 9 ? (us.size() + 1) / 2 + stage : (us.size() + 2) / 3 + stage));
                     for (int i = 0; i < n; i++) {
                         MinePresence p = MINE_PRESENCE.get(us.get(i));
-                        if (p != null && S5MineMap.CASTLE.equals(p.mapId)) st.zones.add(new long[] { p.x, p.y, at, ++st.zoneSeq, MINE_WB_PAT_R[k], k });
+                        if (p != null && S5MineMap.CASTLE.equals(p.mapId) && (!awk || mineInKeep(p.x, p.y))) st.zones.add(new long[] { p.x, p.y, at, ++st.zoneSeq, MINE_WB_PAT_R[k], k }); // [2026-12-10] "용암 지대 밖으로 불꽃 공격이 안 오게" -- 각성 거룡은 내성 안 사람만
                     }
                 } else if (k == 1) { // 심연의 비 -- 거룡 둘레 10칸 안 곳곳
                     for (int i = 0; i < 6 + 3 * stage; i++) st.zones.add(new long[] { cx - 10 + RND.nextInt(21), cy - 10 + RND.nextInt(21), at, ++st.zoneSeq, MINE_WB_PAT_R[1], 1 });
@@ -4009,12 +4009,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     for (int i = 0; i < 9 + 4 * stage; i++) st.zones.add(new long[] { cx - 12 + RND.nextInt(25), cy - 12 + RND.nextInt(25), at, ++st.zoneSeq, MINE_WB_PAT_R[5], 5 });
                 } else if (k == 6) st.zones.add(mineBhSpoutZone(at, ++st.zoneSeq)); // [2026-11-24] 물보라 분출 -- 내성 전체(피할 수 없다)
                 else if (k == 10) { // [2026-12-10] 불기둥 연쇄 -- 둘레 8칸 안 곳곳, 0.25초씩 차례로
-                    for (int i = 0; i < 9 + 2 * stage; i++) st.zones.add(new long[] { cx - 8 + RND.nextInt(17), cy - 8 + RND.nextInt(17), at + i * 250L, ++st.zoneSeq, MINE_WB_PAT_R[10], 10 });
+                    for (int i = 0; i < 9 + 2 * stage; i++) { int fx = cx - 8 + RND.nextInt(17), fy = cy - 8 + RND.nextInt(17); if (mineInKeep(fx, fy)) st.zones.add(new long[] { fx, fy, at + i * 250L, ++st.zoneSeq, MINE_WB_PAT_R[10], 10 }); } // [2026-12-10] 내성 밖은 빼고
                 } else if (k == 11) { // [2026-12-10] 화염 숨결 -- 싸우는 사람 하나를 향해 부채꼴(길이 MINE_WB_PAT_R[11]칸)
                     List<String> us = new ArrayList<>();
                     for (java.util.Map.Entry<String, Long> en : st.lastHit.entrySet()) if (now - en.getValue() <= MINE_WB_ACTIVE_MS && mineWbDownUntil(en.getKey(), now) == 0) us.add(en.getKey());
                     MinePresence tp = us.isEmpty() ? null : MINE_PRESENCE.get(us.get(RND.nextInt(us.size())));
-                    if (tp != null && S5MineMap.CASTLE.equals(tp.mapId) && (tp.x != cx || tp.y != cy)) st.zones.add(new long[] { tp.x, tp.y, at, ++st.zoneSeq, MINE_WB_PAT_R[11], 11 });
+                    if (tp != null && S5MineMap.CASTLE.equals(tp.mapId) && mineInKeep(tp.x, tp.y) && (tp.x != cx || tp.y != cy)) st.zones.add(new long[] { tp.x, tp.y, at, ++st.zoneSeq, MINE_WB_PAT_R[11], 11 }); // [2026-12-10] 내성 밖 사람은 겨누지 않는다
                 } else if (k == 12) st.zones.add(new long[] { RND.nextInt(4), 0, at, ++st.zoneSeq, 0, 12 });
                 else if (k == 13) { // [2026-12-10] 용암 소용돌이 -- 싸우는 사람 둘레 곳곳 셋
                     int[] kp = S5MineMap.CASTLE_KEEP;
@@ -5139,6 +5139,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             for (long[] z : st.zones) {
                 if (z[2] <= seen[0] || z[2] > now) continue; // 이미 봤거나 아직 안 터짐
                 if (z[5] == 12 || z[5] >= 13) continue; // [2026-12-10] 불의 파도는 밀어내기만(아래 mineAwkWavePush), 13~16은 mineAwkTick
+                if (z[5] >= 9 && !mineInKeep(x, y)) continue; // [2026-12-10] "용암 지대 밖으로 불꽃 공격이 안 오게" -- 각성 거룡 패턴(9~)은 내성(불바다) 밖이면 무사
                 if (z[5] == 6 ? mineInKeep(x, y) : z[5] == 11 ? mineAwkBreathHit(z, x, y) : Math.max(Math.abs(z[0] - x), Math.abs(z[1] - y)) <= z[4]) hit[(int) z[5]] = true; // [2026-11-24] 물보라 분출 = 내성 안 모두
             }
         }
@@ -5246,11 +5247,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             mineEngage(u, map, mb.id, now, now - MINE_MOB_STRIKE_GAP_MS + 900);
         }
     }
+    /** [2026-12-10] "유성우 피해는 화포선 체력 10강화일 때 배 체력 100%" -- 화포선(20만 x 2) + 선체 강화 10단계(2만씩) = 60만. 안전 칸 밖에서 맞으면 그 아래 배는 한 번에 부서진다. */
+    static long mineAwkShowerBoat() { return MINE_BOAT_HP * MINE_SHIP_HP_MUL + 10 * MINE_HULL_STEP; }
     /** [2026-12-10] 불바다 위 배가 받는 피해 -- 패턴 종류마다 / 거룡 한 대 / 불새 한 대. */
     long mineAwkBoatDmg(S5MineMap map, List<HashMap<String, Object>> hits) {
         long b = 0;
         for (HashMap<String, Object> h : hits) {
-            if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); b += zk == 60 ? 30_000 : zk == 61 ? 25_000 : zk == 62 ? 40_000 : zk == 64 ? 50_000 : zk == 65 ? 120_000 : zk == 67 ? 15_000 : 0; continue; }
+            if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); b += zk == 60 ? 30_000 : zk == 61 ? 25_000 : zk == 62 ? 40_000 : zk == 64 ? 50_000 : zk == 65 ? mineAwkShowerBoat() : zk == 67 ? 15_000 : 0; continue; }
             int id = intVal(h.get("mobId"), -1);
             if (id < 0 || id >= map.mobs().size()) continue;
             int t = map.mobs().get(id).type;
@@ -5361,7 +5364,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             long dn = mineWbDownUntil(userName, now);
             if (dn > 0) w.put("down", dn);
             List<long[]> zs = new ArrayList<>();
-            synchronized (st.zones) { for (long[] z : st.zones) if (now <= z[2] + (z[5] == 13 ? MINE_AWK_VORTEX_MS : z[5] == 16 ? MINE_AWK_WALL_MS : 0) + 600L) zs.add(new long[] { z[0], z[1], z[2], z[4], MINE_WB_ZK[(int) z[5]], MINE_WB_PAT_WARN_MS[(int) z[5]] }); } // {x, y, 터지는 시각, 반경, 종류, 예고 길이}
+            synchronized (st.zones) { for (long[] z : st.zones) if (now <= z[2] + (z[5] == 13 ? MINE_AWK_VORTEX_MS : z[5] == 16 ? MINE_AWK_WALL_MS : z[5] == 14 ? 1_800L : 0) + 600L) zs.add(new long[] { z[0], z[1], z[2], z[4], MINE_WB_ZK[(int) z[5]], MINE_WB_PAT_WARN_MS[(int) z[5]] }); } // {x, y, 터지는 시각, 반경, 종류, 예고 길이}
             if (!zs.isEmpty()) w.put("zones", zs);
         }
         return w;

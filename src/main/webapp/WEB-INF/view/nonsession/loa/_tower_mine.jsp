@@ -13638,7 +13638,7 @@ var TowerMine = (function () {
       var wtn = nowSrv(), WZC = [[255, 70, 20], [170, 80, 255], [255, 230, 120], [255, 30, 60], [90, 220, 90], [200, 160, 110], [255, 230, 120], [120, 230, 80], [255, 90, 20], [255, 240, 170], [200, 225, 255], [150, 40, 90], [150, 210, 255], [150, 220, 255], [220, 240, 255], [120, 200, 255], [110, 50, 160], [60, 140, 255], [255, 110, 30], [190, 245, 225], [140, 230, 200], [70, 170, 255], [255, 240, 140], [120, 215, 255], [255, 80, 80], [255, 232, 74], [180, 220, 255], [255, 250, 160]]; // [2026-11-23] 19~23 베히모스, 24 원거리 일격, 25~27 최강다람쥐 // [2026-11-23] 13~18 탑 수문장 속성 장판 // [2026-11-18] 11 촉수 내려찍기 / 12 물보라
       for (var wzi = 0; wzi < wzAll.length; wzi++) {
         var wz = wzAll[wzi], wzr = wz[3] == null ? 2 : wz[3], wzk = wz[4] | 0, wzw = wz[5] || 3000, wc = WZC[wzk] || NB_ZC[wzk] || WZC[0];
-        if (wzk >= 60 && wzk <= 63) { try { awkZoneDraw(wz, wz[2] - nowSrv(), TS, camX, camY, now); } catch (e) { } continue; } // [2026-12-10] 각성 거룡 패턴
+        if (wzk >= 60 && wzk <= 63) { ctx.save(); ctx.beginPath(); ctx.rect(KEEP_RECT[0] * TS - camX, KEEP_RECT[1] * TS - camY, (KEEP_RECT[2] - KEEP_RECT[0] + 1) * TS, (KEEP_RECT[3] - KEEP_RECT[1] + 1) * TS); ctx.clip(); try { awkZoneDraw(wz, wz[2] - nowSrv(), TS, camX, camY, now); } catch (e) { } ctx.restore(); continue; } // [2026-12-10] 각성 거룡 패턴 -- "용암 지대 밖으로 불꽃 공격이 안 오게": 내성(불바다) 안만 그린다(서버도 내성 밖은 안 맞음)
         if (wzk >= 64 && wzk <= 67) { try { awkZone2(wz, wz[2] - nowSrv(), TS, camX, camY, now, wzAll); } catch (e) { } continue; } // [2026-12-10] 추가 패턴
         var wzx = (wz[0] - wzr) * TS - camX, wzy = (wz[1] - wzr) * TS - camY, wzs = (wzr * 2 + 1) * TS, wleft = wz[2] - wtn;
         if (wzx > W || wzy > H || wzx + wzs < 0 || wzy + wzs < 0) continue;
