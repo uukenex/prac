@@ -8585,7 +8585,7 @@ var TowerMine = (function () {
     }
     var hp = harmP(harmonyPart), f = harmInfo(hp);
     h += '<canvas id="harmCv" width="240" height="240" style="display:block;margin:4px auto 6px;max-width:100%"></canvas>';
-    h += '<div class="mine-smith-say" style="text-align:center">' + (f.has ? '켜진 속성 ' + bitCnt(f.hm) + ' / 8 -- ' + (hp.p === 0 || hp.p === 2 ? '속성마다 2.5%로 포격(피해 절반)' : '켜진 속성 회오리(피해 절반)') : '아직 조화의 ' + hp.nm + '이(가) 없소. 처음 끼운 장비의 속성이 깃든다오.')
+    h += '<div class="mine-smith-say" style="text-align:center">' + (f.has ? '켜진 속성 ' + bitCnt(f.hm) + ' / 8 -- ' + (hp.p === 0 || hp.p === 2 ? '속성마다 3.75%로 포격(피해 75%)' : '켜진 속성 회오리(피해 75%)') : '아직 조화의 ' + hp.nm + '이(가) 없소. 처음 끼운 장비의 속성이 깃든다오.')
         + '<br><small style="color:#ff8a7a">⚠️ 한 번 끼운 ' + hp.nm + '은(는) 다시 떼어낼 수 없소</small></div>' + (f.has ? harmElLines(hp.p, f.hm) : '');
     var can = f.ts.filter(function (e) { return !(f.hm & (1 << e)); });
     if (f.cnt < 2) h += '<div class="mine-smith-say">🌈 ' + hp.nm + '이(가) 두 개 이상 있어야 엮을 수 있다오. (지금 ' + f.cnt + '개)</div>';
@@ -8634,13 +8634,13 @@ var TowerMine = (function () {
   function bitCnt(n) { var c = 0; for (var e = 1; e <= 8; e++) if (n & (1 << e)) c++; return c; }
   function hfuse(p, e) {
     var hp = harmP(p), f = harmInfo(hp);
-    ask('🌈 조화의 ' + hp.nm, ELEM_ICON[e] + ' <b>진 ' + ELEM_NAME[e] + '의 ' + hp.nm + '</b>을(를) ' + (f.has ? '조화의 ' + hp.nm + '에 끼울까요?' : '조화의 ' + hp.nm + '(으)로 바꿀까요?') + '<br><br>· ' + ELEM_NAME[e] + ' 소켓이 빛나요<br>· 효과는 절반이고, 켜진 속성마다 따로 ' + (p === 0 || p === 2 ? '포격' : '회오리') + '해요<br>· 조화의 장비는 켜진 속성마다 그 속성 세트 1개로 세요<br>· <b style="color:#ff8a7a">한 번 끼운 장비는 다시 떼어낼 수 없어요</b> (진 ' + ELEM_NAME[e] + '의 ' + hp.nm + '은(는) 사라져요)',
+    ask('🌈 조화의 ' + hp.nm, ELEM_ICON[e] + ' <b>진 ' + ELEM_NAME[e] + '의 ' + hp.nm + '</b>을(를) ' + (f.has ? '조화의 ' + hp.nm + '에 끼울까요?' : '조화의 ' + hp.nm + '(으)로 바꿀까요?') + '<br><br>· ' + ELEM_NAME[e] + ' 소켓이 빛나요<br>· 효과는 진 장비의 75%이고, 켜진 속성마다 따로 ' + (p === 0 || p === 2 ? '포격' : '회오리') + '해요<br>· 조화의 장비는 켜진 속성마다 그 속성 세트 1개로 세요<br>· <b style="color:#ff8a7a">한 번 끼운 장비는 다시 떼어낼 수 없어요</b> (진 ' + ELEM_NAME[e] + '의 ' + hp.nm + '은(는) 사라져요)',
       f.has ? '끼우기' : '바꾸기', function () { if (harmonyNpc) { harmonyPick = true; harmonyPart = p; openSmith(harmonyNpc, 'harmony'); } harmonyFlash = { p: p, e: e, t0: performance.now() + 300 }; equipRing('hfuse:' + p + ':' + e); });
   }
   /** 인벤토리 칸 팝업 -- 그 부위 조화 장비의 켜진 속성 등 + 넣을 수 있는 진 장비(엘프 장로에게서). */
   // [2026-12-09] "조화의 장비 아이템 창에서 합쳐진 속성별로 설명(길게)" -- 켜진 속성마다 한 덩이: 무엇이 언제 터지는지, 피해, 무엇이 곱해지는지, 그 속성만의 점.
   var HARM_FX = { 1: ['바위 포격', '모래 회오리'], 2: ['낙뢰', '번개 회오리'], 3: ['물대포', '물 회오리'], 4: ['얼음 창', '눈보라 회오리'], 5: ['돌풍 포격', '바람 회오리'], 6: ['불기둥', '불 회오리'], 7: ['어둠 구체', '어둠 회오리'], 8: ['빛기둥', '빛 회오리'] };
-  var HARM_NOTE = { 1: '', 2: '', 3: '베히모스의 진주목걸이를 함께 끼면 물 회오리는 절반이 아닌 진주목걸이 피해로 돌아요.', 4: '', 5: '', 6: '불 회오리는 하피의 둥지 나무에 불을 붙여요.', 7: '', 8: '' };
+  var HARM_NOTE = { 1: '', 2: '', 3: '베히모스의 진주목걸이를 함께 끼면 물 회오리는 75%가 아닌 진주목걸이 피해로 돌아요.', 4: '', 5: '', 6: '불 회오리는 하피의 둥지 나무에 불을 붙여요.', 7: '', 8: '' };
   var ELUP_EL = { 6: 1, 4: 1, 7: 1 }; // 속성 강화사(진 심장)로 올릴 수 있는 속성
   function josaBat(w) { var ch = String(w || '').charCodeAt(String(w || '').length - 1); return ch >= 0xAC00 && ch <= 0xD7A3 && (ch - 0xAC00) % 28 !== 0; }
   // [2026-12-09] 같은 날 "공격 시 2.5% 확률로 대상 몬스터 최대 체력의 0.5% 불 속성 공격 -- 이런 식으로" -- 켜진 속성마다 한 줄씩 짧게
@@ -8650,8 +8650,8 @@ var TowerMine = (function () {
       if (!(mask & (1 << e))) continue;
       var c = TS_CANNON_COL[e] || '#fff';
       out += '<div style="margin-top:3px;padding-left:6px;border-left:3px solid ' + c + ';font-size:11px;font-weight:600;color:#eee">' + ELEM_ICON[e] + ' '
-        + (cannon ? '공격 시 2.5% 확률로 대상 몬스터 최대 체력의 0.5% <b style="color:' + c + '">' + ELEM_NAME[e] + ' 속성</b> 공격'
-          : '공격 시 20%(쌍격의 장갑 40%) 확률로 둘레 8칸 몬스터 최대 체력의 0.5% <b style="color:' + c + '">' + ELEM_NAME[e] + ' 속성</b> 회오리') + '</div>';
+        + (cannon ? '공격 시 3.75% 확률로 대상 몬스터 최대 체력의 0.75% <b style="color:' + c + '">' + ELEM_NAME[e] + ' 속성</b> 공격'
+          : '공격 시 20%(쌍격의 장갑 40%) 확률로 둘레 8칸 몬스터 최대 체력의 0.75% <b style="color:' + c + '">' + ELEM_NAME[e] + ' 속성</b> 회오리') + '</div>';
     }
     return out ? '<div class="mine-smith-say" style="margin-top:6px">📜 <b>켜진 속성</b>' + out + '<small style="display:block;margin-top:4px;opacity:.75">보스류는 피해 20%</small></div>' : '';
   }
@@ -8661,7 +8661,7 @@ var TowerMine = (function () {
     var f = harmInfo(hp); if (!f.has && f.cnt < 2) return '';
     var lamps = '';
     for (var e = 1; e <= 8; e++) { var on = (f.hm & (1 << e)) !== 0; lamps += '<span title="' + ELEM_NAME[e] + '" style="display:inline-flex;flex-direction:column;align-items:center;min-width:30px;padding:3px 2px;border-radius:6px;' + (on ? 'background:' + (TS_CANNON_COL[e] || '#fff') + '33;box-shadow:0 0 8px ' + (TS_CANNON_COL[e] || '#fff') : 'opacity:.3;filter:grayscale(1)') + '">' + ELEM_ICON[e] + '<small style="font-size:10px">' + ELEM_NAME[e] + '</small></span>'; }
-    var h = '<div class="mine-smith-say" style="margin-top:8px">🌈 <b>조화의 ' + hp.nm + '</b> ' + (f.has ? '· 켜진 속성 ' + bitCnt(f.hm) + ' / 8' : '· 아직 없음') + '<br><small>진 ' + hp.nm + '을(를) 끼우면 그 속성이 켜져요. 켜진 속성마다 절반 효과예요.<br><b style="color:#ff8a7a">⚠️ 한 번 끼운 장비는 다시 떼어낼 수 없어요.</b></small>'
+    var h = '<div class="mine-smith-say" style="margin-top:8px">🌈 <b>조화의 ' + hp.nm + '</b> ' + (f.has ? '· 켜진 속성 ' + bitCnt(f.hm) + ' / 8' : '· 아직 없음') + '<br><small>진 ' + hp.nm + '을(를) 끼우면 그 속성이 켜져요. 켜진 속성마다 진 장비의 75% 효과예요.<br><b style="color:#ff8a7a">⚠️ 한 번 끼운 장비는 다시 떼어낼 수 없어요.</b></small>'
         + (f.has ? '<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:6px">' + lamps + '</div>' : '') + '</div>' + (f.has ? harmElLines(hp.p, f.hm) : '');
     var can = f.ts.filter(function (e) { return !(f.hm & (1 << e)); });
     if (f.has && can.length) h += '<div class="mine-smith-say" style="border:1px dashed #ffd86a">🌈 <b>끼울 수 있는 진 ' + hp.nm + '</b> <small>(끼우면 그 장비는 사라져요 · 엘프 마을 엘프 장로에게서)</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">'

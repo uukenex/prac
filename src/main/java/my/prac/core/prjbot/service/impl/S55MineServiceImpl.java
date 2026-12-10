@@ -3493,7 +3493,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (en.getValue() >= mineWbMinShare()) n++;
             mineWbShareSave(en.getKey(), en.getValue(), now);
             mineWbReward(en.getKey(), en.getValue(), now);
-            if (mineWbBh() && en.getValue() >= mineWbMinShare()) { // [2026-12-07] "비늘 0~2개를 처치 보상으로" -- 베히모스를 함께 쓰러뜨린 사람마다
+            if (false && mineWbBh() && en.getValue() >= mineWbMinShare()) { // [2026-12-10] 끔 -- 여기는 거룡 처치라 베히모스 단계(mineWbBh)일 때가 없어 비늘이 한 번도 안 나왔다. mineBhFinish0으로 옮김 // [2026-12-07] "비늘 0~2개를 처치 보상으로" -- 베히모스를 함께 쓰러뜨린 사람마다
                 int sq = RND.nextInt(MINE_BH_SCALE_MAX + 1);
                 if (sq > 0) { try { mineWbOre(en.getKey(), S5MineMap.BH_SCALE_CODE, sq); MINE_SHRINE_REWARD_MSG.merge(en.getKey(), "🐋 " + S5MineMap.BH_SCALE_NAME + " " + sq + "개 (왕도 워프 포인트 관리인에게 내면 거룡의 심장 조각 " + MINE_BH_SCALE_RATE + "개씩)", (p, q) -> p + " / " + q); } catch (Exception ignore) { } }
             }
@@ -3772,6 +3772,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 mineWbGearRoll(u, true); // [2026-11-23] 베히모스 장비 1%
                 mineWbMercRoll(u, true); // [2026-11-26] 용병 장비 ★6 5% / ★7 3%
                 mineWbPieceRoll(u, true); // [2026-12-10] 장비 조각
+                { int sq = RND.nextInt(MINE_BH_SCALE_MAX + 1); // [2026-12-10] 하늘고래의 비늘 조각 0~2개(12-07에 넣었지만 거룡 처치 쪽에 있어 안 나왔다)
+                  if (sq > 0) try { mineWbOre(u, S5MineMap.BH_SCALE_CODE, sq); MINE_SHRINE_REWARD_MSG.merge(u, "🐋 " + S5MineMap.BH_SCALE_NAME + " " + sq + "개 (왕도 워프 포인트 관리인에게 내면 거룡의 심장 조각 " + MINE_BH_SCALE_RATE + "개씩)", (p, q) -> p + " / " + q); } catch (Exception ignore) { } }
             }
             MINE_WB_BOARD_AT = 0;
         }
@@ -11284,7 +11286,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  아이템 값 = 켜진 속성 비트(1 << 속성). 장갑 칸 번호 MINE_HARMONY_SLOT. 세트(같은 속성 낀 수)에는 세지 않는다.
     static final String MINE_ITEM_HARMONY_GLOVES = "HARMONY_GLV";
     static final int MINE_HARMONY_SLOT = 16;
-    static final double MINE_HARMONY_MUL = 0.5;
+    static final double MINE_HARMONY_MUL = 0.75; // [2026-12-10] "조화 장비 현재 대비 50% 강화" -- 0.5 -> 0.75(포격 확률 · 포격/회오리 피해 · 속성 피해 배율 모두 진 장비의 75%)
     // [2026-12-09] 같은 날 "조화 장비 시안 좋아" -- 검 · 갑주 · 장갑 · 반지 네 부위. 엘프 장로 -> 조화의 장비 만들기 -> 부위 선택 -> 팔각 소켓 화면(켜진 속성 소켓이 빛남).
     //  검 · 장갑 = 켜진 속성마다 포격(2.5%, 피해 절반), 갑주 · 반지 = 켜진 속성 회오리(장비 회오리 확률 그대로, 피해 절반). 검 · 갑주 몸통 성능은 진 검 · 진 갑주(신화)와 같다.
     //  켜진 속성: 장갑 · 반지는 아이템 값, 검 · 갑주는 HARMONY_W_EL / HARMONY_A_EL(무기 아이템 값은 등급이라). 칸: 검 19 · 갑주 17 · 장갑 16 · 반지 30.
@@ -11318,8 +11320,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static String mineHarmonyEls(int mask) { StringBuilder sb = new StringBuilder(); for (int e = 1; e <= 8; e++) if ((mask & (1 << e)) != 0) sb.append(sb.length() > 0 ? " · " : "").append(S5MineMobs.ELEM_NAMES[e]); return sb.length() > 0 ? sb.toString() : "없음"; }
     static String mineHarmonyEffect(int mask) { return mineHarmonyEffect(2, mask); }
     static String mineHarmonyEffect(int p, int mask) {
-        String ef = p == 0 || p == 2 ? "켜진 속성마다 맞히면 " + (MINE_TS_CANNON_PCT / 2.0) + "% 그 속성 포격(최대 체력 " + (MINE_PROC_PCT * MINE_HARMONY_MUL) + "% · 보스에게는 피해 20%)"
-                : "공격할 때 " + MINE_GEAR_WHIRL_PCT + "%(쌍격의 장갑 " + (MINE_GEAR_WHIRL_PCT * 2) + "%) 확률로 켜진 속성 회오리(피해 절반 -- 최대 체력 " + (MINE_PROC_PCT * MINE_HARMONY_MUL) + "% · 보스에게는 피해 20%)";
+        String ef = p == 0 || p == 2 ? "켜진 속성마다 맞히면 " + (MINE_TS_CANNON_PCT * MINE_HARMONY_MUL) + "% 그 속성 포격(최대 체력 " + (MINE_PROC_PCT * MINE_HARMONY_MUL) + "% · 보스에게는 피해 20%)"
+                : "공격할 때 " + MINE_GEAR_WHIRL_PCT + "%(쌍격의 장갑 " + (MINE_GEAR_WHIRL_PCT * 2) + "%) 확률로 켜진 속성 회오리(피해 75% -- 최대 체력 " + (MINE_PROC_PCT * MINE_HARMONY_MUL) + "% · 보스에게는 피해 20%)";
         return ef + (mask >= 0 ? " · 켜진 속성: " + mineHarmonyEls(mask) : "") + " · 엘프 장로에게 진 " + MINE_TS_PART_NAME[p] + "을(를) 넣으면 그 속성이 켜져요(넣은 장비는 다시 떼어낼 수 없음) · 켜진 속성마다 그 속성 세트 1개로 세요 · Lv." + MINE_TS_LV + "↑";
     }
     /** "hfuse:부위:속성"(예전 "hfuse:속성" = 장갑) -- 그 부위 진 장비를 조화 장비에 넣는다(없으면 새로 만든다). 낀 진 장비를 넣으면 조화 장비를 대신 낀다. */
