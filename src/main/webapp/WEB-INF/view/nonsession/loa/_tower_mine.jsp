@@ -5272,7 +5272,7 @@ var TowerMine = (function () {
   function cellAt(x, y) { return map && x >= 0 && y >= 0 && x < map.w && y < map.h ? map.rows[y].charAt(x) : '^'; }
   function walk(x, y) {
     var c = cellAt(x, y);
-    if (c === 'N' && nbEvac()) return !mobOcc[x + ',' + y]; // [2026-12-02] 대피한 NPC 자리는 빈 땅(지나간다)
+    if (c === 'N' && (nbEvac() || npcGone(npcAt[x + ',' + y]))) return !mobOcc[x + ',' + y]; // [2026-12-10] 불바다가 아닐 때 수리공 자리 // [2026-12-02] 대피한 NPC 자리는 빈 땅(지나간다)
     if (st && st.look && st.look.shoesCode === 'SHOE_GM') return !!map && x >= 0 && y >= 0 && x < map.w && y < map.h && (PORTALS.indexOf(c) < 0 || c === 'X') && c !== 'N'; /* [2026-11-18] "워프 포인트 근처를 밟는 순간 창이 뜬다" -- 바람의 신은 X(문 칸)를 못 지나가 부딪힐 때마다 창이 열렸다 -> X는 지나간다(멈춰 서서/공격 버튼으로 연다) */ // [2026-10-28] 바람의 신(운영자) -- 장애물/몬스터 통과, NPC/포탈 칸에선 멈춘다(말 걸기/들어가기)
     if (mobOcc[x + ',' + y]) return false; // [2026-10-24] 몬스터가 있는 칸은 못 지나간다
     if (awkWallAt(x, y)) return false; // [2026-12-07] 얼음 장막 -- 곡괭이로 부숴야
@@ -5496,6 +5496,7 @@ var TowerMine = (function () {
     });
     // [2026-10-28] "미니맵에 NPC 색 표시" -- NPC마다 색 점(테두리 흰색). 대장장이 주황, 상점 보라, 신부 흰색, 안내원 초록, 그 밖 하늘색
     (map.npcs || []).forEach(function (n) {
+      if (npcGone(n)) return; // [2026-12-10]
       var col = NPC_MINI_COL[n.kind] || '#5ad8ff';
       miniCtx.fillStyle = '#ffffff'; miniCtx.fillRect(n.x - ox - 2 * k - 1, n.y - oy - 2 * k - 1, 4 * k + 3, 4 * k + 3);
       miniCtx.fillStyle = col; miniCtx.fillRect(n.x - ox - 2 * k, n.y - oy - 2 * k, 4 * k + 1, 4 * k + 1);
@@ -7473,8 +7474,9 @@ var TowerMine = (function () {
   /** NPC에게 말 걸기 -- 머리 위 말풍선 + 대장장이면 강화 창. */
   /** [2026-12-02] 몰락한 용병왕이 지금 이 맵에 있으면 NPC들이 대피(대화/거래 멈춤). */
   function nbEvac() { return !!(typeof nbDk !== 'undefined' && nbDk && nbDk.on && map && map.id === nbDk.host); }
+  function npcGone(n) { return !!(n && n.kind === 'awkfix' && !wbAwk()); } // [2026-12-10] "불바다 수리공은 평소엔 안 보이다가 불바다일 때만" -- 대피한 NPC처럼 빈 자리(그림 · 이름 · 미니맵 · 말 걸기 없음)
   function talk(n, now) {
-    if (!n) return;
+    if (!n || npcGone(n)) return; // [2026-12-10] 불바다가 아닐 때 수리공
     if (nbEvac()) { if (lastBump !== 'evac' || now - lastBumpT > 2500) msg('🏃 몰락한 용병왕이 나타나 사람들이 모두 대피했어요! 보스가 떠나면 돌아와요.', 2600); lastBump = 'evac'; lastBumpT = now; return; }
     var key = 'npc' + n.x + ',' + n.y;
     if (lastBump === key && now - lastBumpT < 1200) return;
@@ -13335,7 +13337,7 @@ var TowerMine = (function () {
         ctx.drawImage(tileFor(ch, x, y, wf), sx, sy, TS, TS);
         if (dug[x + ',' + y] && ch !== 'I') ctx.drawImage(hole, sx, sy, TS, TS); // [2026-10-29] 광맥은 구멍 대신 veinDone 타일
         if (ch === 'q' && ship) ctx.drawImage(ship.img, (x - ship.x) * T, (y - ship.y) * T, T, T, sx, sy, TS, TS);
-        else if (ch === 'N' && nbEvac()) { /* [2026-12-02] 보스가 나타나 대피 -- 빈 자리 */ }
+        else if (ch === 'N' && (nbEvac() || npcGone(npcAt[x + ',' + y]))) { /* [2026-12-02] 보스가 나타나 대피 -- 빈 자리, [2026-12-10] 불바다가 아닐 때 수리공 */ }
         else if (ch === 'N') {
           var np = npcAt[x + ',' + y];
           var nk = np && np.kind === 'blackmarket' && !blackOpen() ? 'stall' : np && np.kind; // [2026-10-26] 암상인이 없을 땐 빈 노점
@@ -13865,6 +13867,7 @@ var TowerMine = (function () {
     }
     // [2026-10-23] 가까운 NPC 이름 + 말풍선
     (map.npcs || []).forEach(function (n) {
+      if (npcGone(n)) return; // [2026-12-10] 불바다가 아닐 때 수리공
       if (Math.abs(n.x - P.x) + Math.abs(n.y - P.y) > 8) return; // [2026-10-24] 5 -> 8: 마을 가운데에서 대장장이(5칸)만 보이고 명품상점(6칸)은 안 보이던 문제
       var nxp = n.x * TS - camX + TS / 2, nyp = n.y * TS - camY - 6 * dpr;
       ctx.font = 'bold ' + Math.round(12 * dpr) + 'px sans-serif';

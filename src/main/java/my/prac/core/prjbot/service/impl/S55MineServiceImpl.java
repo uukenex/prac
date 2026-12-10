@@ -16683,7 +16683,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     HashMap<String, Object> mineBoatFix(String userName, String code, int n) {
         HashMap<String, Object> row = dao.selectMineUserForUpdate(userName);
         String at = strVal(row.get("MAP_ID"), "");
-        if (!S5MineMap.ARCHI.equals(at) && !S5MineMap.BEACH.equals(at) && !(S5MineMap.CASTLE.equals(at) && mineAtNpc(row, "awkfix"))) return mineGearResult(userName, false, "⛵ 배는 배 목수(다도해 본섬·남쪽 바닷가)나 동쪽 성곽 불바다 수리공이 고쳐 줘요."); // [2026-12-10] // [2026-11-18] 뱃사람/부두지기를 없애서 배 목수로
+        if (!S5MineMap.ARCHI.equals(at) && !S5MineMap.BEACH.equals(at) && !(S5MineMap.CASTLE.equals(at) && mineAtNpc(row, "awkfix") && mineWbAwk() && mineWbOn(System.currentTimeMillis()))) return mineGearResult(userName, false, "⛵ 배는 배 목수(다도해 본섬·남쪽 바닷가)나 동쪽 성곽 불바다 수리공이 고쳐 줘요."); // [2026-12-10] // [2026-11-18] 뱃사람/부두지기를 없애서 배 목수로
         Map<String, Integer> items = mineItems(userName);
         if (items.getOrDefault(S5MineMap.BOAT_ITEM, 0) < 1) return mineGearResult(userName, false, "⛵ 고칠 배가 없어요.");
         long[] bh = mineBoatHpU(userName, items);
