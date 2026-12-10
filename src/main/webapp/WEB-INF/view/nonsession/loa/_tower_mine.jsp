@@ -4201,6 +4201,10 @@ var TowerMine = (function () {
     if (awkOn() && mapBase() === 'ruins' && (awkSt.pil || []).length) band('🕯️ 어둠의 기둥 ' + awkSt.pil.length + '개 -- ' + (awkSt.pilUntil ? Math.max(0, Math.ceil((awkSt.pilUntil - tn) / 1000)) + '초 안에 못 부수면 대주교의 환영이 돼요 · ' : '') + '서 있는 동안 대주교 피해 1/10 · 기둥 옆에서 ⛏️/⚔️로 ' + ((awkSt.pil[0] || [])[3] || 4) + '번', awkSt.pilUntil && awkSt.pilUntil - tn < 8000 ? '#ffb0d0' : '#e0c0ff');
     if (awkOn() && mapBase() === 'ruins' && awkSt.cloneUntil > tn) band('👤 대주교의 환영 -- 본체와 같은 힘 · 체력 절반 · ' + Math.ceil((awkSt.cloneUntil - tn) / 1000) + '초 뒤 사라져요(본체가 쓰러져도)', '#d8b8ff'); // [2026-12-07] // [2026-12-07]
     if (nbDk && nbDk.on && map && map.id === nbDk.host) { } else if (nbGroundHere()) band('💀 언데드 땅 -- 초당 체력 1% + 3만 · 모든 회복 -50% · 용병 공격 속도 -50% · ' + nbClock(nbGround()[3] - tn) + ' 뒤 사라져요', '#b8ffe8', top); // [2026-12-02]
+    if (wbInfo && wbInfo.on && map && map.id === (wbInfo.map || 'castle') && tn < wbInfo.end) { // [2026-12-10] "진거룡 맵에서 체력이 안 보여" -- 🔔를 없앨 때 함께 사라진 체력(띠)을 월드보스 맵 위쪽 막대로(늘 보이게)
+      var wv = wbInfo, wp = Math.max(0, Math.min(1000, wv.hp | 0));
+      setGauge({ yk: false, p: wp / 10, col: wv.awk ? '#ff7a2a' : wv.bh ? '#4fc3f7' : '#b46cff', text: (wv.awk ? '🔥 ' : wv.bh ? '🐋 ' : '🐉 ') + wv.name + ' 체력 ' + (wp > 0 && wp < 10 ? '1' : Math.round(wp / 10)) + '%' + (wv.act ? ' · ' + wv.act + '명 싸우는 중' : '') + (wv.share != null ? (wv.share >= 100 ? ' · ✅ 보상 조건' : ' · 내 참여 ' + wv.share + '%') : '') + ' · 남은 ' + nbClock(wv.end - tn) });
+    }
     if (!lakeOn()) return;
     var L = lakeSt;
     band('🐟 호수 대왕 메기 · ' + (L.ph === 0 ? '물속' : L.ph === 1 ? '줄다리기!' : L.ph === 2 ? '뭍에 끌려 나옴 · 받는 피해 2배' : '떠오름') + ' · 남은 ' + nbClock(L.until - tn), '#bfe8ff'); // [2026-12-02] 뭍 = 기절 없음
@@ -14163,11 +14167,13 @@ var TowerMine = (function () {
       else { fa = 1 - fe / FADE_IN_MS; if (fa <= 0) { fade = null; fa = 0; } }
       if (fa > 0) { ctx.fillStyle = 'rgba(0,0,0,' + fa + ')'; ctx.fillRect(0, 0, W, H); }
     }
+    var greetLift = ''; // [2026-12-10] "주변에 다른 플레이어가 있으면 인사 버튼이 배 체력을 가려" -- 배 체력 막대가 보이면 👋 버튼을 그 위로
     if ((map.boat || (map.sail && boatAt(P.x, P.y)) || awkSeaAt(P.x, P.y)) && st && st.archi && st.archi.boatHpMax) { // [2026-12-10] 불바다도 // [2026-11-18] "배 체력 항상 잘 보이게" -- 화면 위 가운데 큰 막대(30% 아래면 빨갛게 깜빡)
       var bhp = Math.max(0, st.archi.boatHp || 0), bmx2 = st.archi.boatHpMax, bf = Math.max(0, Math.min(1, bhp / bmx2)), bw2 = Math.min(W * 0.6, 340 * dpr), bh2 = 16 * dpr, bx2 = (W - bw2) / 2, by2 = 52 * dpr;
       // [2026-11-18] "배 체력을 플레이어 체력바 위로" -- 화면 아래 체력바(#mineHp)와 같은 폭으로 바로 위에(체력바가 숨으면 예전처럼 위 가운데)
       var hr = el.hp && el.hp.offsetWidth ? el.hp.getBoundingClientRect() : null, cr = hr ? el.cv.getBoundingClientRect() : null;
-      if (hr && cr && cr.width) { var ks = W / cr.width; bh2 = 14 * dpr; bw2 = Math.max(120 * dpr, hr.width * ks); bx2 = (hr.left - cr.left) * ks; by2 = (hr.top - cr.top) * ks - bh2 - 7 * dpr; }
+      if (hr && cr && cr.width) { var ks = W / cr.width; bh2 = 14 * dpr; bw2 = Math.max(120 * dpr, hr.width * ks); bx2 = (hr.left - cr.left) * ks; by2 = (hr.top - cr.top) * ks - bh2 - 7 * dpr;
+        if (el.greet && el.greet.style.display === 'block' && el.greet.offsetParent) greetLift = Math.round(el.greet.offsetParent.getBoundingClientRect().bottom - hr.top + (bh2 + 10 * dpr) / ks + 4) + 'px'; }
       var low = bf < 0.3, blink = low && Math.floor(now / 300) % 2 === 0;
       ctx.fillStyle = 'rgba(8,16,30,.78)'; ctx.fillRect(bx2 - 3 * dpr, by2 - 3 * dpr, bw2 + 6 * dpr, bh2 + 6 * dpr);
       ctx.fillStyle = low ? (blink ? '#ff8a6a' : '#e8432a') : '#4fc3f7'; ctx.fillRect(bx2, by2, bw2 * bf, bh2);
@@ -14178,6 +14184,7 @@ var TowerMine = (function () {
       ctx.font = 'bold ' + Math.round((bw2 < 260 * dpr ? 10 : 12) * dpr) + 'px sans-serif';
       ctx.strokeText(btx, bx2 + bw2 / 2, by2 + bh2 / 2); ctx.fillStyle = '#ffffff'; ctx.fillText(btx, bx2 + bw2 / 2, by2 + bh2 / 2); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
     }
+    if (el.greet && el.greet.style.bottom !== greetLift) el.greet.style.bottom = greetLift;
     try { nbHud(now); } catch (e) { } // [2026-12-01] 신규 보스 띠 / 줄다리기 / 뱃속
     if (banner) { // 새 맵 이름(가운데, 잠깐 보였다 사라짐)
       var be = now - banner.t0;
