@@ -4067,12 +4067,14 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     List<int[]> ps = new ArrayList<>();
                     for (java.util.Map.Entry<String, Long> en : st.lastHit.entrySet()) { MinePresence pp = now - en.getValue() <= MINE_WB_ACTIVE_MS ? MINE_PRESENCE.get(en.getKey()) : null; if (pp != null && S5MineMap.CASTLE.equals(pp.mapId)) ps.add(new int[] { pp.x, pp.y }); }
                     int[] kp = S5MineMap.CASTLE_KEEP; List<int[]> safe = new ArrayList<>();
+                    int pmx = cx, pmy = cy; if (!ps.isEmpty()) { long ax = 0, ay = 0; for (int[] q : ps) { ax += q[0]; ay += q[1]; } pmx = (int) Math.round(ax / (double) ps.size()); pmy = (int) Math.round(ay / (double) ps.size()); }
                     for (int t = 0; t < 400 && safe.size() < 2; t++) { // [2026-12-11] 안전 칸 둘 -- 마법사 둘이 그 자리로 순간이동해 보호막
                         int sx = kp[0] + 3 + RND.nextInt(Math.max(1, kp[2] - kp[0] - 6)), sy = kp[1] + 3 + RND.nextInt(Math.max(1, kp[3] - kp[1] - 6));
                         if (!a.walkable(sx, sy) || Math.max(Math.abs(sx - cx), Math.abs(sy - cy)) <= 3) continue;
-                        boolean ok = true;
-                        for (int[] q : ps) if (Math.max(Math.abs(q[0] - sx), Math.abs(q[1] - sy)) <= (t < 300 ? 6 : 3)) { ok = false; break; }
-                        for (int[] q : safe) if (Math.max(Math.abs(q[0] - sx), Math.abs(q[1] - sy)) < 8) { ok = false; break; }
+                        boolean ok = true; // [2026-12-11] "너무 멀지도 가깝지도 않게" -- 싸우는 사람들 가운데에서 5~9칸(못 찾으면 4~12칸), 누구와도 3칸 넘게, 안전 칸끼리 6칸 넘게
+                        if (!ps.isEmpty()) { int d0 = Math.max(Math.abs(pmx - sx), Math.abs(pmy - sy)); if (t < 300 ? d0 < 5 || d0 > 9 : d0 < 4 || d0 > 12) ok = false; }
+                        for (int[] q : ps) if (Math.max(Math.abs(q[0] - sx), Math.abs(q[1] - sy)) <= 2) { ok = false; break; }
+                        for (int[] q : safe) if (Math.max(Math.abs(q[0] - sx), Math.abs(q[1] - sy)) < 6) { ok = false; break; }
                         if (ok) safe.add(new int[] { sx, sy });
                     }
                     { // [2026-12-11] 셋째 안전 칸 -- 거룡 바로 근처, 싸우는 사람들의 맞은편(마법사 셋)
@@ -5502,7 +5504,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             w.put("n", mineWbShareMap().size());
             if (mineWbAwk()) { // [2026-12-10] 사슬 묶기 {x1, y1, x2, y2, 끝 시각, 고리1 잡음, 고리2 잡음, 결과(0 진행 / 1 성공 / 2 실패), 결과 시각} · 묶여 있는 끝 시각
                 long[] c = st.chain;
-                if (c != null && (now < Math.max(c[8], st.chainResAt) + 4_000L || st.vulnUntil > now)) { /* [2026-12-11] 묶여 있는 동안 사슬을 계속 보여 준다 */ long[] o = new long[18]; System.arraycopy(c, 0, o, 0, 9); synchronized (st.chainBy) { for (int i = 0; i < 4; i++) o[9 + i] = st.chainBy[i] != null ? 1 : 0; } o[13] = st.chainRes; o[14] = st.chainResAt; o[15] = MINE_AWK_CHAIN_STUN_S[st.chainN]; o[16] = MINE_AWK_CHAIN_BONUS[st.chainN]; o[17] = st.chainN; w.put("chain", o); } // [2026-12-11] {x1, y1 .. x4, y4, 끝, 잡음 x4, 결과, 결과 시각, 기절 초, 피해 +%, 잡은 수}
+                if (c != null && (now < Math.max(c[8], st.chainResAt) + 4_000L || st.vulnUntil > now)) { /* [2026-12-11] 묶여 있는 동안 사슬을 계속 보여 준다 */ long[] o = new long[18]; System.arraycopy(c, 0, o, 0, 9); synchronized (st.chainBy) { for (int i = 0; i < 4; i++) o[9 + i] = st.chainBy[i] == null ? 0 : st.chainBy[i].equals(userName) ? 2 : 1; } /* [2026-12-11] 2 = 내가 잡은 고리(벗어나면 화면이 바로 빨갛게) */ o[13] = st.chainRes; o[14] = st.chainResAt; o[15] = MINE_AWK_CHAIN_STUN_S[st.chainN]; o[16] = MINE_AWK_CHAIN_BONUS[st.chainN]; o[17] = st.chainN; w.put("chain", o); } // [2026-12-11] {x1, y1 .. x4, y4, 끝, 잡음 x4, 결과, 결과 시각, 기절 초, 피해 +%, 잡은 수}
                 if (st.vulnUntil > now) w.put("vuln", st.vulnUntil);
             }
             if (now - st.roarAt < 3_000L) w.put("roar", new long[] { st.roarSeq, st.roarAt }); // [2026-12-11] 포효 -- 화면이 크게 그린다

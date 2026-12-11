@@ -5007,16 +5007,23 @@ var TowerMine = (function () {
   var awkChainSeen = 0;
   function awkChainDraw(now, TS, camX, camY) {
     var c = wbInfo && wbInfo.chain; if (!c || c.length < 18) return;
-    var t = nowSrv(), bc = wbBossCenter(), live = c[13] === 0 && t < c[8], got = 0;
-    for (var g = 0; g < 4; g++) if (c[9 + g]) got++;
+    var t = nowSrv(), bc = wbBossCenter(), live = c[13] === 0 && t < c[8], got = 0, res = c[13] !== 0 && t < c[14] + 3000, eff = [];
+    // [2026-12-11] "성공하면 명확히 색을, 빠져나오면 바로 빨간색" -- 사람이 서 있는 고리만 초록, 비었거나 내가 벗어난 고리는 빨강(내 고리 = 2는 내 자리로 바로 판정)
+    var mp = typeof P !== 'undefined' && P ? P : null;
+    for (var g = 0; g < 4; g++) { var v = c[9 + g] | 0; if (live && v === 2 && mp && Math.max(Math.abs(Math.round(mp.x) - c[g * 2]), Math.abs(Math.round(mp.y) - c[g * 2 + 1])) > 1) v = 0; eff[g] = v; if (v) got++; }
     if (c[13] && awkChainSeen !== c[8]) { awkChainSeen = c[8]; flashT0 = performance.now(); msg(c[13] === 1 ? '⛓️ 사슬 ' + c[17] + '개로 거룡을 끌어내렸어요! ' + c[15] + '초 기절 · 받는 피해 +' + c[16] + '%' : '🐉 사슬을 놓쳤어요(두 개 이상 잡아야 해요) -- 거룡이 날아올라 다른 곳에 내려앉아요!', 3200); }
     for (var i = 0; i < 4; i++) {
-      var mx = (c[i * 2] + 0.5) * TS - camX, my = (c[i * 2 + 1] + 0.5) * TS - camY, gi = !!c[9 + i];
+      var mx = (c[i * 2] + 0.5) * TS - camX, my = (c[i * 2 + 1] + 0.5) * TS - camY, gi = !!eff[i];
+      if (res) { // 결과 3초 -- 센 고리는 초록 ✔, 못 센 고리는 빨강 ✘
+        ctx.strokeStyle = gi ? '#5cff7a' : '#ff4a3a'; ctx.lineWidth = 5 * dpr; ctx.beginPath(); ctx.arc(mx, my, TS * 1.35, 0, 7); ctx.stroke();
+        ctx.fillStyle = gi ? 'rgba(60,230,100,.35)' : 'rgba(255,60,40,.3)'; ctx.fillRect(mx - TS * 1.5, my - TS * 1.5, TS * 3, TS * 3);
+        drawTextImg(textImg(gi ? '✔ 성공' : '✘ 실패', 'bold ' + Math.round(14 * dpr) + 'px sans-serif', gi ? '#b8ffc4' : '#ffb0a8', 3 * dpr, true), mx, my - TS * 1.8);
+      }
       if (live) {
         var p = 0.5 + 0.5 * Math.sin(now / 120 + i * 3);
-        ctx.strokeStyle = gi ? 'rgba(120,255,140,.95)' : 'rgba(200,220,255,' + (0.6 + 0.4 * p) + ')'; ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.arc(mx, my, TS * (1.3 + 0.15 * p), 0, 7); ctx.stroke();
-        ctx.fillStyle = gi ? 'rgba(80,220,120,.3)' : 'rgba(160,190,255,.22)'; ctx.fillRect(mx - TS * 1.5, my - TS * 1.5, TS * 3, TS * 3);
-        drawTextImg(textImg(gi ? '⛓️ 잡는 중' : '⛓️ ' + Math.ceil((c[8] - t) / 1000), 'bold ' + Math.round(12 * dpr) + 'px sans-serif', gi ? '#9fffb0' : '#e8f0ff', 3 * dpr, true), mx, my - TS * 1.7);
+        ctx.strokeStyle = gi ? 'rgba(92,255,122,.98)' : 'rgba(255,74,58,' + (0.65 + 0.35 * p) + ')'; ctx.lineWidth = 4 * dpr; ctx.beginPath(); ctx.arc(mx, my, TS * (1.3 + 0.15 * p), 0, 7); ctx.stroke();
+        ctx.fillStyle = gi ? 'rgba(60,230,100,.32)' : 'rgba(255,60,40,.22)'; ctx.fillRect(mx - TS * 1.5, my - TS * 1.5, TS * 3, TS * 3);
+        drawTextImg(textImg((gi ? '⛓️ 잡는 중 ' : (c[9 + i] | 0) === 2 ? '⛓️ 벗어남! ' : '⛓️ 비었어요 ') + Math.ceil((c[8] - t) / 1000), 'bold ' + Math.round(12 * dpr) + 'px sans-serif', gi ? '#b8ffc4' : '#ffb0a8', 3 * dpr, true), mx, my - TS * 1.7);
         if (gi && bc) { ctx.strokeStyle = 'rgba(200,210,230,.8)'; ctx.setLineDash([6 * dpr, 4 * dpr]); ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(bc.x * TS - camX, bc.y * TS - camY); ctx.stroke(); ctx.setLineDash([]); }
       } else if (c[13] === 1 && gi && bc && wbInfo.vuln && t < wbInfo.vuln) { // 묶여 있는 동안 -- 잡은 고리에서 거룡까지 굵은 사슬(고리 마디)
         var ex = bc.x * TS - camX, ey = bc.y * TS - camY, n = Math.max(4, Math.round(Math.hypot(ex - mx, ey - my) / (TS * 0.45)));
@@ -5028,6 +5035,7 @@ var TowerMine = (function () {
       drawTextImg(textImg('⛓️ 거룡이 날아오르려 해요! 사슬 고리 네 곳에 한 명씩 -- 끝날 때까지 고리 안에! (' + got + '/4)', 'bold ' + Math.round(13 * dpr) + 'px sans-serif', '#e8f0ff', 3 * dpr, true), ctx.canvas.width / 2, TS * 3.2); // 화면 위(고리와 겹치지 않게)
       drawTextImg(textImg('2개 4초 · +20%  |  3개 7초 · +100%  |  4개 12초 · +200%', 'bold ' + Math.round(11 * dpr) + 'px sans-serif', '#ffe08a', 3 * dpr, true), ctx.canvas.width / 2, TS * 3.8);
     }
+    if (res) drawTextImg(textImg(c[13] === 1 ? '⛓️ 사슬 ' + c[17] + '/4 성공! ' + c[15] + '초 기절 · 받는 피해 +' + c[16] + '%' : '⛓️ 사슬 ' + (c[17] | 0) + '/4 -- 두 개 이상 잡아야 해요', 'bold ' + Math.round(16 * dpr) + 'px sans-serif', c[13] === 1 ? '#b8ffc4' : '#ffb0a8', 4 * dpr, true), ctx.canvas.width / 2, TS * 2.2); // [2026-12-11] 결과를 크게(화면 위)
     if (wbInfo.vuln && t < wbInfo.vuln && bc) drawTextImg(textImg('⛓️ 묶임 ' + Math.ceil((wbInfo.vuln - t) / 1000) + '초 · 받는 피해 +' + (c[16] || 0) + '%', 'bold ' + Math.round(12 * dpr) + 'px sans-serif', '#ffe08a', 3 * dpr, true), bc.x * TS - camX, bc.y * TS - camY - TS * 3.2);
   }
   function boatAt(x, y) {
