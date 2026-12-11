@@ -12115,12 +12115,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             add.accept(on == null ? "지금 " + (wpn ? "든 무기" : "입은 갑옷") + "가 없어요" : "지금 " + (wpn ? "든 " : "입은 ") + on.name + "은(는) 이 파편을 쓰지 않아요" + (mine.isEmpty() ? "" : " -- 이 파편을 쓰는 내 장비: " + String.join(", ", mine)), null);
             return out;
         }
-        int lv = wpn ? mineWeaponEnh(it) : mineArmorEnh(it), gr = mineWeaponGrade(it, on);
-        add.accept("내 " + on.name + ": <b>" + MINE_GRADE_NAMES[mineGradeShow(on.code, gr)] + " +" + lv + "강</b>", null);
-        if (wpn) {
-            if (lv < MINE_ENH_MAX) add.accept("다음 강화 +" + (lv + 1) + ": 파편 " + MINE_ENH_SHARDS + "개 필요 (보유 " + nf.format(n) + ")", n >= MINE_ENH_SHARDS);
-            else add.accept("이미 최고 강화예요", null);
-        } else add.accept("방어구 강화에는 파편이 들지 않아요 (미스릴괴 · 악마의 광석 조각)", null);
+        int gr = mineWeaponGrade(it, on); // [2026-12-11] "강화 관련은 빼자" -- 등급만
+        add.accept("내 " + on.name + ": <b>" + MINE_GRADE_NAMES[mineGradeShow(on.code, gr)] + "</b>", null);
         if (mineGradeFixed(on.code)) { add.accept("고정 장비라 등급을 올리지 않아요", null); return out; }
         int top = mineWeaponTop(it, on);
         List<Integer> tg = mineHermitTargets(on, top);
