@@ -8138,7 +8138,7 @@ var TowerMine = (function () {
   var GEAR_PARTS = [['ring', '💍 반지', '하나만 착용 가능!'], ['necklace', '📿 목걸이', '하나만 착용 가능!'], ['step', '🌀 스킬', '배운 단계는 인벤토리 🌀 스킬 탭에서 골라 써요'], ['tool', '⛏️ 곡괭이', '하나만 착용 가능!'], ['gloves', '🧤 장갑', '왕도 대장장이 · 하나만 착용 가능!']]; // [2026-10-28] 재생/광전사의 장갑
   function gearCard(g) {
     var worn = g.kind === 'ring' || g.kind === 'gloves' || g.kind === 'necklace' ? g.worn && g.tier > 0 : g.kind === 'tool' ? !!g.on : g.tier > 0;
-    var h = '<div class="cos-card gear-card' + (worn ? ' worn' : '') + '"><div class="gear-ico">' + (GEAR_ICON[g.kind] || '💍') + '</div>'
+    var h = '<div class="cos-card gear-card' + (worn ? ' worn' : '') + '"><div class="gear-ico">' + (g.code === 'REGEN_GLOVES' ? '💚' : GEAR_ICON[g.kind] || '💍') + '</div>' /* [2026-12-11] 재생은 💚 */
         + '<div class="cos-nm">' + g.name + '</div><small class="gear-tier">' + (g.tier > 0 ? g.tier + '단계' + (g.maxTier ? ' / ' + g.maxTier : '') : '없음') + '</small>';
     if (g.effect) h += '<small class="gear-eff">지금: ' + g.effect + '</small>';
     if (g.dim) h += '<small class="gear-eff" style="color:#9aa">🌑 빛을 잃음(' + (g.dimLeft ? g.dimLeft + ' 뒤' : '12시간 뒤') + ' 회복)</small>'; // [2026-10-29] 맵 리셋 -> 12시간
