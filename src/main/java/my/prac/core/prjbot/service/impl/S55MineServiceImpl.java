@@ -1959,7 +1959,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static String mgCode(String part, int cls, int g) { return "MG_" + part + cls + "_" + g; }
     // [2026-12-06] "용병 장비 똑같은 게 있으면 조각으로 -- 2000개 모으면 초신성 조각 1개, 끼운 장비는 빼고, 탑 NPC(증표 상인)에서 유저가 직접".
     //  같은 부위·★가 둘 이상이면(무기·투구·갑옷은 직업 구분 없이 -- 끼울 때 직업이 맞춰진다) 하나만 남기고 ★마다 MINE_MGS_VAL개씩. 아이템 MGSHARD(MG_로 시작하면 장비로 읽힌다).
-    static final String MINE_ITEM_MGS = "MGSHARD", MINE_MGS_NAME = "용병 장비 조각";
+    static final String MINE_ITEM_MGS = "MGSHARD", MINE_MGS_NAME = "용병 장비 파편"; // [2026-12-11] 조각 -> 파편
     static final int[] MINE_MGS_VAL = { 0, 1, 2, 5, 10, 30, 100, 400 }; // ★0~★7
     static final int MINE_MGS_NEED = 2000;
     static final java.util.concurrent.ConcurrentHashMap<String, Object> MINE_MGS_LOCK = new java.util.concurrent.ConcurrentHashMap<>();
@@ -17298,6 +17298,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("stepMs", mineStepMs(items));
         out.put("step", mineStepInfo(items)); // [2026-12-09] 다람쥐의 발걸음
         out.put("regen", mineRegenInfo(items)); // [2026-12-11] 재생(스킬)
+        out.put("mgs", items.getOrDefault(MINE_ITEM_MGS, 0)); // [2026-12-11] 용병 장비 파편 -- 인벤토리 재료 탭 기타
         out.put("opt", new int[] { items.getOrDefault(MINE_ITEM_OPT_HD, 0), items.getOrDefault(MINE_ITEM_OPT_DMG, 0) }); // [2026-11-21] 화면 옵션(0 = 안 정함, 1 = 켬, 2 = 끔): 64x64 / 데미지 합산
         out.put("waterWalk", mineWaterWalk(items));
         HashMap<String, Object> dragon = new HashMap<>();
