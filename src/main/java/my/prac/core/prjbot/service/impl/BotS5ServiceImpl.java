@@ -6456,6 +6456,7 @@ public class BotS5ServiceImpl extends S55MineServiceImpl implements BotS5Service
     public String mineLink(String userName) {
         if (userName == null || userName.trim().isEmpty()) return "유저명을 확인할 수 없어요.";
         if (!mineAccess(userName)) return "⛏️ 광산은 아직 준비 중입니다.";
+        if (minePatchDownAt > 0) { long left = minePatchDownAt - System.currentTimeMillis(); return left > 0 ? "🔧 곧 패치가 시작돼요(" + (left / 1000 + 1) + "초 뒤 광산 접속이 잠깐 막혀요). 패치가 끝나면 /광산으로 다시 들어와 주세요." : "🔧 지금 패치 중이에요. 패치가 끝나면 /광산으로 다시 들어와 주세요."; } // [2026-12-11] "패치 중일 때 /광산 치면 패치 중이라고"
         boolean created = false;
         if (dao.selectUserProgress(userName) == null) {
             initUser(userName);

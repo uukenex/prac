@@ -9840,8 +9840,8 @@ var TowerMine = (function () {
       var got = g.fish.filter(function (f) { return f.qty > 0; }).length;
       h += '<div class="minv-cat"><div class="cos-slot-h">' + g.star + ' <small>' + got + '/' + g.fish.length + '종</small></div><div class="minv-grid">'
           + g.fish.map(function (f) {
-            return f.qty > 0 ? '<div class="minv-item minv-fish" style="cursor:pointer" onclick="TowerMine.fishInfo(' + f.id + ')"><span style="font-size:22px;line-height:28px">' + f.emoji + '</span><span class="fnm">' + f.name + '</span><b>' + f.qty + '</b></div>'
-              : '<div class="minv-item minv-fish" style="opacity:.4"><span style="font-size:22px;line-height:28px">❔</span><span class="fnm">' + (f.region ? f.region : '???') + '</span><b></b></div>'; // [2026-11-19] 특산 보석물고기는 지역 이름(어디서 낚는지)
+            return f.qty > 0 ? '<div class="minv-item minv-fish" style="cursor:pointer" onclick="TowerMine.fishInfo(' + f.id + ')"><span style="font-size:17px;line-height:20px;width:20px;flex:none;text-align:center;overflow:visible">' + f.emoji + '</span><span class="fnm wnm">' + f.name + '</span><b>' + f.qty + '</b></div>'
+              : '<div class="minv-item minv-fish" style="opacity:.4"><span style="font-size:17px;line-height:20px;width:20px;flex:none;text-align:center;overflow:visible">❔</span><span class="fnm wnm">' + (f.region ? f.region : '???') + '</span><b></b></div>'; // [2026-11-19] 특산 보석물고기는 지역 이름(어디서 낚는지)
           }).join('') + '</div></div>';
     });
     return h;
@@ -9869,7 +9869,7 @@ var TowerMine = (function () {
     var a = st.archi || {}, keys = [];
     if (a.boat) keys.push('⛵ 1인용 배');
     if (a.key) keys.push('🗝️ 신궁 열쇠');
-    var keyCells = keys.map(function (k) { return '<div class="minv-item">' + (k.indexOf('<span') === 0 ? k : '<span class="wnm">' + k + '</span>') + '</div>'; }).join('');
+    var keyCells = keys.map(function (k) { return '<div class="minv-item">' + (k.indexOf('<span') === 0 ? k : '<span class="wnm">' + k + '</span><b>1</b>') + '</div>'; }).join('');
     cats.forEach(function (c) {
       var list = c[1].map(function (g) { return by[g]; }).filter(function (o) { return !!o; }), etc = mat && c[0] === '🎫 보스 기타', frag = mat && c[0] === '🧩 장비 파편' && (st.mgs | 0) > 0; // [2026-12-11] 소지품은 보스 기타, 용병 장비 파편은 장비 파편 끝
       var extra = (etc ? keyCells : '') + (frag ? '<div class="minv-item"><span class="wnm">🧩 용병 장비 파편</span><b>' + (st.mgs | 0).toLocaleString() + '</b></div>' : ''), en = (etc ? keys.length : 0) + (frag ? 1 : 0);

@@ -18415,7 +18415,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         // [2026-11-19] "리턴 메시지가 너무 길어 -- 누구 접속자가 있는지만 말해 주고 패치공지완료로" -- 지금 광산에 있는 사람 닉네임만
         List<String> on = new ArrayList<>();
         for (Object[] o : mineOnlineNow(now)) { int st = (Integer) o[1]; on.add(mineNick((String) o[0]) + (st == 1 ? "(멈춤 " + o[2] + "초)" : st == 2 ? "(로딩 중)" : "")); } // [2026-11-25] 로딩 중/창 내림도
-        return (on.isEmpty() ? "접속자 없음" : "접속자 " + on.size() + "명: " + String.join(", ", on)) + "\n패치공지완료 (30초 뒤 광산 접속 차단 -- 배포 후 풀림, /패치 끄기로 취소)";
+        return (on.isEmpty() ? "접속자 없음" : "접속자 " + on.size() + "명: " + String.join(", ", on)) + "\n패치공지완료 (30초 뒤 광산 접속 차단 -- 배포 후 풀림, /패치 끄기로 취소)" + "♬♬" + mineStatusChat(false); // [2026-12-11] "/패치 -- 접속 중인 사람이 어디서 뭐 하는지도(현황처럼)"
     }
 
     /** 광산을 나갈 때 -- 다른 유저 화면에서 바로 사라지게. */
