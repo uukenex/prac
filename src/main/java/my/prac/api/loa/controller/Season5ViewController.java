@@ -767,6 +767,7 @@ public class Season5ViewController {
         }
         HashMap<String, Object> r = s5Service.mineTokenShop(userName, action, code, g);
         if ((action.startsWith("pull") || "gem".equals(action)) && Boolean.TRUE.equals(r.get("ok"))) mineLog(userName, "[웹] 광산 증표 상인", String.valueOf(r.get("message")));
+        if (("alchemy".equals(action) || "alchemyBack".equals(action)) && Boolean.TRUE.equals(r.get("ok"))) mineLog(userName, "[웹] 광산 연금술사", String.valueOf(r.get("message"))); // [2026-12-11] 연금 · 복원도 로그에(무엇을 몇 개 -> 무엇 몇 개)
         return ResponseEntity.ok(r);
     }
 
