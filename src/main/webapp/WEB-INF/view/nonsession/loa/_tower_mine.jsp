@@ -4251,24 +4251,14 @@ var TowerMine = (function () {
   function wbAwk() { return !!(wbInfo && wbInfo.awk && wbInfo.on && map && map.id === (wbInfo.map || 'castle')); }
   function awkSeaAt(x, y) { var K = KEEP_RECT; return wbAwk() && x >= K[0] && x <= K[2] && y >= K[1] && y <= K[3]; }
   function awkH(a, b) { var h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
-  var AWK_SEA = null, AWK_SEA_ALPHA = 0.78;
-  /** 불바다 칸 그림 -- 4가지 x 4장면(16x16): 검붉은 바다 위 주황 물결 + 불꽃 혀. */
+  var AWK_SEA = null, AWK_SEA_ALPHA = 1;
+  /** 불바다 칸 그림 -- [2026-12-11] "바다처럼, 색만 어두운 불꽃색으로"(시안 D2 승인) -- 바다 칸(바탕 + 점 + 물결 줄 두 장면)과 같은 그림을 검붉은 바다 + 붉은 물결로. 4가지(점 자리) x 2장면. */
   function awkSeaTiles() {
     if (AWK_SEA) return AWK_SEA;
     AWK_SEA = [];
-    for (var v = 0; v < 4; v++) {
-      AWK_SEA[v] = [];
-      for (var f = 0; f < 4; f++) {
-        var c = mk(16, 16), g = c.getContext('2d');
-        for (var y = 0; y < 16; y++) for (var x = 0; x < 16; x++) {
-          var wx = v * 16 + x, wy = v * 9 + y, q = Math.sin(wx * 0.39 + wy * 0.22 + f * Math.PI / 2) + Math.sin(wx * 0.13 - wy * 0.41 - f * Math.PI / 2) * 0.8 + (awkH(wx, wy) - 0.5) * 0.3;
-          g.fillStyle = q > 1.75 ? '#ffe89a' : q > 1.25 ? '#ffb04a' : q > 0.6 ? '#f0682a' : q > -0.2 ? '#c8461e' : q > -1.0 ? '#a8381a' : '#8a2e18'; // [2026-12-10] "진거룡 나올 때 맵이 너무 빨갛고 어두워"(시안 승인) -- 검붉은색 -> 밝은 주황
-          g.fillRect(x, y, 1, 1);
-        }
-        for (var i = 0; i < 2; i++) { if (awkH(v * 7 + i, f) > 0.7) continue; var fx = 2 + Math.floor(awkH(v, i * 3) * 12), h = 2 + ((f + i * 2 + v) % 4); for (var k = 0; k < h; k++) { g.fillStyle = k > h - 2 ? '#fff4c0' : k > h / 2 ? '#ffd04a' : '#ff7a1a'; g.fillRect(fx + (k % 2 && f % 2 ? 1 : 0), 12 - k, k < h - 2 ? 2 : 1, 1); } }
-        AWK_SEA[v][f] = c;
-      }
-    }
+    for (var v = 0; v < 4; v++) AWK_SEA[v] = [0, 1].map(function (f) {
+      return tile('#3c0a08', [['#2c0706', 10]], 10 + f + v * 7, function (g) { for (var y = 2 + f * 2; y < T; y += 5) { px(g, '#b83a1a', (y * 3 + f * 5) % 12, y, 4, 1); px(g, '#b83a1a', (y * 7 + 8 + f * 3) % 13, y + 2, 3, 1); } });
+    });
     return AWK_SEA;
   }
   /** 내성 안 바닥을 불바다로 -- 나타난 뒤 2.5초 동안 거룡 가운데에서 번져 나간다(가장자리에 불길). */
@@ -4277,7 +4267,7 @@ var TowerMine = (function () {
     for (var y = Math.max(y0, K[1]); y <= Math.min(y1, K[3]); y++) for (var x = Math.max(x0, K[0]); x <= Math.min(x1, K[2]); x++) {
       if (WALK.indexOf(cellAt(x, y)) < 0 && !mobOcc[x + ',' + y]) continue; // 성벽 · 건물은 그대로
       var d = Math.sqrt((x + 0.5 - c.x) * (x + 0.5 - c.x) + (y + 0.5 - c.y) * (y + 0.5 - c.y)), sx = x * TS - camX, sy = y * TS - camY;
-      if (d < R) { ctx.globalAlpha = AWK_SEA_ALPHA; ctx.drawImage(tl[(x * 3 + y * 5) & 3][(fr + x + y * 2) & 3], sx, sy, TS, TS); ctx.globalAlpha = 1; } // [2026-12-10] 밑의 돌길이 살짝 비치게
+      if (d < R) { ctx.globalAlpha = AWK_SEA_ALPHA; ctx.drawImage(tl[(x * 3 + y * 5) & 3][(Math.floor(now / 600) + x + y) & 1], sx, sy, TS, TS); ctx.globalAlpha = 1; } // [2026-12-10] 밑의 돌길이 살짝 비치게
       if (d >= R - 1.2 && d < R + 0.4) for (var j = 0; j < 3; j++) { var fh = TS * (0.3 + 0.25 * (Math.sin(now / 90 + j * 2 + x) + 1)), fx0 = sx + TS * (0.18 + j * 0.32); ctx.fillStyle = j === 1 ? 'rgba(255,200,70,.9)' : 'rgba(255,90,20,.9)'; ctx.beginPath(); ctx.moveTo(fx0 - TS * 0.14, sy + TS); ctx.quadraticCurveTo(fx0 + Math.sin(now / 70 + j) * TS * 0.08, sy + TS - fh * 0.6, fx0, sy + TS - fh); ctx.quadraticCurveTo(fx0 + TS * 0.05, sy + TS - fh * 0.4, fx0 + TS * 0.14, sy + TS); ctx.fill(); }
     }
     if (el < 2500) { var gl = 0.25 * (1 - el / 2500); ctx.fillStyle = 'rgba(255,90,20,' + gl + ')'; ctx.fillRect(0, 0, el ? ctx.canvas.width : 0, ctx.canvas.height); }
@@ -4626,13 +4616,169 @@ var TowerMine = (function () {
     if (e < 1300) { g.fillStyle = 'rgba(255,130,40,' + (0.08 + 0.06 * Math.sin(e / 45)) + ')'; g.fillRect(-TS, -TS, W + TS * 2, H + TS * 2); }
     g.restore();
   }
+  /** [2026-12-11] 불의 파도 바위 방벽 -- 파도 예고 때 솟아오르고(0.5초), 파도가 지나가면 가라앉는다. 바로 뒤 칸(파도 반대쪽)이 숨는 자리.
+   *  wz = [x, y, 파도 시각, 방향(0 서->동 / 1 동->서 / 2 북->남 / 3 남->북), 68, 예고 길이]. 방벽은 파도 방향과 직각으로 3칸. */
+  function awkWallDraw(wz, wleft, TS, camX, camY, now) {
+    var dir = wz[3] | 0, warn = wz[5] || 4000, el = warn - wleft, hor = dir < 2, sx = dir === 0 ? 1 : dir === 1 ? -1 : 0, sy = dir === 2 ? 1 : dir === 3 ? -1 : 0;
+    var rise = Math.max(0, Math.min(1, el / 500)), sink = wleft < -2600 ? Math.max(0, 1 + (wleft + 2600) / 500) : 1, h = rise * sink;
+    if (h <= 0) return;
+    if (el < 1500) { var mc = hor ? [wz[0] + 0.5, wz[1] + 0.5] : [wz[0] + 0.5, wz[1] + 0.5]; try { wizRune(ctx, mc[0] * TS - camX, mc[1] * TS - camY + TS * 0.3, TS * 1.8, now, 0.9 * (1 - el / 1500)); } catch (e) { } } // [2026-12-11] 마법사가 세우는 마법진
+    var cells = []; for (var i = -1; i <= 1; i++) cells.push(hor ? [wz[0], wz[1] + i] : [wz[0] + i, wz[1]]);
+    // 숨는 자리(방벽 바로 뒤) -- 시원한 그늘 + 점선, 파도가 지나가는 동안 더 진하게
+    var hot = wleft <= 0 && wleft > -2600, pa = (hot ? 0.45 : 0.22 + 0.1 * Math.sin(now / 160)) * h;
+    for (var c = 0; c < 3; c++) {
+      var tx = (cells[c][0] + sx) * TS - camX, ty = (cells[c][1] + sy) * TS - camY;
+      ctx.fillStyle = 'rgba(110,210,255,' + pa + ')'; ctx.fillRect(tx, ty, TS, TS);
+    }
+    var a0 = cells[0], a2 = cells[2], rx = Math.min(a0[0], a2[0]) + sx, ry = Math.min(a0[1], a2[1]) + sy, rw = hor ? 1 : 3, rh = hor ? 3 : 1;
+    ctx.save(); ctx.strokeStyle = 'rgba(200,240,255,' + (0.85 * h) + ')'; ctx.lineWidth = 2 * dpr; ctx.setLineDash([5 * dpr, 4 * dpr]); ctx.lineDashOffset = -now / 40;
+    ctx.strokeRect(rx * TS - camX + 1.5, ry * TS - camY + 1.5, rw * TS - 3, rh * TS - 3); ctx.restore();
+    if (!hot && h >= 1) drawTextImg(textImg('🛡️', Math.round(13 * dpr) + 'px sans-serif', '#fff', 2 * dpr, true), (rx + rw / 2) * TS - camX, (ry + rh / 2) * TS - camY);
+    // 방벽 -- 칸마다 현무암 덩이(윗면 · 앞면 · 금 사이 용암빛), 솟아오르는 동안 아래에서 밀려 올라온다
+    for (var k = 0; k < 3; k++) {
+      var bx = cells[k][0] * TS - camX, by = cells[k][1] * TS - camY, up = TS * 0.55 * h, top = by - up + TS * 0.08;
+      ctx.save(); ctx.beginPath(); ctx.rect(bx - 2, by - TS, TS + 4, TS * 2 - 2); ctx.clip();
+      ctx.fillStyle = 'rgba(20,6,4,.45)'; ctx.fillRect(bx + 2, by + TS * 0.72, TS - 2, TS * 0.28); // 그림자
+      var fh = TS * 0.92 * h + up * 0.2;
+      ctx.fillStyle = '#3c3f4a'; ctx.fillRect(bx + 1, top + TS * 0.36, TS - 2, fh); // 앞면
+      ctx.fillStyle = '#4c515e'; ctx.fillRect(bx + 1, top + TS * 0.36, TS - 2, fh * 0.35);
+      ctx.fillStyle = '#8c95a6'; ctx.fillRect(bx + 1, top, TS - 2, TS * 0.38); // 윗면
+      ctx.fillStyle = '#b4bccb'; ctx.fillRect(bx + 3, top + 2, TS - 8, TS * 0.1);
+      ctx.fillStyle = '#6d7586'; ctx.fillRect(bx + TS * 0.55, top + TS * 0.14, TS * 0.3, TS * 0.12);
+      ctx.strokeStyle = '#15161b'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(bx + 1, top, TS - 2, TS * 0.36 + fh);
+      ctx.strokeStyle = 'rgba(255,140,50,' + (0.55 + 0.3 * Math.sin(now / 200 + k)) + ')'; ctx.lineWidth = 1.5 * dpr; ctx.beginPath(); // 금 사이 용암빛
+      ctx.moveTo(bx + TS * 0.2, top + TS * 0.5); ctx.lineTo(bx + TS * 0.4, top + TS * 0.7); ctx.lineTo(bx + TS * 0.33, top + TS * 0.95); ctx.moveTo(bx + TS * 0.7, top + TS * 0.55); ctx.lineTo(bx + TS * 0.62, top + TS * 0.8); ctx.stroke();
+      ctx.restore();
+      if (rise < 1) { var q = rise; ctx.strokeStyle = 'rgba(255,220,140,' + (1 - q) + ')'; ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.ellipse(bx + TS / 2, by + TS * 0.8, TS * (0.5 + q * 0.7), TS * (0.2 + q * 0.25), 0, 0, 7); ctx.stroke(); }
+    }
+    if (wleft > 0 && rise >= 1 && (wz[0] * 7 + wz[1]) % 3 === 0) drawTextImg(textImg('🧱 방벽 뒤로!', 'bold ' + Math.round(11 * dpr) + 'px sans-serif', '#d8f4ff', 3 * dpr, true), (cells[1][0] + 0.5) * TS - camX, cells[0][1] * TS - camY - TS * 0.9);
+  }
+  // [2026-12-11] 각성 거룡 전투를 돕는 마법사 둘(쓰러지지 않는 NPC, 배를 탄다) -- 48x64 도트 그림 2장(0 서 있기 / 1 주문), 마법탄 · 마법진 · 말풍선
+  var WIZ_ART = null;
+  var WIZ_PAL = [[14, 12, 32], [34, 30, 82], [58, 50, 132], [96, 86, 190], [150, 140, 230], [196, 150, 52], [255, 214, 110], [236, 196, 156], [196, 146, 108], [240, 240, 246], [176, 176, 196], [84, 52, 28], [136, 90, 48], [70, 210, 255], [200, 248, 255], [255, 255, 255]];
+  function wizArtBuild() {
+    if (WIZ_ART) return WIZ_ART;
+    var out = [];
+    for (var f = 0; f < 2; f++) {
+      var c = mtrCv(48, 64), g = c.getContext('2d');
+      function P(pts, col) { g.fillStyle = col; g.beginPath(); pts.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath(); g.fill(); }
+      function E(x, y, rx, ry, col) { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); }
+      var sx = f ? 40 : 38, sTop = f ? 9 : 12, lean = f ? 4 : 0;
+      // 지팡이(뒤)
+      g.strokeStyle = 'rgb(84,52,28)'; g.lineWidth = 3; g.beginPath(); g.moveTo(sx - lean, 62); g.lineTo(sx, sTop + 4); g.stroke();
+      g.strokeStyle = 'rgb(136,90,48)'; g.lineWidth = 1; g.beginPath(); g.moveTo(sx - lean - 1, 60); g.lineTo(sx - 1, sTop + 6); g.stroke();
+      P([[sx - 4, sTop + 5], [sx, sTop - 1], [sx + 4, sTop + 5], [sx, sTop + 8]], 'rgb(196,150,52)'); // 수정 받침
+      // 옷자락
+      P([[15, 31], [33, 31], [39, 62], [9, 62]], 'rgb(34,30,82)');
+      P([[18, 31], [30, 31], [34, 62], [14, 62]], 'rgb(58,50,132)');
+      P([[22, 33], [26, 33], [27, 62], [21, 62]], 'rgb(96,86,190)');
+      g.fillStyle = 'rgb(196,150,52)'; g.fillRect(9, 59, 30, 3); g.fillRect(23, 33, 2, 27);
+      g.fillStyle = 'rgb(255,214,110)'; g.fillRect(11, 59, 26, 1);
+      // 소매 + 지팡이 쥔 손
+      P([[30, 33], [35, 33], [sx + 1, 38 - lean * 2], [sx - 2, 42 - lean * 2], [31, 42]], 'rgb(58,50,132)');
+      E(sx - 1, 39 - lean * 2, 2.4, 2.2, 'rgb(236,196,156)');
+      P([[18, 33], [13, 36], [11, 47], [16, 47], [19, 40]], 'rgb(34,30,82)'); E(13.5, 47.5, 2.2, 2, 'rgb(236,196,156)');
+      // 얼굴 · 수염
+      E(24, 26, 6, 6, 'rgb(236,196,156)'); E(24, 29, 5, 2.5, 'rgb(196,146,108)');
+      P([[17, 27], [31, 27], [28, 37], [24, 45], [20, 37]], 'rgb(240,240,246)');
+      P([[22, 32], [26, 32], [24, 41]], 'rgb(176,176,196)');
+      E(24, 29, 3.4, 1.6, 'rgb(240,240,246)'); // 콧수염
+      // 모자
+      E(24, 20.5, 14, 3.4, 'rgb(14,12,32)'); E(24, 20, 13, 2.8, 'rgb(34,30,82)');
+      P([[14, 20], [34, 20], [30, 9], [33, 1], [26, 6], [21, 11]], 'rgb(34,30,82)');
+      P([[19, 20], [27, 20], [27, 10], [29, 4], [24, 9]], 'rgb(58,50,132)');
+      g.fillStyle = 'rgb(196,150,52)'; g.fillRect(16, 16, 17, 3); g.fillStyle = 'rgb(255,214,110)'; g.fillRect(17, 16, 15, 1);
+      P([[25, 9], [26, 11], [28.5, 11.4], [26.6, 12.8], [27.2, 15], [25, 13.8], [22.8, 15], [23.4, 12.8], [21.5, 11.4], [24, 11]], 'rgb(255,214,110)'); // 별
+      mtrQuant(c, WIZ_PAL, false); mtrOutline(c, '#06050e');
+      g.fillStyle = 'rgb(14,12,32)'; g.fillRect(21, 24, 2, 2); g.fillRect(26, 24, 2, 2); g.fillStyle = 'rgb(200,248,255)'; g.fillRect(21, 24, 1, 1); g.fillRect(26, 24, 1, 1); // 눈
+      out.push({ c: c, ox: sx, oy: sTop + 2 });
+    }
+    return (WIZ_ART = out);
+  }
+  /** 마법사 그리기 -- (x, y) = 발밑 칸 왼쪽 위(칸 단위), cast 0~1이면 수정이 빛난다. 돌려주는 값 = 수정 위치(화면). */
+  function wizDraw(g, x, y, TS, camX, camY, now, cast) {
+    var a = wizArtBuild(), fr = a[cast > 0 ? 1 : 0], s = TS * 1.9 / 64, px = (x + 0.5) * TS - camX - 24 * s, py = (y + 1) * TS - camY - 64 * s + Math.sin(now / 420) * TS * 0.04;
+    g.save(); g.fillStyle = 'rgba(10,6,20,.4)'; g.beginPath(); g.ellipse((x + 0.5) * TS - camX, (y + 0.95) * TS - camY, TS * 0.55, TS * 0.18, 0, 0, 7); g.fill();
+    g.imageSmoothingEnabled = false; g.drawImage(fr.c, px, py, 48 * s, 64 * s);
+    var ox = px + fr.ox * s, oy = py + fr.oy * s, gl = (0.5 + 0.5 * Math.sin(now / 150)) * 0.4 + 0.4 + (cast || 0) * 0.5, R = TS * (0.16 + 0.14 * (cast || 0));
+    var gr = g.createRadialGradient(ox, oy, 1, ox, oy, R * 2.2); gr.addColorStop(0, 'rgba(230,255,255,' + Math.min(1, gl) + ')'); gr.addColorStop(0.3, 'rgba(90,220,255,' + gl * 0.6 + ')'); gr.addColorStop(1, 'rgba(60,120,255,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(ox, oy, R * 2.2, 0, 7); g.fill();
+    g.fillStyle = '#e8ffff'; g.fillRect(ox - 2, oy - 2, 4, 4);
+    g.restore(); return { x: ox, y: oy };
+  }
+  /** 마법진(바닥) -- 겹 고리 + 눈금 + 육망성, 돌아간다. */
+  function wizRune(g, cx, cy, R, now, al, col) {
+    col = col || '120,220,255'; g.save(); g.translate(cx, cy); g.scale(1, 0.55); g.rotate(now / 1400);
+    g.strokeStyle = 'rgba(' + col + ',' + al + ')'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, R, 0, 7); g.stroke(); g.lineWidth = 1.2; g.beginPath(); g.arc(0, 0, R * 0.82, 0, 7); g.stroke();
+    for (var i = 0; i < 24; i++) { var t = i / 24 * 6.283; g.beginPath(); g.moveTo(Math.cos(t) * R * 0.82, Math.sin(t) * R * 0.82); g.lineTo(Math.cos(t) * R * (i % 2 ? 0.9 : 0.97), Math.sin(t) * R * (i % 2 ? 0.9 : 0.97)); g.stroke(); }
+    for (var k = 0; k < 2; k++) { g.beginPath(); for (var j = 0; j <= 3; j++) { var u = j / 3 * 6.283 + k * Math.PI / 3; if (j) g.lineTo(Math.cos(u) * R * 0.8, Math.sin(u) * R * 0.8); else g.moveTo(Math.cos(u) * R * 0.8, Math.sin(u) * R * 0.8); } g.stroke(); }
+    g.restore();
+  }
+  /** 마법탄 -- 수정에서 목표까지 q(0~1). */
+  function wizBolt(g, x0, y0, x1, y1, q, TS) {
+    if (q < 0 || q > 1) return;
+    var x = x0 + (x1 - x0) * q, y = y0 + (y1 - y0) * q - Math.sin(q * Math.PI) * TS * 1.2;
+    for (var i = 1; i < 8; i++) { var u = Math.max(0, q - i * 0.025), tx = x0 + (x1 - x0) * u, ty = y0 + (y1 - y0) * u - Math.sin(u * Math.PI) * TS * 1.2; g.fillStyle = 'rgba(120,220,255,' + (0.5 - i * 0.06) + ')'; g.beginPath(); g.arc(tx, ty, TS * (0.22 - i * 0.02), 0, 7); g.fill(); }
+    var gr = g.createRadialGradient(x, y, 1, x, y, TS * 0.45); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(110,220,255,.9)'); gr.addColorStop(1, 'rgba(60,120,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, TS * 0.45, 0, 7); g.fill();
+  }
+  /** 보호막(3x3) -- 마법사 둘레 반구 + 육각 무늬. */
+  function wizDome(g, cx, cy, TS, now, al) {
+    var R = TS * 1.55; g.save();
+    var gr = g.createRadialGradient(cx, cy - R * 0.3, R * 0.2, cx, cy, R); gr.addColorStop(0, 'rgba(160,240,255,' + 0.10 * al + ')'); gr.addColorStop(0.85, 'rgba(90,200,255,' + 0.28 * al + ')'); gr.addColorStop(1, 'rgba(200,250,255,' + 0.6 * al + ')');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(cx, cy, R, R * 0.95, 0, Math.PI, 0); g.ellipse(cx, cy, R, R * 0.35, 0, 0, Math.PI); g.fill();
+    g.beginPath(); g.ellipse(cx, cy, R, R * 0.95, 0, Math.PI, 0); g.ellipse(cx, cy, R, R * 0.35, 0, 0, Math.PI); g.clip();
+    g.strokeStyle = 'rgba(200,250,255,' + 0.35 * al + ')'; g.lineWidth = 1;
+    var hs = TS * 0.32, off = (now / 60) % (hs * 3);
+    for (var yy = -R; yy < R; yy += hs * 1.73) for (var xx = -R - hs * 3 + off; xx < R + hs * 3; xx += hs * 3) { var ox = xx + (Math.round(yy / (hs * 1.73)) % 2 ? hs * 1.5 : 0); g.beginPath(); for (var j = 0; j <= 6; j++) { var t = j / 6 * 6.283; if (j) g.lineTo(cx + ox + Math.cos(t) * hs, cy + yy + Math.sin(t) * hs); else g.moveTo(cx + ox + Math.cos(t) * hs, cy + yy + Math.sin(t) * hs); } g.stroke(); }
+    g.restore();
+    g.strokeStyle = 'rgba(230,255,255,' + 0.9 * al + ')'; g.lineWidth = 2 * dpr; g.beginPath(); g.ellipse(cx, cy, R, R * 0.95, 0, Math.PI, 0); g.stroke();
+    g.strokeStyle = 'rgba(160,240,255,' + 0.7 * al + ')'; g.beginPath(); g.ellipse(cx, cy, R, R * 0.35, 0, 0, 7); g.stroke();
+  }
+  /** 말풍선 */
+  function wizSay(g, text, x, y, dpr) {
+    g.save(); g.font = 'bold ' + Math.round(12 * dpr) + 'px sans-serif'; var w = g.measureText(text).width + 16 * dpr, h = 22 * dpr, bx = x - w / 2, by = y - h;
+    g.fillStyle = 'rgba(246,250,255,.96)'; g.strokeStyle = '#2a2860'; g.lineWidth = 2 * dpr; var rr = 6 * dpr; g.beginPath(); g.moveTo(bx + rr, by); g.arcTo(bx + w, by, bx + w, by + h, rr); g.arcTo(bx + w, by + h, bx, by + h, rr); g.arcTo(bx, by + h, bx, by, rr); g.arcTo(bx, by, bx + w, by, rr); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(x - 5 * dpr, by + h - 1); g.lineTo(x, by + h + 6 * dpr); g.lineTo(x + 5 * dpr, by + h - 1); g.fill();
+    g.fillStyle = '#1c1a48'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, by + h / 2 + 1); g.restore();
+  }
+  /** [2026-12-11] 마법사 둘 그리기 -- 배를 타고, 평소엔 거룡에게 마법탄, 하는 일(1 방벽 / 2 소용돌이 없애기 / 3 보호막)에 따라 빛줄기 · 보호막 · 말풍선. wbInfo.wiz = [[x, y, 일, 끝, 목표 x, 목표 y], ..]. */
+  var awkWizP = [null, null], awkWizBolts = [];
+  var WIZ_SAY = { 0: ['불의 정령이여, 길을 비켜라!', '고리를 잡게, 젊은이들!', '내 마법은 아직 멀쩡하다네!', '거룡의 비늘이 갈라지고 있어!'], 1: ['방벽을 세웠네! 뒤로 숨게!'], 2: ['이 소용돌이는 내가 잠재우겠네!'], 3: ['내 보호막 안으로 오게!', '이쪽 보호막으로!'] };
+  function awkWizDraw(now, TS, camX, camY) {
+    var wl = wbInfo && wbInfo.wiz; if (!wl || !wl.length) return;
+    var t = nowSrv(), bc = wbBossCenter();
+    for (var i = 0; i < wl.length && i < 2; i++) {
+      var q = wl[i], act = q[2] | 0, live = act > 0 && t < q[3], p = awkWizP[i];
+      if (!p || (live && act === 3 && p.act !== 3) || Math.abs(p.x - q[0]) + Math.abs(p.y - q[1]) > 14) { var ox0 = p ? p.x : q[0], oy0 = p ? p.y : q[1]; p = awkWizP[i] = { x: q[0], y: q[1], act: -1, t: now, boltT: now + i * 700, blink: p ? now : 0, bx: ox0, by: oy0, say: '', sayT: 0, idleT: now + 4000 + i * 7000 }; }
+      var dt = Math.min(0.1, (now - p.t) / 1000); p.t = now; p.x += (q[0] - p.x) * Math.min(1, dt * 2.5); p.y += (q[1] - p.y) * Math.min(1, dt * 2.5);
+      var cur = live ? act : 0;
+      if (cur !== p.act) { p.act = cur; var ls = WIZ_SAY[cur] || []; if (cur || p.sayT) { p.say = ls[(i + Math.floor(now / 1000)) % ls.length]; p.sayT = now; } }
+      if (!cur && now > p.idleT) { p.idleT = now + 12000 + i * 3000; var l0 = WIZ_SAY[0]; p.say = l0[Math.floor(now / 777) % l0.length]; p.sayT = now; }
+      var sx = Math.round(p.x * TS - camX), sy = Math.round(p.y * TS - camY), left = bc ? bc.x < p.x + 0.5 : false;
+      if (p.blink && now - p.blink < 600) { var bq = (now - p.blink) / 600; [[p.bx, p.by], [p.x, p.y]].forEach(function (b2) { ctx.strokeStyle = 'rgba(170,235,255,' + (1 - bq) + ')'; ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.ellipse((b2[0] + 0.5) * TS - camX, (b2[1] + 0.7) * TS - camY, TS * (0.4 + bq * 1.2), TS * (0.2 + bq * 0.5), 0, 0, 7); ctx.stroke(); }); }
+      if (!cur) wizRune(ctx, sx + TS / 2, sy + TS * 0.95, TS * 0.9, now, 0.5);
+      drawBoat(sx, sy - 3 * scale, now, left);
+      var o = wizDraw(ctx, p.x, p.y - 0.25, TS, camX, camY, now, cur ? 1 : now - p.boltT < 300 ? 0.8 : 0);
+      drawBoatFront(sx, sy - 3 * scale, now, left);
+      drawTextImg(textImg('마법사', 'bold ' + Math.round(11 * dpr) + 'px sans-serif', '#bfe8ff', 3 * dpr, true), sx + TS / 2, sy - TS * 1.15);
+      if (cur === 1 || cur === 2) { var tx = (q[4] + 0.5) * TS - camX, ty = (q[5] + 0.5) * TS - camY; ctx.strokeStyle = 'rgba(170,235,255,' + (0.6 + 0.3 * Math.sin(now / 90)) + ')'; ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(tx, ty); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1 * dpr; ctx.stroke(); }
+      if (cur === 3) wizDome(ctx, sx + TS / 2, sy + TS * 0.7, TS, now, 1);
+      if (!cur && bc && now - p.boltT > 1400) { p.boltT = now; awkWizBolts.push({ x0: o.x + camX, y0: o.y + camY, x1: bc.x * TS, y1: bc.y * TS, t0: now }); }
+      if (p.say && now - p.sayT < 2600) wizSay(ctx, p.say, sx + TS / 2, sy - TS * 1.45, dpr);
+    }
+    awkWizBolts = awkWizBolts.filter(function (b) { var q2 = (now - b.t0) / 600; if (q2 > 1) return false; wizBolt(ctx, b.x0 - camX, b.y0 - camY, b.x1 - camX, b.y1 - camY, q2, TS); return true; });
+  }
   function awkZone2(wz, wleft, TS, camX, camY, now, all) {
+    if ((wz[4] | 0) === 68) { awkWallDraw(wz, wleft, TS, camX, camY, now); return; } // [2026-12-11] 마법사의 방벽
     var k = wz[4] | 0, warn = wz[5] || 2500, cx = (wz[0] + 0.5) * TS - camX, cy = (wz[1] + 0.5) * TS - camY;
     if (k === 64) { // [2026-12-10] 용암 소용돌이 -- 도트 그림(시안 승인, awkVxDraw)
       var R = ((wz[3] | 0) + 0.5) * TS;
       if (wleft > 0) { awkVxDraw(ctx, cx, cy, R, 0, now, wleft, 1, dpr); drawTextImg(textImg('🌀', 'bold ' + Math.round(20 * dpr) + 'px sans-serif', '#fff', 0, false), cx, cy + TS * 0.3); return; }
       if (-wleft > 6000) return;
-      awkVxDraw(ctx, cx, cy, R, 1, now, wleft, Math.max(0, Math.min(1, -wleft / 500, (6000 + wleft) / 500)), dpr);
+      var fs = wz[6] ? Math.max(0, 1 - -wleft / 4000) : 1; // [2026-12-11] 마법사가 없애는 소용돌이 -- 점점 줄어들다 사라진다(빛가루)
+      if (fs <= 0.02) { if (-wleft < 4700) for (var sp = 0; sp < 14; sp++) { var st2 = sp / 14 * 6.283 + now / 500, rr2 = TS * (0.6 + (sp % 3) * 0.4) * (1 + (-wleft - 4000) / 700); ctx.fillStyle = sp % 2 ? 'rgba(220,250,255,.9)' : 'rgba(140,220,255,.8)'; ctx.fillRect(cx + Math.cos(st2) * rr2 - 2, cy + Math.sin(st2) * rr2 * 0.6 - 2, 4 * dpr, 4 * dpr); } return; }
+      awkVxDraw(ctx, cx, cy, R * fs, 1, now, wleft, Math.max(0, Math.min(1, -wleft / 500, (6000 + wleft) / 500)) * (wz[6] ? Math.max(0.15, fs) : 1), dpr);
+      if (fs < 1) { var gl2 = ctx.createRadialGradient(cx, cy, 2, cx, cy, R * Math.max(0.25, fs)); gl2.addColorStop(0, 'rgba(200,245,255,' + 0.5 * (1 - fs) + ')'); gl2.addColorStop(1, 'rgba(120,200,255,0)'); ctx.fillStyle = gl2; ctx.beginPath(); ctx.arc(cx, cy, R * Math.max(0.25, fs), 0, 7); ctx.fill(); }
       return;
     }
     if (k === 65) { // 유성우 -- 안전 칸 하나마다 불린다. 첫 칸이 내성 전체 붉은 막 + 떨어지는 유성을 함께 그린다
@@ -4733,9 +4879,18 @@ var TowerMine = (function () {
       var span = hor ? kh : kw; // 파도 벽의 길이(좌표계 안에서 세로)
       if (wleft > 0) {
         var pw = 0.5 + 0.5 * Math.sin(now / 100), gw = ctx.createLinearGradient(0, 0, TS * 4, 0); gw.addColorStop(0, 'rgba(255,200,60,' + (0.55 + 0.3 * pw) + ')'); gw.addColorStop(1, 'rgba(255,80,20,0)'); ctx.fillStyle = gw; ctx.fillRect(0, 0, TS * 4, span);
-        for (var r = 0; r * TS * 3 < span; r++) for (var cc = 0; cc < 3; cc++) { var ax = TS * 4 + cc * TS * 3.4 + ((now / 6) % (TS * 3.4)), ay = TS * 1.5 + r * TS * 3; ctx.fillStyle = 'rgba(255,230,150,' + (0.3 + 0.35 * pw) + ')'; ctx.beginPath(); ctx.moveTo(ax, ay - TS * 0.5); ctx.lineTo(ax + TS * 0.8, ay); ctx.lineTo(ax, ay + TS * 0.5); ctx.lineTo(ax + TS * 0.25, ay); ctx.fill(); }
+        // [2026-12-11] "화살표가 잘 안 보여 -- 화염 맵 전체에" -- 내성 전체에 흐르는 큰 화살표(검은 테두리), 파도 방향으로
+        var step = TS * 5, off = (now / 4) % step;
+        ctx.lineJoin = 'round';
+        for (var r = 0; r * TS * 4 < span + TS * 4; r++) for (var ax = -step + off + (r % 2) * step / 2; ax < spanLen + step; ax += step) {
+          var ay = TS * 2 + r * TS * 4, al = 0.55 + 0.4 * pw;
+          ctx.beginPath(); ctx.moveTo(ax - TS * 1.1, ay - TS * 0.35); ctx.lineTo(ax + TS * 0.2, ay - TS * 0.35); ctx.lineTo(ax + TS * 0.2, ay - TS * 0.9); ctx.lineTo(ax + TS * 1.3, ay); ctx.lineTo(ax + TS * 0.2, ay + TS * 0.9); ctx.lineTo(ax + TS * 0.2, ay + TS * 0.35); ctx.lineTo(ax - TS * 1.1, ay + TS * 0.35); ctx.closePath();
+          ctx.fillStyle = 'rgba(255,236,150,' + al + ')'; ctx.fill(); ctx.strokeStyle = 'rgba(60,8,0,' + al + ')'; ctx.lineWidth = 2.5 * dpr; ctx.stroke();
+        }
+        ctx.lineJoin = 'miter';
         ctx.restore();
-        drawTextImg(textImg('🌊🔥 불의 파도가 밀려와요! ' + Math.ceil(wleft / 1000), 'bold ' + Math.round(14 * dpr) + 'px sans-serif', '#ffe0a0', 3 * dpr, true), ctx.canvas.width / 2, TS * 2.2);
+        var arw = ['➡️', '⬅️', '⬇️', '⬆️'][dir] || '➡️';
+        drawTextImg(textImg('🔥 화염이 ' + arw + ' 방향으로 밀려와요! 벽 뒤에 숨으세요 ' + Math.ceil(wleft / 1000), 'bold ' + Math.round(16 * dpr) + 'px sans-serif', '#ffe0a0', 3 * dpr, true), ctx.canvas.width / 2, TS * 2.2);
         return;
       }
       if (pos > spanLen + TS * 4) { ctx.restore(); return; }
@@ -4759,28 +4914,33 @@ var TowerMine = (function () {
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
     ctx.strokeStyle = 'rgba(255,240,180,' + (0.9 - q * 0.8) + ')'; ctx.lineWidth = (5 * (1 - q) + 1) * dpr; ctx.beginPath(); ctx.ellipse(cx, cy, R * 1.3, R * 0.7, 0, 0, 7); ctx.stroke();
   }
-  /** 사슬 묶기 -- 고리 두 곳(남은 초 · 잡았으면 초록), 성공하면 고리에서 거룡까지 사슬. c = [x1, y1, x2, y2, 끝, 잡음1, 잡음2, 결과, 결과 시각]. */
+  /** 사슬 묶기 -- 고리 네 곳(남은 초 · 잡았으면 초록), 묶이면 잡은 고리에서 거룡까지 사슬. [2026-12-11] 고리 넷, 잡은 수(2 · 3 · 4)에 따라 기절 · 받는 피해 증가가 다르다.
+   *  c = [x1, y1 .. x4, y4, 끝, 잡음 x4, 결과, 결과 시각, 기절 초, 피해 +%, 잡은 수]. */
   var awkChainSeen = 0;
   function awkChainDraw(now, TS, camX, camY) {
-    var c = wbInfo && wbInfo.chain; if (!c) return;
-    var t = nowSrv(), bc = wbBossCenter(), live = c[7] === 0 && t < c[4];
-    if (c[7] && awkChainSeen !== c[4]) { awkChainSeen = c[4]; flashT0 = performance.now(); msg(c[7] === 1 ? '⛓️ 사슬로 거룡을 끌어내렸어요! 10초 동안 기절 · 받는 피해 증가' : '🐉 사슬을 놓쳤어요 -- 거룡이 날아올라 다른 곳에 내려앉아요!', 3000); }
-    for (var i = 0; i < 2; i++) {
-      var mx = (c[i * 2] + 0.5) * TS - camX, my = (c[i * 2 + 1] + 0.5) * TS - camY, got = !!c[5 + i];
+    var c = wbInfo && wbInfo.chain; if (!c || c.length < 18) return;
+    var t = nowSrv(), bc = wbBossCenter(), live = c[13] === 0 && t < c[8], got = 0;
+    for (var g = 0; g < 4; g++) if (c[9 + g]) got++;
+    if (c[13] && awkChainSeen !== c[8]) { awkChainSeen = c[8]; flashT0 = performance.now(); msg(c[13] === 1 ? '⛓️ 사슬 ' + c[17] + '개로 거룡을 끌어내렸어요! ' + c[15] + '초 기절 · 받는 피해 +' + c[16] + '%' : '🐉 사슬을 놓쳤어요(두 개 이상 잡아야 해요) -- 거룡이 날아올라 다른 곳에 내려앉아요!', 3200); }
+    for (var i = 0; i < 4; i++) {
+      var mx = (c[i * 2] + 0.5) * TS - camX, my = (c[i * 2 + 1] + 0.5) * TS - camY, gi = !!c[9 + i];
       if (live) {
         var p = 0.5 + 0.5 * Math.sin(now / 120 + i * 3);
-        ctx.strokeStyle = got ? 'rgba(120,255,140,.95)' : 'rgba(200,220,255,' + (0.6 + 0.4 * p) + ')'; ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.arc(mx, my, TS * (1.3 + 0.15 * p), 0, 7); ctx.stroke();
-        ctx.fillStyle = got ? 'rgba(80,220,120,.3)' : 'rgba(160,190,255,.22)'; ctx.fillRect(mx - TS * 1.5, my - TS * 1.5, TS * 3, TS * 3);
-        drawTextImg(textImg(got ? '⛓️ 잡았어요' : '⛓️ ' + Math.ceil((c[4] - t) / 1000), 'bold ' + Math.round(12 * dpr) + 'px sans-serif', got ? '#9fffb0' : '#e8f0ff', 3 * dpr, true), mx, my - TS * 1.7);
-        if (got && bc) { ctx.strokeStyle = 'rgba(200,210,230,.8)'; ctx.setLineDash([6 * dpr, 4 * dpr]); ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(bc.x * TS - camX, bc.y * TS - camY); ctx.stroke(); ctx.setLineDash([]); }
-      } else if (c[7] === 1 && bc && wbInfo.vuln && t < wbInfo.vuln) { // 묶여 있는 동안 -- 고리에서 거룡까지 굵은 사슬(고리 마디)
+        ctx.strokeStyle = gi ? 'rgba(120,255,140,.95)' : 'rgba(200,220,255,' + (0.6 + 0.4 * p) + ')'; ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.arc(mx, my, TS * (1.3 + 0.15 * p), 0, 7); ctx.stroke();
+        ctx.fillStyle = gi ? 'rgba(80,220,120,.3)' : 'rgba(160,190,255,.22)'; ctx.fillRect(mx - TS * 1.5, my - TS * 1.5, TS * 3, TS * 3);
+        drawTextImg(textImg(gi ? '⛓️ 잡았어요' : '⛓️ ' + Math.ceil((c[8] - t) / 1000), 'bold ' + Math.round(12 * dpr) + 'px sans-serif', gi ? '#9fffb0' : '#e8f0ff', 3 * dpr, true), mx, my - TS * 1.7);
+        if (gi && bc) { ctx.strokeStyle = 'rgba(200,210,230,.8)'; ctx.setLineDash([6 * dpr, 4 * dpr]); ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(bc.x * TS - camX, bc.y * TS - camY); ctx.stroke(); ctx.setLineDash([]); }
+      } else if (c[13] === 1 && gi && bc && wbInfo.vuln && t < wbInfo.vuln) { // 묶여 있는 동안 -- 잡은 고리에서 거룡까지 굵은 사슬(고리 마디)
         var ex = bc.x * TS - camX, ey = bc.y * TS - camY, n = Math.max(4, Math.round(Math.hypot(ex - mx, ey - my) / (TS * 0.45)));
         for (var j = 0; j <= n; j++) { var u = j / n, lx = mx + (ex - mx) * u, ly = my + (ey - my) * u + Math.sin(u * Math.PI) * TS * 0.6; ctx.strokeStyle = j % 2 ? '#9aa4b8' : '#d8dee8'; ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.ellipse(lx, ly, TS * 0.22, TS * 0.13, j % 2 ? 0 : Math.PI / 2, 0, 7); ctx.stroke(); }
         ctx.fillStyle = '#6a7080'; ctx.fillRect(mx - TS * 0.3, my - TS * 0.3, TS * 0.6, TS * 0.6);
       }
     }
-    if (live && bc) drawTextImg(textImg('⛓️ 거룡이 날아오르려 해요! 두 사람이 사슬 고리에 서요', 'bold ' + Math.round(13 * dpr) + 'px sans-serif', '#e8f0ff', 3 * dpr, true), bc.x * TS - camX, bc.y * TS - camY - TS * 3.6);
-    if (wbInfo.vuln && t < wbInfo.vuln && bc) drawTextImg(textImg('⛓️ 묶임 ' + Math.ceil((wbInfo.vuln - t) / 1000) + '초 · 받는 피해 증가', 'bold ' + Math.round(12 * dpr) + 'px sans-serif', '#ffe08a', 3 * dpr, true), bc.x * TS - camX, bc.y * TS - camY - TS * 3.2);
+    if (live && bc) {
+      drawTextImg(textImg('⛓️ 거룡이 날아오르려 해요! 사슬 고리 네 곳에 한 명씩 서요 (' + got + '/4)', 'bold ' + Math.round(13 * dpr) + 'px sans-serif', '#e8f0ff', 3 * dpr, true), ctx.canvas.width / 2, TS * 3.2); // 화면 위(고리와 겹치지 않게)
+      drawTextImg(textImg('2개 4초 · +20%  |  3개 7초 · +100%  |  4개 12초 · +200%', 'bold ' + Math.round(11 * dpr) + 'px sans-serif', '#ffe08a', 3 * dpr, true), ctx.canvas.width / 2, TS * 3.8);
+    }
+    if (wbInfo.vuln && t < wbInfo.vuln && bc) drawTextImg(textImg('⛓️ 묶임 ' + Math.ceil((wbInfo.vuln - t) / 1000) + '초 · 받는 피해 +' + (c[16] || 0) + '%', 'bold ' + Math.round(12 * dpr) + 'px sans-serif', '#ffe08a', 3 * dpr, true), bc.x * TS - camX, bc.y * TS - camY - TS * 3.2);
   }
   function boatAt(x, y) {
     if (awkSeaAt(x, y)) return true; // [2026-12-10] 불바다 위 -- 배를 탄다
@@ -8840,7 +9000,8 @@ var TowerMine = (function () {
     tasks.push(function () { try { [6, 2, 3].forEach(function (el) { for (var q = 0; q < 4; q++) { if (q < 3) fxBallHD(el, q); fxHitHD(el, q); fxSlashHD(el, q); } fxArrowHD(el); fxSwordHD(el); }); } catch (e) { } }); // [2026-11-25] 64x64 스킬 이펙트도 미리
     tasks.push(function () { ultImg('sword'); ultImg('zan'); if (st && st.adminMaps) whirlLoad(); });
     tasks.push(function () { try { awkVxBuild(); } catch (e) { } }); // [2026-12-10] 각성 거룡 용암 소용돌이 그림(미리)
-    tasks.push(function () { try { mtrArtBuild(); } catch (e) { } }); // [2026-12-10] 유성우 불덩이 · 폭발 · 구덩이 그림(미리)
+    tasks.push(function () { try { mtrArtBuild(); } catch (e) { } });
+    tasks.push(function () { try { wizArtBuild(); awkSeaTiles(); } catch (e) { } }); // [2026-12-11] 마법사 그림 · 불바다 칸(미리) // [2026-12-10] 유성우 불덩이 · 폭발 · 구덩이 그림(미리)
     try { Object.keys(NPC_LOOK).forEach(function (kd) { tasks.push(function () { var had = npcHdC[kd] != null, c = npcHdBuild(kd); if (!had && c && c.getContext) sprSave('n:' + kd, c); }); }); } catch (e) { } // [2026-11-23] 64x64 NPC
     tasks.push(function () { worldBgBuild(); });
     tasks.push(function () { sqArt('squirrelCute', 0); sqArt('squirrelCute', 1); }); // [2026-11-30] 광산지기 다람쥐(동쪽 성곽)
@@ -10625,6 +10786,7 @@ var TowerMine = (function () {
       if (d.sqPunch) sqPunchUntil = performance.now() + 1300; // [2026-11-23] 최강다람쥐 주먹질 그림 -- 1.3초(전투 턴 1초 사이가 끊기지 않게, "다음 동작 대기 짧게")
       if (d.sqStorm) { flashT0 = performance.now(); msg('⛈️ 최강다람쥐: 람쥐썬더!! (낙뢰 폭풍 3초)', 2600); } // [2026-11-23]
       if (d.sqDash) { sqDashFx.push({ a: d.sqDash, t0: performance.now() }); floats.push({ x: d.sqDash[2] + 1, y: d.sqDash[3] - 0.5, text: '⚡ 전광석화!', color: '#ffe84a', big: true, t0: performance.now() }); } // [2026-11-23] 최강다람쥐
+      if (!d.push && d.awkShield) msg('🧱 벽 뒤에 숨어 불의 파도를 버텼어요!', 1800); // [2026-12-11]
       if (d.push) { var pc0 = curPos(performance.now()); surfStart(pc0.x, pc0.y, d.push[0], d.push[1]); setPos(d.push[0], d.push[1]); try { savePos(); } catch (e) { } msg(d.awkWave ? '🌊🔥 불의 파도에 성벽까지 밀려났어요!' : d.awkPull ? '🌀 용암 소용돌이에 끌려가요! 노를 저어 빠져나가요' : d.awkWreck ? '💥 배가 부서져 내성 서문 앞까지 떠밀려 왔어요! 불바다 수리공에게 고쳐요' : '💦 물보라에 벽까지 밀려났어요!', d.awkWreck ? 4000 : 1600); }
       if (d.awkSafe) floats.push({ x: P.x, y: P.y - 1, text: '🛡️ 안전 지대!', color: '#8affb0', big: true, t0: performance.now() }); // [2026-12-10] 유성우
       if (d.awkBurn) awkBurnUntil = d.awkBurn; // [2026-12-10] 불새에게 맞아 배가 불탄다(화면) // [2026-11-24] 순간 이동 대신 파도에 실려 간다(시안 승인) // [2026-11-23] 베히모스 물보라 분출(오른쪽/아래/위)
@@ -12957,7 +13119,7 @@ var TowerMine = (function () {
     if (cd > 0) { msg('⏳ 필살기는 ' + Math.ceil(cd / 1000) + '초 뒤에 다시 쓸 수 있어요.', 1400); return; }
     if (st.ult.combo) { // [2026-12-06] 태초의 보석 II -- 배운 필살기를 모두 함께(각성 -> 일섬참 -> 만검진, 만검진은 일섬참으로 옮긴 자리에서)
       var seq = [2, 1, 0].filter(function (q) { return (st.ult.l || [])[q] | 0; });
-      banner = { text: '💎 태초의 보석 II -- 필살기 ' + seq.length + '종 동시!', t0: performance.now(), rainbow: true };
+      // [2026-12-11] "태초의 보석 II 화면 멘트 안 나오게" -- 필살기 동시 발동 띠를 뺐다
       ultChain(seq);
       return;
     }
@@ -13785,7 +13947,7 @@ var TowerMine = (function () {
       for (var wzi = 0; wzi < wzAll.length; wzi++) {
         var wz = wzAll[wzi], wzr = wz[3] == null ? 2 : wz[3], wzk = wz[4] | 0, wzw = wz[5] || 3000, wc = WZC[wzk] || NB_ZC[wzk] || WZC[0];
         if (wzk >= 60 && wzk <= 63) { ctx.save(); ctx.beginPath(); ctx.rect(KEEP_RECT[0] * TS - camX, KEEP_RECT[1] * TS - camY, (KEEP_RECT[2] - KEEP_RECT[0] + 1) * TS, (KEEP_RECT[3] - KEEP_RECT[1] + 1) * TS); ctx.clip(); try { awkZoneDraw(wz, wz[2] - nowSrv(), TS, camX, camY, now); } catch (e) { } ctx.restore(); continue; } // [2026-12-10] 각성 거룡 패턴 -- "용암 지대 밖으로 불꽃 공격이 안 오게": 내성(불바다) 안만 그린다(서버도 내성 밖은 안 맞음)
-        if (wzk >= 64 && wzk <= 67) { try { awkZone2(wz, wz[2] - nowSrv(), TS, camX, camY, now, wzAll); } catch (e) { } continue; } // [2026-12-10] 추가 패턴
+        if (wzk >= 64 && wzk <= 68) { try { awkZone2(wz, wz[2] - nowSrv(), TS, camX, camY, now, wzAll); } catch (e) { } continue; } // [2026-12-10] 추가 패턴
         var wzx = (wz[0] - wzr) * TS - camX, wzy = (wz[1] - wzr) * TS - camY, wzs = (wzr * 2 + 1) * TS, wleft = wz[2] - wtn;
         if (wzx > W || wzy > H || wzx + wzs < 0 || wzy + wzs < 0) continue;
         if (wzk === 21 && wleft <= 0 && wleft > -1500 && keepWaveSeenAt !== wz[2]) { keepWaveSeenAt = wz[2]; var kwc = wbBossCenter() || { x: wz[0] + 0.5, y: wz[1] + 0.5 }; keepWaveStart(kwc.x, kwc.y, performance.now() + wleft); } // [2026-11-24] 물보라 분출 -- 네 방향 물결
@@ -13950,6 +14112,7 @@ var TowerMine = (function () {
       }
     }
     if (wbAwk()) { try { awkChainDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-10] 각성 거룡 -- 사슬 고리
+    if (wbAwk()) { try { awkWizDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-11] 마법사 둘
     try { seaDrawFront(now, camX, camY); } catch (e) { } // [2026-11-18] 부표 불꽃 / 지원 함선
     try { krkSwingDraw(now, camX, camY); } catch (e) { } // [2026-11-19] 크라켄 다리 휘두르기
     // [2026-10-27] 왕도 주민(길을 왕복, 가끔 말풍선)
