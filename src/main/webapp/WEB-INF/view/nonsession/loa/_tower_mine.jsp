@@ -4768,41 +4768,79 @@ var TowerMine = (function () {
     }
     awkWizBolts = awkWizBolts.filter(function (b) { var q2 = (now - b.t0) / 600; if (q2 > 1) return false; wizBolt(ctx, b.x0 - camX, b.y0 - camY, b.x1 - camX, b.y1 - camY, q2, TS); return true; });
   }
-  // [2026-12-11] "브레스 디자인을 베히모스 수정구슬 물 브레스처럼, 색만 바꿔서" -- 각성 거룡 화염 숨결: 도트(칸)로 쌓은 부채꼴 겹(바깥 어두운 불 -> 안 밝은 불 -> 가운데 흰 불줄기),
-  //  앞으로 흐르는 불줄기 · 가장자리로 튀는 불씨 · 입 앞 불구슬. 모양은 피해 부채꼴(반각 sp) 그대로. e0 = 뿜기 시작한 뒤 ms(0 ~ AWK_FB_MS).
-  var AWK_FB_MS = 1200;
-  var AWK_FB_PAL = { a: ['#8a1a0a', '#e8501c', '#ffb040', '#fff4c8', '#ffe08a'] };
-  function awkFireBreathDraw(g, ox, oy, ang, len, sp, e0, TS, seed, P) {
-    if (e0 < 0 || e0 > AWK_FB_MS) return;
-    var px = Math.max(2, Math.round(TS / 12)), tn = Math.tan(sp);
-    var grow = Math.min(1, e0 / 320), fade = e0 < 850 ? 1 : Math.max(0, 1 - (e0 - 850) / 350);
-    var head = len * grow, tail = e0 > 850 ? len * Math.min(1, (e0 - 850) / 350) * 0.9 : 0;
-    function q(v) { return Math.round(v / px) * px; }
-    g.save(); g.translate(ox, oy); g.rotate(ang);
-    if (e0 < 220) { var cr = TS * 0.6 * Math.min(1, e0 / 150); g.globalAlpha = 1; g.fillStyle = P[1]; g.fillRect(q(TS * 0.6 - cr), q(-cr), q(cr * 2), q(cr * 2)); g.fillStyle = P[2]; g.fillRect(q(TS * 0.6 - cr * 0.65), q(-cr * 0.65), q(cr * 1.3), q(cr * 1.3)); g.fillStyle = P[3]; g.fillRect(q(TS * 0.6 - cr * 0.3), q(-cr * 0.3), q(cr * 0.6), q(cr * 0.6)); }
-    var layers = [[1.0, P[0], 0.85], [0.78, P[1], 0.9], [0.52, P[2], 0.95], [0.24, P[3], 1]];
-    for (var li = 0; li < layers.length; li++) {
-      var lf = layers[li]; g.fillStyle = lf[1];
-      for (var x = q(Math.max(tail, TS * 0.5)); x < head; x += px) {
-        var half = (TS * 0.3 + tn * x) * lf[0], wob = Math.sin(x / (TS * 0.4) - e0 / 35 + li) * TS * 0.12 * (x / len);
-        var edge = x > head - TS * 0.9 ? (head - x) / (TS * 0.9) : 1; half *= Math.sqrt(Math.max(0, edge));
-        if (half < px) continue;
-        g.globalAlpha = lf[2] * fade; g.fillRect(x, q(-half + wob), px, q(half * 2));
-      }
+  // [2026-12-11] "진거룡 일반 패턴(불구슬 떨어뜨리기 · 불기둥) · 브레스를 64비트 이상으로 더 불꽃처럼, 불기둥은 솟아오르는 회오리처럼" --
+  //  열(0~1) 지도를 칸마다 계산해 불꽃 팔레트(+ 바이어 디더)로 칠한 도트 그림: 불구슬 64x64 x4 · 착탄 불꽃 96x96 x6 · 불 회오리 64x128 x8 · 브레스 128x304 x6. 접속 때 미리 그린다.
+  var F64 = null;
+  var F64_PAL = [[58, 8, 8], [96, 16, 12], [150, 30, 14], [206, 62, 18], [240, 110, 28], [255, 160, 48], [255, 214, 110], [255, 244, 196], [255, 255, 250]];
+  var F64_TH = [0.14, 0.24, 0.34, 0.45, 0.56, 0.67, 0.78, 0.9];
+  var F64_BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  function f64H(a, b) { var h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  function f64N(x, y) { var xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); var a = f64H(xi, yi), b = f64H(xi + 1, yi), c = f64H(xi, yi + 1), d = f64H(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
+  function f64Fbm(x, y) { return f64N(x, y) * 0.55 + f64N(x * 2.1 + 7, y * 2.1 + 3) * 0.3 + f64N(x * 4.3 + 1, y * 4.3 + 9) * 0.15; }
+  /** heat(x, y) -> 0~1 로 w x h 그림. outline이면 둘레에 검붉은 테두리. */
+  function f64Paint(w, h, heat, outline) {
+    var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'), d = g.createImageData(w, h), a = d.data;
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var v = heat(x, y); if (!(v > 0)) continue; v += (F64_BAY[(y & 3) * 4 + (x & 3)] / 16 - 0.47) * 0.07;
+      var k = -1; for (var i = 0; i < F64_TH.length; i++) if (v >= F64_TH[i]) k = i;
+      if (k < 0) continue; var p = F64_PAL[k], o = (y * w + x) * 4; a[o] = p[0]; a[o + 1] = p[1]; a[o + 2] = p[2]; a[o + 3] = 255;
     }
-    g.globalAlpha = 0.9 * fade; g.fillStyle = P[4];
-    for (var s = 0; s < 40; s++) {
-      var sx = ((awkH(s, seed) * len + e0 * TS / 22) % len), hw = (TS * 0.3 + tn * sx) * 0.8;
-      if (sx > head - px * 2 || sx < tail) continue;
-      g.fillRect(q(sx), q((awkH(s, seed + 7) * 2 - 1) * hw), px * (2 + (s % 3)), px);
-    }
-    for (var d = 0; d < 50; d++) {
-      var dt = (awkH(d, seed + 3) + e0 / AWK_FB_MS * 0.6) % 1, dxp = dt * head, dh = TS * 0.3 + tn * dxp;
-      if (dxp < tail || dxp < TS * 0.6) continue;
-      var side = awkH(d, seed + 5) > 0.5 ? 1 : -1, off = dh * (1 + awkH(d, seed + 9) * 0.35) * side - (e0 / 1000) * TS * awkH(d, 2);
-      g.globalAlpha = 0.85 * fade; g.fillStyle = d % 3 ? P[2] : P[3]; var dz = px * (d % 4 === 0 ? 2 : 1); g.fillRect(q(dxp), q(off), dz, dz);
-    }
+    if (outline) { var b = new Uint8ClampedArray(a); for (var y2 = 0; y2 < h; y2++) for (var x2 = 0; x2 < w; x2++) { var o2 = (y2 * w + x2) * 4; if (b[o2 + 3]) continue; if ((x2 > 0 && b[o2 - 1]) || (x2 < w - 1 && b[o2 + 7]) || (y2 > 0 && b[o2 - w * 4 + 3]) || (y2 < h - 1 && b[o2 + w * 4 + 3])) { a[o2] = 34; a[o2 + 1] = 4; a[o2 + 2] = 4; a[o2 + 3] = 255; } } }
+    g.putImageData(d, 0, 0); return c;
+  }
+  function f64Build() {
+    if (F64) return F64;
+    F64 = { ball: [], boom: [], torn: [], breath: [] };
+    for (var f = 0; f < 4; f++) F64.ball.push(f64Paint(64, 64, function (x, y) { // 불구슬 -- 아래 둥근 불덩이 + 위로 끌리는 불꼬리(떨어지는 중)
+      var cx = 32, cy = 46, dx = x - cx, dy = y - cy, d = Math.sqrt(dx * dx + dy * dy), orb = d < 12 ? 0.98 - d / 26 + (dx < -2 && dy < -2 ? 0.08 : 0) : 0;
+      var up = cy - y, wid = 14 * Math.max(0, 1 - up / 48) + 2, n = f64Fbm(x / 6, (y + f * 7) / 5);
+      var plume = up > -12 && up < 46 ? (1 - Math.abs(dx + Math.sin(up / 7 + f * 1.6) * 4) / (wid * (0.7 + n * 0.8))) * Math.pow(Math.max(0, 1 - Math.max(0, up) / 48), 0.7) * 1.3 : 0;
+      var halo = d < 19 ? (1 - d / 19) * 0.7 + n * 0.2 : 0;
+      return Math.max(orb + n * 0.12, plume * (0.55 + n * 0.55), halo);
+    }, true));
+    for (var e = 0; e < 6; e++) F64.boom.push(f64Paint(96, 96, function (x, y) { // 착탄 -- 번쩍 · 둘레로 퍼지는 불꽃 고리 · 위로 너울대는 불꽃 덩어리
+      var t = e / 5, cx = 48, cy = 64, dx = x - cx, ry = y - cy, n = f64Fbm(x / 7 + e * 0.7, y / 5 + e * 1.3), n2 = f64Fbm(x / 3 + e, y / 3 - e * 2);
+      var dyy = ry < 0 ? ry * (0.75 - t * 0.25) : ry * 1.9, d = Math.sqrt(dx * dx + dyy * dyy), R2 = (17 + t * 24) * (0.65 + n * 0.7);
+      var blob = Math.max(0, 1 - d / R2) * (1.95 - t * 1.25) + (n2 - 0.5) * 0.15;
+      var dr = Math.sqrt(dx * dx + ry * ry * 3.2), R = 10 + t * 36, ring = Math.max(0, 1 - Math.abs(dr - R) / (5 + t * 5)) * (1 - t * 0.6) * (0.7 + n * 0.5);
+      return Math.max(blob, ring);
+    }, true));
+    for (var r = 0; r < 8; r++) F64.torn.push(f64Paint(64, 128, function (x, y) { // 불 회오리 -- 아래는 좁고 위로 넓어지며 빙글빙글 감아 올라가는 불띠
+      var ph = r / 8 * Math.PI * 2, rad = 6 + (124 - y) * 0.2, dx = x - 32 - Math.sin(y / 18 + ph) * 3, u = dx / rad;
+      if (Math.abs(u) > 1.5 || y > 124) return 0;
+      var n = f64Fbm(x / 6, y / 5 + r * 0.9), uc = Math.max(-1, Math.min(1, u)), th = Math.asin(uc);
+      var band = Math.max(0, Math.sin(y * 0.2 + th * 2.2 - ph * 2)), body = (1 - Math.min(1, Math.abs(u))) * 0.55 + 0.28;
+      var top = y < 26 ? Math.max(0, y / 26 - (1 - n) * 0.5) * 1.3 : 1, edge = Math.abs(u) > 1 ? (1.5 - Math.abs(u)) * 2.6 * n * n : 1;
+      return (body + band * 0.5 + n * 0.25) * top * edge + (y > 112 ? 0.3 : 0);
+    }, true));
+    for (var b = 0; b < 6; b++) F64.breath.push(f64Paint(128, 304, function (x, y) { // 브레스 -- 왼쪽 가운데(0, 152)에서 오른쪽으로 100도 부채꼴, 앞으로 흐르는 불결
+      var dx = x + 4, dy = y - 152, r = Math.sqrt(dx * dx + dy * dy) / 132, a = Math.atan2(dy, dx) / 0.87;
+      if (r > 1.02 || Math.abs(a) > 1.12) return 0;
+      var n = f64Fbm(r * 4 - b * 0.6, a * 15 + b * 0.15), n2 = f64Fbm(r * 13 - b * 1.3, a * 30);
+      var side = 1 - Math.pow(Math.abs(a), 1.4) * (0.7 + n * 0.55), tip = 1 - Math.pow(r, 2.2) * (0.55 + n * 0.65);
+      return Math.max(0, side) * Math.max(0, tip) * (0.5 + n * 0.6 + n2 * 0.22) + Math.max(0, 0.3 - Math.abs(a)) * 1.3 * (1 - r) + Math.max(0, 0.3 - r) * 1.2;
+    }, false));
+    return F64;
+  }
+  /** 불구슬(떨어지는 중) -- (x, y) = 불구슬 가운데(화면), s = 크기(px). */
+  function f64Ball(g, x, y, s, now) { var a = f64Build(), fr = a.ball[Math.floor(now / 70) % 4]; g.save(); g.imageSmoothingEnabled = false; g.drawImage(fr, x - s / 2, y - s * 44 / 64, s, s); g.restore(); }
+  /** 착탄 불꽃 -- e = 지난 ms(0~600). (x, y) = 땅 가운데. */
+  function f64Boom(g, x, y, s, e) { if (e < 0 || e > 600) return; var a = f64Build(), fr = a.boom[Math.min(5, Math.floor(e / 100))]; g.save(); g.imageSmoothingEnabled = false; g.drawImage(fr, x - s / 2, y - s * 62 / 96, s, s); g.restore(); }
+  /** 불 회오리 -- e = 솟은 뒤 ms(0~1100): 0.25초 솟아오르고 · 버티다 · 0.35초 위로 흩어진다. (x, y) = 발밑 가운데, w = 폭(px). */
+  function f64Torn(g, x, y, w, e, now) {
+    if (e < 0 || e > 1100) return; var a = f64Build(), fr = a.torn[Math.floor(now / 55) % 8], h = w * 2, up = Math.min(1, e / 250), out = e > 750 ? (e - 750) / 350 : 0;
+    g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = 1 - out * out;
+    var hh = h * up * (1 + out * 0.3); g.drawImage(fr, 0, 128 * (1 - up), 64, 128 * up, x - w / 2 * (1 + out * 0.2), y - hh - out * w * 0.6, w * (1 + out * 0.2), hh);
+    g.globalAlpha = 0.5 * (1 - out); var gl = g.createRadialGradient(x, y, 2, x, y, w * 0.8); gl.addColorStop(0, 'rgba(255,200,80,.8)'); gl.addColorStop(1, 'rgba(255,80,20,0)'); g.fillStyle = gl; g.beginPath(); g.ellipse(x, y, w * 0.8, w * 0.3, 0, 0, 7); g.fill();
     g.restore();
+  }
+  /** 브레스 -- (ox, oy) 입, ang 방향, len 길이(px), e0 = 뿜은 뒤 ms(0~1200). 앞머리가 0.32초에 끝까지, 0.85초부터 꼬리부터 사그라든다. */
+  function f64Breath(g, ox, oy, ang, len, e0, now) {
+    if (e0 < 0 || e0 > 1200) return; var a = f64Build(), fr = a.breath[Math.floor(now / 70) % 6], grow = Math.min(1, e0 / 320), fade = e0 < 850 ? 1 : Math.max(0, 1 - (e0 - 850) / 350);
+    var sc = len / 132, H = 304 * sc, tail = e0 > 850 ? (e0 - 850) / 350 : 0;
+    g.save(); g.translate(ox, oy); g.rotate(ang); g.imageSmoothingEnabled = false; g.globalAlpha = 0.5 + 0.5 * fade;
+    g.beginPath(); g.arc(0, 0, len * grow * 1.02, -1.05, 1.05); g.lineTo(0, 0); g.closePath(); if (tail > 0) { g.moveTo(len * tail * 0.95, 0); g.arc(0, 0, len * tail * 0.95, 0, 7, true); } g.clip('evenodd');
+    g.drawImage(fr, -4 * sc, -H / 2, 128 * sc, H); g.restore();
   }
   function awkZone2(wz, wleft, TS, camX, camY, now, all) {
     if ((wz[4] | 0) === 68) { awkWallDraw(wz, wleft, TS, camX, camY, now); return; } // [2026-12-11] 마법사의 방벽
@@ -4876,19 +4914,14 @@ var TowerMine = (function () {
         var R = TS * (2.2 - 1.4 * q);
         ctx.save(); ctx.strokeStyle = 'rgba(255,230,120,' + (0.5 + 0.5 * Math.sin(now / 80)) + ')'; ctx.lineWidth = 3 * dpr; ctx.setLineDash([10 * dpr, 6 * dpr]); ctx.lineDashOffset = -now / 30; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke(); ctx.setLineDash([]);
         ctx.fillStyle = 'rgba(255,60,20,' + (0.15 + 0.25 * q) + ')'; ctx.beginPath(); ctx.arc(cx, cy, TS * 0.8, 0, 7); ctx.fill();
-        var mx = cx + TS * 3.6 * (1 - q), my = cy - TS * 9 * (1 - q), mr = TS * (0.25 + 0.3 * q);
-        for (var t = 0; t < 12; t++) { var u = t / 12; ctx.fillStyle = 'rgba(255,' + Math.round(200 - u * 140) + ',40,' + (0.85 - u * 0.6) + ')'; ctx.beginPath(); ctx.arc(mx + u * TS * 2, my - u * TS * 4.6, mr * (1 - u * 0.6), 0, 7); ctx.fill(); }
-        ctx.fillStyle = '#3a1410'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill(); ctx.restore();
-      } else awkBoom(cx, cy, -wleft / 700, TS * 1.6);
+        ctx.restore(); f64Ball(ctx, cx + TS * 1.2 * (1 - q), cy - TS * 8 * (1 - q), TS * (2.2 + 0.9 * q), now + wz[0] * 90); // [2026-12-11] 64픽셀 불구슬(시안 승인)
+      } else { f64Boom(ctx, cx, cy + TS * 0.3, TS * 4, -wleft); if (-wleft < 300) awkBoom(cx, cy, -wleft / 300, TS * 1.2); }
       return;
     }
     if (k === 61) { // 불기둥 -- 붉은 위험 칸(불 문양) -> 솟는 불기둥
       var x0 = (wz[0] - 0.5) * TS - camX, y0 = (wz[1] - 0.5) * TS - camY;
       if (wleft > 0) { var pp = 0.5 + 0.5 * Math.sin(now / 90 + wz[0]); ctx.fillStyle = 'rgba(255,20,20,' + (0.2 + 0.25 * pp) + ')'; ctx.fillRect(x0, y0, TS * 2, TS * 2); ctx.strokeStyle = 'rgba(255,200,120,' + (0.6 + 0.4 * pp) + ')'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(x0 + 1, y0 + 1, TS * 2 - 2, TS * 2 - 2); drawTextImg(textImg('🔥', 'bold ' + Math.round(14 * dpr) + 'px sans-serif', '#fff', 0, false), cx + TS * 0.5, cy + TS * 0.75); }
-      else if (wleft > -700) { var pq = -wleft / 700, h = TS * 5 * Math.sin(pq * Math.PI), w = TS * 0.9, bx = cx + TS * 0.5, by = cy + TS;
-        var gg = ctx.createLinearGradient(0, by - h, 0, by); gg.addColorStop(0, 'rgba(255,240,180,0)'); gg.addColorStop(0.25, 'rgba(255,200,80,.95)'); gg.addColorStop(1, 'rgba(230,50,10,.95)');
-        ctx.fillStyle = gg; ctx.beginPath(); ctx.moveTo(bx - w * 0.7, by); ctx.quadraticCurveTo(bx - w * 0.3 + Math.sin(now / 60) * 4, by - h * 0.5, bx, by - h); ctx.quadraticCurveTo(bx + w * 0.3, by - h * 0.5, bx + w * 0.7, by); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,230,.9)'; ctx.beginPath(); ctx.ellipse(bx, by - 2, w * 0.7, w * 0.25, 0, 0, 7); ctx.fill(); }
+      else f64Torn(ctx, cx + TS * 0.5, cy + TS, TS * 2.4, -wleft, now + wz[0] * 130); // [2026-12-11] 솟아오르는 불 회오리(64x128, 시안 승인)
       return;
     }
     if (k === 62) { // 화염 숨결 -- 거룡 가운데에서 목표 쪽 부채꼴
@@ -4900,8 +4933,8 @@ var TowerMine = (function () {
         ctx.strokeStyle = 'rgba(255,220,140,.9)'; ctx.lineWidth = 2 * dpr; ctx.setLineDash([8 * dpr, 6 * dpr]); ctx.stroke(); ctx.setLineDash([]);
         ctx.fillStyle = 'rgba(255,120,40,.45)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, len * q, ang - sp, ang + sp); ctx.closePath(); ctx.fill();
         ctx.restore(); drawTextImg(textImg('🐲 화염 숨결 ' + Math.ceil(wleft / 1000) + ' -- 부채꼴 밖으로!', 'bold ' + Math.round(13 * dpr) + 'px sans-serif', '#ffd0d0', 3 * dpr, true), ox, oy - TS * 3.2);
-      } else if (wleft > -AWK_FB_MS) { // [2026-12-11] "수정구슬 물 브레스처럼, 색만 불꽃"(시안 A 승인)
-        ctx.restore(); awkFireBreathDraw(ctx, ox, oy, ang, len, sp, -wleft, TS, (wz[2] / 1000 | 0) % 997, AWK_FB_PAL.a);
+      } else if (wleft > -1200) { // [2026-12-11] 64픽셀 이상 도트 불꽃 브레스(시안 승인)
+        ctx.restore(); f64Breath(ctx, ox, oy, ang, len, -wleft, now);
       } else ctx.restore();
       return;
     }
@@ -9035,7 +9068,8 @@ var TowerMine = (function () {
     tasks.push(function () { ultImg('sword'); ultImg('zan'); if (st && st.adminMaps) whirlLoad(); });
     tasks.push(function () { try { awkVxBuild(); } catch (e) { } }); // [2026-12-10] 각성 거룡 용암 소용돌이 그림(미리)
     tasks.push(function () { try { mtrArtBuild(); } catch (e) { } });
-    tasks.push(function () { try { wizArtBuild(); awkSeaTiles(); } catch (e) { } }); // [2026-12-11] 마법사 그림 · 불바다 칸(미리) // [2026-12-10] 유성우 불덩이 · 폭발 · 구덩이 그림(미리)
+    tasks.push(function () { try { wizArtBuild(); awkSeaTiles(); } catch (e) { } });
+    tasks.push(function () { try { f64Build(); } catch (e) { } }); // [2026-12-11] 불구슬 · 착탄 · 불 회오리 · 브레스 그림(미리) // [2026-12-11] 마법사 그림 · 불바다 칸(미리) // [2026-12-10] 유성우 불덩이 · 폭발 · 구덩이 그림(미리)
     try { Object.keys(NPC_LOOK).forEach(function (kd) { tasks.push(function () { var had = npcHdC[kd] != null, c = npcHdBuild(kd); if (!had && c && c.getContext) sprSave('n:' + kd, c); }); }); } catch (e) { } // [2026-11-23] 64x64 NPC
     tasks.push(function () { worldBgBuild(); });
     tasks.push(function () { sqArt('squirrelCute', 0); sqArt('squirrelCute', 1); }); // [2026-11-30] 광산지기 다람쥐(동쪽 성곽)

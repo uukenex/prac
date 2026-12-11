@@ -5505,7 +5505,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             long dn = mineWbDownUntil(userName, now);
             if (dn > 0) w.put("down", dn);
             List<long[]> zs = new ArrayList<>();
-            synchronized (st.zones) { for (long[] z : st.zones) if (now <= z[2] + (z[5] == 13 ? MINE_AWK_VORTEX_MS : z[5] == 16 ? MINE_AWK_WALL_MS : z[5] == 14 ? 1_800L : z[5] == 17 ? 2_400L : 0) + 600L) zs.add(new long[] { z[0], z[1], z[2], z[4], z[5] == 17 ? 68 : MINE_WB_ZK[(int) z[5]], MINE_WB_PAT_WARN_MS[z[5] == 17 ? 12 : (int) z[5]], z.length > 6 ? z[6] : 0 }); } // [2026-12-11] 17 = 마법사의 방벽(화면 68), 끝 = 소용돌이를 마법사가 없애는지
+            synchronized (st.zones) { for (long[] z : st.zones) if (now <= z[2] + (z[5] == 13 ? MINE_AWK_VORTEX_MS : z[5] == 16 ? MINE_AWK_WALL_MS : z[5] == 14 ? 1_800L : z[5] == 17 ? 2_400L : z[5] >= 9 && z[5] <= 11 ? 600L : 0) + 600L) zs.add(new long[] { z[0], z[1], z[2], z[4], z[5] == 17 ? 68 : MINE_WB_ZK[(int) z[5]], MINE_WB_PAT_WARN_MS[z[5] == 17 ? 12 : (int) z[5]], z.length > 6 ? z[6] : 0 }); } // [2026-12-11] 17 = 마법사의 방벽(화면 68), 끝 = 소용돌이를 마법사가 없애는지
             if (mineWbAwk()) { List<long[]> wl = new ArrayList<>(); for (long[] q : st.wiz) if (q[0] > 0) wl.add(q.clone()); if (!wl.isEmpty()) w.put("wiz", wl); } // [2026-12-11] 마법사 둘 // {x, y, 터지는 시각, 반경, 종류, 예고 길이}
             if (!zs.isEmpty()) w.put("zones", zs);
         }
