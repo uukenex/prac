@@ -2105,8 +2105,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 int from = -1;
                 try { from = Integer.parseInt(code); } catch (NumberFormatException ex) { }
                 if (from < 2 || from > 4) { out.put("message", "그건 되돌릴 수 없어요."); return out; }
-                String fCode = from == 4 ? S5MineMap.DEMON_ORE_CODE : S5MineMap.ORE_CODES[from - 1], fName = from == 4 ? S5MineMap.DEMON_ORE_NAME : S5MineMap.ORE_NAMES[from - 1];
-                String tCode = S5MineMap.ORE_CODES[from - 2], tName = S5MineMap.ORE_NAMES[from - 2];
+                // [2026-12-11] 고침: 화면이 보내는 from은 0 구리 · 1 철 · 2 은 · 3 금 · 4 악마의 광석 조각(설명대로 from -> from - 1). 예전엔 한 칸씩 밀려 악마 -> 은, 금 -> 철처럼 바뀌었다
+                String fCode = from == 4 ? S5MineMap.DEMON_ORE_CODE : S5MineMap.ORE_CODES[from], fName = from == 4 ? S5MineMap.DEMON_ORE_NAME : S5MineMap.ORE_NAMES[from];
+                String tCode = S5MineMap.ORE_CODES[from - 1], tName = S5MineMap.ORE_NAMES[from - 1];
                 int haveF = mineOreHave(userName).getOrDefault(fCode, 0), n = grade <= 0 ? haveF : Math.min(haveF, grade);
                 if (n < 1) out.put("message", "⚗️ " + fName + "이(가) 없어요.");
                 else if (dao.takeUserOre(userName, fCode, n) == 0) out.put("message", "⚗️ " + fName + "이(가) 모자라요.");
