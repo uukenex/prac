@@ -5346,7 +5346,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     long mineAwkBoatDmg(S5MineMap map, List<HashMap<String, Object>> hits) {
         long b = 0;
         for (HashMap<String, Object> h : hits) {
-            if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); b += zk == 60 ? 30_000 : zk == 61 ? 25_000 : zk == 62 ? 5_000_000 /* [2026-12-11] "브레스도 배 체력 500만" */ : zk == 64 ? 50_000 : zk == 65 ? MINE_AWK_SHOWER_BOAT_DMG : zk == 67 ? 15_000 : 0; continue; }
+            if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); b += zk == 60 ? 30_000 : zk == 61 ? 25_000 : zk == 62 ? 5_000_000 /* [2026-12-11] "브레스도 배 체력 500만" */ : zk == 64 ? 50_000 : zk == 65 ? MINE_AWK_SHOWER_BOAT_DMG : zk == 67 ? 300_000 /* [2026-12-11] "사분면 불장벽 배 피해 30만" */ : 0; continue; }
             int id = intVal(h.get("mobId"), -1);
             if (id < 0 || id >= map.mobs().size()) continue;
             int t = map.mobs().get(id).type;
@@ -5435,16 +5435,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final long MINE_AWK_VORTEX_FADE_MS = 4_000L;
     /** [2026-12-11] 각성 거룡 패턴 k가 터진 뒤 이어지는 시간(그동안 다른 패턴은 나오지 않는다). */
     static final long MINE_AWK_PAT_FIRST_MS = 6_000L, MINE_AWK_PAT_REST_MS = 1_500L; // 첫 패턴 · 패턴 사이 쉬는 틈(체력 단계마다 0.3초씩 짧게)
-    /** [2026-12-11] 다음 패턴 -- 9~16을 섞은 주머니에서 하나씩(다 쓰면 다시 섞는다, 같은 패턴이 연달아 나오지 않게). */
+    /** [2026-12-11] 다음 패턴 -- "순서 상관없이 무작위로": 9~16 중 아무거나(주머니 순서 없앰), 바로 앞 패턴만 한 번 거른다. */
     static int mineAwkNextPat(WbState st) {
         synchronized (st.awkBag) {
-            if (st.awkBag.isEmpty()) {
-                List<Integer> l = new ArrayList<>(); for (int k = 9; k <= 16; k++) l.add(k);
-                java.util.Collections.shuffle(l, RND);
-                if (l.get(0) == st.awkLast) java.util.Collections.swap(l, 0, l.size() - 1);
-                st.awkBag.addAll(l);
-            }
-            int k = st.awkBag.poll(); st.awkLast = k; return k;
+            int k;
+            do { k = 9 + RND.nextInt(8); } while (k == st.awkLast);
+            st.awkLast = k; return k;
         }
     }
     static long mineAwkPatLen(int k) { return k == 13 ? 500L /* [2026-12-11] 소용돌이가 도는 동안에도 다른 패턴 */ : k == 16 ? MINE_AWK_WALL_MS : k == 10 ? 3_000L : k == 12 ? 2_600L : k == 14 ? 1_800L : k == 15 ? 2_000L : 1_000L; }
