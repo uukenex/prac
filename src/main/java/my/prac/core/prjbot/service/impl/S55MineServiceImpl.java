@@ -3042,7 +3042,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         for (Map.Entry<String, java.util.LinkedHashMap<String, Integer>> e : b.entrySet()) {
             if (e.getValue().isEmpty() || isMineAdmin(e.getKey())) continue;
             StringBuilder its = new StringBuilder();
-            for (Map.Entry<String, Integer> x : e.getValue().entrySet()) if (!mineBhGearCode(x.getKey()) && !mineMailItemName(x.getKey()).contains("조각")) its.append(its.length() > 0 ? " · " : "").append(mineMailItemName(x.getKey())).append(' ').append(x.getValue()); // [2026-12-09] 베히모스 장비는 알림에서 뺀다 · [2026-12-11] "관리자 알림에 조각은 안 보내도 돼" -- 이름에 조각이 든 것(진 장비 조각 · 월드보스 장비 조각 · 거룡의 심장 조각 등)도 뺀다
+            for (Map.Entry<String, Integer> x : e.getValue().entrySet()) if (!mineBhGearCode(x.getKey()) && !mineMailItemName(x.getKey()).contains("조각") && !S5MineMap.SUN_STONE_CODE.equals(x.getKey()) && mineWeaponOf(x.getKey()) == null && mineArmorOf(x.getKey()) == null) its.append(its.length() > 0 ? " · " : "").append(mineMailItemName(x.getKey())).append(' ').append(x.getValue()); // [2026-12-09] 베히모스 장비는 알림에서 뺀다 · [2026-12-11] "관리자 알림에 조각은 안 보내도 돼" -- 이름에 조각이 든 것(진 장비 조각 · 월드보스 장비 조각 · 거룡의 심장 조각 등)도 뺀다 · 같은 날 햇빛석 · 신화 장비도
             if (its.length() == 0) continue;
             grp.computeIfAbsent(its.toString(), k -> new ArrayList<>()).add(mineNick(e.getKey()));
         }
