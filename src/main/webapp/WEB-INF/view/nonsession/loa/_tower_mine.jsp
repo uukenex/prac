@@ -9839,6 +9839,144 @@ var TowerMine = (function () {
     ['🗿 유물', [94, 84, 112]], // 고대 유물 · 태초의 보석 I · II
     ['🧩 장비 파편', [108, 109, 110, 111, 106, 107, 102, 103, 104, 105, 100, 101, 63, 69, 62, 68, 61, 67, 60, 66]] // 강한 장비부터 (+ 용병 장비 파편)
   ];
+  // [2026-12-11] 인벤토리 아이템 설명 카드(시안 승인) -- 광석 · 재료 칸을 누르면. [기울임 한 줄, 쓰는 곳, 얻는 곳]. 장비 파편은 서버(card:등급)가 지금 내 장비 기준 줄을 덧붙인다.
+  var ITEM_CARD = {
+    1: ['어디서나 캐는 흔한 광석. 많이 모이면 든든해요.', '동괴 제련 · 연금술사 · 태초의 보석 재료', '광산 어디서나 캐기'],
+    2: ['구리보다 단단한 회색 광석. 곡괭이 끝이 찡 울려요.', '철괴 제련 · 연금술사 · 태초의 보석 재료', '광산 캐기'],
+    3: ['달빛을 받으면 은은하게 빛나요.', '은괴 제련 · 연금술사 · 태초의 보석 재료', '광산 캐기'],
+    4: ['반짝반짝, 주머니가 묵직해져요.', '금괴 제련 · 연금술사 · 태초의 보석 재료', '광산 캐기'],
+    5: ['가볍지만 강철보다 단단한 전설의 원석.', '미스릴괴 제련 · 태초의 보석 · 화포선 재료', '깊은 광산 캐기 · 정제된 마석 교환(최후의 방어선 정제사)'],
+    6: ['밤하늘 별빛이 굳어 생긴 돌.', '칠요석 합성 · 무기 6강부터 강화 재료', '광산 캐기 · 보스 처치 덤'],
+    11: ['월요일 던전에서만 캐는 은빛 돌.', '칠요석 합성(요일석 7종 + 별빛석)', '월요일 요일 던전'],
+    12: ['화요일 던전의 붉은 돌. 손에 쥐면 따끈해요.', '칠요석 합성(요일석 7종 + 별빛석)', '화요일 요일 던전'],
+    13: ['수요일 던전의 푸른 돌. 늘 촉촉해요.', '칠요석 합성(요일석 7종 + 별빛석)', '수요일 요일 던전'],
+    14: ['목요일 던전의 초록 돌. 풀 냄새가 나요.', '칠요석 합성(요일석 7종 + 별빛석)', '목요일 요일 던전'],
+    15: ['금요일 던전의 금빛 돌. 기분이 좋아져요.', '칠요석 합성(요일석 7종 + 별빛석)', '금요일 요일 던전'],
+    16: ['토요일 던전의 흙빛 돌. 묵직하고 든든해요.', '칠요석 합성(요일석 7종 + 별빛석)', '토요일 요일 던전'],
+    17: ['일요일 던전의 주황 돌. 해처럼 환해요.', '칠요석 합성(요일석 7종 + 별빛석)', '일요일 요일 던전'],
+    18: ['일곱 요일의 빛이 한데 모인 돌.', '은하수 조각 합성 · 고급 장비 재료', '요일석 7종 + 별빛석 합성 · 월드보스 보상'],
+    19: ['설산 깊은 곳의 녹지 않는 얼음.', '세공된 빙석 · 털옷 장인 장갑 단계', '설산 캐기 · 설산 몬스터'],
+    20: ['달빛을 머금어 밤에 은은히 빛나요.', '무기 11~15강 강화 · 은하수 조각 합성 · 검기 · 돌개베기 배우기', '보스 처치 · 탑 · 각성 보스'],
+    21: ['붉은 줄무늬가 감도는 소박한 보석.', '세공(세공된 재스퍼) · 장비 재료', '캐다 보면 가끔 · 보스 · 피라미드 상자'],
+    22: ['불꽃을 가둔 듯 새빨간 보석.', '세공(세공된 루비) · 장비 재료', '캐다 보면 가끔 · 보스 · 피라미드 상자'],
+    23: ['빛을 비추면 별 하나가 떠올라요.', '세공(세공된 스타 사파이어) · 장비 재료', '캐다 보면 가끔 · 보스 · 피라미드 상자'],
+    24: ['바닷물을 한 방울 굳힌 듯한 보석.', '세공(세공된 아쿠아마린) · 장비 재료', '캐다 보면 가끔 · 보스 · 피라미드 상자'],
+    25: ['꿀처럼 따뜻한 노란 보석.', '세공(세공된 토파즈) · 장비 재료', '캐다 보면 가끔 · 보스 · 피라미드 상자'],
+    26: ['석류알처럼 알알이 붉어요.', '세공(세공된 가넷) · 장비 재료', '캐다 보면 가끔 · 보스 · 피라미드 상자'],
+    27: ['루비인 줄 알았는데 스피넬이래요.', '세공(세공된 스피넬) · 장비 재료', '캐다 보면 가끔 · 보스 · 피라미드 상자'],
+    28: ['숲의 초록을 통째로 담았어요.', '세공(세공된 에메랄드) · 장비 재료', '캐다 보면 가끔 · 보스 · 피라미드 상자'],
+    29: ['가장 단단하고 가장 빛나는 보석.', '세공(세공된 다이아몬드) · 장비 재료', '보스 처치 · 피라미드 상자 · 아주 드물게 캐기'],
+    31: ['옛 타락한 대주교가 남긴 증표. 지금은 기념품이에요.', '지금은 쓰는 곳이 없어요', '예전 타락한 대주교 보상'],
+    32: ['닌자들의 비밀이 빼곡히 적힌 두루마리. 아직 아무도 다 못 읽었대요.', '아직 쓰는 곳이 없어요', '신궁 보스'],
+    33: ['설산 얼음 여왕이 품고 있던 심장. 쥐고 있으면 손끝이 얼얼해요.', '❄️ 얼음 검기 · 돌개베기 배우기 · ⚒️ 무기 등급 올리기(은둔한 대장장이)', '설산 얼음 여왕'],
+    34: ['다도해 바닷속에서 자란 동그란 진주.', '배 수리(1개면 가득) · 세공된 진주', '다도해 캐기 · 바다 보스'],
+    35: ['바닷속 숲이 굳어 생긴 돌.', '배 수리(1개면 가득) · 세공된 산호석', '다도해 캐기 · 바다 보스'],
+    36: ['보랏빛 바다 안개를 닮았어요.', '배 수리(1개면 가득) · 세공된 자수정', '다도해 캐기 · 바다 보스'],
+    37: ['보는 각도마다 무지개가 바뀌어요.', '배 수리(1개면 가득) · 세공된 오팔', '다도해 캐기 · 바다 보스'],
+    38: ['깊은 바다의 밤을 머금은 검은 진주.', '배 수리(1개면 가득) · 세공된 흑진주', '다도해 캐기 · 바다 보스'],
+    39: ['피라미드 깊은 곳에서 뛰는 모래빛 심장.', '🪨 땅 검기 · 돌개베기 배우기 · ⚒️ 무기 등급 올리기(은둔한 대장장이)', '피라미드 상자 · 파라오 미라'],
+    40: ['구리 광석을 녹여 만든 붉은 괴.', '장비 재료', '구리 광석 제련'],
+    41: ['철광석을 녹여 두드린 괴.', '장비 재료 · 화포선 강화', '철광석 제련'],
+    42: ['은광석을 녹여 만든 매끈한 괴.', '장비 재료', '은광석 제련'],
+    43: ['묵직한 금괴. 무기 강화에 꼭 들어요.', '무기 강화(강화 단계만큼)', '금광석 제련'],
+    44: ['미스릴을 녹여 만든 귀한 괴.', '무기 · 방어구 강화(강화 단계만큼)', '미스릴 원석 제련'],
+    54: ['차갑게 깎아 낸 빙석. 손이 시려요.', '털옷 장인 외투 단계', '빙석 세공'],
+    60: ['부서진 닌자의 검 날 조각. 아직도 날카로워요.', '닌자의 검 강화(10개씩) · 등급 올리기(은둔한 대장장이)', '같은 닌자의 검이 또 나오면 파편으로'],
+    61: ['비철도의 휘어진 날 조각.', '비철도 강화(10개씩) · 등급 올리기(은둔한 대장장이)', '같은 비철도가 또 나오면 파편으로'],
+    62: ['카타나의 얇은 칼날 조각. 살짝 스쳐도 베여요.', '카타나 강화(10개씩) · 등급 올리기(은둔한 대장장이)', '같은 카타나가 또 나오면 파편으로'],
+    63: ['부서진 백화검의 칼날 조각. 꽃잎 무늬가 아직 희미하게 빛나요.', '백화검 계열 무기 강화(10개씩) · 등급 올리기(은둔한 대장장이)', '같은 무기가 또 나오면 파편으로'],
+    64: ['용암 거신의 가슴에서 꺼낸 심장. 아직 뜨거워요.', '🔥 불 검기 · 돌개베기 배우기 · ⚒️ 무기 등급 올리기(은둔한 대장장이)', '용암 거신'],
+    65: ['천둥 황소의 심장. 만지면 머리카락이 쭈뼛 서요.', '⚡ 번개 검기 · 돌개베기 배우기 · 🛡️ 갑옷 등급 올리기(떠돌이 갑옷장이)', '천둥 황소'],
+    66: ['사슬 갑옷에서 떨어진 고리 조각.', '사슬 갑옷 등급 올리기(떠돌이 갑옷장이)', '같은 갑옷이 또 나오면 파편으로'],
+    67: ['무사의 흉갑 조각. 칼자국이 남아 있어요.', '무사의 흉갑 등급 올리기(떠돌이 갑옷장이)', '같은 갑옷이 또 나오면 파편으로'],
+    68: ['닌자의 갑주에서 떨어진 검은 비늘.', '닌자의 갑주 등급 올리기(떠돌이 갑옷장이)', '같은 갑옷이 또 나오면 파편으로'],
+    69: ['백화 갑주의 하얀 조각. 꽃향기가 나요.', '백화 갑주 계열 등급 올리기(떠돌이 갑옷장이)', '같은 갑옷이 또 나오면 파편으로'],
+    70: ['달빛석에 칠요석을 녹여 넣은 조각. 밤하늘이 통째로 들어 있어요.', '무기 16강부터 강화 · 필살기 배우기', '달빛석 1 + 칠요석 1 합성 · 월드보스 · 각성 보스 · 악마화 몬스터'],
+    71: ['하피 여왕의 심장. 귀에 대면 바람 소리가 나요.', '🌪️ 바람 검기 · 돌개베기 배우기 · 🛡️ 갑옷 등급 올리기(떠돌이 갑옷장이)', '마물의 숲 하피 여왕'],
+    72: ['탑 수문장을 이긴 사람만 받는 증표.', '증표 상인 -- 동료 장비 뽑기', '탑 수문장'],
+    73: ['서쪽 들판 악마가 지니던 저녁노을빛 인장.', '여명의 인장과 맞대 최후의 방어선 통행증 만들기', '악마의 들판 서쪽(발록은 반드시)'],
+    74: ['동쪽 들판 악마가 지니던 새벽빛 인장.', '황혼의 인장과 맞대 최후의 방어선 통행증 만들기', '악마의 들판 동쪽(발록은 반드시)'],
+    75: ['마계 땅속에서 캐는 검붉은 광석 조각.', '방어구 강화 · 갑옷 등급 올리기 · 태초의 보석 재료', '마계 캐기'],
+    76: ['악마가 된 몬스터가 남긴 세상의 끝 조각.', '재생 스킬 3단계부터 배우기', '악마화된 몬스터(보스면 3개)'],
+    77: ['심판자 보로네오의 심장. 눈부셔서 오래 못 봐요.', '☀️ 빛 검기 · 돌개베기 배우기 · 🛡️ 갑옷 등급 올리기(떠돌이 갑옷장이)', '심판자 보로네오'],
+    78: ['타락한 대주교의 심장. 손바닥에서 어둠이 스멀스멀.', '🌑 어둠 검기 · 돌개베기 배우기 · ⚒️ 무기 등급 올리기(은둔한 대장장이)', '타락한 대주교'],
+    79: ['심판자가 인정한 사람만 받는 증표.', '보로네오 뒤쪽 길 지나가기', '심판자 보로네오(50%)'],
+    80: ['마계의 기운을 걸러 낸 맑은 마석.', '미스릴 원석으로 1:1 교환(최후의 방어선 정제사) · 태초의 보석 재료', '마계 마을에 들어갈 때'],
+    81: ['심해 크라켄의 심장. 늘 바닷물이 배어 나와요.', '💧 물 검기 · 돌개베기 배우기 · 🛡️ 갑옷 등급 올리기(떠돌이 갑옷장이)', '심해의 크라켄'],
+    82: ['심연의 거룡 심장에서 떨어진 조각. 아직 따뜻해요.', '워프 포인트 채우기 · 태초의 보석 재료', '거룡 · 각성 거룡 구간 보상 · 하늘고래의 비늘 조각 교환'],
+    83: ['하피의 둥지에서 베어 온 튼튼한 나무.', '배 수리(1개 5%) · 화포선 강화', '하피의 둥지 나무를 곡괭이로 쓰러뜨리기'],
+    84: ['첫 번째 태초의 빛. 검기가 더 넓게 퍼져요.', '가지고만 있으면 검기 범위가 넓어져요', '태초의 보석 세공사 · 고대 유물 감정'],
+    85: ['하늘고래 등 위에서 내리쬐던 햇빛이 굳은 돌.', '용병 장비 ★7 올리기(왕도 용병소 햇빛 대장장이)', '베히모스 · 각성 거룡 보상'],
+    86: ['최강다람쥐를 부를 수 있는 메달. 도토리 냄새가 나요.', '보스 소환사에게서 최강다람쥐 부르기', '최강다람쥐 관련 보상'],
+    87: ['진짜 최강다람쥐를 이긴 증거. 가짜와는 빛이 달라요.', '미스릴 광산 들어가기', '최강다람쥐 처치'],
+    88: ['터져 버린 별의 마지막 조각.', '용병 장비 칸 +1 강화(햇빛 대장장이)', '새 보스 처치(50%)'],
+    89: ['각성한 타락한 대주교의 심장. 꺼내 두면 아직도 쿵쿵 뛰어요.', '🔮 어둠 속성 강화 -- 단계마다 어둠 피해 +5%(속성 강화사)', '각성한 타락한 대주교'],
+    90: ['각성한 얼음 여왕의 심장. 주변 공기가 얼어붙어요.', '🔮 얼음 속성 강화 -- 단계마다 얼음 피해 +5%(속성 강화사)', '각성한 얼음 여왕'],
+    91: ['각성한 용암 거신의 심장. 꺼내 두면 아직도 쿵쿵 뛰어요.', '🔮 불 속성 강화 -- 단계마다 불 피해 +5%(속성 강화사)', '각성한 용암 거신'],
+    92: ['하늘을 헤엄치던 고래의 비늘 한 조각.', '거룡의 심장 조각으로 바꾸기(왕도 워프 포인트 관리인)', '하늘고래 베히모스'],
+    93: ['이무기가 품던 여의주의 조각. 소원 하나쯤은 들어줄 것 같아요.', '재생 스킬 3단계부터 배우기', '이무기'],
+    94: ['사막 유적에서 나온 정체 모를 유물.', '엘프 고고학자에게 감정 맡기기', '사막 유적 유물 상자'],
+    95: ['해적왕 금고에서 쏟아진 금화. 짤랑짤랑.', '윤슬항 해적 밀수상 -- 재료 교환 · 화포선 외형 · 해적 치장', '해적왕'],
+    96: ['해적선에서 굴러 나온 검은 화약.', '화포선 화포 강화', '북쪽 바다 몬스터'],
+    97: ['멀리 있는 적도 코앞처럼 보여요.', '화포선 사거리 강화', '보스 처치(덤)'],
+    98: ['용궁에서 떼어 온 단단한 산호 판자.', '화포선 선체 강화', '가라앉은 왕국 1~3층 몬스터'],
+    100: ['심연의 거룡이 물어뜯다 떨군 이빨 조각. 아직도 뜨끈해요.', '거룡의 이빨 만들기(왕도 월드보스 장비 공방장, 50개)', '심연의 거룡'],
+    101: ['거룡의 비늘 가죽 조각. 칼이 미끄러져요.', '거룡의 피부조각 만들기(공방장, 50개)', '심연의 거룡'],
+    102: ['베히모스가 울부짖을 때 떨어진 조각. 아직 떨려요.', '베히모스의 전율 만들기(공방장, 50개)', '하늘고래 베히모스'],
+    103: ['베히모스 목에 걸려 있던 진주 조각.', '베히모스의 진주목걸이 만들기(공방장, 50개)', '하늘고래 베히모스'],
+    104: ['베히모스 눈동자를 닮은 수정 조각.', '베히모스의 수정구슬 만들기(공방장, 50개)', '하늘고래 베히모스'],
+    105: ['베히모스의 두꺼운 비늘 조각.', '베히모스의 비늘 갑옷 만들기(공방장, 50개)', '하늘고래 베히모스'],
+    106: ['각성한 거룡의 이빨 조각. 불씨가 꺼지지 않아요.', '진 거룡의 이빨 만들기(공방장, 50개)', '각성한 거룡'],
+    107: ['각성한 거룡의 가죽 조각. 용암빛이 스며 있어요.', '진 거룡의 피부조각 만들기(공방장, 50개)', '각성한 거룡'],
+    108: ['각성한 베히모스의 떨림이 담긴 조각.', '진 베히모스의 전율 만들기(공방장, 50개)', '각성한 베히모스'],
+    109: ['각성한 베히모스의 진주 조각. 바다 냄새가 진해요.', '진 베히모스의 진주목걸이 만들기(공방장, 50개)', '각성한 베히모스'],
+    110: ['각성한 베히모스의 수정 조각. 속에 번개가 갇혀 있어요.', '진 베히모스의 수정구슬 만들기(공방장, 50개)', '각성한 베히모스'],
+    111: ['하늘을 덮던 각성 베히모스의 비늘. 빛에 비추면 바다색이 일렁여요.', '진 베히모스의 비늘 갑옷 만들기(공방장, 50개)', '각성한 베히모스'],
+    112: ['같은 빛을 한 번 더 녹여 낸 두 번째 보석. 필살기들이 서로 손을 잡아요.', '가지고만 있으면 필살기를 쓸 때 배운 필살기 3종이 함께 터져요', '태초의 보석 세공사 · 고대 유물 감정']
+  };
+  (function () { // 세공된 보석(45~53 = 땅 보석 9종, 55~59 = 바다 보석 5종)
+    for (var i = 0; i < 9; i++) ITEM_CARD[45 + i] = ['세공사의 손을 거쳐 빛이 몇 배로 늘었어요.', '장비 · 목걸이 재료 · 원소술사 갑옷 속성 부여', '보석 세공 · 탑의 증표 상인'];
+    for (var j = 0; j < 5; j++) ITEM_CARD[55 + j] = ['물결 모양으로 깎은 바다 보석.', '검기 · 돌개베기 배우기 · 털옷 장인 외투 · 장갑 단계', '바다 보석 세공 · 크라켄 보상'];
+  })();
+
+  var ITEM_CARD_X = { // 소지품 · 용병 장비 파편(등급 번호가 없는 칸)
+    boat: ['⛵', '1인용 배', '혼자 타는 작은 배. 노 젓는 소리가 정겨워요.', '바닷가에서 띄워 물 위로 나가기', '다도해 본섬'],
+    key: ['🗝️', '신궁 열쇠', '신궁의 굳게 닫힌 문을 여는 열쇠.', '신궁 들어가기', '다도해 본섬'],
+    mgs: ['🧩', '용병 장비 파편', '겹친 용병 장비를 녹여 모은 파편.', '2,000개 = 초신성 조각 1개(탑 증표 상인)', '같은 부위 · 같은 ★ 용병 장비가 둘 이상일 때 하나만 남기고 녹이기']
+  };
+  var invCardEl = null, invCardT = 0;
+  function invCardClose() { if (invCardEl) { try { invCardEl.parentNode.removeChild(invCardEl); } catch (e) { } invCardEl = null; } clearTimeout(invCardT); }
+  /** 칸(cell)을 누르면 그 위에 설명 카드 -- 5초 뒤 또는 다른 곳을 누르면 닫힘. g = 등급 번호 또는 'boat' / 'key' / 'mgs'. */
+  function oreCard(g, cell) {
+    var x = ITEM_CARD_X[g], c = x ? null : ITEM_CARD[g], o = null;
+    if (!x) (st.ores || []).forEach(function (q) { if (q.grade === g) o = q; });
+    var nm = x ? x[1] : (o && o.name) || ORE_NAME[g] || '', qty = x ? (g === 'mgs' ? (st.mgs | 0) : 1) : (o ? o.qty : 0);
+    var ic = x ? '<span class="ic">' + x[0] + '</span>' : '<img class="ic" src="' + oreIcon(g) + '" alt="">';
+    var fl = x ? x[2] : c ? c[0] : '', use = x ? x[3] : c ? c[1] : '', got = x ? x[4] : c ? c[2] : '';
+    var hh = '<div class="hd">' + ic + '<span class="nm">' + nm + '</span><span class="q">' + Number(qty).toLocaleString() + '개</span></div>'
+      + (fl ? '<div class="fl">' + fl + '</div>' : '')
+      + '<div class="use">' + (use ? '<b>' + (g === 84 || g === 112 ? '효과' : '쓰는 곳') + '</b> ' + use : '') + (got ? (use ? '<br>' : '') + '<b>얻는 곳</b> ' + got : '') + '</div>'
+      + '<div class="dyn" style="display:none"></div>';
+    invCardClose();
+    var d = document.createElement('div'); d.className = 'minv-card'; d.innerHTML = hh;
+    document.body.appendChild(d); invCardEl = d; // 화면 기준(fixed) -- 누른 칸 위, 자리가 없으면 아래
+    var VW = Math.min(window.innerWidth || 360, document.documentElement.clientWidth || 9999, document.body.clientWidth || 9999), cr = cell.getBoundingClientRect(), w = Math.min(300, VW - 12), up = true;
+    d.style.width = w + 'px';
+    var place = function () { var hh2 = d.offsetHeight, top = cr.top - hh2 - 6; up = top >= 6; if (!up) top = Math.min(cr.bottom + 6, (window.innerHeight || 640) - hh2 - 6); d.style.top = Math.max(6, top) + 'px'; };
+    d.style.left = Math.max(6, Math.min(VW - w - 6, cr.left + cr.width / 2 - w / 2)) + 'px'; place();
+    invCardT = setTimeout(invCardClose, 5000);
+    if (!x && ((g >= 60 && g <= 63) || (g >= 66 && g <= 69) || (g >= 100 && g <= 111))) { // 장비 파편 -- 지금 내 장비 기준
+      api('/api/tower-mine-archi?action=card:' + g).then(function (r) {
+        if (invCardEl !== d || !r || !r.dyn || !r.dyn.length) return;
+        var dy = d.querySelector('.dyn'), bad = false;
+        dy.innerHTML = r.dyn.map(function (l) { if (l.ok === false) bad = true; return l.t + (l.ok === true ? ' <span class="ok">✔ ' + (l.okt || '가능') + '</span>' : l.ok === false ? ' <span class="ng">✘ ' + (l.ngt || '아직') + '</span>' : ''); }).join('<br>');
+        dy.className = 'dyn' + (bad && !r.dyn.some(function (l) { return l.ok === true; }) ? ' no' : ''); dy.style.display = '';
+        place(); // 늘어난 만큼 다시 자리 잡기
+        clearTimeout(invCardT); invCardT = setTimeout(invCardClose, 7000);
+      }).catch(function () { });
+    }
+  }
+  document.addEventListener('pointerdown', function (ev) { if (invCardEl && !(ev.target.closest && ev.target.closest('.minv-card, .minv-item'))) invCardClose(); }, true);
   // [2026-11-19] "인벤토리 카테고리에 낚시(성급별)" -- 성급(★8 -> ★1)마다 도감 물고기, 낚은 건 수, 안 낚은 건 ???. 서버 어망(action=fishinv)은 30초 동안 다시 쓰고, 낚으면 새로.
   var fishInvD = null, fishInvAt = 0, fishInvBusy = false;
   function fishInvHtml() {
@@ -9856,14 +9994,19 @@ var TowerMine = (function () {
       var got = g.fish.filter(function (f) { return f.qty > 0; }).length;
       h += '<div class="minv-cat"><div class="cos-slot-h">' + g.star + ' <small>' + got + '/' + g.fish.length + '종</small></div><div class="minv-grid">'
           + g.fish.map(function (f) {
-            return f.qty > 0 ? '<div class="minv-item minv-fish" style="cursor:pointer" onclick="TowerMine.fishInfo(' + f.id + ')"><span style="font-size:17px;line-height:20px;width:20px;flex:none;text-align:center;overflow:visible">' + f.emoji + '</span><span class="fnm wnm">' + f.name + '</span><b>' + f.qty + '</b></div>'
+            return f.qty > 0 ? '<div class="minv-item minv-fish" style="cursor:pointer" onclick="TowerMine.fishInfo(' + f.id + ', this)"><span style="font-size:17px;line-height:20px;width:20px;flex:none;text-align:center;overflow:visible">' + f.emoji + '</span><span class="fnm wnm">' + f.name + '</span><b>' + f.qty + '</b></div>'
               : '<div class="minv-item minv-fish" style="opacity:.4"><span style="font-size:17px;line-height:20px;width:20px;flex:none;text-align:center;overflow:visible">❔</span><span class="fnm wnm">' + (f.region ? f.region : '???') + '</span><b></b></div>'; // [2026-11-19] 특산 보석물고기는 지역 이름(어디서 낚는지)
           }).join('') + '</div></div>';
     });
     return h;
   }
-  function fishInfo(id) {
-    ((fishInvD && fishInvD.fishInv) || []).forEach(function (g) { g.fish.forEach(function (f) { if (f.id === id) msg(f.emoji + ' ' + g.star + ' ' + f.name + ' (' + f.qty + '마리)' + (f.desc ? ' -- ' + f.desc : ''), 4200); }); });
+  function fishInfo(id, cell) {
+    ((fishInvD && fishInvD.fishInv) || []).forEach(function (g) { g.fish.forEach(function (f) {
+      if (f.id !== id) return;
+      if (!cell) { msg(f.emoji + ' ' + g.star + ' ' + f.name + ' (' + f.qty + '마리)' + (f.desc ? ' -- ' + f.desc : ''), 4200); return; }
+      ITEM_CARD_X['f' + id] = [f.emoji, g.star + ' ' + f.name, f.desc || '', '요리해서 만찬 · 낚시 도감 채우기', f.gem ? (f.region || '') + ' 특산 -- 그 지역 물가에서만' : '물가 · 배 위에서 🎣'];
+      oreCard('f' + id, cell); var q = invCardEl && invCardEl.querySelector('.q'); if (q) q.textContent = Number(f.qty).toLocaleString() + '마리'; // [2026-12-11] 설명 카드
+    }); });
   }
   // [2026-11-19] "배 수리할 때 재료를 선택해서 납부 -- 바다 보석이나 나무(하피의 둥지 나무를 곡괭이로), 나무 1개당 5, 보석 20" -- 재료마다 1개 / 가득(필요한 만큼, 가진 만큼까지)
   function boatFixHtml(a) {
@@ -9879,16 +10022,16 @@ var TowerMine = (function () {
   }
   function invEtcHtml(cats, mat) {
     var ores = (st.ores || []).filter(function (o) { return o.qty > 0; }), by = {}, used = {}, h = '';
-    var cell = function (o) { var nm = o.name || ORE_NAME[o.grade] || ''; return '<div class="minv-item"><img src="' + oreIcon(o.grade) + '" alt=""><span' + ' class="wnm"' + '>' + nm + '</span><b>' + o.qty + '</b></div>'; }; // [2026-12-11] 긴 이름은 두 줄(잘리지 않게)
+    var cell = function (o) { var nm = o.name || ORE_NAME[o.grade] || ''; return '<div class="minv-item" style="cursor:pointer" onclick="TowerMine.oreCard(' + o.grade + ', this)"><img src="' + oreIcon(o.grade) + '" alt=""><span' + ' class="wnm"' + '>' + nm + '</span><b>' + o.qty + '</b></div>'; }; // [2026-12-11] 긴 이름은 두 줄(잘리지 않게)
     ores.forEach(function (o) { by[o.grade] = o; });
     INV_ORE_CATS.concat(INV_MAT_CATS).forEach(function (c) { c[1].forEach(function (g) { used[g] = 1; }); });
     var a = st.archi || {}, keys = [];
     if (a.boat) keys.push('⛵ 1인용 배');
     if (a.key) keys.push('🗝️ 신궁 열쇠');
-    var keyCells = keys.map(function (k) { return '<div class="minv-item">' + (k.indexOf('<span') === 0 ? k : '<span class="wnm">' + k + '</span><b>1</b>') + '</div>'; }).join('');
+    var keyCells = keys.map(function (k) { return '<div class="minv-item" style="cursor:pointer" onclick="TowerMine.oreCard(\'' + (k.indexOf('배') > 0 ? 'boat' : 'key') + '\', this)">' + (k.indexOf('<span') === 0 ? k : '<span class="wnm">' + k + '</span><b>1</b>') + '</div>'; }).join(''); // [2026-12-11] 설명 카드
     cats.forEach(function (c) {
       var list = c[1].map(function (g) { return by[g]; }).filter(function (o) { return !!o; }), etc = mat && c[0] === '🎫 보스 기타', frag = mat && c[0] === '🧩 장비 파편' && (st.mgs | 0) > 0; // [2026-12-11] 소지품은 보스 기타, 용병 장비 파편은 장비 파편 끝
-      var extra = (etc ? keyCells : '') + (frag ? '<div class="minv-item"><span class="wnm">🧩 용병 장비 파편</span><b>' + (st.mgs | 0).toLocaleString() + '</b></div>' : ''), en = (etc ? keys.length : 0) + (frag ? 1 : 0);
+      var extra = (etc ? keyCells : '') + (frag ? '<div class="minv-item" style="cursor:pointer" onclick="TowerMine.oreCard(\'mgs\', this)"><span class="wnm">🧩 용병 장비 파편</span><b>' + (st.mgs | 0).toLocaleString() + '</b></div>' : ''), en = (etc ? keys.length : 0) + (frag ? 1 : 0);
       if (!list.length && !en) return;
       h += '<div class="minv-cat"><div class="cos-slot-h">' + c[0] + ' <small>' + (list.length + en) + '종</small></div><div class="minv-grid">' + list.map(cell).join('') + extra + '</div></div>';
     });
@@ -15677,7 +15820,7 @@ var TowerMine = (function () {
     return d.toDateString() === now.toDateString() ? hm : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
   }
 
-  return { hwb: hwbFuse, /* [2026-12-10] 진 월드보스 장비 각인 */ wbCraft: wbCraftGo, /* [2026-12-10] 월드보스 장비 공방장 */ stepSet: stepSet, regenSet: regenSet, ultSet: ultSet, /* [2026-12-11] 재생 · 필살기 레벨 */ /* [2026-12-09] 다람쥐의 발걸음 */ harmGo: harmGo, /* [2026-12-09] 조화의 장비 */ farmUp: farmUp, farmMake: farmMake, /* [2026-12-09] 농부의 반지 */ eqHide: eqHide, eqShowHid: eqShowHidT, /* [2026-12-09] 장비 숨기기 */ hfuse: hfuse, /* [2026-12-09] 조화의 장갑 */ cookBtn: cookBtn, cookGo: cookGo, /* [2026-12-08] 물고기 요리 */ mercLvSet: mercLvSet, /* [2026-11-24] */ prefetch: prefetch, prefetchBind: prefetchBind, prefetchOk: function () { return preSt.ok; }, /* [2026-11-24] 앱을 켤 때 미리 받기 */ fishInfo: fishInfo, fishBuy: function (k, g) { fishShopGo('fishbuy:' + k + ':' + g); }, /* [2026-11-23] 낚시 용품 상인 */ primal: primalGo, alchemy: function (f, n) { alchemyGo('alchemy', f, n); }, alchemyBack: function (f, n) { alchemyGo('alchemyBack', f, n); }, barber: function (a, i) { tryLook = null; lookAct(a, String(i)); }, barberTry: barberTry, /* [2026-11-20] 미용실 */ dmgSum: function (on) { dmgSumGo(on); }, /* [2026-11-20] 데미지 합산 */ charRes: function (hd) { charResGo(hd); }, /* [2026-11-20] 캐릭터 그림 16/64 */ /* [2026-11-20] 연금술사 복원 */ /* [2026-11-20] 연금술사 */ /* [2026-11-20] 태초의 보석 */ nbAdmin: function (k) { api('/api/tower-mine-archi?action=nb:' + k).then(function (d) { msg((d && d.message) || '요청 실패', 3500); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, /* [2026-12-01] 관리자 */ mgPlus: function (p, k) { tokenGo('mgplus', p, k); }, /* [2026-12-01] 초신성 조각 */ krkRespawn: function () { api('/api/tower-mine-archi?action=krkrespawn').then(function (d) { msg((d && d.message) || '요청 실패', 3500); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, /* [2026-11-19] 관리자 */ wbTest: function (a) { api('/api/tower-mine-wb?action=' + a).then(function (d) { if (d && d.message) msg(d.message, 3000); if (a === 'stop') { wbInfo = null; wbRender(); } }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, tkGem: function (c, n) { tokenGo('gem', c, n); }, mgShard: function (g) { tokenGo('mgshard', 'x', g); }, mgNova: function (n) { tokenGo('mgnova', 'x', n); } /* [2026-12-06] 용병 장비 파편 */, demonRefine: function (n) { refineGo('refine', n); }, /* [2026-11-18] 예전 이름 refine이 구리 정련(refine: refine)과 겹쳐 정제사 버튼이 구리 정련을 불렀다 */ manaSwap: function (n) { refineGo('mana', n); }, mailGet: function (id) { mailGo('mailGet', id); }, mailAll: function () { mailGo('mailAll', null); } /* [2026-11-27] */, tkTab: function (t) { tokenTab = t; if (smithOpen) renderSmith(smithNpc); }, mgPull: function (k, t, n) { tokenGo(n === 10 ? 'pull10' : 'pull', k, t); }, mgOn: function (c, m) { tokenGo('equip', c, m); }, mgOff: function (p, m) { tokenGo('unequip', p, m); }, mg7: function (c, m) { tokenGo('mg7', c, m); }, u3Open: function (s) { tokenGo('u3open', 'x', s | 0); } /* [2026-11-27] 3차 스킬 열기 */, sqGift: sqGiftGo, sqAppraise: sqAppraise, mgPop: mgPopGo, twRoll: twRoll, twFloors: twFloors, twGrp: twGrp, smug: smugGo, /* [2026-12-09] 해적 밀수상 */ /* [2026-12-09] */ twGo: twGo, twExit: twExit, twFerry: twFerry, wbJoin: wbJoin, bossCall: bossCallGo, worldBoss: function () { worldBossOpen = !worldBossOpen; if (smithOpen && smithView === 'world') renderSmith(smithNpc); if (worldBossOpen) bossListRefresh(); }, hermitGo: hermitGo, open: open, close: close, eqPop: eqPopGo, archiBuy: archiBuy, cityBuy: cityBuy, mercHire: mercHire, wpTab: wpTabGo, mercHireGo: mercHireGo, mercUse: mercUse, mercSkill: mercSkill, mercMode: mercMode, mercView: mercViewGo, mercLv99: mercLv99, mercPay: mercPay, mercAuto: mercAuto, mercSel: mercSelGo, mercTab: mercTabGo, talkNext: talkNext, smelt: smelt, gemCut: gemCut, artisan: artisan, digBtn: digBtn, atkBtn: atkBtn, ult: ultBtn, ultReset: ultReset, ultLearn: ultLearn, ultGift: ultGift, whirlSet: whirlSet, whirlLearn: whirlLearn, elup: function (e) { elupGo('elup', e); }, /* [2026-12-07] 속성 강화사 */ toggleMenu: toggleMenu, menuGo: menuGo, zoom: zoomGo, openEquip: openEquip, eqInfo: eqInfo, equipTab: equipTabGo, auraSet: auraSet, auraLearn: auraLearn, auraGift: auraGift, archiAct: archiAct, sail: sailGo, wpFix: function (id, n) { wpKeepGo('wpfix:' + id + ':' + n); }, wpScale: function (n) { wpKeepGo('wpscale:' + n); } /* [2026-12-07] 비늘 -> 심장 조각 */, boatFix: function (code, n) { gearAct('/api/tower-mine-archi?action=' + encodeURIComponent('boatfix:' + (code || 'PEARL') + ':' + (n || 1))); }, dig: dig, goVillage: goVillage, toggleMini: toggleMini, toggleLog: toggleLog, oreIcon: oreIcon, pickUpgrade: pickUpgrade, helmetUpgrade: helmetUpgrade, closeSmith: closeSmith, smithGo: smithGo, craft: craft, equipRing: equipRing, enhance: enhance, enhanceArmor: enhanceArmor, wbRefine: wbRefine /* [2026-12-06] */, synthGalaxy: synthGalaxy, synth: synth, captain: captain,
+  return { hwb: hwbFuse, /* [2026-12-10] 진 월드보스 장비 각인 */ wbCraft: wbCraftGo, /* [2026-12-10] 월드보스 장비 공방장 */ stepSet: stepSet, regenSet: regenSet, ultSet: ultSet, /* [2026-12-11] 재생 · 필살기 레벨 */ /* [2026-12-09] 다람쥐의 발걸음 */ harmGo: harmGo, /* [2026-12-09] 조화의 장비 */ farmUp: farmUp, farmMake: farmMake, /* [2026-12-09] 농부의 반지 */ eqHide: eqHide, eqShowHid: eqShowHidT, /* [2026-12-09] 장비 숨기기 */ hfuse: hfuse, /* [2026-12-09] 조화의 장갑 */ cookBtn: cookBtn, cookGo: cookGo, /* [2026-12-08] 물고기 요리 */ mercLvSet: mercLvSet, /* [2026-11-24] */ prefetch: prefetch, prefetchBind: prefetchBind, prefetchOk: function () { return preSt.ok; }, /* [2026-11-24] 앱을 켤 때 미리 받기 */ fishInfo: fishInfo, oreCard: oreCard, /* [2026-12-11] 아이템 설명 카드 */ fishBuy: function (k, g) { fishShopGo('fishbuy:' + k + ':' + g); }, /* [2026-11-23] 낚시 용품 상인 */ primal: primalGo, alchemy: function (f, n) { alchemyGo('alchemy', f, n); }, alchemyBack: function (f, n) { alchemyGo('alchemyBack', f, n); }, barber: function (a, i) { tryLook = null; lookAct(a, String(i)); }, barberTry: barberTry, /* [2026-11-20] 미용실 */ dmgSum: function (on) { dmgSumGo(on); }, /* [2026-11-20] 데미지 합산 */ charRes: function (hd) { charResGo(hd); }, /* [2026-11-20] 캐릭터 그림 16/64 */ /* [2026-11-20] 연금술사 복원 */ /* [2026-11-20] 연금술사 */ /* [2026-11-20] 태초의 보석 */ nbAdmin: function (k) { api('/api/tower-mine-archi?action=nb:' + k).then(function (d) { msg((d && d.message) || '요청 실패', 3500); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, /* [2026-12-01] 관리자 */ mgPlus: function (p, k) { tokenGo('mgplus', p, k); }, /* [2026-12-01] 초신성 조각 */ krkRespawn: function () { api('/api/tower-mine-archi?action=krkrespawn').then(function (d) { msg((d && d.message) || '요청 실패', 3500); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, /* [2026-11-19] 관리자 */ wbTest: function (a) { api('/api/tower-mine-wb?action=' + a).then(function (d) { if (d && d.message) msg(d.message, 3000); if (a === 'stop') { wbInfo = null; wbRender(); } }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, tkGem: function (c, n) { tokenGo('gem', c, n); }, mgShard: function (g) { tokenGo('mgshard', 'x', g); }, mgNova: function (n) { tokenGo('mgnova', 'x', n); } /* [2026-12-06] 용병 장비 파편 */, demonRefine: function (n) { refineGo('refine', n); }, /* [2026-11-18] 예전 이름 refine이 구리 정련(refine: refine)과 겹쳐 정제사 버튼이 구리 정련을 불렀다 */ manaSwap: function (n) { refineGo('mana', n); }, mailGet: function (id) { mailGo('mailGet', id); }, mailAll: function () { mailGo('mailAll', null); } /* [2026-11-27] */, tkTab: function (t) { tokenTab = t; if (smithOpen) renderSmith(smithNpc); }, mgPull: function (k, t, n) { tokenGo(n === 10 ? 'pull10' : 'pull', k, t); }, mgOn: function (c, m) { tokenGo('equip', c, m); }, mgOff: function (p, m) { tokenGo('unequip', p, m); }, mg7: function (c, m) { tokenGo('mg7', c, m); }, u3Open: function (s) { tokenGo('u3open', 'x', s | 0); } /* [2026-11-27] 3차 스킬 열기 */, sqGift: sqGiftGo, sqAppraise: sqAppraise, mgPop: mgPopGo, twRoll: twRoll, twFloors: twFloors, twGrp: twGrp, smug: smugGo, /* [2026-12-09] 해적 밀수상 */ /* [2026-12-09] */ twGo: twGo, twExit: twExit, twFerry: twFerry, wbJoin: wbJoin, bossCall: bossCallGo, worldBoss: function () { worldBossOpen = !worldBossOpen; if (smithOpen && smithView === 'world') renderSmith(smithNpc); if (worldBossOpen) bossListRefresh(); }, hermitGo: hermitGo, open: open, close: close, eqPop: eqPopGo, archiBuy: archiBuy, cityBuy: cityBuy, mercHire: mercHire, wpTab: wpTabGo, mercHireGo: mercHireGo, mercUse: mercUse, mercSkill: mercSkill, mercMode: mercMode, mercView: mercViewGo, mercLv99: mercLv99, mercPay: mercPay, mercAuto: mercAuto, mercSel: mercSelGo, mercTab: mercTabGo, talkNext: talkNext, smelt: smelt, gemCut: gemCut, artisan: artisan, digBtn: digBtn, atkBtn: atkBtn, ult: ultBtn, ultReset: ultReset, ultLearn: ultLearn, ultGift: ultGift, whirlSet: whirlSet, whirlLearn: whirlLearn, elup: function (e) { elupGo('elup', e); }, /* [2026-12-07] 속성 강화사 */ toggleMenu: toggleMenu, menuGo: menuGo, zoom: zoomGo, openEquip: openEquip, eqInfo: eqInfo, equipTab: equipTabGo, auraSet: auraSet, auraLearn: auraLearn, auraGift: auraGift, archiAct: archiAct, sail: sailGo, wpFix: function (id, n) { wpKeepGo('wpfix:' + id + ':' + n); }, wpScale: function (n) { wpKeepGo('wpscale:' + n); } /* [2026-12-07] 비늘 -> 심장 조각 */, boatFix: function (code, n) { gearAct('/api/tower-mine-archi?action=' + encodeURIComponent('boatfix:' + (code || 'PEARL') + ':' + (n || 1))); }, dig: dig, goVillage: goVillage, toggleMini: toggleMini, toggleLog: toggleLog, oreIcon: oreIcon, pickUpgrade: pickUpgrade, helmetUpgrade: helmetUpgrade, closeSmith: closeSmith, smithGo: smithGo, craft: craft, equipRing: equipRing, enhance: enhance, enhanceArmor: enhanceArmor, wbRefine: wbRefine /* [2026-12-06] */, synthGalaxy: synthGalaxy, synth: synth, captain: captain,
            act: act, toggleAuto: toggleAuto, greet: greet, greetPick: greetPick, sail: sail, lookAct: lookAct, openWarp: openWarp, openWarpForm: openWarpForm, worldWarp: worldWarp, worldTab: worldTabGo, worldZoom: worldZoom, worldGo: worldGo, adminWarp: adminWarp, openWorld: openWorld, tryOn: tryOn, priestAct: priestAct, teleport: teleport, guideGo: guideGo, askYes: askYes, coatAct: coatAct, refine: refine, deliver: deliver, noticeOk: noticeOk, dayGo: dayGo, mthGo: mthGo, ORE_NAME: ORE_NAME, digTime: digTime };
 })();
 </script>

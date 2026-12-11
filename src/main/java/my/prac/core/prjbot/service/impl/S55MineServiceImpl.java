@@ -12080,6 +12080,58 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         } }
         return o;
     }
+    /** [2026-12-11] 인벤토리 아이템 설명 카드 -- 장비 파편(무기 60~63 · 갑옷 66~69 · 월드보스 100~105 · 진 월드보스 106~111)이면 지금 내 장비 기준 줄.
+     *  dyn = [{t: 글, ok: true(초록 ✔) / false(빨강 ✘) / 없음, okt / ngt: ✔ · ✘ 옆 말}]. 읽기만 한다. */
+    HashMap<String, Object> mineItemCard(String userName, int g) {
+        HashMap<String, Object> out = new HashMap<>();
+        out.put("ok", true); out.put("grade", g);
+        List<HashMap<String, Object>> dyn = new ArrayList<>();
+        out.put("dyn", dyn);
+        Map<String, Integer> it = mineItems(userName), have = mineOreHave(userName);
+        java.util.function.BiConsumer<String, Boolean> add = (t, ok) -> { HashMap<String, Object> m = new HashMap<>(); m.put("t", t); if (ok != null) m.put("ok", ok); dyn.add(m); };
+        java.text.NumberFormat nf = java.text.NumberFormat.getIntegerInstance();
+        if (g >= S5MineMap.WB_PIECE_GRADE_BASE && g < S5MineMap.WB_PIECE_GRADE_BASE + MINE_WB_PIECE_GEAR.length) { // 월드보스 장비 파편
+            int i = g - S5MineMap.WB_PIECE_GRADE_BASE, n = have.getOrDefault(S5MineMap.WB_PIECE_CODES[i], 0);
+            String gear = mineMailItemName(MINE_WB_PIECE_GEAR[i]);
+            if (mineWbGearOwned(it, MINE_WB_PIECE_GEAR[i])) add.accept("이미 가진 장비예요 -- 공방장에게 " + MINE_WB_PIECE_EX + "개씩 녹이면 " + MINE_WBS_NAME + " <b>" + nf.format(n / MINE_WB_PIECE_EX) + "개</b>", n >= MINE_WB_PIECE_EX);
+            else add.accept(gear + " 만들기 <b>" + nf.format(n) + " / " + MINE_WB_PIECE_NEED + "</b>개" + (n < MINE_WB_PIECE_NEED ? " · " + (MINE_WB_PIECE_NEED - n) + "개 더" : ""), n >= MINE_WB_PIECE_NEED);
+            return out;
+        }
+        if (g >= S5MineMap.TWB_PIECE_GRADE_BASE && g < S5MineMap.TWB_PIECE_GRADE_BASE + MINE_TWB_CODES.length) { // 진 월드보스 장비 파편
+            int t = g - S5MineMap.TWB_PIECE_GRADE_BASE, n = have.getOrDefault(S5MineMap.TWB_PIECE_CODES[t], 0);
+            if (t >= MINE_TWB_OPEN && !isMineAdmin(userName)) add.accept("공방장이 아직 " + MINE_TWB_NAMES[t] + "을(를) 만들 줄 몰라요 -- 모아 두세요 (" + nf.format(n) + " / " + MINE_WB_PIECE_NEED + "개)", null);
+            else if (mineTwbHas(it, MINE_TWB_CODES[t])) add.accept("이미 가진 장비예요 -- 진 장비는 하나만 가질 수 있고 재련은 없어요", null);
+            else add.accept(MINE_TWB_NAMES[t] + " 만들기 <b>" + nf.format(n) + " / " + MINE_WB_PIECE_NEED + "</b>개" + (n < MINE_WB_PIECE_NEED ? " · " + (MINE_WB_PIECE_NEED - n) + "개 더" : ""), n >= MINE_WB_PIECE_NEED);
+            return out;
+        }
+        boolean wpn = g >= 60 && g < 60 + S5MineMap.WEAPON_SHARD_CODES.length, arm = g >= S5MineMap.ARMOR_SHARD_GRADE && g < S5MineMap.ARMOR_SHARD_GRADE + S5MineMap.ARMOR_SHARD_CODES.length;
+        if (!wpn && !arm) return out;
+        String sc = wpn ? S5MineMap.WEAPON_SHARD_CODES[g - 60] : S5MineMap.ARMOR_SHARD_CODES[g - S5MineMap.ARMOR_SHARD_GRADE];
+        int n = have.getOrDefault(sc, 0);
+        MineWeapon on = wpn ? mineWeaponOn(it) : mineArmorOn(it);
+        if (on == null || !sc.equals(on.shard)) { // 지금 든 장비는 이 파편을 안 쓴다 -- 이 파편을 쓰는 내 장비 이름만
+            List<String> mine = new ArrayList<>();
+            for (MineWeapon w : wpn ? MINE_WEAPONS : MINE_ARMORS) if (sc.equals(w.shard) && mineWeaponGrade(it, w) >= 0 && !mineGradeFixed(w.code) && mine.size() < 3) mine.add(w.name);
+            add.accept(on == null ? "지금 " + (wpn ? "든 무기" : "입은 갑옷") + "가 없어요" : "지금 " + (wpn ? "든 " : "입은 ") + on.name + "은(는) 이 파편을 쓰지 않아요" + (mine.isEmpty() ? "" : " -- 이 파편을 쓰는 내 장비: " + String.join(", ", mine)), null);
+            return out;
+        }
+        int lv = wpn ? mineWeaponEnh(it) : mineArmorEnh(it), gr = mineWeaponGrade(it, on);
+        add.accept("내 " + on.name + ": <b>" + MINE_GRADE_NAMES[mineGradeShow(on.code, gr)] + " +" + lv + "강</b>", null);
+        if (wpn) {
+            if (lv < MINE_ENH_MAX) add.accept("다음 강화 +" + (lv + 1) + ": 파편 " + MINE_ENH_SHARDS + "개 필요 (보유 " + nf.format(n) + ")", n >= MINE_ENH_SHARDS);
+            else add.accept("이미 최고 강화예요", null);
+        } else add.accept("방어구 강화에는 파편이 들지 않아요 (미스릴괴 · 악마의 광석 조각)", null);
+        if (mineGradeFixed(on.code)) { add.accept("고정 장비라 등급을 올리지 않아요", null); return out; }
+        int top = mineWeaponTop(it, on);
+        List<Integer> tg = mineHermitTargets(on, top);
+        if (tg.isEmpty()) { add.accept("더 올릴 수 있는 등급이 없어요", null); return out; }
+        String[][] cost = wpn ? mineHermitCost(on, top) : mineArmorerCost(on, top);
+        int need = 0;
+        for (String[] c : cost) if (sc.equals(c[0])) need = Integer.parseInt(c[1]);
+        add.accept("등급 올리기(" + (wpn ? "은둔한 대장장이" : "떠돌이 갑옷장이") + "): 파편 " + nf.format(need) + "개 · 심장 4종" + (wpn ? "" : " · 악마의 광석 조각") + " 필요", n >= need);
+        if (n >= need) dyn.get(dyn.size() - 1).put("okt", "파편은 충분");
+        return out;
+    }
     /** [2026-12-11] "진 속성 장비가 나오면 천사가 내려와 알려 주는 연출(닫기 버튼으로만 닫힘)" -- 새로 얻었을 때만 {부위, 속성, 이름, 시각}.
      *  다음 1초 턴 위치 알림(p.angel)에 한 번 실어 보내고 지운다(10분 지나면 버림). */
     static final java.util.concurrent.ConcurrentHashMap<String, Object[]> MINE_ANGEL = new java.util.concurrent.ConcurrentHashMap<>();
@@ -17018,6 +17070,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (!mineAccess(userName)) return mineClosed();
         HashMap<String, Object> gate = mineGate();
         if (gate != null) return gate;
+        if (action != null && action.startsWith("card:")) { int cg; try { cg = Integer.parseInt(action.substring(5)); } catch (NumberFormatException e) { cg = -1; } return mineItemCard(userName, cg); } // [2026-12-11] 인벤토리 설명 카드(읽기만)
         if (!mineArchiOpen(userName)) return mineGearResult(userName, false, "🚧 아직 준비 중이에요. 곧 열려요!"); // 본섬 NPC 일(신궁 임무/배/뱃길)은 아직 운영자만
         mineRow(userName, false);
         if (action != null && action.startsWith("sail:")) return mineSail(userName, action.substring(5)); // [2026-11-18] 바닷가 뱃사람 / 해상도시 부두지기
@@ -17234,7 +17287,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (wo != null) {
             int g = mineWeaponGrade(items, wo);
             wenh.put("name", wo.name);
-            wenh.put("grade", g);
+            wenh.put("grade", mineGradeShow(wo.code, g)); // [2026-12-11]
             wenh.put("effect", wo.effect(g, wl));
             if (wl < MINE_ENH_MAX) {
                 String[][] ec = mineEnhCost(wo, wl + 1);
@@ -17252,7 +17305,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (ao != null) {
             int g = mineWeaponGrade(items, ao);
             aenh.put("name", ao.name);
-            aenh.put("grade", g);
+            aenh.put("grade", mineGradeShow(ao.code, g)); // [2026-12-11]
             aenh.put("effect", ao.effect(g, al));
             if (al < MINE_ENH_MAX) {
                 String[][] ec = mineArmorEnhCost(al + 1); // [2026-11-19]

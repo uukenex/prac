@@ -884,6 +884,12 @@
     .minv-item span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .minv-item b{ color:#ffe14d; font-variant-numeric:tabular-nums; }
     .minv-fish .fnm{ white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; font-size:10px; line-height:1.15; word-break:keep-all; } /* [2026-11-20] 물고기 이름 두 줄(칸 크기 그대로) */
+    .minv-card{ position:fixed; box-sizing:border-box; z-index:2147482000; background:rgba(20,14,30,.97); color:#f4f0e6; border:1px solid rgba(255,215,122,.55); border-radius:8px; padding:9px 11px; box-shadow:0 4px 14px rgba(0,0,0,.55); font-size:12px; line-height:1.5; pointer-events:none; } /* [2026-12-11] 아이템 설명 카드 */
+    .minv-card .hd{ display:flex; align-items:center; gap:7px; font-weight:800; font-size:14px; } .minv-card .hd .nm{ flex:1; min-width:0; word-break:keep-all; } .minv-card .hd .q{ color:#ffe14d; font-size:12px; white-space:nowrap; }
+    .minv-card .ic{ width:22px; height:22px; flex:none; border-radius:4px; display:inline-flex; align-items:center; justify-content:center; font-size:15px; background:rgba(255,255,255,.08); image-rendering:pixelated; }
+    .minv-card .fl{ color:#d8cce8; font-style:italic; margin:6px 0; line-height:1.45; } .minv-card .use b{ color:#a8e8ff; }
+    .minv-card .dyn{ margin-top:6px; padding:5px 7px; border-radius:5px; background:rgba(120,255,160,.08); border:1px solid rgba(120,255,160,.35); }
+    .minv-card .dyn.no{ background:rgba(255,120,90,.08); border-color:rgba(255,140,110,.35); } .minv-card .ok{ color:#8affb0; font-weight:800; white-space:nowrap; } .minv-card .ng{ color:#ffb0a0; font-weight:800; white-space:nowrap; }
     .minv-item .wnm{ white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; font-size:10px; line-height:1.15; word-break:keep-all; } /* [2026-12-11] 장비 파편처럼 긴 이름은 두 줄로 */
     .mine-note-btn.quiet, .mine-note-btn.quiet::after{ animation:none; } /* [2026-11-20] 새 알림 없으면 반짝이지 않게(거룡 띠 열기 버튼으로 남을 때) */
     .eq-tabs button{ flex:1; min-width:0; white-space:nowrap; letter-spacing:-.5px; padding:7px 0; font-size:12px; font-weight:800; /* [2026-11-06] 탭 5개(강화) -- 한 줄로 */ background:#2a2340; color:#fff; border:2px solid rgba(244,240,230,.4); cursor:pointer; }
