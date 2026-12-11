@@ -4846,6 +4846,25 @@ var TowerMine = (function () {
   }
   /** [2026-12-11] "외침(포효) 이펙트 잘 보이게" -- 거룡 가운데에서 퍼지는 굵은 충격파 고리 셋 + 화면 가장자리 붉은 테 + 위쪽 큰 글자(커졌다 작아짐). wbInfo.roar = [번호, 시각]. */
   var wbRoarSeen = 0, wbRoarT0 = 0;
+  /** [2026-12-11] 진 거룡 예고(3분) -- 나올 자리 가운데 칸에 조심 표시(노랑 · 검정 경고 삼각형이 둥실, 칸 둘레 붉은 고리가 맥박), 둘레 5칸(보상 자리)은 옅은 점선 테두리. */
+  function wbSpotDraw(now, TS, camX, camY) {
+    var w = wbInfo; if (!w || !w.spot || w.on || !map || map.id !== w.map) return;
+    var sx = w.spot[0], sy = w.spot[1], r = w.spot[2] || 5, x0 = sx * TS - camX, y0 = sy * TS - camY, pu = 0.5 + 0.5 * Math.sin(now / 260), u = Math.max(1, Math.round(TS / 16));
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,210,60,.07)'; ctx.fillRect((sx - r) * TS - camX, (sy - r) * TS - camY, (2 * r + 1) * TS, (2 * r + 1) * TS);
+    ctx.setLineDash([u * 4, u * 3]); ctx.lineDashOffset = -now / 60; ctx.lineWidth = u * 2; ctx.strokeStyle = 'rgba(255,210,60,' + (0.6 + 0.3 * pu) + ')';
+    ctx.strokeRect((sx - r) * TS - camX + 0.5, (sy - r) * TS - camY + 0.5, (2 * r + 1) * TS, (2 * r + 1) * TS); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,60,30,' + (0.18 + 0.22 * pu) + ')'; ctx.fillRect(x0, y0, TS, TS);
+    ctx.lineWidth = u * 2; ctx.strokeStyle = 'rgba(255,70,40,' + (0.55 + 0.45 * pu) + ')'; ctx.strokeRect(x0 + u, y0 + u, TS - 2 * u, TS - 2 * u);
+    var bob = Math.round(Math.sin(now / 300) * u * 2), cx = x0 + TS / 2, ty = y0 - TS * 0.9 + bob, P = function (x, y, ww, hh, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(cx + x * u), Math.round(ty + y * u), ww * u, hh * u); };
+    for (var i = 0; i < 14; i++) { P(-i / 2 - 1.5, i - 1, i + 3, 1, '#1a1008'); } // 테두리(검정)
+    for (var j = 0; j < 12; j++) { P(-j / 2 - 0.5, j, j + 1, 1, j % 4 === 3 ? '#e8a020' : '#ffd23a'); } // 노란 삼각형
+    P(-1, 3, 2, 5, '#1a1008'); P(-1, 9, 2, 2, '#1a1008'); // 느낌표
+    var left = Math.max(0, w.at - nowSrv()), mm = Math.floor(left / 60000), ss = Math.floor(left / 1000) % 60;
+    ctx.font = 'bold ' + Math.max(10, Math.round(TS * 0.36)) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000';
+    var tx = '⚠️ 진 거룡 ' + mm + ':' + (ss < 10 ? '0' : '') + ss; ctx.strokeText(tx, cx, ty - u * 4); ctx.fillStyle = '#ffd23a'; ctx.fillText(tx, cx, ty - u * 4);
+    ctx.restore();
+  }
   function wbRoarDraw(now, TS, camX, camY) {
     var r = wbInfo && wbInfo.on && map && map.id === wbInfo.map ? wbInfo.roar : null;
     if (r && r[0] !== wbRoarSeen) { wbRoarSeen = r[0]; if (nowSrv() - r[1] < 2000) wbRoarT0 = now - Math.max(0, nowSrv() - r[1]); }
@@ -14571,6 +14590,7 @@ var TowerMine = (function () {
     if (wbAwk()) { try { awkChainDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-10] 각성 거룡 -- 사슬 고리
     if (wbAwk()) { try { awkWizDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-11] 마법사 셋
     try { wbRoarDraw(now, TS, camX, camY); } catch (e) { } // [2026-12-11] 포효를 잘 보이게
+    try { wbSpotDraw(now, TS, camX, camY); } catch (e) { } // [2026-12-11] 진 거룡 나올 자리 조심 표시
     try { seaDrawFront(now, camX, camY); } catch (e) { } // [2026-11-18] 부표 불꽃 / 지원 함선
     try { krkSwingDraw(now, camX, camY); } catch (e) { } // [2026-11-19] 크라켄 다리 휘두르기
     // [2026-10-27] 왕도 주민(길을 왕복, 가끔 말풍선)

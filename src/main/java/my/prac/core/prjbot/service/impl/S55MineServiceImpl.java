@@ -3350,9 +3350,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (cbs != null) synchronized (cbs) { if (cbs.deadUntil <= now && cbs.hp > MINE_WB_POOL.hp) cbs.hp = Math.max(1, MINE_WB_POOL.hp); }
         }
         if (st.start == s || now < s || MINE_WB_POOL.killed) return;
+        int[] face = null;
         synchronized (MINE_WB_ATK) {
             if (MINE_WB.start == s) return;
             MINE_WB = new WbState(s);
+            if (mineWbAwk()) { S5MineMap fa = S5MineMap.get(S5MineMap.CASTLE); S5MineMap.Mob fb = fa == null ? null : mineBossOf(fa); if (fb != null) face = new int[] { fb.x, fb.y }; }
             MINE_WB_ATK.clear();
             MINE_WB_DOWN.clear();
             MINE_WB_SEEN.clear();
@@ -3364,6 +3366,20 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 bs.fx = bm.x; bs.fy = bm.y; bs.regenAt = now; bs.nearAt = now;
                 MINE_MOB_STATE.put(mineMobKey(a, bm.id), bs);
             }
+        }
+        if (face != null) mineAwkFace(face[0], face[1], now);
+    }
+    /** [2026-12-11] "진 거룡 나올 자리 가운데 조심 표시, 상하좌우 5칸 안에 있다가 출몰하면 거룡의 심장 조각 1개 -- 정면에서 마주해 보상" -- 나타날 때마다(매 출몰, 받는 횟수 제한 없음) 그 순간 한 번(15초 안 위치 알림 기준). */
+    static final int MINE_AWK_FACE_R = 5;
+    void mineAwkFace(int bx, int by, long now) {
+        for (java.util.Map.Entry<String, MinePresence> en : MINE_PRESENCE.entrySet()) {
+            MinePresence p = en.getValue(); String u = en.getKey();
+            if (p == null || !S5MineMap.CASTLE.equals(p.mapId) || now - p.at > 15_000L || Math.abs(p.x - bx) > MINE_AWK_FACE_R || Math.abs(p.y - by) > MINE_AWK_FACE_R || !mineWbOk(u)) continue;
+            try {
+                dao.addUserOre(u, S5MineMap.WP_KIT_CODE, 1);
+                MINE_SHRINE_REWARD_MSG.merge(u, "🐉 진 거룡과 정면으로 마주했어요! " + S5MineMap.WP_KIT_NAME + " +1", (x, y) -> x + " / " + y); // [2026-12-11] "멘트 축약"
+                S5MineSessionLog.gear(u, MINE_AWK_NAME, S5MineMap.WP_KIT_NAME + " 1개", "🐉 진 거룡을 정면에서 마주함");
+            } catch (Exception ignore) { }
         }
     }
     static int mineWbMax() {
@@ -5528,6 +5544,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         w.put("name", mineWbName());
         if (bh) w.put("bh", 1); // [2026-11-23] 화면이 그림/이름/연출을 베히모스로
         if (mineWbAwk()) w.put("awk", 1); // [2026-12-10] 각성 거룡(불바다 · 배)
+        if (mineWbAwk() && now < s) { S5MineMap sa = S5MineMap.get(S5MineMap.CASTLE); S5MineMap.Mob sb = sa == null ? null : mineBossOf(sa); if (sb != null) w.put("spot", new int[] { sb.x, sb.y, MINE_AWK_FACE_R }); } // [2026-12-11] 나올 자리 조심 표시(예고 3분)
         w.put("map", S5MineMap.CASTLE);
         if (now >= s && st.start == s) {
             S5MineMap a = S5MineMap.get(S5MineMap.CASTLE);
