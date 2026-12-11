@@ -9478,9 +9478,10 @@ var TowerMine = (function () {
     }
     var hp = harmP(harmonyPart), f = harmInfo(hp);
     h += '<canvas id="harmCv" width="240" height="240" style="display:block;margin:4px auto 6px;max-width:100%"></canvas>';
+    h += hwbHtml(hp, f, true); // [2026-12-11] "끼워짐 표시를 위로" -- 각인 칸을 소켓 그림 바로 아래(시안처럼)
     h += '<div class="mine-smith-say" style="text-align:center">' + (f.has ? '켜진 속성 ' + bitCnt(f.hm) + ' / 8 -- ' + (hp.p === 0 || hp.p === 2 ? '속성마다 3.75%로 포격(피해 75%)' : '켜진 속성 회오리(피해 75%)') : '아직 조화의 ' + hp.nm + '이(가) 없소. 처음 끼운 장비의 속성이 깃든다오.')
         + '<br><small style="color:#ff8a7a">⚠️ 한 번 끼운 ' + hp.nm + '은(는) 다시 떼어낼 수 없소</small></div>' + (f.has ? harmElLines(hp.p, f.hm) : '');
-    h += hwbHtml(hp, f); // [2026-12-10] 진 월드보스 장비 각인(시안 승인)
+    h += hwbHtml(hp, f, false); // [2026-12-10] 진 월드보스 장비 각인 -- 끼울 수 있는 장비 줄(각인 칸은 위에)
     var can = f.ts.filter(function (e) { return !(f.hm & (1 << e)); });
     if (f.cnt < 2) h += '<div class="mine-smith-say">🌈 ' + hp.nm + '이(가) 두 개 이상 있어야 엮을 수 있다오. (지금 ' + f.cnt + '개)</div>';
     else can.forEach(function (e) {
@@ -9519,21 +9520,36 @@ var TowerMine = (function () {
       var lx = cx + Math.cos(a) * (R - 33), ly = cy + Math.sin(a) * (R - 33) + 4;
       g.font = 'bold 11px sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#000'; g.strokeText(ELEM_NAME[e], lx, ly); g.fillStyle = on ? c : '#7a7088'; g.fillText(ELEM_NAME[e], lx, ly);
     });
+    var hw = f.hwb | 0, L2 = HWB_P[hp.p] || []; // [2026-12-11] 진 월드보스 장비 각인 -- 가운데가 불타오른다(시안). 거룡 = 주황, 베히모스 = 푸른 불, 둘이면 두 겹으로 크게
+    for (var wi = 0; wi < L2.length; wi++) {
+      if (!(hw & (1 << wi))) continue;
+      var blue = L2[wi][1] === '🐋', both = bitCnt2(hw) >= 2, rr = (both ? (wi ? 34 : 52) : 42), sp = both ? (wi ? -1 : 1) : 1;
+      var C0 = blue ? ['rgba(90,190,255,', 'rgba(200,240,255,'] : ['rgba(255,110,30,', 'rgba(255,220,120,'];
+      var gl = g.createRadialGradient(cx, cy, 6, cx, cy, rr + 16); gl.addColorStop(0, both ? C0[0] + '.6)' : C0[1] + '.9)'); gl.addColorStop(0.45, C0[0] + (both ? '.35)' : '.55)')); gl.addColorStop(1, C0[0] + '0)');
+      if (!(both && wi)) { g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, rr + 16, 0, Math.PI * 2); g.fill(); } // 둘이면 바깥 불빛 하나 + 불꽃 두 겹
+      var n = 14;
+      for (var k = 0; k < n; k++) {
+        var a = sp * now / 900 + k * Math.PI * 2 / n + wi * 0.22, fl2 = 0.75 + 0.35 * Math.sin(now / 90 + k * 1.7 + wi), L0 = rr * (k % 2 ? 0.8 : 1.12) * fl2, w2 = 0.2;
+        g.beginPath(); g.moveTo(cx + Math.cos(a - w2) * 16, cy + Math.sin(a - w2) * 16); g.lineTo(cx + Math.cos(a) * L0, cy + Math.sin(a) * L0); g.lineTo(cx + Math.cos(a + w2) * 16, cy + Math.sin(a + w2) * 16); g.closePath();
+        g.fillStyle = (k % 2 ? C0[1] : C0[0]) + (0.8 + 0.2 * fl2) + ')'; g.fill();
+      }
+    }
     var hal = g.createRadialGradient(cx, cy, 4, cx, cy, 44); hal.addColorStop(0, 'rgba(255,255,255,' + (0.15 + lit * 0.06) + ')'); hal.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = hal; g.beginPath(); g.arc(cx, cy, 44, 0, Math.PI * 2); g.fill();
     g.strokeStyle = '#c8b080'; g.lineWidth = 2; harmOct(g, cx, cy, 30); g.stroke();
     if (!f.has) g.globalAlpha = 0.35; harmIcon(g, hp.p, cx, cy + 2, 3); g.globalAlpha = 1;
-    return !!(fl && fq < 1);
+    return !!(fl && fq < 1) || hw > 0; // [2026-12-11] 각인이 있으면 불꽃이 계속 일렁인다
   }
+  function bitCnt2(n) { var c = 0; while (n) { c += n & 1; n >>= 1; } return c; }
   function harmDrawLoop() { var t = performance.now(); if (harmDraw(t) && smithOpen && smithView === 'harmony') requestAnimationFrame(harmDrawLoop); }
   function bitCnt(n) { var c = 0; for (var e = 1; e <= 8; e++) if (n & (1 << e)) c++; return c; }
   // [2026-12-10] 진 월드보스 장비 각인(시안 승인) -- 조화의 검(이빨 · 전율) / 갑주(피부조각 · 비늘 갑옷) / 장갑(수정구슬)에 넣으면 고유 효과가 75%로(기본 공격력 · 방어는 그대로), 목걸이는 없음.
   var HWB_P = { 0: [['TRUE_WYRM_TOOTH', '🐉', '진 거룡의 이빨', '피해 증가 · 용병 공격력'], ['TRUE_BH_TREMOR', '🐋', '진 베히모스의 전율', '피해 증가 · 용병 공격력']],
     1: [['TRUE_WYRM_SKIN', '🐉', '진 거룡의 피부조각', '받는 피해 감소 · 즉사 방지'], ['TRUE_BH_SCALE', '🐋', '진 베히모스의 비늘 갑옷', '용병 스킬 쿨타임 감소']], 2: [['TRUE_BH_ORB', '🐋', '진 베히모스의 수정구슬', '공중 물대포']] };
-  function hwbHtml(hp, f) {
+  function hwbHtml(hp, f, top) {
     var L = HWB_P[hp.p]; if (!L) return '';
-    var h = '<div style="display:flex;gap:10px;justify-content:center;margin:-2px 0 8px">';
-    L.forEach(function (t, i) { var on = (f.hwb | 0) & (1 << i); h += '<div style="width:118px;padding:6px 4px;text-align:center;border-radius:8px;font-size:11px;font-weight:700;' + (on ? 'border:2px solid #ffb84a;background:radial-gradient(circle,rgba(255,140,40,.35),rgba(60,10,10,.6));color:#ffe8b0;box-shadow:0 0 14px rgba(255,140,40,.7)' : 'border:2px dashed rgba(244,240,230,.45);color:#cfc6e6') + '">' + t[1] + ' ' + (on ? t[2] + '<br>75% 깃듦' : '월드보스 각인<br>비어 있음') + '</div>'; });
-    h += '</div>';
+    var h = top ? '<div style="display:flex;gap:10px;justify-content:center;margin:-2px 0 8px">' : '';
+    if (top) L.forEach(function (t, i) { var on = (f.hwb | 0) & (1 << i); h += '<div style="width:118px;padding:6px 4px;text-align:center;border-radius:8px;font-size:11px;font-weight:700;' + (on ? 'border:2px solid #ffb84a;background:radial-gradient(circle,rgba(255,140,40,.35),rgba(60,10,10,.6));color:#ffe8b0;box-shadow:0 0 14px rgba(255,140,40,.7)' : 'border:2px dashed rgba(244,240,230,.45);color:#cfc6e6') + '">' + t[1] + ' ' + (on ? t[2] + '<br>75% 깃듦' : '월드보스 각인<br>비어 있음') + '</div>'; });
+    if (top) return h + '</div>';
     var rows = '';
     L.forEach(function (t, i) { if (((f.hwb | 0) & (1 << i)) || !f.twOwn[t[0]]) return; rows += '<div class="mine-smith-row"><span class="nm">🔥 ' + t[2] + '<small>' + t[3] + ' -> 75%로 · ' + t[1] + ' 각인 칸</small></span><button type="button" ' + (f.has ? '' : 'data-lack="1" ') + 'onclick="TowerMine.hwb(' + hp.p + ',' + i + ')">끼우기</button></div>'; });
     if (rows || f.hwb) h += '<div class="mine-smith-say">🔥 <b>진 월드보스 장비</b> <small>-- 끼우면 그 고유 효과가 <b>75%</b>로 깃들어요' + (f.has ? '' : ' (조화의 ' + hp.nm + '이(가) 먼저 있어야 해요)') + '</small></div>' + rows;
