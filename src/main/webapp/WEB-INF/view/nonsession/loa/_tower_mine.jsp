@@ -42,6 +42,7 @@ var TowerMine = (function () {
   // [2026-12-10] 진 월드보스 장비 조각(106~111, 각성 거룡) -- 불빛 색
   ORE_NAME[106] = '진 거룡의 이빨 파편'; ORE_COL[106] = ['#c84a1a', '#ffe08a']; ORE_NAME[107] = '진 거룡의 피부 갑옷 파편'; ORE_COL[107] = ['#8a1a14', '#ff9a5a']; ORE_NAME[108] = '진 베히모스의 전율 파편'; ORE_COL[108] = ['#d8641a', '#bfe8ff'];
   ORE_NAME[109] = '진 베히모스의 진주 파편'; ORE_COL[109] = ['#e0a070', '#ffffff']; ORE_NAME[110] = '진 베히모스의 수정 파편'; ORE_COL[110] = ['#e86a2a', '#e8fbff']; ORE_NAME[111] = '진 베히모스의 비늘 갑옷 파편'; ORE_COL[111] = ['#a8320e', '#ffc08a'];
+  ORE_NAME[113] = '진 어둠의 장비 파편'; ORE_COL[113] = ['#3a1a5a', '#e0b0ff']; ORE_NAME[114] = '진 얼음의 장비 파편'; ORE_COL[114] = ['#2a8ad8', '#f0fcff']; ORE_NAME[115] = '진 불의 장비 파편'; ORE_COL[115] = ['#b8200a', '#ffe08a']; // [2026-12-11] 진 속성 장비 파편
   ORE_NAME[89] = '진 어둠의 심장'; ORE_COL[89] = ['#2a0a3a', '#e0b0ff']; RARE_GEM[89] = 1; ORE_NAME[90] = '진 얼음의 심장'; ORE_COL[90] = ['#2a8ad8', '#f0fcff']; RARE_GEM[90] = 1; ORE_NAME[91] = '진 화산의 심장'; ORE_COL[91] = ['#b8200a', '#ffe08a']; RARE_GEM[91] = 1; ORE_NAME[92] = '하늘고래의 비늘 조각'; ORE_COL[92] = ['#3a7ac8', '#d8f4ff']; RARE_GEM[92] = 1; /* [2026-12-07] */ ORE_NAME[93] = '여의주 조각'; ORE_COL[93] = ['#e8d8a0', '#fffbe8']; RARE_GEM[93] = 1; /* [2026-12-07] 이무기 */ ORE_NAME[94] = '고대 유물'; ORE_COL[94] = ['#c8a070', '#8ae8e0']; RARE_GEM[94] = 1; /* [2026-12-07] 사막 유적 */ // [2026-12-06] 각성 보스(쓰임새는 아직)
   ORE_NAME[88] = '초신성 조각'; ORE_COL[88] = ['#8a5aff', '#fff0ff']; RARE_GEM[88] = 1; // [2026-12-01] 신규 보스(몰락한 용병왕 · 호수 대왕 메기) 보상 -- 용병 장비 칸 +강화
   ORE_NAME[87] = '진짜다람쥐메달'; ORE_COL[87] = ['#e8a838', '#fff7c8']; RARE_GEM[87] = 1; // [2026-11-30] 최강다람쥐 보상 / 다람쥐메달 진품감정 -- 미스릴 광산 입장료
@@ -9837,7 +9838,7 @@ var TowerMine = (function () {
     ['🎫 보스 기타', [31, 72, 79, 73, 74, 32, 86]], // 한 번 쓰는 증표 · 인장 · 비급서 · 다람쥐메달 (+ 신궁 열쇠 · 1인용 배)
     ['⛵ 선박', [83, 96, 97, 98]],
     ['🗿 유물', [94, 84, 112]], // 고대 유물 · 태초의 보석 I · II
-    ['🧩 장비 파편', [108, 109, 110, 111, 106, 107, 102, 103, 104, 105, 100, 101, 63, 69, 62, 68, 61, 67, 60, 66]] // 강한 장비부터 (+ 용병 장비 파편)
+    ['🧩 장비 파편', [113, 114, 115, 108, 109, 110, 111, 106, 107, 102, 103, 104, 105, 100, 101, 63, 69, 62, 68, 61, 67, 60, 66]] // 강한 장비부터 (+ 용병 장비 파편)
   ];
   // [2026-12-11] 인벤토리 아이템 설명 카드(시안 승인) -- 광석 · 재료 칸을 누르면. [기울임 한 줄, 쓰는 곳, 얻는 곳]. 장비 파편은 서버(card:등급)가 지금 내 장비 기준 줄을 덧붙인다.
   var ITEM_CARD = {
@@ -9932,6 +9933,9 @@ var TowerMine = (function () {
     109: ['각성한 베히모스의 진주 조각. 바다 냄새가 진해요.', '진 베히모스의 진주목걸이 만들기(공방장, 50개)', '각성한 베히모스'],
     110: ['각성한 베히모스의 수정 조각. 속에 번개가 갇혀 있어요.', '진 베히모스의 수정구슬 만들기(공방장, 50개)', '각성한 베히모스'],
     111: ['하늘을 덮던 각성 베히모스의 비늘. 빛에 비추면 바다색이 일렁여요.', '진 베히모스의 비늘 갑옷 만들기(공방장, 50개)', '각성한 베히모스'],
+    113: ['각성한 대주교가 흘린 어둠의 장비 조각. 만지면 그림자가 손을 감아요.', '진 어둠 장비 만들기(왕도 공방장, 30개 = 없는 부위 하나)', '각성한 타락한 대주교(처치마다 1개)'],
+    114: ['각성한 얼음 여왕의 장비 조각. 입김을 불면 서리가 피어요.', '진 얼음 장비 만들기(왕도 공방장, 30개 = 없는 부위 하나)', '각성한 얼음 여왕(처치마다 1개)'],
+    115: ['각성한 용암 거신의 장비 조각. 아직도 불씨가 남아 있어요.', '진 불 장비 만들기(왕도 공방장, 30개 = 없는 부위 하나)', '각성한 용암 거신(처치마다 1개)'],
     112: ['같은 빛을 한 번 더 녹여 낸 두 번째 보석. 필살기들이 서로 손을 잡아요.', '가지고만 있으면 필살기를 쓸 때 배운 필살기 3종이 함께 터져요', '태초의 보석 세공사 · 고대 유물 감정']
   };
   (function () { // 세공된 보석(45~53 = 땅 보석 9종, 55~59 = 바다 보석 5종)
@@ -9965,7 +9969,7 @@ var TowerMine = (function () {
     var place = function () { var hh2 = d.offsetHeight, top = cr.top - hh2 - 6; up = top >= 6; if (!up) top = Math.min(cr.bottom + 6, (window.innerHeight || 640) - hh2 - 6); d.style.top = Math.max(6, top) + 'px'; };
     d.style.left = Math.max(6, Math.min(VW - w - 6, cr.left + cr.width / 2 - w / 2)) + 'px'; place();
     invCardT = setTimeout(invCardClose, 5000);
-    if (!x && ((g >= 60 && g <= 63) || (g >= 66 && g <= 69) || (g >= 100 && g <= 111))) { // 장비 파편 -- 지금 내 장비 기준
+    if (!x && ((g >= 60 && g <= 63) || (g >= 66 && g <= 69) || (g >= 100 && g <= 111) || (g >= 113 && g <= 115))) { // 장비 파편 -- 지금 내 장비 기준
       api('/api/tower-mine-archi?action=card:' + g).then(function (r) {
         if (invCardEl !== d || !r || !r.dyn || !r.dyn.length) return;
         var dy = d.querySelector('.dyn'), bad = false;
@@ -10141,7 +10145,16 @@ var TowerMine = (function () {
     if (!d) return h + '<div class="mine-smith-say">조각을 살펴보는 중...</div>';
     var ex = wbCraftEx || 2, wbCraftTwHead = 0;
     h += '<div class="mine-smith-say">거룡 · 베히모스를 함께 쓰러뜨리면 부위별 조각이 0~5개씩 나와요. <b>' + need + '개</b>를 모으면 그 장비를 만들어 줘요.<br><small>남는 조각은 <b>' + ex + '개 = 월드보스 장비 조각(재련) 1개</b>로 녹여 줘요(왕도 무기 강화사에서 재련). 가진 재련 조각 ' + fmtN(wbCraftSh | 0) + '개</small></div>';
+    var wbCraftTsHead = 0;
     d.forEach(function (w) {
+      if (w.ts) { // [2026-12-11] 진 속성 장비 파편
+        if (!wbCraftTsHead) { wbCraftTsHead = 1; h += '<div class="mine-smith-say" style="margin-top:8px">⚜️ <b>진 속성 장비</b> <small>-- 각성 보스를 쓰러뜨릴 때마다 그 속성 파편이 1개씩 나와요. <b>' + w.need + '개</b>를 모으면 그 속성 진 장비(검 · 갑주 · 장갑 · 반지) 중 아직 없는 부위 하나를 무작위로 만들어 줘요.</small></div>'; }
+        var tok = (w.have | 0) >= w.need;
+        h += '<div class="mine-smith-row"><img src="' + oreIcon(w.grade) + '" alt="" style="width:28px;height:28px;image-rendering:pixelated;margin-right:6px">'
+          + '<span class="nm">' + escAttr(w.gear) + ' <small style="color:#9fe0ff">(' + (w.got | 0) + ' / ' + (w.parts | 0) + '부위)</small><small>' + escAttr(w.piece) + ' ' + fmtN(w.have | 0) + ' / ' + w.need + '</small></span>'
+          + (w.owned ? '<button type="button" disabled>다 가지고 있어요</button>' : '<button type="button" ' + (tok ? '' : 'data-lack="1" ') + 'onclick="TowerMine.wbCraft(\'wbcraft:' + w.i + '\')">만들기</button>') + '</div>';
+        return;
+      }
       if (w.tw && !wbCraftTwHead) { wbCraftTwHead = 1; h += '<div class="mine-smith-say" style="margin-top:8px">🔥 <b>진 월드보스 장비</b> <small>-- 각성한 거룡의 진 조각 ' + need + '개로 만들어요. 옵션은 원래 장비와 같고 재련은 없어요. 엘프 장로가 조화의 장비에 75%로 각인해 줘요(목걸이 빼고).</small></div>'; }
       var ok = (w.have | 0) >= need;
       h += '<div class="mine-smith-row"><img src="' + oreIcon(w.grade) + '" alt="" style="width:28px;height:28px;image-rendering:pixelated;margin-right:6px">'

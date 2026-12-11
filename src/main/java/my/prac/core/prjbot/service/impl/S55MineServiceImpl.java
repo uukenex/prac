@@ -570,6 +570,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         sc = java.util.stream.Stream.concat(java.util.Arrays.stream(sc), java.util.stream.Stream.of(S5MineMap.GALAXY_CODE, S5MineMap.TOWER_TOKEN_CODE, S5MineMap.DUSK_SEAL_CODE, S5MineMap.DAWN_SEAL_CODE, S5MineMap.DEMON_ORE_CODE, S5MineMap.DOOM_SHARD_CODE, S5MineMap.LIGHT_HEART_CODE, S5MineMap.DARK_HEART_CODE, S5MineMap.JUDGE_TOKEN_CODE, S5MineMap.MANA_STONE_CODE, S5MineMap.WATER_HEART_CODE, S5MineMap.WP_KIT_CODE, S5MineMap.WOOD_CODE, S5MineMap.PRIMAL_GEM_CODE, S5MineMap.SUN_STONE_CODE, S5MineMap.SQ_MEDAL_CODE, S5MineMap.SQ_MEDAL_R_CODE, S5MineMap.SUPERNOVA_CODE, S5MineMap.BH_SCALE_CODE /* [2026-12-07] */, S5MineMap.PEARL_SHARD_CODE /* [2026-12-07] 여의주 조각 */, S5MineMap.RELIC_CODE /* [2026-12-07] 고대 유물 */, S5MineMap.PIRATE_COIN_CODE /* [2026-12-08] 해적의 금화 */, S5MineMap.SHIP_PART_CODE, S5MineMap.SHIP_SCOPE_CODE, S5MineMap.SHIP_PLANK_CODE /* [2026-12-08] 화포선 강화 재료 */, S5MineMap.TRUE_DARK_HEART_CODE, S5MineMap.TRUE_ICE_HEART_CODE, S5MineMap.TRUE_VOLCANO_HEART_CODE)).toArray(String[]::new); /* [2026-12-06] 진 심장 */ /* [2026-12-01] 초신성 조각 */ // [2026-11-23] 햇빛석 // [2026-11-18] 어둠의 심장, 심판의 증표 // [2026-11-06] 은하수 조각, [2026-11-15] 탑의 증표, [2026-11-17] 인장 둘 / 악마의 광석 조각 / 종말의 파편
         sc = java.util.stream.Stream.concat(java.util.Arrays.stream(sc), java.util.Arrays.stream(S5MineMap.WB_PIECE_CODES)).toArray(String[]::new); // [2026-12-10] 월드보스 장비 조각(부위별)
         sc = java.util.stream.Stream.concat(java.util.Arrays.stream(sc), java.util.Arrays.stream(S5MineMap.TWB_PIECE_CODES)).toArray(String[]::new); // [2026-12-10] 진 월드보스 장비 조각
+        sc = java.util.stream.Stream.concat(java.util.Arrays.stream(sc), java.util.Arrays.stream(S5MineMap.TS_PIECE_CODES)).toArray(String[]::new); // [2026-12-11] 진 속성 장비 파편
         { // [2026-10-28] 괴 / 세공된 보석
             List<String> scl = new ArrayList<>(java.util.Arrays.asList(sc));
             scl.addAll(java.util.Arrays.asList(S5MineMap.BAR_CODES));
@@ -3832,6 +3833,23 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         if (write) {
             int i; try { i = Integer.parseInt(action.substring("wbcraft:".length())); } catch (Exception e) { i = -1; }
+            if (i >= 100 && i < 100 + S5MineMap.TS_PIECE_CODES.length) { // [2026-12-11] 진 속성 장비 파편 30개 -> 그 속성 진 장비 중 없는 부위 하나(무작위)
+                int k = i - 100, e = S5MineMap.TS_PIECE_EL[k];
+                List<Integer> miss = mineTsMissing(mineItems(userName), e);
+                if (miss.isEmpty()) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: 진 " + S5MineMobs.ELEM_NAMES[e] + " 장비는 이미 다 가지고 있구먼."));
+                String[][] tc = { { S5MineMap.TS_PIECE_CODES[k], String.valueOf(MINE_TS_PIECE_NEED) } };
+                if (!mineCostOk(tc, mineOreHave(userName))) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: 파편이 모자라네. (" + mineCostText(tc) + " 필요" + mineLackText(tc, userName) + ")"));
+                int p = miss.get(RND.nextInt(miss.size()));
+                mineTakeCost(userName, tc, 1);
+                if (!mineTsGive(userName, p, e)) { dao.addUserOre(userName, S5MineMap.TS_PIECE_CODES[k], MINE_TS_PIECE_NEED); return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: 다시 한 번 말해 주게.")); }
+                String nm = mineTsName(p, e);
+                HashMap<String, Object> tout = mineGearResult(userName, true, "🔨 공방장: 자, " + nm + "일세! (인벤토리 장비 칸에서 장착)");
+                MINE_ANGEL.put(userName, new Object[] { p, e, nm, System.currentTimeMillis() }); // 천사 강림도
+                S5MineSessionLog.gear(userName, "공방장", nm, "⚜️ " + nm + " -- 진 속성 장비 파편 " + MINE_TS_PIECE_NEED + "개");
+                mineGossipAdd(mineNick(userName) + " 님이 공방장에게서 " + nm + "을(를) 받아 갔대요!");
+                if (!isMineAdmin(userName)) try { my.prac.core.util.S55AdminPush.notify("🔨 진 속성 장비 제작", mineNick(userName) + " -- " + nm); } catch (Exception ignore) { }
+                return mineWbCraftInfo(userName, tout);
+            }
             if (i >= MINE_WB_PIECE_GEAR.length && i < MINE_WB_PIECE_GEAR.length + MINE_TWB_CODES.length) { // [2026-12-10] 진 월드보스 장비 -- 진 조각 50개, 이미 있으면 못 만든다(재련 없음)
                 int t = i - MINE_WB_PIECE_GEAR.length;
                 if (t >= MINE_TWB_OPEN && !isMineAdmin(userName)) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: 그건 아직 만들 수 없구먼.")); // [2026-12-10] 출시 전
@@ -3869,6 +3887,14 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             HashMap<String, Object> m = new HashMap<>();
             m.put("i", MINE_WB_PIECE_GEAR.length + t); m.put("piece", S5MineMap.TWB_PIECE_NAMES[t]); m.put("grade", S5MineMap.TWB_PIECE_GRADE_BASE + t); m.put("tw", true);
             m.put("gear", MINE_TWB_NAMES[t]); m.put("have", have.getOrDefault(S5MineMap.TWB_PIECE_CODES[t], 0)); m.put("owned", mineTwbHas(it, MINE_TWB_CODES[t]));
+            l.add(m);
+        }
+        for (int k = 0; k < S5MineMap.TS_PIECE_CODES.length; k++) { // [2026-12-11] 진 속성 장비 파편(번호 100 + k) -- 30개 = 그 속성 진 장비 중 없는 부위 하나
+            int e = S5MineMap.TS_PIECE_EL[k];
+            HashMap<String, Object> m = new HashMap<>();
+            m.put("i", 100 + k); m.put("piece", S5MineMap.TS_PIECE_NAMES[k]); m.put("grade", S5MineMap.TS_PIECE_GRADE_BASE + k); m.put("ts", true); m.put("need", MINE_TS_PIECE_NEED);
+            int miss = mineTsMissing(it, e).size();
+            m.put("gear", "진 " + S5MineMobs.ELEM_NAMES[e] + " 장비 (없는 부위 하나)"); m.put("have", have.getOrDefault(S5MineMap.TS_PIECE_CODES[k], 0)); m.put("owned", miss == 0); m.put("got", MINE_TS_PARTS.length - miss); m.put("parts", MINE_TS_PARTS.length);
             l.add(m);
         }
         out.put("wbcraft", l); out.put("need", MINE_WB_PIECE_NEED); out.put("ex", MINE_WB_PIECE_EX); out.put("wbsh", it.getOrDefault(MINE_ITEM_WBSH, 0)); // [2026-12-10] 재련 조각으로 바꾸기
@@ -4872,6 +4898,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         dao.addUserOre(userName, code, 1);
         drops.add(mineDrop(grade, name, 1));
         msg.append(" · 💠 ").append(name).append(" 1개!!!");
+        { int pk = type == S5MineMobs.RAID_BOSS_TYPE ? 0 : type == S5MineMobs.ICE_BOSS_TYPE ? 1 : 2; // [2026-12-11] "진 보스 처치 시 진 속성 장비 파편 1개"
+          dao.addUserOre(userName, S5MineMap.TS_PIECE_CODES[pk], 1); drops.add(mineDrop(S5MineMap.TS_PIECE_GRADE_BASE + pk, S5MineMap.TS_PIECE_NAMES[pk], 1));
+          msg.append(" · 🧩 ").append(S5MineMap.TS_PIECE_NAMES[pk]).append(" 1개 (").append(MINE_TS_PIECE_NEED).append("개 모으면 왕도 공방장이 진 장비를)"); }
         mineTsDrop(userName, type == S5MineMobs.RAID_BOSS_TYPE ? S5MineMobs.EL_DARK : type == S5MineMobs.ICE_BOSS_TYPE ? S5MineMobs.EL_ICE : S5MineMobs.EL_FIRE, drops, msg); // [2026-12-06] 진 속성 장비 세트
     }
     // ---- [2026-11-17] 로드맵 -- 인장(들판 처치), 방어선 통행(LL_PASS = 두 인장을 맞댐), 마계 입구(무작위 이동 / MINE_CHAOS_PCT% 혼돈스러운 마계), 혼돈 1인 전투 ----
@@ -12104,6 +12133,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             else add.accept(MINE_TWB_NAMES[t] + " 만들기 <b>" + nf.format(n) + " / " + MINE_WB_PIECE_NEED + "</b>개" + (n < MINE_WB_PIECE_NEED ? " · " + (MINE_WB_PIECE_NEED - n) + "개 더" : ""), n >= MINE_WB_PIECE_NEED);
             return out;
         }
+        if (g >= S5MineMap.TS_PIECE_GRADE_BASE && g < S5MineMap.TS_PIECE_GRADE_BASE + S5MineMap.TS_PIECE_CODES.length) { // [2026-12-11] 진 속성 장비 파편
+            int k = g - S5MineMap.TS_PIECE_GRADE_BASE, e = S5MineMap.TS_PIECE_EL[k], n = have.getOrDefault(S5MineMap.TS_PIECE_CODES[k], 0), miss = mineTsMissing(it, e).size();
+            if (miss == 0) add.accept("진 " + S5MineMobs.ELEM_NAMES[e] + " 장비 4부위를 모두 가지고 있어요", null);
+            else add.accept("진 " + S5MineMobs.ELEM_NAMES[e] + " 장비 " + (MINE_TS_PARTS.length - miss) + " / " + MINE_TS_PARTS.length + "부위 · 만들기 <b>" + nf.format(n) + " / " + MINE_TS_PIECE_NEED + "</b>개" + (n < MINE_TS_PIECE_NEED ? " · " + (MINE_TS_PIECE_NEED - n) + "개 더" : ""), n >= MINE_TS_PIECE_NEED);
+            return out;
+        }
         boolean wpn = g >= 60 && g < 60 + S5MineMap.WEAPON_SHARD_CODES.length, arm = g >= S5MineMap.ARMOR_SHARD_GRADE && g < S5MineMap.ARMOR_SHARD_GRADE + S5MineMap.ARMOR_SHARD_CODES.length;
         if (!wpn && !arm) return out;
         String sc = wpn ? S5MineMap.WEAPON_SHARD_CODES[g - 60] : S5MineMap.ARMOR_SHARD_CODES[g - S5MineMap.ARMOR_SHARD_GRADE];
@@ -12145,6 +12180,28 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return g;
     }
     static boolean mineGradeFixed(String code) { return mineGradeShow(code, -9) != -9; }
+    static final int MINE_TS_PIECE_NEED = 30; // [2026-12-11] 사용자 선택
+    /** [2026-12-11] 그 속성 진 장비 중 아직 없는 부위(MINE_TS_PARTS 순서, 없으면 빈 목록). */
+    static List<Integer> mineTsMissing(Map<String, Integer> it, int e) {
+        List<Integer> l = new ArrayList<>();
+        for (int p : MINE_TS_PARTS) { String c = mineTsCode(p, e); MineWeapon w = p == 0 ? mineWeaponOf(c) : p == 1 ? mineArmorOf(c) : null; boolean has = w != null ? (mineWeaponMask(it, w) & (1 << 7)) != 0 : it.getOrDefault(c, 0) > 0; if (!has) l.add(p); }
+        return l;
+    }
+    /** 진 장비 한 부위 넣기(이미 있으면 false, 아무것도 안 함). */
+    boolean mineTsGive(String userName, int p, int e) {
+        String code = mineTsCode(p, e);
+        Map<String, Integer> it = mineItems(userName);
+        MineWeapon w = p == 0 ? mineWeaponOf(code) : p == 1 ? mineArmorOf(code) : null;
+        if (w != null) {
+            int mask = mineWeaponMask(it, w);
+            if ((mask & (1 << 7)) != 0) return false;
+            dao.upsertMineItem(userName, w.code + "_M", mask | (1 << 7)); if (mineWeaponGrade(it, w) < 0) dao.upsertMineItem(userName, w.code, 8);
+            return true;
+        }
+        if (it.getOrDefault(code, 0) > 0) return false;
+        dao.upsertMineItem(userName, code, 1);
+        return true;
+    }
     /** 각성 보스 처치 -- MINE_TS_DROP_PCT%(3%)로 그 속성 진 장비 한 부위. 이미 가진 부위면 없음([2026-12-07] 진 심장 2개 안 나오게). */
     void mineTsDrop(String userName, int e, List<HashMap<String, Object>> drops, StringBuilder msg) {
         if (RND.nextInt(100) >= MINE_TS_DROP_PCT) return; // [2026-12-07] 관리자 x10 뺌(시험 때 여러 개 나와 보였다)
@@ -16518,6 +16575,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (S5MineMap.PEARL_SHARD_CODE.equals(code)) return S5MineMap.PEARL_SHARD_GRADE; // [2026-12-07] 여의주 조각
         if (S5MineMap.PIRATE_COIN_CODE.equals(code)) return S5MineMap.PIRATE_COIN_GRADE; // [2026-12-08] 해적의 금화
         for (int wi = 0; wi < S5MineMap.WB_PIECE_CODES.length; wi++) if (S5MineMap.WB_PIECE_CODES[wi].equals(code)) return S5MineMap.WB_PIECE_GRADE_BASE + wi; // [2026-12-10] 월드보스 장비 조각
+        for (int wi = 0; wi < S5MineMap.TS_PIECE_CODES.length; wi++) if (S5MineMap.TS_PIECE_CODES[wi].equals(code)) return S5MineMap.TS_PIECE_GRADE_BASE + wi; // [2026-12-11] 진 속성 장비 파편
         for (int wi = 0; wi < S5MineMap.TWB_PIECE_CODES.length; wi++) if (S5MineMap.TWB_PIECE_CODES[wi].equals(code)) return S5MineMap.TWB_PIECE_GRADE_BASE + wi; // [2026-12-10] 진 월드보스 장비 조각
         if (S5MineMap.SHIP_PART_CODE.equals(code)) return S5MineMap.SHIP_PART_GRADE; // [2026-12-08] 해적의 화약
         if (S5MineMap.SHIP_SCOPE_CODE.equals(code)) return S5MineMap.SHIP_SCOPE_GRADE; // [2026-12-08] 망원 조준경
@@ -16571,6 +16629,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (g == S5MineMap.PIRATE_COIN_GRADE) return S5MineMap.PIRATE_COIN_NAME; // [2026-12-08]
         if (g >= S5MineMap.WB_PIECE_GRADE_BASE && g < S5MineMap.WB_PIECE_GRADE_BASE + S5MineMap.WB_PIECE_NAMES.length) return S5MineMap.WB_PIECE_NAMES[g - S5MineMap.WB_PIECE_GRADE_BASE]; // [2026-12-10]
         if (g >= S5MineMap.TWB_PIECE_GRADE_BASE && g < S5MineMap.TWB_PIECE_GRADE_BASE + S5MineMap.TWB_PIECE_NAMES.length) return S5MineMap.TWB_PIECE_NAMES[g - S5MineMap.TWB_PIECE_GRADE_BASE];
+        if (g >= S5MineMap.TS_PIECE_GRADE_BASE && g < S5MineMap.TS_PIECE_GRADE_BASE + S5MineMap.TS_PIECE_NAMES.length) return S5MineMap.TS_PIECE_NAMES[g - S5MineMap.TS_PIECE_GRADE_BASE]; // [2026-12-11]
         if (g == S5MineMap.SHIP_PART_GRADE) return S5MineMap.SHIP_PART_NAME; // [2026-12-08]
         if (g == S5MineMap.SHIP_SCOPE_GRADE) return S5MineMap.SHIP_SCOPE_NAME;
         if (g == S5MineMap.SHIP_PLANK_GRADE) return S5MineMap.SHIP_PLANK_NAME;

@@ -150,6 +150,11 @@ public final class S5MineMap {
     public static final String[] TWB_PIECE_CODES = { "TWPC_TOOTH", "TWPC_SKIN", "TWPC_TREMOR", "TWPC_PEARL", "TWPC_ORB", "TWPC_BHARMOR" };
     public static final String[] TWB_PIECE_NAMES = { "진 거룡의 이빨 파편", "진 거룡의 피부 갑옷 파편", "진 베히모스의 전율 파편", "진 베히모스의 진주 파편", "진 베히모스의 수정 파편", "진 베히모스의 비늘 갑옷 파편" };
     public static final int TWB_PIECE_GRADE_BASE = 106; // 106~111
+    /** [2026-12-11] 진 속성 장비 파편(113~115) -- "진 보스 처치 시 파편 1개", 사용자 선택: 속성별 3종 · 30개 = 그 속성 진 장비 중 없는 부위 하나(공방장). 순서 = 어둠 · 얼음 · 불. */
+    public static final String[] TS_PIECE_CODES = { "TSPC_DARK", "TSPC_ICE", "TSPC_FIRE" };
+    public static final String[] TS_PIECE_NAMES = { "진 어둠의 장비 파편", "진 얼음의 장비 파편", "진 불의 장비 파편" };
+    public static final int[] TS_PIECE_EL = { 7, 4, 6 }; // S5MineMobs.EL_DARK / EL_ICE / EL_FIRE
+    public static final int TS_PIECE_GRADE_BASE = 113; // 113~115
     /** [2026-12-08] 선박 부품(등급 값 96) -- 바다 몬스터가 20%로 떨어뜨린다, 윤슬항 조선공 화포선 강화 재료. */
     public static final String SHIP_PART_CODE = "SHIP_POWDER", SHIP_PART_NAME = "해적의 화약";
     public static final int SHIP_PART_GRADE = 96;
