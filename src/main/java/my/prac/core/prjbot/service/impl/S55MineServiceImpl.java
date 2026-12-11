@@ -2133,20 +2133,17 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if ("primalInfo".equals(action) || "primalMake".equals(action) || "primalUse".equals(action) || "primalMake2".equals(action)) { // [2026-11-20] 최후의 방어선 태초의 보석 세공사
             boolean wide = items.getOrDefault(MINE_ITEM_AURA_WIDE, 0) > 0;
             int gem = mineOreHave(userName).getOrDefault(S5MineMap.PRIMAL_GEM_CODE, 0);
-            boolean gem2 = items.getOrDefault(MINE_ITEM_PRIMAL2, 0) > 0;
+            boolean gem2 = minePrimal2(userName, items); if (gem2) gem = mineOreHave(userName).getOrDefault(S5MineMap.PRIMAL_GEM_CODE, 0); // [2026-12-11] 옮긴 뒤 다시
             if ((gem > 0 || gem2) && !wide) { dao.upsertMineItem(userName, MINE_ITEM_AURA_WIDE, 1); items.put(MINE_ITEM_AURA_WIDE, 1); MINE_AURA_WIDE_U.put(userName, true); wide = true; } // [2026-12-06] "소모하지 않고 소지만 하면" -- 가진 사람은 바로 3줄
             if ("primalMake2".equals(action)) { // [2026-12-06] 태초의 보석 II -- 태초의 보석(가진 것 또는 예전에 검에 깃들인 것) + 같은 재료 한 번 더
                 if (!mineAtNpc(row, "primalsmith")) { out.put("message", "태초의 보석 세공사에게서만 만들 수 있어요."); return out; }
                 if (gem2) out.put("message", "💎 이미 " + MINE_PRIMAL2_NAME + "을(를) 가지고 있군.");
-                else if (!wide && gem < 1) out.put("message", "💎 먼저 " + S5MineMap.PRIMAL_GEM_NAME + "이(가) 있어야 하네.");
                 else {
                     String[][] pc = minePrimalCost();
                     if (!mineCostOk(pc, mineOreHave(userName))) { out.put("message", "💎 재료가 모자라요." + mineLackText(pc, userName)); }
                     else {
                         mineTakeCost(userName, pc, 1);
-                        if (gem > 0 && dao.takeUserOre(userName, S5MineMap.PRIMAL_GEM_CODE, 1) > 0) gem--;
-                        dao.upsertMineItem(userName, MINE_ITEM_PRIMAL2, 1); items.put(MINE_ITEM_PRIMAL2, 1); gem2 = true;
-                        dao.upsertMineItem(userName, MINE_ITEM_AURA_WIDE, 1); items.put(MINE_ITEM_AURA_WIDE, 1); MINE_AURA_WIDE_U.put(userName, true); wide = true;
+                        dao.addUserOre(userName, S5MineMap.PRIMAL_GEM2_CODE, 1); gem2 = true; // [2026-12-11] 인벤토리로(태초의 보석 I은 그대로 -- 따로)
                         out.put("ok", true); out.put("ult", mineUltInfo(userName, items));
                         out.put("message", "💎 태초의 빛이 한 겹 더... " + MINE_PRIMAL2_NAME + "이(가) 태어났어요! 이제 필살기를 쓰면 배운 필살기가 모두 함께 터져요.");
                         mineGossipAdd(mineNick(userName) + " 님이 " + MINE_PRIMAL2_NAME + "을(를) 만들었대요!");
@@ -9997,7 +9994,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_RUIN_DIG_AT = new java.util.concurrent.ConcurrentHashMap<>();
     // [2026-12-09] 유물 감정 확률(100만 분율) -- 태초의 보석 1(0.0001%) · 좋은 장비 10(0.001%) · 보통 장비 2만(2%) · 금괴/보석/물고기/나무 80만(80%) · 나머지 기타 목록
     // [2026-12-09] 같은 날 "기타 1%, 보통 장비 17%" -- 금괴/보석/물고기/나무는 나머지(약 82%)
-    static final int MINE_RELIC_PRIMAL_P1M = 1, MINE_RELIC_TOPGEAR_P1M = 10, MINE_RELIC_GEAR_P1M = 170_000, MINE_RELIC_OTHER_P1M = 10_000;
+    static final int MINE_RELIC_PRIMAL_P1M = 2 /* [2026-12-11] 태초의 보석 I · II 따로 0.0001%씩 */, MINE_RELIC_TOPGEAR_P1M = 10, MINE_RELIC_GEAR_P1M = 170_000, MINE_RELIC_OTHER_P1M = 10_000;
     // [2026-12-09] 보통 장비 17% 안(10만 분율): 진 속성 1(0.001%) · 베히모스 100(0.1%) · 신화 1,000(1%) · 나머지는 일반~고대(천분율 MINE_RELIC_GRADE_W)
     static final int MINE_RELIC_TS_P100K = 1, MINE_RELIC_BH_P100K = 100, MINE_RELIC_MYTH_P100K = 1_000;
     static final int MINE_RELIC_TWB_P100K = 1; // [2026-12-10] "유물 상자에서는 나올 수도 있어 -- 신규 진 장비들도" -- 진 월드보스 장비 6종 중 하나(진 속성 장비와 같은 0.001%, 신화 고정 · 이미 있으면 그 부위 진 조각)
@@ -10171,9 +10168,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             String code = null, name = ""; int qty = 1;
             boolean jack = false, gearHit = false;
             if (roll < MINE_RELIC_PRIMAL_P1M) {
-                Map<String, Integer> gi = mineItems(userName);
-                if (gi.getOrDefault(MINE_ITEM_PRIMAL2, 0) < 1 && RND.nextBoolean()) { dao.upsertMineItem(userName, MINE_ITEM_PRIMAL2, 1); dao.upsertMineItem(userName, MINE_ITEM_AURA_WIDE, 1); MINE_AURA_WIDE_U.put(userName, true); name = MINE_PRIMAL2_NAME; } // [2026-12-11] II는 I 효과(검기 3칸)도 함께
-                else { code = S5MineMap.PRIMAL_GEM_CODE; dao.addUserOre(userName, code, 1); name = S5MineMap.PRIMAL_GEM_NAME; }
+                if (roll == 0) { code = S5MineMap.PRIMAL_GEM_CODE; name = S5MineMap.PRIMAL_GEM_NAME; } else { code = S5MineMap.PRIMAL_GEM2_CODE; name = S5MineMap.PRIMAL_GEM2_NAME; } // [2026-12-11] I · II 따로(인벤토리)
+                dao.addUserOre(userName, code, 1); MINE_AURA_WIDE_U.remove(userName);
                 jack = true;
             } else if (roll < MINE_RELIC_PRIMAL_P1M + MINE_RELIC_TOPGEAR_P1M + MINE_RELIC_GEAR_P1M) {
                 Map<String, Integer> gi = mineItems(userName);
@@ -12490,6 +12486,21 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final String MINE_ITEM_AURA_WIDE = "AURA_WIDE";
     // [2026-12-06] 태초의 보석 II -- 가지면 필살기를 쓸 때 배운 필살기(일섬참 -> 각성 -> 만검진, 만검진은 일섬참으로 옮긴 자리) 모두를 함께. 아이템 PRIMAL2 = 1.
     static final String MINE_ITEM_PRIMAL2 = "PRIMAL2", MINE_PRIMAL2_NAME = "태초의 보석 II";
+    // [2026-12-11] "태초의 보석 II는 필살기 3종만 합치는 보석, II가 있으면 I도 인벤토리로, NPC로 만들면 인벤토리로, I · II 따로 유물에서" --
+    //  II = 인벤토리 아이템 PRIMAL_GEM2(검기 폭은 주지 않는다 -- 그건 I). 예전 표시(광산 아이템 PRIMAL2 = 1)는 처음 볼 때 옮긴다: II 1개 + (I이 없으면) I 1개, 표시는 0.
+    boolean minePrimal2(String userName, Map<String, Integer> items) {
+        if (items != null && items.getOrDefault(MINE_ITEM_PRIMAL2, 0) > 0) {
+            try {
+                dao.upsertMineItem(userName, MINE_ITEM_PRIMAL2, 0); items.put(MINE_ITEM_PRIMAL2, 0);
+                Map<String, Integer> have = mineOreHave(userName);
+                if (have.getOrDefault(S5MineMap.PRIMAL_GEM2_CODE, 0) < 1) dao.addUserOre(userName, S5MineMap.PRIMAL_GEM2_CODE, 1);
+                if (have.getOrDefault(S5MineMap.PRIMAL_GEM_CODE, 0) < 1) dao.addUserOre(userName, S5MineMap.PRIMAL_GEM_CODE, 1);
+                MINE_AURA_WIDE_U.remove(userName);
+            } catch (Exception e) { System.out.println("[광산] 태초의 보석 II 옮기기 실패 " + userName + ": " + e.getMessage()); return true; }
+            return true;
+        }
+        return mineOreHave(userName).getOrDefault(S5MineMap.PRIMAL_GEM2_CODE, 0) > 0;
+    }
     static final long MINE_ULT_COMBO_MS = 4_000L; // 첫 필살기 뒤 이 안에 나머지 필살기(각각 한 번)는 쿨타임 없이
     static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_ULT_COMBO = new java.util.concurrent.ConcurrentHashMap<>(); // 이름 -> {시작 시각, 쓴 필살기 비트}
     static final double MINE_PRIMAL_COST_MUL = 0.7; // [2026-12-06] "태초의 보석 만드는 양 30% 줄여줘"
@@ -12515,7 +12526,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return userName != null && MINE_AURA_WIDE_U.computeIfAbsent(userName, u -> {
             Map<String, Integer> it = mineItems(u);
             if (it.getOrDefault(MINE_ITEM_AURA_WIDE, 0) > 0) return true;
-            if (it.getOrDefault(MINE_ITEM_PRIMAL2, 0) <= 0 && mineOreHave(u).getOrDefault(S5MineMap.PRIMAL_GEM_CODE, 0) <= 0) return false; // [2026-12-11] 유물 감정으로 II만 받은 사람도 3칸
+            if (mineOreHave(u).getOrDefault(S5MineMap.PRIMAL_GEM_CODE, 0) <= 0) return false; /* [2026-12-11] 검기 폭은 태초의 보석 I만(II는 필살기만) */ // [2026-12-11] 유물 감정으로 II만 받은 사람도 3칸
             try { dao.upsertMineItem(u, MINE_ITEM_AURA_WIDE, 1); } catch (Exception ignore) { }
             return true;
         });
@@ -13240,7 +13251,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         m.put("cd", at == null ? 0 : Math.max(0, mineUltGap(items) - (System.currentTimeMillis() - at))); // [2026-11-20] 신속의 장갑
         m.put("gap", mineUltGap(items));
         m.put("gift", items.getOrDefault(MINE_ITEM_ULT_GIFT, 0) > 0 ? 2 : 1); // [2026-11-08] 3환생 특전 -- 1 = 받을 수 있음, 2 = 받음
-        if (items.getOrDefault(MINE_ITEM_PRIMAL2, 0) > 0) m.put("combo", true); // [2026-12-06] 태초의 보석 II -- 화면이 배운 필살기를 차례로 모두 보낸다
+        if (minePrimal2(userName, items)) m.put("combo", true); // [2026-12-06] 태초의 보석 II -- 화면이 배운 필살기를 차례로 모두 보낸다
         return m;
     }
     /** [2026-11-08] 3환생 특전 -- 필살 사범 앞에서 아직 안 배운 필살기 하나를 1레벨로 무료(한 번). */
@@ -13341,7 +13352,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (mineUltLv(items, k) <= 0) { out.put("message", "아직 " + MINE_ULT_NAME[k] + "을(를) 배우지 않았어요. (왕도 필살 사범)"); return out; }
             ulv = mineUltUse(items, k); // [2026-12-11] 스킬 탭에서 고른 레벨
             if (ulv <= 0) { out.put("message", "⚔️ " + MINE_ULT_NAME[k] + "을(를) 꺼 두었어요. 인벤토리 🌀 스킬 탭에서 켜 주세요."); return out; }
-            boolean combo = items.getOrDefault(MINE_ITEM_PRIMAL2, 0) > 0; // [2026-12-06] 태초의 보석 II -- 첫 필살기 뒤 MINE_ULT_COMBO_MS 안의 다른 필살기(각각 한 번)는 쿨타임 없이
+            boolean combo = minePrimal2(userName, items); // [2026-12-06] 태초의 보석 II -- 첫 필살기 뒤 MINE_ULT_COMBO_MS 안의 다른 필살기(각각 한 번)는 쿨타임 없이
             long[] cb = combo ? MINE_ULT_COMBO.get(userName) : null;
             boolean inCombo = cb != null && now - cb[0] < MINE_ULT_COMBO_MS && (cb[1] & (1L << k)) == 0;
             if (inCombo) { cb[1] |= 1L << k; prevAt = null; }
@@ -13385,7 +13396,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (k == 1) out.put("stunMs", MINE_ULT_STUN_MS + MINE_ULT_STUN_LV_MS * (ulv - 1));
         Object um = out.get("ultMobs");
         if (k == 1 && (!(um instanceof List) || ((List<?>) um).isEmpty())) { // 보이는 몬스터가 없다 -- 쿨타임을 돌려준다
-            if (MINE_ULT_COMBO.containsKey(userName) && items.getOrDefault(MINE_ITEM_PRIMAL2, 0) > 0) { /* [2026-12-06] 함께 쓰는 중 -- 나머지 필살기는 그대로 나간다(쿨타임 유지) */ }
+            if (MINE_ULT_COMBO.containsKey(userName) && minePrimal2(userName, items)) { /* [2026-12-06] 함께 쓰는 중 -- 나머지 필살기는 그대로 나간다(쿨타임 유지) */ }
             else if (prevAt == null) MINE_ULT_AT.remove(userName); else MINE_ULT_AT.put(userName, prevAt);
             out.put("message", "화면에 벨 몬스터가 없어요.");
             out.put("ult", mineUltInfo(userName, items));
@@ -16430,6 +16441,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (S5MineMap.WP_KIT_CODE.equals(code)) return S5MineMap.WP_KIT_GRADE;
         if (S5MineMap.WOOD_CODE.equals(code)) return S5MineMap.WOOD_GRADE; // [2026-11-19]
         if (S5MineMap.PRIMAL_GEM_CODE.equals(code)) return S5MineMap.PRIMAL_GEM_GRADE; // [2026-11-20]
+        if (S5MineMap.PRIMAL_GEM2_CODE.equals(code)) return S5MineMap.PRIMAL_GEM2_GRADE; // [2026-12-11]
         if (S5MineMap.SUN_STONE_CODE.equals(code)) return S5MineMap.SUN_STONE_GRADE; // [2026-11-23]
         if (S5MineMap.SQ_MEDAL_CODE.equals(code)) return S5MineMap.SQ_MEDAL_GRADE; // [2026-11-23]
         if (S5MineMap.SQ_MEDAL_R_CODE.equals(code)) return S5MineMap.SQ_MEDAL_R_GRADE; // [2026-11-30]
@@ -16481,6 +16493,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (g == S5MineMap.WP_KIT_GRADE) return S5MineMap.WP_KIT_NAME;
         if (g == S5MineMap.WOOD_GRADE) return S5MineMap.WOOD_NAME;
         if (g == S5MineMap.PRIMAL_GEM_GRADE) return S5MineMap.PRIMAL_GEM_NAME;
+        if (g == S5MineMap.PRIMAL_GEM2_GRADE) return S5MineMap.PRIMAL_GEM2_NAME; // [2026-12-11]
         if (g == S5MineMap.SUN_STONE_GRADE) return S5MineMap.SUN_STONE_NAME; // [2026-11-23]
         if (g == S5MineMap.SQ_MEDAL_GRADE) return S5MineMap.SQ_MEDAL_NAME;
         if (g == S5MineMap.SQ_MEDAL_R_GRADE) return S5MineMap.SQ_MEDAL_R_NAME; // [2026-11-30]

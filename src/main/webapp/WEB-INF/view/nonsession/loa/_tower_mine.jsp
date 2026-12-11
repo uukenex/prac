@@ -45,7 +45,8 @@ var TowerMine = (function () {
   ORE_NAME[89] = '진 어둠의 심장'; ORE_COL[89] = ['#2a0a3a', '#e0b0ff']; RARE_GEM[89] = 1; ORE_NAME[90] = '진 얼음의 심장'; ORE_COL[90] = ['#2a8ad8', '#f0fcff']; RARE_GEM[90] = 1; ORE_NAME[91] = '진 화산의 심장'; ORE_COL[91] = ['#b8200a', '#ffe08a']; RARE_GEM[91] = 1; ORE_NAME[92] = '하늘고래의 비늘 조각'; ORE_COL[92] = ['#3a7ac8', '#d8f4ff']; RARE_GEM[92] = 1; /* [2026-12-07] */ ORE_NAME[93] = '여의주 조각'; ORE_COL[93] = ['#e8d8a0', '#fffbe8']; RARE_GEM[93] = 1; /* [2026-12-07] 이무기 */ ORE_NAME[94] = '고대 유물'; ORE_COL[94] = ['#c8a070', '#8ae8e0']; RARE_GEM[94] = 1; /* [2026-12-07] 사막 유적 */ // [2026-12-06] 각성 보스(쓰임새는 아직)
   ORE_NAME[88] = '초신성 조각'; ORE_COL[88] = ['#8a5aff', '#fff0ff']; RARE_GEM[88] = 1; // [2026-12-01] 신규 보스(몰락한 용병왕 · 호수 대왕 메기) 보상 -- 용병 장비 칸 +강화
   ORE_NAME[87] = '진짜다람쥐메달'; ORE_COL[87] = ['#e8a838', '#fff7c8']; RARE_GEM[87] = 1; // [2026-11-30] 최강다람쥐 보상 / 다람쥐메달 진품감정 -- 미스릴 광산 입장료
-  ORE_NAME[84] = '태초의 보석'; ORE_COL[84] = ['#fff4b0', '#ffffff']; RARE_GEM[84] = 1; // [2026-11-20] 최후의 방어선 세공사 -- 검기 폭 3칸
+  ORE_NAME[84] = '태초의 보석 I'; ORE_COL[84] = ['#fff4b0', '#ffffff']; RARE_GEM[84] = 1;
+  ORE_NAME[112] = '태초의 보석 II'; ORE_COL[112] = ['#ffc8ff', '#ffffff']; RARE_GEM[112] = 1; // [2026-12-11] 필살기 3종을 함께 -- 인벤토리 아이템 // [2026-11-20] 최후의 방어선 세공사 -- 검기 폭 3칸
   ORE_NAME[83] = '나무'; ORE_COL[83] = ['#7a4a22', '#c8945a']; // [2026-11-19] 하피의 둥지 나무를 곡괭이로 -- 배 수리 재료
   ORE_NAME[82] = '거룡의 심장 조각'; /* [2026-11-20] 예전 이름 내구도 회복 키트 */ ORE_COL[82] = ['#c8a040', '#8ad8ff']; RARE_GEM[82] = 1; // [2026-11-18] 거룡 토벌 1·2위 -- 워프 포인트 내구도 +20
   ORE_NAME[81] = '물의 심장'; ORE_COL[81] = ['#2a7ad8', '#bfe8ff']; RARE_GEM[81] = 1; // [2026-11-18] 심해의 크라켄
@@ -6900,15 +6901,15 @@ var TowerMine = (function () {
     var h = npcHead('💎 ' + n.name, false) + talkBlock(n, n.line);
     if (!primalInfo) return h + '<div class="mine-smith-say">💎 재료를 살펴보는 중...</div>';
     var ok = (d.cost || []).every(function (c) { var hv = c.have; (st && st.ores || []).forEach(function (o) { if (o.grade === c.grade && o.qty != null) hv = o.qty; }); return hv >= c.need; });
-    // [2026-12-06] 태초의 보석은 가지고만 있어도 검기 3줄, 태초의 보석 II(보석 + 같은 재료 한 번 더) = 필살기 동시 발동
-    if (d.gem2) return h + '<div class="mine-smith-say" style="border:1px solid #fff4b0">💎 <b>태초의 보석 II</b>의 빛이 그대와 함께하네.<br>✨ 검기 3칸 폭 · ⚔️ 필살기를 쓰면 배운 필살기(각성 · 일섬참 · 만검진)가 모두 함께 터지지. 만검진은 일섬참으로 옮겨 간 자리에서.</div>';
-    if (d.wide || (d.gem | 0) > 0) return h + '<div class="mine-smith-say" style="border:1px solid #fff4b0">✨ 태초의 빛이 그대와 함께하네. 검기가 <b>3칸 폭</b>으로 뻗어 나가지. <small>(보석은 가지고만 있으면 돼요)</small></div>'
-      + '<div class="mine-smith-say" style="border:1px solid #fff4b0">' + ic + '<b>태초의 보석 II</b> <small>태초의 보석 1개 + 같은 재료를 한 번 더 녹이면. 필살기를 쓰면 배운 필살기가 모두 함께(각성 · 일섬참 · 만검진 -- 만검진은 일섬참으로 옮긴 자리에서).</small>'
-      + '<div style="margin-top:6px">' + costHtml(d.cost) + '</div>'
-      + '<div style="margin-top:6px"><button type="button" class="mine-mini-btn"' + (ok ? '' : ' data-lack="1"') + ' onclick="TowerMine.primal(\'primalMake2\')">💎 II로 다듬기</button></div></div>';
-    return h + '<div class="mine-smith-say" style="border:1px solid #fff4b0">' + ic + '<b>태초의 보석</b> <small>마계의 정수(정제된 마석) · 거룡의 심장 조각 · 악마의 광석 조각 · 구리~미스릴 · 세공된 보석(땅·바다)을 모두 녹여 하나로. 가지고만 있어도 검기 폭 3칸.</small>'
-      + '<div style="margin-top:6px">' + costHtml(d.cost) + '</div>'
-      + '<div style="margin-top:6px"><button type="button" class="mine-mini-btn"' + (ok ? '' : ' data-lack="1"') + ' onclick="TowerMine.primal(\'primalMake\')">💎 만들기</button></div></div>';
+    // [2026-12-11] 태초의 보석 I(검기 폭 3칸)과 II(필살기 3종 함께)는 따로 -- 둘 다 인벤토리 아이템, 같은 재료로 하나씩
+    var ic2 = '<img src="' + oreIcon(112) + '" alt="" style="width:16px;vertical-align:middle"> ', has1 = d.wide || (d.gem | 0) > 0;
+    h += has1 ? '<div class="mine-smith-say" style="border:1px solid #fff4b0">' + ic + '<b>태초의 보석 I</b> -- 빛이 그대와 함께하네. 검기가 <b>3칸 폭</b>으로 뻗어 나가지. <small>(가지고만 있으면 돼요)</small></div>'
+      : '<div class="mine-smith-say" style="border:1px solid #fff4b0">' + ic + '<b>태초의 보석 I</b> <small>마계의 정수(정제된 마석) · 거룡의 심장 조각 · 악마의 광석 조각 · 구리~미스릴 · 세공된 보석(땅·바다)을 모두 녹여 하나로. 가지고만 있어도 검기 폭 3칸.</small>'
+        + '<div style="margin-top:6px">' + costHtml(d.cost) + '</div>' + '<div style="margin-top:6px"><button type="button" class="mine-mini-btn"' + (ok ? '' : ' data-lack="1"') + ' onclick="TowerMine.primal(\'primalMake\')">💎 만들기</button></div></div>';
+    h += d.gem2 ? '<div class="mine-smith-say" style="border:1px solid #ffc8ff">' + ic2 + '<b>태초의 보석 II</b> -- ⚔️ 필살기를 쓰면 배운 필살기(각성 · 일섬참 · 만검진)가 모두 함께 터지지. 만검진은 일섬참으로 옮겨 간 자리에서. <small>(가지고만 있으면 돼요)</small></div>'
+      : '<div class="mine-smith-say" style="border:1px solid #ffc8ff">' + ic2 + '<b>태초의 보석 II</b> <small>같은 재료를 한 번 더 녹이면 태어나는 또 하나의 보석. 필살기를 쓰면 배운 필살기 3종이 모두 함께(만검진은 일섬참으로 옮긴 자리에서). 검기 폭은 태초의 보석 I.</small>'
+        + '<div style="margin-top:6px">' + costHtml(d.cost) + '</div>' + '<div style="margin-top:6px"><button type="button" class="mine-mini-btn"' + (ok ? '' : ' data-lack="1"') + ' onclick="TowerMine.primal(\'primalMake2\')">💎 II 만들기</button></div></div>';
+    return h;
   }
   var refineInfo = null, refineBusy = false;
   function refineGo(act, n) {

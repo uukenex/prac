@@ -197,6 +197,9 @@ public final class S5MineMap {
     /** [2026-11-20] 태초의 보석(84) -- 최후의 방어선 태초의 보석 세공사가 만든다. 한 번 쓰면 검기 폭이 3칸(관리자처럼, 사람마다 한 번). */
     public static final String PRIMAL_GEM_CODE = "PRIMAL_GEM", PRIMAL_GEM_NAME = "태초의 보석";
     public static final int PRIMAL_GEM_GRADE = 84;
+    /** [2026-12-11] 태초의 보석 II -- 인벤토리 아이템(예전엔 광산 아이템 PRIMAL2 표시). 필살기 3종을 함께 쓰는 보석(검기 폭은 태초의 보석 I). */
+    public static final String PRIMAL_GEM2_CODE = "PRIMAL_GEM2", PRIMAL_GEM2_NAME = "태초의 보석 II";
+    public static final int PRIMAL_GEM2_GRADE = 112;
     public static final String SQ_MEDAL_CODE = "SQ_MEDAL", SQ_MEDAL_NAME = "다람쥐메달"; // [2026-11-23] 최강다람쥐 보상(아직 쓸 곳 없음)
     public static final int SQ_MEDAL_GRADE = 86;
     // [2026-11-30] "진짜다람쥐메달" -- 최강다람쥐 처치 보상(이제부터) / 다람쥐메달 진품감정(10%). 미스릴 광산 입장료(10개).
