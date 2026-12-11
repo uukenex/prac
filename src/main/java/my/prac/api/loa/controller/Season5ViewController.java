@@ -946,6 +946,7 @@ public class Season5ViewController {
         long t0 = System.nanoTime(); // [2026-11-04] 서버 처리 시간(ms) -- 화면 핑 옆에 "서버 n"으로(통신 지연과 나눠 보려고)
         my.prac.core.prjbot.service.impl.S5MineSessionLog.touch(userName);
         out.put("p", s5Service.minePresence(userName, mapId, x, y, dir));
+        { Object po = out.get("p"); java.util.HashMap<String, Object> ang = po instanceof java.util.Map ? s5Service.mineAngelPoll(userName) : null; if (ang != null) { @SuppressWarnings("unchecked") java.util.Map<String, Object> pm0 = (java.util.Map<String, Object>) po; pm0.put("angel", ang); } } // [2026-12-11] 진 속성 장비 천사 강림
         { Object po = out.get("p"); Object vo = po instanceof java.util.Map ? ((java.util.Map<?, ?>) po).get("villageOut") : null; if (vo != null && String.valueOf(vo).contains("각성 전투")) mineLog(userName, "[웹] 광산 보스 각성 나옴", mapId + " -- " + vo); } // [2026-12-08] 각성 전투 장소에서 원래 맵으로
         if ("1".equals(c)) {
             HashMap<String, Object> co = s5Service.mineCombatTick(userName, mapId, ver, x, y);

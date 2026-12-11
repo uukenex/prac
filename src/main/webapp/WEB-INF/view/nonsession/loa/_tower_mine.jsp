@@ -12630,6 +12630,7 @@ var TowerMine = (function () {
     }).then(function (d) {
       presBusy = false;
       if (d) patchShow(d); // [2026-10-28] 패치 전 공지
+      if (d && d.angel) angelShow(d.angel); // [2026-12-11] 진 속성 장비 천사 강림
       if (d && d.rewardMsg) { flashT0 = performance.now(); msg(d.rewardMsg, 4200); if (d.rewardFx) rainbowGo(); } // [2026-10-28] 닌자 두목 함께 처치 보상 // [2026-11-26] 전설 이상 -- 빛줄기
       unityShow(d && d.unity); // [2026-11-17] 우리는 하나
       if (d && d.ael) aelApply(d.ael); // [2026-11-22] 갑옷 속성
@@ -12864,6 +12865,160 @@ var TowerMine = (function () {
   }
   // [2026-11-05] "아이템 드랍 위치로부터 퍼지는 이펙트 -- 에픽 빔 같은 느낌" -- 전설 이상 무기 / 세공된 보석이 나오면 떨어진 자리에서
   //  흰빛-금빛-주황 빛줄기가 부채꼴로 화면 끝까지 쭉 뻗고(0.4초), 사이사이 가는 무지개 줄기와 가운데 번쩍임, 2.2초에 걸쳐 사라진다.
+
+  // ---- [2026-12-11] 진 속성 장비 천사 강림(12-10 시안 2) -- 새로 얻은 진 속성 장비를 천사가 하늘에서 내려와 건네준다.
+  //  화면을 눌러도 안 닫히고 2.3초쯤 뜨는 [닫기]로만 닫힌다(전투가 막 끝난 때라 실수로 닫히지 않게). 서버 1초 턴 p.angel = {part, el, name, grade}.
+  //  흐름: 0~0.3 어두워짐 + 빛기둥 / 0.3~1.3 천사 하강 / 1.3~1.6 장비가 빛남 / 1.55 번쩍 / 1.6 이름 띠 / 2.5~3.3 천사는 하늘로, 장비 · 띠는 닫을 때까지.
+  var ANG_EL_COL = ['#ffffff', '#c89a5a', '#ffe14d', '#4aa8ff', '#aee8ff', '#7fe0a0', '#ff6a2a', '#a070ff', '#fff3a0'];
+  var angArt = null, angFx = null;
+  function angPx(g, c, x, y, w, h) { g.fillStyle = c; g.fillRect(x, y, w || 1, h || 1); }
+  function angCl(t) { return Math.max(0, Math.min(1, t)); }
+  function angEase(t) { t = angCl(t); return 1 - Math.pow(1 - t, 3); }
+  /** 천사(72x64, 4배로 그림) -- flap 0/1 = 날개 위/아래. */
+  function angSprite(flap) {
+    var c = document.createElement('canvas'); c.width = 72; c.height = 64; var g = c.getContext('2d'), cx = 36;
+    function feather(sx, sy, ang, len, wid, c1, c2, tip) {
+      var dx = Math.cos(ang), dy = Math.sin(ang);
+      for (var s = 0; s < len; s++) { var w = Math.max(1, Math.round(wid * (s < len * 0.7 ? 1 : (len - s) / (len * 0.3)))), x = sx + dx * s, y = sy + dy * s;
+        for (var q = -w; q <= w; q++) angPx(g, q === w ? c2 : (s > len - 3 && tip) ? tip : c1, Math.round(x - dy * q * 0.6), Math.round(y + dx * q * 0.6)); }
+    }
+    function wing(side) {
+      var sx = cx + side * 4, sy = 19, dn = flap ? 0.38 : 0;
+      function A(r) { return side > 0 ? r : Math.PI - r; }
+      for (var i = 0; i < 11; i++) feather(sx, sy, A(-Math.PI / 2 + 0.3 + i * 0.17 + dn), [17, 21, 24, 26, 27, 27, 26, 24, 21, 18, 14][i], 3, i % 2 ? '#f4f7ff' : '#ffffff', '#8ea4d8', '#d4def8');
+      for (var j = 0; j < 8; j++) feather(sx, sy, A(-Math.PI / 2 + 0.45 + j * 0.2 + dn), [10, 12, 13, 14, 13, 12, 10, 8][j], 3, '#fffdf2', '#d8c070', '#f4e2a0');
+    }
+    wing(-1); wing(1);
+    for (var a = 0; a < 40; a++) { var an = a / 40 * Math.PI * 2; angPx(g, a % 5 ? '#ffe14d' : '#fffbe0', Math.round(cx + Math.cos(an) * 6 - 0.5), Math.round(3 + Math.sin(an) * 1.8)); } // 후광
+    angPx(g, '#e8b830', cx - 5, 7, 10, 15); angPx(g, '#d09a20', cx - 5, 17, 2, 6); angPx(g, '#d09a20', cx + 3, 17, 2, 6); // 머리카락
+    angPx(g, '#ffe4cc', cx - 3, 8, 6, 7); angPx(g, '#f8cfb0', cx - 3, 14, 6, 1);
+    angPx(g, '#f5c842', cx - 4, 6, 8, 3); angPx(g, '#fff0a0', cx - 2, 6, 3, 1); angPx(g, '#f5c842', cx - 4, 9, 1, 5); angPx(g, '#f5c842', cx + 3, 9, 1, 5);
+    angPx(g, '#6a4a3a', cx - 2, 11, 2, 1); angPx(g, '#6a4a3a', cx + 1, 11, 2, 1); angPx(g, '#f0a0a0', cx - 1, 13, 2, 1);
+    for (var y = 15; y < 50; y++) { var hw = 4 + Math.floor((y - 15) * 0.32);
+      for (var x = -hw; x < hw; x++) angPx(g, (x === -hw || x === hw - 1) ? '#b8c4e8' : ((x + 40) % 5 === 0 && y > 26) ? '#dfe5f7' : '#fbfcff', cx + x, y); } // 로브
+    angPx(g, '#e8c040', cx - 6, 23, 12, 2); angPx(g, '#fff0a0', cx - 2, 23, 4, 1);
+    var hw2 = 4 + Math.floor(34 * 0.32); angPx(g, '#e8c040', cx - hw2, 48, hw2 * 2, 2); angPx(g, '#e8c040', cx - 1, 15, 2, 8);
+    angPx(g, '#eef2ff', cx - 7, 17, 3, 9); angPx(g, '#eef2ff', cx + 4, 17, 3, 9); angPx(g, '#c8d0ee', cx - 7, 25, 3, 1); angPx(g, '#c8d0ee', cx + 4, 25, 3, 1);
+    angPx(g, '#ffe4cc', cx - 5, 26, 4, 2); angPx(g, '#ffe4cc', cx + 1, 26, 4, 2); // 받쳐 든 두 손
+    var d = g.getImageData(0, 0, 72, 64), ad = d.data; g.fillStyle = 'rgba(70,80,130,.85)';
+    for (var yy = 0; yy < 64; yy++) for (var xx = 0; xx < 72; xx++) { if (ad[(yy * 72 + xx) * 4 + 3]) continue;
+      if ((xx > 0 && ad[(yy * 72 + xx - 1) * 4 + 3]) || (xx < 71 && ad[(yy * 72 + xx + 1) * 4 + 3]) || (yy > 0 && ad[((yy - 1) * 72 + xx) * 4 + 3]) || (yy < 63 && ad[((yy + 1) * 72 + xx) * 4 + 3])) g.fillRect(xx, yy, 1, 1); } // 테두리
+    return c;
+  }
+  /** 장비 그림(16x16) -- 부위 0 검 · 1 갑주 · 2 장갑 · 4 반지, 속성 색. */
+  function angItem(part, el) {
+    var c = document.createElement('canvas'); c.width = 16; c.height = 16; var g = c.getContext('2d'), e = ANG_EL_COL[el] || '#ffffff';
+    if (part === 0) {
+      for (var i = 0; i < 10; i++) { angPx(g, '#f4f8ff', 3 + i, 12 - i); angPx(g, e, 4 + i, 12 - i); angPx(g, '#9aa8c8', 4 + i, 13 - i); }
+      angPx(g, '#ffffff', 13, 1); angPx(g, '#e8c040', 2, 10, 4, 1); angPx(g, '#e8c040', 4, 12, 1, 3); angPx(g, '#e8c040', 3, 11, 3, 2); angPx(g, '#6a3a20', 1, 13, 2, 2); angPx(g, e, 0, 15);
+    } else if (part === 1) {
+      angPx(g, '#d8e0f0', 3, 2, 10, 12); angPx(g, '#ffffff', 4, 3, 3, 9); angPx(g, '#9aa8c8', 12, 3, 1, 11); angPx(g, '#d8e0f0', 1, 2, 3, 4); angPx(g, '#d8e0f0', 12, 2, 3, 4);
+      angPx(g, '#141820', 6, 2, 4, 2); angPx(g, e, 6, 6, 4, 4); angPx(g, '#ffffff', 7, 7); angPx(g, '#e8c040', 3, 13, 10, 1);
+    } else if (part === 2) {
+      angPx(g, '#d8e0f0', 4, 3, 8, 9); for (var f = 0; f < 4; f++) angPx(g, '#eef2ff', 4 + f * 2, 1, 1, 3);
+      angPx(g, '#d8e0f0', 2, 6, 2, 4); angPx(g, '#e8c040', 3, 11, 10, 2); angPx(g, e, 6, 6, 4, 3); angPx(g, '#ffffff', 7, 6); angPx(g, '#9aa8c8', 11, 4, 1, 8);
+    } else {
+      for (var a = 0; a < 28; a++) { var an = a / 28 * Math.PI * 2; angPx(g, a % 7 ? '#e8c040' : '#fff0a0', Math.round(8 + Math.cos(an) * 5 - 0.5), Math.round(9 + Math.sin(an) * 4.5)); }
+      angPx(g, e, 6, 1, 4, 4); angPx(g, '#ffffff', 7, 2); angPx(g, '#e8c040', 5, 4, 6, 1);
+    }
+    return c;
+  }
+  function angPrep() { if (!angArt) angArt = [angSprite(0), angSprite(1)]; }
+  /** 서버 p.angel -- 이미 떠 있으면 무시(한 번에 하나). */
+  function angelShow(a) {
+    if (!a || angFx) return;
+    angPrep();
+    var wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483000;touch-action:none;user-select:none;-webkit-user-select:none';
+    var cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated';
+    var bt = document.createElement('button'); bt.type = 'button'; bt.textContent = '닫기';
+    bt.style.cssText = 'position:absolute;left:50%;bottom:max(7%, 36px);transform:translateX(-50%);min-width:140px;height:44px;padding:0 18px;border:2px solid #e8c040;border-radius:4px;background:rgba(40,30,70,.94);color:#fff0a0;font:bold 16px inherit;font-family:inherit;opacity:0;pointer-events:none;transition:opacity .3s;cursor:pointer';
+    wrap.appendChild(cv); wrap.appendChild(bt);
+    var stop = function (ev) { ev.stopPropagation(); }; // 화면을 눌러도 닫히지 않고, 뒤 게임에도 안 닿게
+    ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'wheel'].forEach(function (k) { wrap.addEventListener(k, stop); });
+    bt.addEventListener('click', function (ev) { ev.stopPropagation(); if (!angFx || !angFx.canClose) return; angFx = null; try { wrap.parentNode.removeChild(wrap); } catch (e) { } });
+    document.body.appendChild(wrap);
+    angFx = { a: a, t0: performance.now(), cv: cv, bt: bt, wrap: wrap, item: angItem(a.part | 0, a.el | 0), canClose: false };
+    flashT0 = performance.now();
+    requestAnimationFrame(angLoop);
+  }
+  function angLoop() {
+    var f = angFx; if (!f) return;
+    var t = (performance.now() - f.t0) / 1000, cv = f.cv, dpr = Math.min(2, window.devicePixelRatio || 1);
+    var W = Math.max(1, Math.round(cv.clientWidth * dpr)), H = Math.max(1, Math.round(cv.clientHeight * dpr));
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    if (t > 2.3 && !f.canClose) { f.canClose = true; f.bt.style.opacity = '1'; f.bt.style.pointerEvents = 'auto'; }
+    try { angScene(cv.getContext('2d'), W, H, t, f); } catch (e) { }
+    requestAnimationFrame(angLoop);
+  }
+  function angScene(g, W, H, t, f) {
+    var a = f.a, el = a.el | 0, ec = ANG_EL_COL[el] || '#ffffff', nm = a.name || '';
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.imageSmoothingEnabled = false;
+    // 1) 어둡게 + 금빛 테두리(화면 전체)
+    g.fillStyle = 'rgba(8,6,20,' + (0.62 * angCl(t / 0.35)) + ')'; g.fillRect(0, 0, W, H);
+    var vg = g.createRadialGradient(W / 2, H * 0.47, Math.min(W, H) * 0.2, W / 2, H * 0.47, Math.max(W, H) * 0.7); vg.addColorStop(0, 'rgba(255,225,77,0)'); vg.addColorStop(1, 'rgba(255,215,90,' + (0.35 * angCl(t / 0.5)) + ')');
+    g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    // 이 아래는 360x640 기준(가운데 맞춤, 화면에 들어가게)
+    var S = Math.min(W / 360, H / 640); g.translate((W - 360 * S) / 2, (H - 640 * S) / 2); g.scale(S, S);
+    var top = -(H - 640 * S) / 2 / S; // 화면 맨 위(기준 좌표)
+    // 2) 하늘에서 내려오는 빛기둥
+    var bw = 40 + 70 * angEase(t / 0.6), ba = angCl(t / 0.3) * (t > 2.4 ? 0.6 : 1);
+    var lg = g.createLinearGradient(180 - bw, 0, 180 + bw, 0); lg.addColorStop(0, 'rgba(255,240,170,0)'); lg.addColorStop(0.5, 'rgba(255,248,210,' + (0.55 * ba) + ')'); lg.addColorStop(1, 'rgba(255,240,170,0)');
+    g.fillStyle = lg; g.beginPath(); g.moveTo(180 - bw * 0.55, top); g.lineTo(180 + bw * 0.55, top); g.lineTo(180 + bw * 1.25, 420); g.lineTo(180 - bw * 1.25, 420); g.closePath(); g.fill();
+    // 3) 천사: 0.3~1.3 하강, 1.3~2.5 둥실, 2.5~3.3 올라감
+    var ay;
+    if (t < 0.3) ay = -260; else if (t < 1.3) ay = -260 + 420 * angEase((t - 0.3) / 1.0); else if (t < 2.5) ay = 160 + Math.sin((t - 1.3) * 4) * 4; else ay = 160 - 520 * Math.pow(angCl((t - 2.5) / 0.8), 2);
+    var flap = Math.floor(t * 6) % 2, aa = t > 2.5 ? angCl(1 - (t - 2.5) / 0.8) : 1;
+    var iy = ay + 108, ix = 180, glow = t < 1.25 ? 0 : t < 1.55 ? (t - 1.25) / 0.3 : 1;
+    if (t > 2.5) iy = 268 + Math.sin((t - 1.3) * 4) * 3; // 천사가 떠나도 장비는 그 자리에
+    if (glow > 0) { // 4) 뒤에서 도는 빛살
+      g.save(); g.translate(ix, iy); g.rotate(t * 0.6); g.globalAlpha = glow * 0.55;
+      for (var r = 0; r < 12; r++) { g.rotate(Math.PI / 6); var rg = g.createLinearGradient(0, 0, 0, -200); rg.addColorStop(0, ec); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.beginPath(); g.moveTo(-6, 0); g.lineTo(6, 0); g.lineTo(18, -200); g.lineTo(-18, -200); g.fill(); }
+      g.restore();
+    }
+    if (aa > 0) { g.globalAlpha = aa; g.drawImage(angArt[flap], 180 - 144, ay - 16, 288, 256); g.globalAlpha = 1; } // 5) 천사
+    if (t > 0.3) { // 6) 장비 + 빛
+      var gr = g.createRadialGradient(ix, iy, 2, ix, iy, 46 + glow * 20); gr.addColorStop(0, 'rgba(255,255,255,' + (0.5 + glow * 0.4) + ')'); gr.addColorStop(0.35, ec); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalAlpha = 0.35 + glow * 0.5; g.fillStyle = gr; g.beginPath(); g.arc(ix, iy, 70, 0, 7); g.fill(); g.globalAlpha = 1;
+      var sc = 3 + glow * 1.5 + (t > 1.55 && t < 1.75 ? (1.75 - t) * 6 : 0);
+      g.drawImage(f.item, ix - 8 * sc, iy - 8 * sc, 16 * sc, 16 * sc);
+    }
+    if (t > 1.5 && t < 1.85) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(255,255,240,' + (0.75 * (1 - (t - 1.5) / 0.35)) + ')'; g.fillRect(0, 0, W, H); g.translate((W - 360 * S) / 2, (H - 640 * S) / 2); g.scale(S, S); } // 7) 번쩍
+    // 8) 깃털 + 반짝이(같은 씨앗이라 프레임마다 같은 자리)
+    var sd = 7, R = function () { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+    for (var k = 0; k < 22; k++) {
+      var st0 = 0.4 + R() * 1.8, fx = 40 + R() * 280, sp = 40 + R() * 50, dt = t - st0, fy0 = 40 + R() * 200;
+      if (dt < 0) continue;
+      var fa = angCl(1 - dt / 2.2); if (fa <= 0) continue;
+      g.save(); g.globalAlpha = fa; g.translate(fx + Math.sin(dt * 3 + k) * 10, fy0 + dt * sp); g.rotate(Math.sin(dt * 3 + k) * 0.6);
+      angPx(g, '#ffffff', -1, -5, 3, 9); angPx(g, '#d6e0fa', 1, -4, 1, 8); angPx(g, '#c8b070', 0, 4, 1, 3); g.restore();
+    }
+    for (var s = 0; s < 18; s++) {
+      var sa = R() * 6.28, sr = 30 + R() * 120, ph = R() * 6, tw = Math.max(0, Math.sin(t * 5 + ph));
+      if (glow <= 0 || tw < 0.3) continue;
+      var sx = ix + Math.cos(sa) * sr, sy = iy + Math.sin(sa) * sr * 0.8, z = 1 + Math.round(tw * 2);
+      g.globalAlpha = tw; angPx(g, '#fffbe0', sx - z * 2, sy, z * 4 + 1, 1); angPx(g, '#fffbe0', sx, sy - z * 2, 1, z * 4 + 1); angPx(g, ec, sx - 1, sy - 1, 3, 3);
+    }
+    g.globalAlpha = 1;
+    if (t > 1.6) { // 9) 이름 띠
+      var ta = angEase((t - 1.6) / 0.35), ty = 430 + (1 - ta) * 24, FN = "'Malgun Gothic','Apple SD Gothic Neo',sans-serif";
+      g.globalAlpha = ta;
+      var left = -(W - 360 * S) / 2 / S, right = 360 - left;
+      var bnd = g.createLinearGradient(left, 0, right, 0); bnd.addColorStop(0, 'rgba(20,14,40,0)'); bnd.addColorStop(0.15, 'rgba(20,14,40,.85)'); bnd.addColorStop(0.85, 'rgba(20,14,40,.85)'); bnd.addColorStop(1, 'rgba(20,14,40,0)');
+      g.fillStyle = bnd; g.fillRect(left, ty - 30, right - left, 104);
+      angPx(g, '#e8c040', 30, ty - 30, 300, 1); angPx(g, '#e8c040', 30, ty + 73, 300, 1);
+      g.textAlign = 'center'; g.font = 'bold 13px ' + FN; g.fillStyle = '#fff0a0'; g.fillText('⚜️ 하늘이 내린 장비 ⚜️', 180, ty - 10);
+      g.font = 'bold 26px ' + FN; g.lineWidth = 5; g.strokeStyle = 'rgba(30,20,60,.95)'; g.lineJoin = 'round';
+      g.shadowColor = ec; g.shadowBlur = 16; g.strokeText(nm, 180, ty + 24); g.fillStyle = '#ffffff'; g.fillText(nm, 180, ty + 24); g.shadowBlur = 0;
+      var gi = a.grade == null ? 1 : a.grade | 0, gtx = GRADE_NAME[gi] || '고급', gc = GRADE_COL[gi] || '#4fd16a';
+      g.font = 'bold 12px ' + FN; var tw2 = g.measureText(gtx).width + 16, etx = (ELEM_ICON[el] || '') + ' ' + (ELEM_NAME[el] || '') + ' 속성', ew = g.measureText(etx).width, x0 = 180 - (tw2 + 8 + ew) / 2;
+      g.globalAlpha = ta * 0.18; g.fillStyle = gc; g.fillRect(x0, ty + 38, tw2, 20); g.globalAlpha = ta;
+      g.strokeStyle = gc; g.lineWidth = 1; g.strokeRect(x0 + 0.5, ty + 38.5, tw2 - 1, 19);
+      g.fillStyle = gc; g.fillText(gtx, x0 + tw2 / 2, ty + 52);
+      g.fillStyle = '#e8e4f0'; g.textAlign = 'left'; g.fillText(etx, x0 + tw2 + 8, ty + 52); g.textAlign = 'center';
+      g.globalAlpha = 1;
+    }
+  }
   var beamFx = null, BEAM_MS = 2200;
   function rainbowGo(x, y) { beamFx = { x: x != null ? x : P.x, y: y != null ? y : P.y, t0: performance.now(), seed: Math.random() }; }
   function drawRainbow(tn, W, H, TS, camX, camY) {
@@ -15098,6 +15253,7 @@ var TowerMine = (function () {
     setTimeout(step, 200);
   }
   function preloadAll(vers) {
+    try { angPrep(); } catch (e) { } // [2026-12-11] 천사 그림
     for (var g = 1; g < ORE_NAME.length; g++) { try { if (ORE_NAME[g]) oreIcon(g); } catch (e) { } } // [2026-11-20] 65까지만 -> 모든 아이템(나무/태초의 보석 등)
     return loadMaps(vers, function (done, total) { if (done < total && opened && el.load.style.display !== 'none') el.load.textContent = '리소스 준비 중... 맵 (' + done + ' / ' + total + ')'; }) // [2026-11-24] 묶음 + 병렬(받아 둔 것은 건너뛴다)
       .then(function () { return preloadExtra(null, function (dn, tt) { if (dn < tt && opened && el.load.style.display !== 'none') el.load.textContent = '리소스 준비 중... 그림 (' + dn + ' / ' + tt + ')'; }); }); // [2026-11-20] 그림들까지

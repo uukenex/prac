@@ -11289,7 +11289,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (g < 0) continue;
             List<Integer> t = mineHermitTargets(w, g);
             HashMap<String, Object> m = new HashMap<>();
-            m.put("code", w.code); m.put("name", w.name); m.put("grade", g); m.put("gradeName", MINE_GRADE_NAMES[g]);
+            m.put("code", w.code); m.put("name", w.name); m.put("grade", mineGradeShow(w.code, g)); m.put("gradeName", MINE_GRADE_NAMES[mineGradeShow(w.code, g)]); // [2026-12-11] 진 · 조화 표시 등급
             if (!t.isEmpty()) {
                 int mx = t.get(t.size() - 1);
                 m.put("maxGrade", mx >= 6 ? 0 : mx);
@@ -11353,8 +11353,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             HashMap<String, Object> m = new HashMap<>();
             m.put("code", w.code);
             m.put("name", w.name);
-            m.put("grade", g);
-            m.put("gradeName", MINE_GRADE_NAMES[g]);
+            m.put("grade", mineGradeShow(w.code, g)); // [2026-12-11] 진 · 조화 표시 등급
+            m.put("gradeName", MINE_GRADE_NAMES[mineGradeShow(w.code, g)]);
             if (!t.isEmpty()) {
                 int mx = t.get(t.size() - 1);
                 m.put("maxGrade", mx >= 6 ? 0 : mx); // [2026-10-30] 고대·신화는 색도 숨긴다
@@ -12080,6 +12080,24 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         } }
         return o;
     }
+    /** [2026-12-11] "진 속성 장비가 나오면 천사가 내려와 알려 주는 연출(닫기 버튼으로만 닫힘)" -- 새로 얻었을 때만 {부위, 속성, 이름, 시각}.
+     *  다음 1초 턴 위치 알림(p.angel)에 한 번 실어 보내고 지운다(10분 지나면 버림). */
+    static final java.util.concurrent.ConcurrentHashMap<String, Object[]> MINE_ANGEL = new java.util.concurrent.ConcurrentHashMap<>();
+    public HashMap<String, Object> mineAngelPoll(String userName) {
+        Object[] a = userName == null ? null : MINE_ANGEL.remove(userName);
+        if (a == null || System.currentTimeMillis() - (Long) a[3] > 600_000L) return null;
+        HashMap<String, Object> o = new HashMap<>();
+        o.put("part", a[0]); o.put("el", a[1]); o.put("name", a[2]); o.put("grade", MINE_TS_SHOW_GRADE);
+        return o;
+    }
+    /** [2026-12-10] "진 속성 장비는 고급, 조화 세트는 희귀 등급으로" -- 표시만(성능은 그대로 · 원래부터 등급을 올릴 수 없는 고정 장비). 나머지는 g 그대로. */
+    static final int MINE_TS_SHOW_GRADE = 1, MINE_HARMONY_SHOW_GRADE = 2;
+    static int mineGradeShow(String code, int g) {
+        if (mineTsCode(code)) return MINE_TS_SHOW_GRADE;
+        if (MINE_HARMONY_W.equals(code) || MINE_HARMONY_A.equals(code) || MINE_ITEM_HARMONY_GLOVES.equals(code) || MINE_ITEM_HARMONY_RING.equals(code)) return MINE_HARMONY_SHOW_GRADE;
+        return g;
+    }
+    static boolean mineGradeFixed(String code) { return mineGradeShow(code, -9) != -9; }
     /** 각성 보스 처치 -- MINE_TS_DROP_PCT%(2%)로 그 속성 진 장비 한 부위. 이미 가진 부위면 없음([2026-12-07] 진 심장 2개 안 나오게). */
     void mineTsDrop(String userName, int e, List<HashMap<String, Object>> drops, StringBuilder msg) {
         if (RND.nextInt(100) >= MINE_TS_DROP_PCT) return; // [2026-12-07] 관리자 x10 뺌(시험 때 여러 개 나와 보였다)
@@ -12104,6 +12122,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             return;
         }
         msg.append(" · ⚜️ ").append(nm).append("!!! (인벤토리 장비 칸에서 장착)");
+        MINE_ANGEL.put(userName, new Object[] { p, e, nm, System.currentTimeMillis() }); // [2026-12-11] 천사 강림
         S5MineSessionLog.gear(userName, "각성 보스", nm, "⚜️ " + nm + " -- 각성 보스"); // [2026-12-10]
         mineGossipAdd(mineNick(userName) + " 님이 각성 보스에게서 " + nm + "을(를) 손에 넣었대요!");
     }
@@ -17088,7 +17107,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             int t = Math.min(items.getOrDefault(g.code, 0), g.cost.length);
             out.add(mineEquipRow("ring", g.code, g.name + " " + t + "단계", g.effect[t - 1], ring == (MINE_ITEM_PLENTY_RING.equals(g.code) ? 1 : 2)));
         }
-        if (items.getOrDefault(MINE_ITEM_HARMONY_RING, 0) > 0) out.add(mineEquipRow("ring", MINE_ITEM_HARMONY_RING, "조화의 반지", mineHarmonyEffect(4, mineHarmonyMaskOf(items, 4)), ring == MINE_HARMONY_RING_SLOT)); // [2026-12-09]
+        if (items.getOrDefault(MINE_ITEM_HARMONY_RING, 0) > 0) { HashMap<String, Object> hrr = mineEquipRow("ring", MINE_ITEM_HARMONY_RING, "조화의 반지", mineHarmonyEffect(4, mineHarmonyMaskOf(items, 4)), ring == MINE_HARMONY_RING_SLOT); hrr.put("grade", MINE_HARMONY_SHOW_GRADE); out.add(hrr); } // [2026-12-11] 희귀 // [2026-12-09]
         if (items.getOrDefault(MINE_ITEM_FARMER_RING, 0) > 0) out.add(mineEquipRow("ring", MINE_ITEM_FARMER_RING, mineFarmerName(items), mineFarmerEffect(items) + " · 왕도 반지 세공사에게서 세공된 진주 · 흑진주로 +" + MINE_FARMER_MAX_ENH + "강(최대 " + (MINE_FARMER_BASE + MINE_FARMER_MAX_ENH) + "%)까지", ring == MINE_RING_FARMER)); // [2026-12-09]
         if (mineHasDragonRing(items)) out.add(mineEquipRow("boots", MINE_ITEM_DRAGON_RING, MINE_DRAGON_NAME, "물 위를 걸을 수 있음", mineDragonBootsOn(items))); // [2026-12-09] 신발 칸
         if (items.getOrDefault(MINE_ITEM_WYRM_RING, 0) > 0) out.add(mineEquipRow("ring", MINE_ITEM_WYRM_RING, "용의 반지 Lv." + items.get(MINE_ITEM_WYRM_RING), "전체 지도에서 누른 곳으로 이동 (한 시간에 한 번)", ring == MINE_RING_WYRM)); // [2026-11-15]
@@ -17107,10 +17126,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 String c = mineTsCode(p, e);
                 if (items.getOrDefault(c, 0) <= 0) continue;
                 boolean worn = p == 2 ? c.equals(mineGloveCode(items)) : p == 3 ? c.equals(mineNeckCode(items)) : rs == 20 + e;
-                out.add(mineEquipRow(p == 2 ? "gloves" : p == 3 ? "necklace" : "ring", c, mineTsName(p, e), mineTsEffect(p, e) + " ▸ " + mineTsSetText(e, mineTsCount(items, e)), worn));
+                HashMap<String, Object> tr = mineEquipRow(p == 2 ? "gloves" : p == 3 ? "necklace" : "ring", c, mineTsName(p, e), mineTsEffect(p, e) + " ▸ " + mineTsSetText(e, mineTsCount(items, e)), worn);
+                tr.put("grade", MINE_TS_SHOW_GRADE); // [2026-12-11] 고급
+                out.add(tr);
             }
         }
-        if (items.getOrDefault(MINE_ITEM_HARMONY_GLOVES, 0) > 0) { HashMap<String, Object> hr = mineEquipRow("gloves", MINE_ITEM_HARMONY_GLOVES, "조화의 장갑", mineHarmonyEffect(2, mineHarmonyMask(items)), MINE_ITEM_HARMONY_GLOVES.equals(mineGloveCode(items))); hr.put("hm", mineHarmonyMask(items)); hr.put("grade", 6); out.add(hr); } // [2026-12-09]
+        if (items.getOrDefault(MINE_ITEM_HARMONY_GLOVES, 0) > 0) { HashMap<String, Object> hr = mineEquipRow("gloves", MINE_ITEM_HARMONY_GLOVES, "조화의 장갑", mineHarmonyEffect(2, mineHarmonyMask(items)), MINE_ITEM_HARMONY_GLOVES.equals(mineGloveCode(items))); hr.put("hm", mineHarmonyMask(items)); hr.put("grade", MINE_HARMONY_SHOW_GRADE); out.add(hr); } // [2026-12-11] 희귀 // [2026-12-09]
         if (items.getOrDefault(MINE_TWB_PEARL, 0) > 0) out.add(mineEquipRow("necklace", MINE_TWB_PEARL, "진 베히모스의 진주목걸이", "공격할 때 " + MINE_GEAR_WHIRL_PCT + "% 확률로 둘레를 휘도는 물 회오리 -- 베히모스의 진주목걸이와 같은 옵션(재련 없음) · 조화의 장비에는 넣을 수 없어요 · Lv." + MINE_WB_ACC_LV + "↑", MINE_TWB_PEARL.equals(mineNeckCode(items)))); // [2026-12-10]
         if (items.getOrDefault(MINE_ITEM_BH_PEARL, 0) > 0) out.add(mineEquipRow("necklace", MINE_ITEM_BH_PEARL, "베히모스의 진주목걸이", "공격할 때 " + MINE_GEAR_WHIRL_PCT + "% 확률로 둘레를 휘도는 물 회오리(몬스터 최대 체력 1% · 보스에게는 피해 20%)", MINE_ITEM_BH_PEARL.equals(mineNeckCode(items)))); // [2026-11-23]
         boolean pon = mineParasolOn(items); // [2026-10-28] 무기 칸 -- 칼(기본), 양산
@@ -17121,10 +17142,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (wg < 0) continue;
             int we = mineWeaponEnh(items); // [2026-11-06] 무기 칸 강화 -- 어느 무기를 들어도 그대로
             HashMap<String, Object> nr = mineEquipRow("weapon", w.code, w.name, w.effect(wg, we) + " · Lv." + w.lv + "부터", w == won);
-            nr.put("grade", wg);
+            nr.put("grade", mineGradeShow(w.code, wg)); // [2026-12-11] 진 · 조화는 고급 · 희귀로 표시
             List<Integer> gl = new ArrayList<>(); // [2026-10-30] 가진 등급(색 칩)
             int wm = mineWeaponMask(items, w);
-            for (int gi = 0; gi <= w.maxGrade; gi++) if ((wm & (1 << gi)) != 0) gl.add(gi);
+            if (!mineGradeFixed(w.code)) for (int gi = 0; gi <= w.maxGrade; gi++) if ((wm & (1 << gi)) != 0) gl.add(gi);
             nr.put("grades", gl);
             out.add(nr);
         }
@@ -17134,10 +17155,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (ag < 0) continue;
             int ae = mineArmorEnh(items); // [2026-11-18] 갑옷 칸 강화 -- 어느 갑옷을 입어도 그대로
             HashMap<String, Object> ar = mineEquipRow("armor", a.code, a.name, a.effect(ag, ae) + " · Lv." + a.lv + "부터", a == aon);
-            ar.put("grade", ag);
+            ar.put("grade", mineGradeShow(a.code, ag)); // [2026-12-11]
             List<Integer> agl = new ArrayList<>();
             int am = mineWeaponMask(items, a);
-            for (int gi = 0; gi <= a.maxGrade; gi++) if ((am & (1 << gi)) != 0) agl.add(gi);
+            if (!mineGradeFixed(a.code)) for (int gi = 0; gi <= a.maxGrade; gi++) if ((am & (1 << gi)) != 0) agl.add(gi);
             ar.put("grades", agl);
             out.add(ar);
         }
