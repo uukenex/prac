@@ -9865,18 +9865,18 @@ var TowerMine = (function () {
     var cell = function (o) { return '<div class="minv-item"><img src="' + oreIcon(o.grade) + '" alt=""><span>' + (o.name || ORE_NAME[o.grade]) + '</span><b>' + o.qty + '</b></div>'; };
     ores.forEach(function (o) { by[o.grade] = o; });
     INV_ORE_CATS.concat(INV_MAT_CATS).forEach(function (c) { c[1].forEach(function (g) { used[g] = 1; }); });
+    var a = st.archi || {}, keys = [];
+    if (a.boat) keys.push('⛵ 1인용 배');
+    if (a.key) keys.push('🗝️ 신궁 열쇠');
+    var keyCells = keys.map(function (k) { return '<div class="minv-item"><span>' + k + '</span></div>'; }).join('');
     cats.forEach(function (c) {
-      var list = c[1].map(function (g) { return by[g]; }).filter(function (o) { return !!o; });
-      if (!list.length) return;
-      h += '<div class="minv-cat"><div class="cos-slot-h">' + c[0] + ' <small>' + list.length + '종</small></div><div class="minv-grid">' + list.map(cell).join('') + '</div></div>';
+      var list = c[1].map(function (g) { return by[g]; }).filter(function (o) { return !!o; }), etc = mat && c[0] === '📦 기타'; // [2026-12-11] "소지품도 기타로"
+      if (!list.length && !(etc && keys.length)) return;
+      h += '<div class="minv-cat"><div class="cos-slot-h">' + c[0] + ' <small>' + (list.length + (etc ? keys.length : 0)) + '종</small></div><div class="minv-grid">' + list.map(cell).join('') + (etc ? keyCells : '') + '</div></div>';
     });
     if (!mat) return h || '<div class="mine-smith-say">아직 가진 광석이 없어요.</div>';
     var rest = ores.filter(function (o) { return !used[o.grade]; });
     if (rest.length) h += '<div class="minv-cat"><div class="cos-slot-h">📦 그 밖</div><div class="minv-grid">' + rest.map(cell).join('') + '</div></div>';
-    var a = st.archi || {}, keys = [];
-    if (a.boat) keys.push('⛵ 1인용 배');
-    if (a.key) keys.push('🗝️ 신궁 열쇠');
-    if (keys.length) h += '<div class="minv-cat"><div class="cos-slot-h">🗝️ 소지품</div><div class="minv-grid">' + keys.map(function (k) { return '<div class="minv-item"><span>' + k + '</span></div>'; }).join('') + '</div></div>';
     return h || '<div class="mine-smith-say">아직 가진 게 없어요.</div>';
   }
   // [2026-10-28] "장비를 누르면 설명" -- 카드(버튼 말고)를 누르면 효과와 주의점을 안내
