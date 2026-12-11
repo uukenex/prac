@@ -16005,7 +16005,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         new MineGear("REGEN_GLOVES", "재생", "step", // [2026-12-11] "재생의 장갑을 스킬로, 효과는 미약하게" -- 장갑 칸에서 빠져 스킬(배운 단계 = 예전 장갑 단계, 🌀 스킬 탭에서 0~배운 단계) // = MINE_ITEM_REGEN_GLOVES(아래 -- 앞에서 쓰면 forward reference)
             new String[][][] { { mineCost(1, 10), mineStar(1), mineBar(4, 1), mineBar(3, 2), mineCut(1, 1) }, // [2026-10-28] "유저 최고가 구매할 만큼 비싸게"
                 { mineCost(1, 20), mineCut(1, 3), mineBar(4, 3), mineBar(3, 5), mineStar(3), { S5MineMap.MOON_STONE_CODE, "2" }, { S5MineMap.seaCutCode(0), "2" }, { S5MineMap.ICE_HEART_CODE, "1" } } }, // [2026-11-04] 2단계
-            new String[] { "전투에서 받은 피해의 15%를 5초에 걸쳐 회복", "전투에서 받은 피해의 25%를 5초에 걸쳐 회복 · 몬스터를 쓰러뜨리면 최대 체력 1% 회복" }, 0), // [2026-12-11] 50% / 65% + 3% -> 15% / 25% + 1% // [2026-11-04] 80%/4초 -> 50%/5초
+            new String[] { "전투에서 받은 피해의 30%를 5초에 걸쳐 회복", "전투에서 받은 피해의 35%를 5초에 걸쳐 회복" }, 0), // [2026-12-11] 50% / 65% + 처치 3% -> 15% / 25% + 1% -> 같은 날 다시 "1단계 30%, 2단계 35%, 단계마다 5%씩(5단계까지), 처치 회복은 없앤다" // [2026-11-04] 80%/4초 -> 50%/5초
         new MineGear("BERSERK_GLOVES", "광전사의 장갑", "gloves", // = MINE_ITEM_BERSERK_GLOVES
             new String[][][] { { mineCost(5, 10), mineStar(1), mineBar(4, 1), mineBar(3, 2), mineCut(5, 1) },
                 { mineCost(5, 20), mineCut(5, 3), mineBar(4, 3), mineBar(3, 5), mineStar(3), { S5MineMap.MOON_STONE_CODE, "2" }, { S5MineMap.seaCutCode(1), "2" }, { S5MineMap.VOLCANO_HEART_CODE, "1" } } }, // [2026-11-04] 2단계
@@ -16092,9 +16092,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static int mineGloveLv(Map<String, Integer> items, String code) { return code.equals(mineGloveCode(items)) ? items.getOrDefault(code, 0) : 0; }
     // [2026-12-11] 재생(스킬) -- 배운 단계 = REGEN_GLOVES(예전 장갑 단계), 고른 단계 = REGEN_A(0 = 늘 가장 높은 단계, n = n-1단계). 장갑 칸과 상관없다.
     static final String MINE_ITEM_REGEN_PICK = "REGEN_A";
-    static int mineRegenLearned(Map<String, Integer> items) { return Math.max(0, Math.min(2, items.getOrDefault(MINE_ITEM_REGEN_GLOVES, 0))); }
+    static int mineRegenLearned(Map<String, Integer> items) { MineGear g = mineGear(MINE_ITEM_REGEN_GLOVES); return Math.max(0, Math.min(g == null ? 2 : g.cost.length, items.getOrDefault(MINE_ITEM_REGEN_GLOVES, 0))); }
     static int mineRegenUse(Map<String, Integer> items) { int l = mineRegenLearned(items), a = items.getOrDefault(MINE_ITEM_REGEN_PICK, 0); return a <= 0 ? l : Math.min(l, a - 1); }
-    static double mineRegenPct(Map<String, Integer> items) { int u = mineRegenUse(items); return u >= 2 ? 0.25 : u >= 1 ? 0.15 : 0; }
+    static double mineRegenPct(Map<String, Integer> items) { int u = mineRegenUse(items); return u <= 0 ? 0 : 0.30 + 0.05 * (u - 1); } // [2026-12-11] 30% + 단계마다 5%(5단계 50%)
     static HashMap<String, Object> mineRegenInfo(Map<String, Integer> items) {
         HashMap<String, Object> m = new HashMap<>(); MineGear g = mineGear(MINE_ITEM_REGEN_GLOVES);
         m.put("l", mineRegenLearned(items)); m.put("a", mineRegenUse(items)); m.put("max", g == null ? 0 : g.cost.length); m.put("eff", g == null ? new String[0] : g.effect);
@@ -16118,7 +16118,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     /** 재생의 장갑 2단계 -- 처치(kills마리)하면 최대 체력 3%씩 회복. 회복한 양. */
     static int mineRegenKillHeal(Map<String, Integer> items, int kills, int hpMax) {
-        return kills > 0 && mineRegenUse(items) >= 2 ? (int) Math.round(hpMax * 0.01 * kills) : 0; // [2026-12-11] 3% -> 1%
+        return 0; // [2026-12-11] "처치 시 1%는 없애줘" -- 처치 회복 없음
     }
 
     /** 끼고 있는 장갑 코드(없으면 null). */
