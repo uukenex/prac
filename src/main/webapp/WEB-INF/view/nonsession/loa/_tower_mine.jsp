@@ -9473,7 +9473,7 @@ var TowerMine = (function () {
         var f = harmInfo(hp), ok = f.cnt >= 2 && f.ts.some(function (e) { return !(f.hm & (1 << e)); });
         h += '<button type="button" ' + (ok || f.has ? '' : 'data-lack="1" ') + 'onclick="TowerMine.harmGo(' + hp.p + ')" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border:2px solid #f4f0e6;background:#3a2f55;color:#fff;font-weight:800;font-size:13px">'
           + hp.ic + ' ' + hp.nm + '<small style="font-weight:600;font-size:10px;opacity:.85">진 ' + hp.nm + ' ' + f.ts.length + '개' + (f.has ? ' · 조화 ' + bitCnt(f.hm) + '/8' : '') + '</small>'
-          + (f.cnt < 2 ? '<small style="font-size:10px;color:#ff9a8a">' + (2 - f.cnt) + '개 더 필요</small>' : '') + '</button>';
+          + (f.cnt < 2 && !f.has ? '<small style="font-size:10px;color:#ff9a8a">' + (2 - f.cnt) + '개 더 필요</small>' : '') + '</button>';
       });
       return h + '</div><div class="mine-smith-menu" style="margin-top:8px"><button type="button" onclick="TowerMine.harmGo(-2)">뒤로</button></div>';
     }
@@ -9484,7 +9484,7 @@ var TowerMine = (function () {
         + '<br><small style="color:#ff8a7a">⚠️ 한 번 끼운 ' + hp.nm + '은(는) 다시 떼어낼 수 없소</small></div>' + (f.has ? harmElLines(hp.p, f.hm) : '');
     h += hwbHtml(hp, f, false); // [2026-12-10] 진 월드보스 장비 각인 -- 끼울 수 있는 장비 줄(각인 칸은 위에)
     var can = f.ts.filter(function (e) { return !(f.hm & (1 << e)); });
-    if (f.cnt < 2) h += '<div class="mine-smith-say">🌈 ' + hp.nm + '이(가) 두 개 이상 있어야 엮을 수 있다오. (지금 ' + f.cnt + '개)</div>';
+    if (f.cnt < 2 && !f.has) h += '<div class="mine-smith-say">🌈 ' + hp.nm + '이(가) 두 개 이상 있어야 엮을 수 있다오. (지금 ' + f.cnt + '개)</div>'; // [2026-12-11] 조화 장비가 이미 있으면 이 말은 안 한다
     else can.forEach(function (e) {
       h += '<div class="mine-smith-row"><span class="nm">' + ELEM_ICON[e] + ' 진 ' + ELEM_NAME[e] + '의 ' + hp.nm + '<small>' + (f.has ? '넣으면 ' + ELEM_NAME[e] + ' 소켓이 빛나요' : '조화의 ' + hp.nm + '(으)로 바꿔요 (' + ELEM_NAME[e] + ' 소켓)') + '</small></span>'
           + '<button type="button" onclick="TowerMine.hfuse(' + hp.p + ',' + e + ')">' + (f.has ? '끼우기' : '바꾸기') + '</button></div>';
@@ -9595,7 +9595,7 @@ var TowerMine = (function () {
     var can = f.ts.filter(function (e) { return !(f.hm & (1 << e)); });
     if (f.has && can.length) h += '<div class="mine-smith-say" style="border:1px dashed #ffd86a">🌈 <b>끼울 수 있는 진 ' + hp.nm + '</b> <small>(끼우면 그 장비는 사라져요 · 엘프 마을 엘프 장로에게서)</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">'
         + can.map(function (e) { return '<span style="padding:2px 8px;border-radius:10px;background:' + (TS_CANNON_COL[e] || '#fff') + '33;border:1px solid ' + (TS_CANNON_COL[e] || '#fff') + '">' + ELEM_ICON[e] + ' 진 ' + ELEM_NAME[e] + ' → ' + ELEM_NAME[e] + ' 켜짐</span>'; }).join('') + '</div></div>';
-    return h + '<div class="mine-eq-empty">' + (f.cnt >= 2 ? '엘프 마을 엘프 장로에게 가면 진 ' + hp.nm + '을(를) 엮을 수 있어요.' : '진 ' + hp.nm + '이(가) 두 개 이상이면 엘프 마을 엘프 장로가 엮어 줘요.') + '</div>';
+    return h + '<div class="mine-eq-empty">' + (f.cnt >= 2 || f.has ? '엘프 마을 엘프 장로에게 가면 진 ' + hp.nm + '을(를) 엮을 수 있어요.' : '진 ' + hp.nm + '이(가) 두 개 이상이면 엘프 마을 엘프 장로가 엮어 줘요.') + '</div>';
   }
 
   var eqShowHid = false;
