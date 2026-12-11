@@ -5251,9 +5251,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return d;
     }
     /** [2026-12-10] 전투 턴마다 -- 용암 소용돌이(반경 안이면 한 칸씩 끌려감, 가운데 1칸이면 한 번 피해) / 유성우(터진 순간 안전 칸 둘레 1칸 밖이면 피해 -- 배가 살짝 걸쳐도 무사) / 화염 장벽(그 줄 위면 초마다). */
+    static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_AWK_LASTPOS = new java.util.concurrent.ConcurrentHashMap<>(); // 사람 -> {x, y, 시각}(지난 전투 턴)
     int mineAwkTick(String userName, int x, int y, int lv, int rb, long now, WbState st, S5MineMap.Mob bm, List<HashMap<String, Object>> hits, HashMap<String, Object> out) {
         if (!S5MineMap.inRect(S5MineMap.CASTLE_KEEP, x, y)) return 0;
         long[] dn = MINE_AWK_DONE.computeIfAbsent(userName, u -> new long[3]);
+        long[] lp = MINE_AWK_LASTPOS.put(userName, new long[] { x, y, now }); // [2026-12-11] 지난 턴 자리 -- 화염 장벽을 1초 사이에 지나쳐도 맞게
+        boolean lpOk = lp != null && now - lp[2] <= 3_000L;
         int sum = 0;
         List<long[]> zs;
         synchronized (st.zones) { zs = new ArrayList<>(st.zones); }
@@ -5262,7 +5265,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         for (long[] z : zs) {
             if (z[5] == 14 && z[2] <= now && now - z[2] < 2_500L && z[2] > dn[0]) { shower = z[2]; if (Math.max(Math.abs(z[0] - x), Math.abs(z[1] - y)) <= 1) safe = true; }
             if (z[5] == 13 && z[2] <= now && now < z[2] + MINE_AWK_VORTEX_MS) { int d = Math.max(Math.abs((int) z[0] - x), Math.abs((int) z[1] - y)), rr = z.length > 6 && z[6] == 1 ? (int) Math.floor(z[4] * Math.max(0, 1 - (now - z[2]) / (double) MINE_AWK_VORTEX_FADE_MS)) : (int) z[4]; if (rr > 0 && d <= rr && d < vd) { vd = d; vortex = z; } } // [2026-12-11] 마법사가 없애는 소용돌이는 끌어당기는 범위도 점점 줄어든다
-            if (z[5] == 16 && z[2] <= now && now < z[2] + MINE_AWK_WALL_MS && (z[1] == 0 ? x == z[0] : y == z[0]) && now - dn[2] >= 900L) { dn[2] = now; sum += mineAwkDmg(userName, lv, rb, MINE_WB_PAT_PCT[16], 16, bm, hits); }
+            if (z[5] == 16 && z[2] <= now && now < z[2] + MINE_AWK_WALL_MS && (z[1] == 0 ? x == z[0] || (lpOk && Math.min(lp[0], x) <= z[0] && Math.max(lp[0], x) >= z[0]) : y == z[0] || (lpOk && Math.min(lp[1], y) <= z[0] && Math.max(lp[1], y) >= z[0])) && now - dn[2] >= 900L) { dn[2] = now; sum += mineAwkDmg(userName, lv, rb, MINE_WB_PAT_PCT[16], 16, bm, hits); }
         }
         if (shower > 0) { dn[0] = shower; if (!safe) sum += mineAwkDmg(userName, lv, rb, MINE_WB_PAT_PCT[14], 14, bm, hits); else out.put("awkSafe", true); }
         if (vortex != null) {
