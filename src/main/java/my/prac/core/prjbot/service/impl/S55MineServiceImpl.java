@@ -14020,8 +14020,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return rows;
     }
     static String mineRankWho(Object[] r) { int rb = (Integer) r[1]; return r[0] + " · " + (rb > 0 ? mineRbName(rb) + " " : "") + "Lv." + r[2]; }
-    // [2026-12-09] 종합점수 가중치 -- 레벨 x1,000 + 환생 x10,000 + 처치 x0.5 + 용병 레벨 합 x200 + 기술 단계 합 x1,000 + (채광 + 사막 발굴) x2 + 낚시 x20
-    static final long MINE_RANK_W_LV = 1_000, MINE_RANK_W_RB = 10_000, MINE_RANK_W_KILL = 5 /* 10분의 */, MINE_RANK_W_MERC = 200, MINE_RANK_W_SKILL = 1_000, MINE_RANK_W_DIG = 2, MINE_RANK_W_FISH = 20, MINE_RANK_W_SEA = 2_000 /* [2026-12-09] 화포선 강화 단계 x2,000 */;
+    // [2026-12-09] 종합점수 가중치 -- 레벨 x1,000 + 환생 x10,000 + 처치 x0.5 + 용병 레벨 합 x200 + 기술 단계 합 x1,000 + (채광 + 사막 발굴) x2 + 낚시 x20 + 화포선 강화 단계 합 x300
+    static final long MINE_RANK_W_LV = 1_000, MINE_RANK_W_RB = 10_000, MINE_RANK_W_KILL = 5 /* 10분의 */, MINE_RANK_W_MERC = 200, MINE_RANK_W_SKILL = 1_000, MINE_RANK_W_DIG = 2, MINE_RANK_W_FISH = 20, MINE_RANK_W_SEA = 300 /* [2026-12-09] 화포선 강화 단계 x2,000 -> [2026-12-11] "화포선에 너무 많은 점수" x300 */;
     static final String MINE_RANK_NOTE = "※ 최근 7일 접속 · 종합점수 = 레벨 · 처치 · 용병 레벨 · 기술 단계 · 화포선 강화 · 채광/발굴/낚시";
     /** [2026-12-09] "순위 - id - 레벨 - 종합점수" 한 줄. */
     static String mineRankLine(int i, Object[] r) { return (i + 1) + ". " + r[0] + " - Lv." + r[2] + " - " + String.format("%,d", (Long) r[3]) + "점"; }
