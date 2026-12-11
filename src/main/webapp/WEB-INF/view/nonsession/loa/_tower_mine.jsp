@@ -9357,10 +9357,11 @@ var TowerMine = (function () {
     var tab = function (id, label) { return '<button type="button" class="' + (equipTab === id ? 'on' : '') + '" onclick="TowerMine.equipTab(\'' + id + '\')">' + label + '</button>'; };
     var h = '<div class="mine-smith-head inv-head">🎒 인벤토리 <span><button type="button" class="mine-close" onclick="TowerMine.closeSmith()">✖ 닫기</button></span>'
         + '<div class="eq-tabs">' + tab('gear', '⚔️ 장비') + tab('look', '👗 치장') + tab('skill', '🌀 스킬') + '</div>' // [2026-12-09] "인벤토리 탭을 두 줄로 -- 장비 치장 스킬 / 배 낚시 기타"
-        + '<div class="eq-tabs">' + tab('ship', '⛵ 배') + tab('fish', '🎣 낚시') + tab('etc', '📦 기타') + '</div></div>';
+        + '<div class="eq-tabs">' + tab('ship', '⛵ 배') + tab('fish', '🎣 낚시') + tab('ore', '⛏️ 광석') + tab('mat', '🧰 재료') + '</div></div>'; // [2026-12-11] 기타 -> 광석 · 재료
     if (equipTab === 'ship') return h + shipInvHtml(); // [2026-12-09] 내 배(그림 + 강화)
     if (equipTab === 'fish') return h + fishInvHtml(); // [2026-11-19] 낚시(성급별)
-    if (equipTab === 'etc') return h + invEtcHtml();
+    if (equipTab === 'etc' || equipTab === 'ore') return h + invEtcHtml(INV_ORE_CATS, false); // [2026-12-11]
+    if (equipTab === 'mat') return h + invEtcHtml(INV_MAT_CATS, true);
     if (equipTab === 'skill') return h + skillHtml(); // [2026-11-04] 검기
     if (equipTab === 'look') {
       var lk = st.look || {};
@@ -9806,16 +9807,20 @@ var TowerMine = (function () {
     api('/api/tower-mine-merc?action=use&tier=' + c).then(function (d) { busy = false; if (d) mercAfter(d); }).catch(function () { busy = false; msg('요청 실패 -- 다시 시도해주세요.'); });
   }
   // [2026-10-28] 인벤토리 기타 탭 -- "광석/보석/고유(보스 아이템) 등 카테고리로". 가진 것만(0개는 숨김).
-  var INV_CATS = [
-    ['⛏️ 광석', function (g) { return (g >= 1 && g <= 6) || g === 19 || g === 20 || g === 70 || g === 85; }], // [2026-11-23] 햇빛석 // [2026-11-06] 은하수 조각 // [2026-10-28] 빙석, 달빛석도 광석
-    ['💎 보석', function (g) { return (g >= 21 && g <= 29) || (g >= 34 && g <= 38); }],
-    ['🔥 괴', function (g) { return g >= 40 && g <= 44; }],
-    ['✨ 세공된 보석', function (g) { return g >= 45 && g <= 59; }],
-    ['📅 요일석', function (g) { return g >= 11 && g <= 18; }],
-    ['👑 고유 증표 (보스·피라미드)', function (g) { return g === 31 || g === 32 || g === 33 || g === 39 || g === 64 || g === 65 || g === 71 || g === 77 || g === 78 || g === 79 || g === 81 || g === 84 || g === 86 || g === 87 || g === 88 || g === 89 || g === 90 || g === 91 || g === 95 /* [2026-12-08] 해적의 금화 */; }], // [2026-11-23] + 다람쥐메달 // [2026-11-30] + 진짜다람쥐메달 // [2026-11-17] + 빛의 심장, [2026-11-18] + 어둠의 심장, 심판의 증표, 물의 심장
-    ['🧩 조각', function (g) { return (g >= 60 && g <= 63) || (g >= 66 && g <= 69) || (g >= 100 && g <= 111); }], // [2026-10-29] 무기 조각, [2026-11-06] 갑옷 조각, [2026-12-10] 월드보스 장비 조각 · 진 조각
-    ['😈 악마의 땅 · 마계', function (g) { return g >= 73 && g <= 76; }], // [2026-11-17] 인장 둘, 악마의 광석 조각, 종말의 파편
-    ['🪵 목재 · 배', function (g) { return g === 83 || g === 96 || g === 97 || g === 98; }] // [2026-11-19] 나무(배 수리)
+  // [2026-12-11] "아이템 창 정리" -- 📦 기타 탭을 ⛏️ 광석 / 🧰 재료 두 탭으로. 묶음마다 등급 번호를 늘어놓은 순서대로(비슷한 것끼리) 보여 준다. 어디에도 없는 건 재료 탭 "그 밖".
+  var INV_ORE_CATS = [
+    ['⛏️ 광석 I', [1, 2, 3, 4, 5, 75]], // 구리 · 철 · 은 · 금 · 미스릴 · 악마의 광석 조각
+    ['✨ 특수 광석', [6, 20, 85, 88, 70, 19, 80, 76]], // 별빛석 · 달빛석 · 햇빛석 / 초신성 · 은하수 / 빙석 / 정제된 마석 · 종말의 파편
+    ['📅 요일석', [11, 12, 13, 14, 15, 16, 17, 18]],
+    ['🔥 괴', [40, 41, 42, 43, 44]],
+    ['💎 보석', [21, 22, 23, 24, 25, 26, 27, 28, 29, 34, 35, 36, 37, 38]],
+    ['✂️ 세공', [45, 46, 47, 48, 49, 50, 51, 52, 53, 55, 56, 57, 58, 59, 54]]
+  ];
+  var INV_MAT_CATS = [
+    ['❤️‍🔥 보스 심장', [33, 64, 65, 71, 77, 78, 81, 39, 90, 91, 89, 31, 72, 79, 73, 74, 82, 92, 93, 32, 86, 87, 95]], // 심장(속성) / 진 심장 / 증표 · 인장 / 거룡 · 하늘고래 · 여의주 · 비급서 / 메달 · 금화
+    ['⛵ 선박', [83, 96, 97, 98]],
+    ['📦 기타', [94, 84, 112]], // 고대 유물 · 태초의 보석 I · II
+    ['🧩 장비 파편', [108, 109, 110, 111, 106, 107, 102, 103, 104, 105, 100, 101, 63, 69, 62, 68, 61, 67, 60, 66]] // 강한 장비부터: 진 베히모스 · 진 거룡 · 베히모스 · 거룡 · 백화 · 카타나/닌자 갑주 · 비철도/무사 · 닌자의 검/사슬
   ];
   // [2026-11-19] "인벤토리 카테고리에 낚시(성급별)" -- 성급(★8 -> ★1)마다 도감 물고기, 낚은 건 수, 안 낚은 건 ???. 서버 어망(action=fishinv)은 30초 동안 다시 쓰고, 낚으면 새로.
   var fishInvD = null, fishInvAt = 0, fishInvBusy = false;
@@ -9855,18 +9860,19 @@ var TowerMine = (function () {
     });
     return h;
   }
-  function invEtcHtml() {
-    var ores = (st.ores || []).filter(function (o) { return o.qty > 0; }), used = {}, h = '';
-    INV_CATS.forEach(function (c) {
-      var list = ores.filter(function (o) { return c[1](o.grade); });
-      list.forEach(function (o) { used[o.grade] = 1; });
+  function invEtcHtml(cats, mat) {
+    var ores = (st.ores || []).filter(function (o) { return o.qty > 0; }), by = {}, used = {}, h = '';
+    var cell = function (o) { return '<div class="minv-item"><img src="' + oreIcon(o.grade) + '" alt=""><span>' + (o.name || ORE_NAME[o.grade]) + '</span><b>' + o.qty + '</b></div>'; };
+    ores.forEach(function (o) { by[o.grade] = o; });
+    INV_ORE_CATS.concat(INV_MAT_CATS).forEach(function (c) { c[1].forEach(function (g) { used[g] = 1; }); });
+    cats.forEach(function (c) {
+      var list = c[1].map(function (g) { return by[g]; }).filter(function (o) { return !!o; });
       if (!list.length) return;
-      h += '<div class="minv-cat"><div class="cos-slot-h">' + c[0] + ' <small>' + list.length + '종</small></div><div class="minv-grid">'
-          + list.map(function (o) { return '<div class="minv-item"><img src="' + oreIcon(o.grade) + '" alt=""><span>' + (o.name || ORE_NAME[o.grade]) + '</span><b>' + o.qty + '</b></div>'; }).join('') + '</div></div>';
+      h += '<div class="minv-cat"><div class="cos-slot-h">' + c[0] + ' <small>' + list.length + '종</small></div><div class="minv-grid">' + list.map(cell).join('') + '</div></div>';
     });
+    if (!mat) return h || '<div class="mine-smith-say">아직 가진 광석이 없어요.</div>';
     var rest = ores.filter(function (o) { return !used[o.grade]; });
-    if (rest.length) h += '<div class="minv-cat"><div class="cos-slot-h">📦 그 밖</div><div class="minv-grid">'
-        + rest.map(function (o) { return '<div class="minv-item"><img src="' + oreIcon(o.grade) + '" alt=""><span>' + (o.name || ORE_NAME[o.grade]) + '</span><b>' + o.qty + '</b></div>'; }).join('') + '</div></div>';
+    if (rest.length) h += '<div class="minv-cat"><div class="cos-slot-h">📦 그 밖</div><div class="minv-grid">' + rest.map(cell).join('') + '</div></div>';
     var a = st.archi || {}, keys = [];
     if (a.boat) keys.push('⛵ 1인용 배');
     if (a.key) keys.push('🗝️ 신궁 열쇠');
