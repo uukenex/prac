@@ -6611,7 +6611,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             boolean wyrm = mineWyrmSkinOn(items); int hp0 = hp; // [2026-11-23] 거룡의 피부조각 -- 받는 피해 -20%, 즉사 방지
             if (foeLv > 0) { dmgSum = mineLvTake(dmgSum, lv, foeLv); int lp = mineLvTakePct(lv, foeLv); if (lp > 0) out.put("lvCut", lp); } // [2026-11-24] 레벨 차이 받는 피해 감소
             if (wyrm) dmgSum = Math.max(1, (int) Math.round(dmgSum * mineWyrmTake(items))); // [2026-12-06] 재련
-            if (MINE_ITEM_REGEN_GLOVES.equals(mineGloveCode(items))) mineHealAdd(userName, (int) Math.round(dmgSum * mineRegenPct(items)), now); // [2026-10-28] 재생의 장갑
+            if (mineRegenUse(items) > 0) mineHealAdd(userName, (int) Math.round(dmgSum * mineRegenPct(items)), now); // [2026-10-28] 재생의 장갑
             hp -= dmgSum;
             if (hp <= 0 && wyrm && hp0 > 1 && mineWyrmSave(userName, now, out)) hp = 1; // 광전사 불굴보다 먼저
             if (hp <= 0 && mineBerserkSave(userName, items, now, out)) hp = 1; // [2026-11-20] 광전사 불굴
@@ -9013,7 +9013,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 out.put("boatHp", Math.max(0, bl)); out.put("boatHit", MINE_BOAT_HIT_PCT * MINE_BOAT_UNIT);
             }
             if (counter > 0 && mineVeinBreak(userName)) out.put("veinBroken", true); // [2026-10-28] 설산 동굴 -- 반격에 맞아도 끊긴다
-            if (counter > 0 && MINE_ITEM_REGEN_GLOVES.equals(mineGloveCode(items))) mineHealAdd(userName, (int) Math.round(counter * mineRegenPct(items)), now); // [2026-10-28] 재생의 장갑
+            if (counter > 0 && mineRegenUse(items) > 0) mineHealAdd(userName, (int) Math.round(counter * mineRegenPct(items)), now); // [2026-10-28] 재생의 장갑
             int hpc0 = hp;
             hp -= counter;
             out.put("counter", counter);
@@ -13202,6 +13202,20 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final long MINE_SIM_HEAL_MS = 5_000L, MINE_SIM_DOWN_MS = 3_000L;
     static final long MINE_ULT_GAP_MS = 120_000L, MINE_ULT_TICK_MS = 1_000L, MINE_ULT_STUN_MS = 2_000L, MINE_ULT_STUN_LV_MS = 1_000L; // [2026-11-07] "일섬참 맞은 대상은 기절 5초" -> [2026-11-08] "2초(레벨당 1초씩 증가)" -- 1레벨 2초 ~ 5레벨 6초
     static String mineUltKey(int k) { return "ULT_L" + k; }
+    // [2026-12-11] "스킬 창에서 필살기 3종도 레벨 설정" -- 고른 레벨 = ULT_A<k>(0 = 늘 배운 레벨, 1 = 끔, n = n-1레벨)
+    static String mineUltPickKey(int k) { return "ULT_A" + k; }
+    static int mineUltUse(Map<String, Integer> items, int k) { int l = mineUltLv(items, k), a = items.getOrDefault(mineUltPickKey(k), 0); return a <= 0 ? l : Math.min(l, a - 1); }
+    HashMap<String, Object> mineUltSet(String userName, String arg) {
+        Map<String, Integer> it = mineItems(userName);
+        int k, v;
+        try { String[] p = arg.split(":"); k = Integer.parseInt(p[0].trim()); v = Integer.parseInt(p[1].trim()); } catch (Exception e) { return mineGearResult(userName, false, "고를 수 없는 레벨이에요."); }
+        if (k < 0 || k > 2) return mineGearResult(userName, false, "고를 수 없는 필살기예요.");
+        int l = mineUltLv(it, k);
+        if (l < 1) return mineGearResult(userName, false, "⚔️ 아직 " + MINE_ULT_NAME[k] + "을(를) 배우지 않았어요. (왕도 필살 사범)");
+        if (v < 0 || v > l) return mineGearResult(userName, false, "⚔️ " + MINE_ULT_NAME[k] + "은(는) Lv." + l + "까지 배웠어요.");
+        dao.upsertMineItem(userName, mineUltPickKey(k), v >= l ? 0 : v + 1);
+        return mineGearResult(userName, true, v == 0 ? "⚔️ " + MINE_ULT_NAME[k] + "을(를) 껐어요." : "⚔️ " + MINE_ULT_NAME[k] + " Lv." + v + "로 써요.");
+    }
     static int mineUltLv(Map<String, Integer> items, int k) { return Math.max(0, Math.min(MINE_ULT_MAX, items.getOrDefault(mineUltKey(k), 0))); }
     static double mineUltPct(int k, int lv) { return k == 0 ? 1.00 + 0.16 * (lv - 1) : 7.0 + 1.5 * (lv - 1); } // [2026-11-16] "만검진 데미지 20% 감소" -- 125%(+레벨당 20%) -> 100%(+레벨당 16%) // [2026-11-08] "일섬참 배율 100% 줄이자" -- 800% -> 700%(+레벨당 150%) // 만검진 = 한 번(1초)마다, 일섬참 = 한 방
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_ULT_AT = new java.util.concurrent.ConcurrentHashMap<>(); // 마지막으로 쓴 시각(쿨타임 공유)
@@ -13210,6 +13224,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     HashMap<String, Object> mineUltInfo(String userName, Map<String, Integer> items) {
         HashMap<String, Object> m = new HashMap<>();
         m.put("l", new int[] { mineUltLv(items, 0), mineUltLv(items, 1), mineUltLv(items, 2) }); // [2026-11-21] 각성
+        m.put("a", new int[] { mineUltUse(items, 0), mineUltUse(items, 1), mineUltUse(items, 2) }); // [2026-12-11] 고른 레벨(0 = 끔)
         Long at = MINE_ULT_AT.get(userName);
         m.put("cd", at == null ? 0 : Math.max(0, mineUltGap(items) - (System.currentTimeMillis() - at))); // [2026-11-20] 신속의 장갑
         m.put("gap", mineUltGap(items));
@@ -13312,8 +13327,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             ulv = z.lv;
         } else {
             if (!mineUltOk(userName, items)) { out.put("message", "필살기는 1환생부터 쓸 수 있어요."); return out; }
-            ulv = mineUltLv(items, k);
-            if (ulv <= 0) { out.put("message", "아직 " + MINE_ULT_NAME[k] + "을(를) 배우지 않았어요. (왕도 필살 사범)"); return out; }
+            if (mineUltLv(items, k) <= 0) { out.put("message", "아직 " + MINE_ULT_NAME[k] + "을(를) 배우지 않았어요. (왕도 필살 사범)"); return out; }
+            ulv = mineUltUse(items, k); // [2026-12-11] 스킬 탭에서 고른 레벨
+            if (ulv <= 0) { out.put("message", "⚔️ " + MINE_ULT_NAME[k] + "을(를) 꺼 두었어요. 인벤토리 🌀 스킬 탭에서 켜 주세요."); return out; }
             boolean combo = items.getOrDefault(MINE_ITEM_PRIMAL2, 0) > 0; // [2026-12-06] 태초의 보석 II -- 첫 필살기 뒤 MINE_ULT_COMBO_MS 안의 다른 필살기(각각 한 번)는 쿨타임 없이
             long[] cb = combo ? MINE_ULT_COMBO.get(userName) : null;
             boolean inCombo = cb != null && now - cb[0] < MINE_ULT_COMBO_MS && (cb[1] & (1L << k)) == 0;
@@ -15653,7 +15669,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int hp = mineHpNow(lrow, now, lock, rb) - envDmg;
         if (lavaDmg > 0) out.put("lavaDmg", lavaDmg);
         if (undeadDmg > 0) out.put("undeadDmg", undeadDmg); // [2026-12-01]
-        if (landDmg > 0) { out.put("landDmg", landDmg); if (MINE_ITEM_REGEN_GLOVES.equals(mineGloveCode(items))) { mineHealAdd(userName, (int) Math.round(landDmg * mineRegenPct(items)), now); out.put("healUntil", mineHealUntil(userName)); } } // [2026-12-02] "날리는 공격 피해가 강한데 재생의 장갑이 미작동" -- 환경 턴 피해라 장갑에 안 잡혔다
+        if (landDmg > 0) { out.put("landDmg", landDmg); if (mineRegenUse(items) > 0) { mineHealAdd(userName, (int) Math.round(landDmg * mineRegenPct(items)), now); out.put("healUntil", mineHealUntil(userName)); } } // [2026-12-02] "날리는 공격 피해가 강한데 재생의 장갑이 미작동" -- 환경 턴 피해라 장갑에 안 잡혔다
         if (coldDmg > 0) out.put("coldDmg", coldDmg);
         if (heatDmg > 0) out.put("heatDmg", heatDmg);
         if (bzDmg > 0) out.put("blizzardDmg", bzDmg);
@@ -15986,10 +16002,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         // [2026-10-28] 장갑 둘(왕도 대장장이만, 장갑 칸 하나 -- 방한 장갑과 바꿔 낀다)
         //  재생의 장갑 = "회복 속도가 빨라지는 컨셉, 전투 중에도 꽤 빠르게 -- 전투에서 받은 피해의 80%를 4초에 걸쳐 회복",
         //  광전사의 장갑 = "자연 회복이 멈추는 대신 데미지 50% 추가"
-        new MineGear("REGEN_GLOVES", "재생의 장갑", "gloves", // = MINE_ITEM_REGEN_GLOVES(아래 -- 앞에서 쓰면 forward reference)
+        new MineGear("REGEN_GLOVES", "재생", "step", // [2026-12-11] "재생의 장갑을 스킬로, 효과는 미약하게" -- 장갑 칸에서 빠져 스킬(배운 단계 = 예전 장갑 단계, 🌀 스킬 탭에서 0~배운 단계) // = MINE_ITEM_REGEN_GLOVES(아래 -- 앞에서 쓰면 forward reference)
             new String[][][] { { mineCost(1, 10), mineStar(1), mineBar(4, 1), mineBar(3, 2), mineCut(1, 1) }, // [2026-10-28] "유저 최고가 구매할 만큼 비싸게"
                 { mineCost(1, 20), mineCut(1, 3), mineBar(4, 3), mineBar(3, 5), mineStar(3), { S5MineMap.MOON_STONE_CODE, "2" }, { S5MineMap.seaCutCode(0), "2" }, { S5MineMap.ICE_HEART_CODE, "1" } } }, // [2026-11-04] 2단계
-            new String[] { "전투에서 받은 피해의 50%를 5초에 걸쳐 회복", "전투에서 받은 피해의 65%를 5초에 걸쳐 회복 · 몬스터를 쓰러뜨리면 최대 체력 3% 회복" }, 0), // [2026-11-04] 80%/4초 -> 50%/5초
+            new String[] { "전투에서 받은 피해의 15%를 5초에 걸쳐 회복", "전투에서 받은 피해의 25%를 5초에 걸쳐 회복 · 몬스터를 쓰러뜨리면 최대 체력 1% 회복" }, 0), // [2026-12-11] 50% / 65% + 3% -> 15% / 25% + 1% // [2026-11-04] 80%/4초 -> 50%/5초
         new MineGear("BERSERK_GLOVES", "광전사의 장갑", "gloves", // = MINE_ITEM_BERSERK_GLOVES
             new String[][][] { { mineCost(5, 10), mineStar(1), mineBar(4, 1), mineBar(3, 2), mineCut(5, 1) },
                 { mineCost(5, 20), mineCut(5, 3), mineBar(4, 3), mineBar(3, 5), mineStar(3), { S5MineMap.MOON_STONE_CODE, "2" }, { S5MineMap.seaCutCode(1), "2" }, { S5MineMap.VOLCANO_HEART_CODE, "1" } } }, // [2026-11-04] 2단계
@@ -16074,7 +16090,25 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // [2026-11-04] 장갑 2단계(이름은 그대로) -- 재생 65% + 처치 시 최대 체력 3%, 광전사 +65% + 체력 30% 이하 +20%, 쌍격 각 60% · 치명 +8% · 초당 -0.7%
     static final String MINE_LOWHP_FLAG = "_BERSERK_LOW"; // 저장하지 않는 표시(mineAttack이 items에 잠깐 넣는다)
     static int mineGloveLv(Map<String, Integer> items, String code) { return code.equals(mineGloveCode(items)) ? items.getOrDefault(code, 0) : 0; }
-    static double mineRegenPct(Map<String, Integer> items) { return mineGloveLv(items, MINE_ITEM_REGEN_GLOVES) >= 2 ? 0.65 : MINE_REGEN_GLOVE_PCT; }
+    // [2026-12-11] 재생(스킬) -- 배운 단계 = REGEN_GLOVES(예전 장갑 단계), 고른 단계 = REGEN_A(0 = 늘 가장 높은 단계, n = n-1단계). 장갑 칸과 상관없다.
+    static final String MINE_ITEM_REGEN_PICK = "REGEN_A";
+    static int mineRegenLearned(Map<String, Integer> items) { return Math.max(0, Math.min(2, items.getOrDefault(MINE_ITEM_REGEN_GLOVES, 0))); }
+    static int mineRegenUse(Map<String, Integer> items) { int l = mineRegenLearned(items), a = items.getOrDefault(MINE_ITEM_REGEN_PICK, 0); return a <= 0 ? l : Math.min(l, a - 1); }
+    static double mineRegenPct(Map<String, Integer> items) { int u = mineRegenUse(items); return u >= 2 ? 0.25 : u >= 1 ? 0.15 : 0; }
+    static HashMap<String, Object> mineRegenInfo(Map<String, Integer> items) {
+        HashMap<String, Object> m = new HashMap<>(); MineGear g = mineGear(MINE_ITEM_REGEN_GLOVES);
+        m.put("l", mineRegenLearned(items)); m.put("a", mineRegenUse(items)); m.put("max", g == null ? 0 : g.cost.length); m.put("eff", g == null ? new String[0] : g.effect);
+        return m;
+    }
+    HashMap<String, Object> mineRegenSet(String userName, String arg) {
+        Map<String, Integer> it = mineItems(userName);
+        int l = mineRegenLearned(it), v;
+        try { v = Integer.parseInt(arg.trim()); } catch (Exception e) { return mineGearResult(userName, false, "고를 수 없는 단계예요."); }
+        if (l < 1) return mineGearResult(userName, false, "💚 아직 재생을 배우지 않았어요. 왕도 대장장이에게서 배울 수 있어요.");
+        if (v < 0 || v > l) return mineGearResult(userName, false, "💚 " + l + "단계까지 배웠어요.");
+        dao.upsertMineItem(userName, MINE_ITEM_REGEN_PICK, v >= l ? 0 : v + 1);
+        return mineGearResult(userName, true, v == 0 ? "💚 재생을 껐어요." : "💚 재생 " + v + "단계 -- " + mineGear(MINE_ITEM_REGEN_GLOVES).effect[v - 1]);
+    }
     static double mineTwinPct(Map<String, Integer> items) { return mineGloveLv(items, MINE_ITEM_TWIN_GLOVES) >= 2 ? 0.60 : MINE_TWIN_PCT; }
     static int mineTwinCrit(Map<String, Integer> items) { return mineGloveLv(items, MINE_ITEM_TWIN_GLOVES) >= 2 ? 8 : MINE_TWIN_CRIT; }
     static double mineTwinDrain(Map<String, Integer> items) { return mineGloveLv(items, MINE_ITEM_TWIN_GLOVES) >= 2 ? 0.7 : MINE_TWIN_DRAIN_PCT; }
@@ -16084,7 +16118,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     /** 재생의 장갑 2단계 -- 처치(kills마리)하면 최대 체력 3%씩 회복. 회복한 양. */
     static int mineRegenKillHeal(Map<String, Integer> items, int kills, int hpMax) {
-        return kills > 0 && mineGloveLv(items, MINE_ITEM_REGEN_GLOVES) >= 2 ? (int) Math.round(hpMax * 0.03 * kills) : 0;
+        return kills > 0 && mineRegenUse(items) >= 2 ? (int) Math.round(hpMax * 0.01 * kills) : 0; // [2026-12-11] 3% -> 1%
     }
 
     /** 끼고 있는 장갑 코드(없으면 null). */
@@ -16118,7 +16152,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     static String mineGloveCode(Map<String, Integer> items) {
         int s = items.getOrDefault(MINE_ITEM_GLOVE_SLOT, 0);
-        if (s == 2 && items.getOrDefault(MINE_ITEM_REGEN_GLOVES, 0) > 0) return MINE_ITEM_REGEN_GLOVES;
+        // [2026-12-11] 재생의 장갑은 스킬(재생)로 -- 장갑 칸 2는 이제 비어 있는 것(방한 장갑)
         if (s == 3 && items.getOrDefault(MINE_ITEM_BERSERK_GLOVES, 0) > 0) return MINE_ITEM_BERSERK_GLOVES;
         if (s == 4 && items.getOrDefault(MINE_ITEM_TWIN_GLOVES, 0) > 0) return MINE_ITEM_TWIN_GLOVES; // [2026-10-30]
         if (s == 5 && items.getOrDefault(MINE_ITEM_ULT_DMG_GLOVES, 0) > 0) return MINE_ITEM_ULT_DMG_GLOVES; // [2026-11-20]
@@ -17238,6 +17272,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         out.put("stepMs", mineStepMs(items));
         out.put("step", mineStepInfo(items)); // [2026-12-09] 다람쥐의 발걸음
+        out.put("regen", mineRegenInfo(items)); // [2026-12-11] 재생(스킬)
         out.put("opt", new int[] { items.getOrDefault(MINE_ITEM_OPT_HD, 0), items.getOrDefault(MINE_ITEM_OPT_DMG, 0) }); // [2026-11-21] 화면 옵션(0 = 안 정함, 1 = 켬, 2 = 끔): 64x64 / 데미지 합산
         out.put("waterWalk", mineWaterWalk(items));
         HashMap<String, Object> dragon = new HashMap<>();
@@ -17270,6 +17305,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         Map<String, Integer> gi = mineItems(userName);
         mineGearPayload(userName, gi, out); // ores도 여기서(mineGearPayload)
         out.put("whirl", mineWhirlInfo(gi)); // [2026-11-23] 진주목걸이를 끼고 빼면 회오리도 바로
+        out.put("ult", mineUltInfo(userName, gi)); // [2026-12-11] 필살기 레벨 고르기
         return out;
     }
 
@@ -17308,7 +17344,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             dao.upsertMineItem(userName, MINE_ITEM_RING_SLOT, MINE_ITEM_PLENTY_RING.equals(g.code) ? 1 : 2);
             wear = " 바로 끼었어요.";
         }
-        if ("step".equals(g.kind)) return mineGearResult(userName, true, "🐿️ " + g.name + " " + (tier + 1) + "단계를 배웠어요! " + g.effect[tier] + " (" + mineCostText(cost) + " 사용)" + (items.getOrDefault(MINE_ITEM_STEP_PICK, 0) > 0 ? " -- 인벤토리 🌀 스킬 탭에서 단계를 올려 쓰세요." : "")); // [2026-12-09]
+        if ("step".equals(g.kind)) return mineGearResult(userName, true, (MINE_ITEM_REGEN_GLOVES.equals(g.code) ? "💚 " : "🐿️ ") + g.name + " " + (tier + 1) + "단계를 배웠어요! " + g.effect[tier] + " (" + mineCostText(cost) + " 사용)" + (items.getOrDefault(MINE_ITEM_REGEN_GLOVES.equals(g.code) ? MINE_ITEM_REGEN_PICK : MINE_ITEM_STEP_PICK, 0) > 0 ? " -- 인벤토리 🌀 스킬 탭에서 단계를 올려 쓰세요." : "")); // [2026-12-09]
         return mineGearResult(userName, true, "💍 " + g.name + " " + (tier + 1) + "단계! " + g.effect[tier] + " (" + mineCostText(cost) + " 사용)" + wear);
     }
 
@@ -17377,7 +17413,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
             return mineGearResult(userName, true, (glove ? "🧤 " : "📿 ") + nm + (on ? "을(를) 장착했어요." : "을(를) 해제했어요."));
         }
-        if (MINE_ITEM_REGEN_GLOVES.equals(code) || MINE_ITEM_BERSERK_GLOVES.equals(code) || MINE_ITEM_TWIN_GLOVES.equals(code) || MINE_ITEM_ULT_DMG_GLOVES.equals(code) || MINE_ITEM_ULT_CD_GLOVES.equals(code)) { // [2026-10-28] 장갑 칸은 하나 -- 끼면 방한 장갑은 벗는다
+        if (MINE_ITEM_REGEN_GLOVES.equals(code)) return mineGearResult(userName, false, "💚 재생은 스킬이에요. 인벤토리 🌀 스킬 탭에서 단계를 골라 주세요."); // [2026-12-11]
+        if (MINE_ITEM_BERSERK_GLOVES.equals(code) || MINE_ITEM_TWIN_GLOVES.equals(code) || MINE_ITEM_ULT_DMG_GLOVES.equals(code) || MINE_ITEM_ULT_CD_GLOVES.equals(code)) { // [2026-10-28] 장갑 칸은 하나 -- 끼면 방한 장갑은 벗는다
             MineGear gg = mineGear(code);
             if (it.getOrDefault(code, 0) < 1) return mineGearResult(userName, false, gg.name + "이(가) 없어요. 왕도 대장장이에게서 만들 수 있어요.");
             boolean on = !code.equals(mineGloveCode(it));
@@ -17478,6 +17515,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         if (code != null && code.startsWith("farmer:")) return mineFarmerRing(userName, code.substring(7)); // [2026-12-09] 반지 세공사
         if (code != null && code.startsWith("step:")) return mineStepSet(userName, code.substring(5)); // [2026-12-09] 다람쥐의 발걸음 단계
+        if (code != null && code.startsWith("regen:")) return mineRegenSet(userName, code.substring(6)); // [2026-12-11] 재생 단계
+        if (code != null && code.startsWith("ult:")) return mineUltSet(userName, code.substring(4)); // [2026-12-11] 필살기 레벨
         if (MINE_ITEM_FARMER_RING.equals(code)) { // [2026-12-09] 농부의 반지 -- 반지 칸 5
             if (it.getOrDefault(code, 0) < 1) return mineGearResult(userName, false, "🌾 농부의 반지가 없어요. 왕도 공방 반지 세공사가 풍요 · 심연의 반지를 녹여 만들어 줘요.");
             boolean on = it.getOrDefault(MINE_ITEM_RING_SLOT, 0) != MINE_RING_FARMER;
