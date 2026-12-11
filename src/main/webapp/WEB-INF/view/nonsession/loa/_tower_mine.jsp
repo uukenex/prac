@@ -9816,11 +9816,12 @@ var TowerMine = (function () {
     ['💎 보석', [21, 22, 23, 24, 25, 26, 27, 28, 29, 34, 35, 36, 37, 38]],
     ['✂️ 세공', [45, 46, 47, 48, 49, 50, 51, 52, 53, 55, 56, 57, 58, 59, 54]]
   ];
-  var INV_MAT_CATS = [
-    ['❤️‍🔥 보스 심장', [33, 64, 65, 71, 77, 78, 81, 39, 90, 91, 89, 31, 72, 79, 73, 74, 82, 92, 93, 32, 86, 87, 95]], // 심장(속성) / 진 심장 / 증표 · 인장 / 거룡 · 하늘고래 · 여의주 · 비급서 / 메달 · 금화
+  var INV_MAT_CATS = [ // [2026-12-11] "보스 심장 -> 보스 성장 / 보스 기타, 유물 묶음 새로" -- 말한 순서 그대로
+    ['💪 보스 성장', [95, 90, 91, 89, 33, 64, 65, 71, 77, 78, 81, 39, 82, 92, 87, 93]], // 해적의 금화 / 진 심장 / 심장 / 거룡의 심장 조각 / 하늘고래의 비늘 조각 / 진짜다람쥐메달 / 여의주 조각
+    ['🎫 보스 기타', [31, 72, 79, 73, 74, 32, 86]], // 한 번 쓰는 증표 · 인장 · 비급서 · 다람쥐메달 (+ 신궁 열쇠 · 1인용 배)
     ['⛵ 선박', [83, 96, 97, 98]],
-    ['📦 기타', [94, 84, 112]], // 고대 유물 · 태초의 보석 I · II
-    ['🧩 장비 파편', [108, 109, 110, 111, 106, 107, 102, 103, 104, 105, 100, 101, 63, 69, 62, 68, 61, 67, 60, 66]] // 강한 장비부터: 진 베히모스 · 진 거룡 · 베히모스 · 거룡 · 백화 · 카타나/닌자 갑주 · 비철도/무사 · 닌자의 검/사슬
+    ['🗿 유물', [94, 84, 112]], // 고대 유물 · 태초의 보석 I · II
+    ['🧩 장비 파편', [108, 109, 110, 111, 106, 107, 102, 103, 104, 105, 100, 101, 63, 69, 62, 68, 61, 67, 60, 66]] // 강한 장비부터 (+ 용병 장비 파편)
   ];
   // [2026-11-19] "인벤토리 카테고리에 낚시(성급별)" -- 성급(★8 -> ★1)마다 도감 물고기, 낚은 건 수, 안 낚은 건 ???. 서버 어망(action=fishinv)은 30초 동안 다시 쓰고, 낚으면 새로.
   var fishInvD = null, fishInvAt = 0, fishInvBusy = false;
@@ -9868,12 +9869,12 @@ var TowerMine = (function () {
     var a = st.archi || {}, keys = [];
     if (a.boat) keys.push('⛵ 1인용 배');
     if (a.key) keys.push('🗝️ 신궁 열쇠');
-    if ((st.mgs | 0) > 0) keys.unshift('<span class="wnm">🧩 용병 장비 파편</span><b>' + (st.mgs | 0).toLocaleString() + '</b>'); // [2026-12-11]
     var keyCells = keys.map(function (k) { return '<div class="minv-item">' + (k.indexOf('<span') === 0 ? k : '<span class="wnm">' + k + '</span>') + '</div>'; }).join('');
     cats.forEach(function (c) {
-      var list = c[1].map(function (g) { return by[g]; }).filter(function (o) { return !!o; }), etc = mat && c[0] === '📦 기타'; // [2026-12-11] "소지품도 기타로"
-      if (!list.length && !(etc && keys.length)) return;
-      h += '<div class="minv-cat"><div class="cos-slot-h">' + c[0] + ' <small>' + (list.length + (etc ? keys.length : 0)) + '종</small></div><div class="minv-grid">' + list.map(cell).join('') + (etc ? keyCells : '') + '</div></div>';
+      var list = c[1].map(function (g) { return by[g]; }).filter(function (o) { return !!o; }), etc = mat && c[0] === '🎫 보스 기타', frag = mat && c[0] === '🧩 장비 파편' && (st.mgs | 0) > 0; // [2026-12-11] 소지품은 보스 기타, 용병 장비 파편은 장비 파편 끝
+      var extra = (etc ? keyCells : '') + (frag ? '<div class="minv-item"><span class="wnm">🧩 용병 장비 파편</span><b>' + (st.mgs | 0).toLocaleString() + '</b></div>' : ''), en = (etc ? keys.length : 0) + (frag ? 1 : 0);
+      if (!list.length && !en) return;
+      h += '<div class="minv-cat"><div class="cos-slot-h">' + c[0] + ' <small>' + (list.length + en) + '종</small></div><div class="minv-grid">' + list.map(cell).join('') + extra + '</div></div>';
     });
     if (!mat) return h || '<div class="mine-smith-say">아직 가진 광석이 없어요.</div>';
     var rest = ores.filter(function (o) { return !used[o.grade]; });
