@@ -144,11 +144,11 @@ public final class S5MineMap {
     public static final int PIRATE_COIN_GRADE = 95;
     // [2026-12-10] 월드보스 장비 조각(부위별) -- 거룡 · 베히모스를 쓰러뜨리면 함께 싸운 사람마다 그 보스 부위별 0~5개(12-10 0~2 -> 0~5), 50개로 그 장비를 만든다(왕도 게시판 옆 월드보스 장비 공방장)
     public static final String[] WB_PIECE_CODES = { "WBPC_TOOTH", "WBPC_SKIN", "WBPC_TREMOR", "WBPC_PEARL", "WBPC_ORB", "WBPC_BHARMOR" };
-    public static final String[] WB_PIECE_NAMES = { "거룡의 이빨 조각", "거룡의 피부 갑옷 조각", "베히모스의 전율 조각", "베히모스의 진주 조각", "베히모스의 수정 조각", "베히모스의 비늘 갑옷 조각" };
+    public static final String[] WB_PIECE_NAMES = { "거룡의 이빨 파편", "거룡의 피부 갑옷 파편", "베히모스의 전율 파편", "베히모스의 진주 파편", "베히모스의 수정 파편", "베히모스의 비늘 갑옷 파편" };
     public static final int WB_PIECE_GRADE_BASE = 100; // 100~105
     // [2026-12-10] 진 월드보스 장비 조각(각성 거룡) -- 같은 순서(이빨 · 피부조각 · 전율 · 진주목걸이 · 수정구슬 · 비늘 갑옷), 50개로 공방장이 진 장비를(재련 없음)
     public static final String[] TWB_PIECE_CODES = { "TWPC_TOOTH", "TWPC_SKIN", "TWPC_TREMOR", "TWPC_PEARL", "TWPC_ORB", "TWPC_BHARMOR" };
-    public static final String[] TWB_PIECE_NAMES = { "진 거룡의 이빨 조각", "진 거룡의 피부 갑옷 조각", "진 베히모스의 전율 조각", "진 베히모스의 진주 조각", "진 베히모스의 수정 조각", "진 베히모스의 비늘 갑옷 조각" };
+    public static final String[] TWB_PIECE_NAMES = { "진 거룡의 이빨 파편", "진 거룡의 피부 갑옷 파편", "진 베히모스의 전율 파편", "진 베히모스의 진주 파편", "진 베히모스의 수정 파편", "진 베히모스의 비늘 갑옷 파편" };
     public static final int TWB_PIECE_GRADE_BASE = 106; // 106~111
     /** [2026-12-08] 선박 부품(등급 값 96) -- 바다 몬스터가 20%로 떨어뜨린다, 윤슬항 조선공 화포선 강화 재료. */
     public static final String SHIP_PART_CODE = "SHIP_POWDER", SHIP_PART_NAME = "해적의 화약";
@@ -294,14 +294,14 @@ public final class S5MineMap {
     public static final String DESERT_HEART_NAME = "사막의 심장";
     public static final int DESERT_HEART_GRADE = 39;
     /** [2026-10-29] 닌자의 검 조각(60) -- 이미 가진 닌자의 검(같은 등급 이하)이 또 나오면 자동 분해(일반 1개, 등급마다 +1 -- 신화 8개). */
-    public static final String NINJA_SHARD_CODE = "NINJA_SHARD", NINJA_SHARD_NAME = "닌자의 검 조각";
+    public static final String NINJA_SHARD_CODE = "NINJA_SHARD", NINJA_SHARD_NAME = "닌자의 검 파편";
     public static final int NINJA_SHARD_GRADE = 60;
     /** [2026-10-29] 무기 조각(60~63, 등급 = NINJA_SHARD_GRADE + 번호): 닌자의 검 / 비철도 / 카타나 / 백화검. */
     public static final String[] WEAPON_SHARD_CODES = { NINJA_SHARD_CODE, "BICHUL_SHARD", "KATANA_SHARD", "BAEKHWA_SHARD" };
-    public static final String[] WEAPON_SHARD_NAMES = { NINJA_SHARD_NAME, "비철도 조각", "카타나 조각", "백화검 조각" };
+    public static final String[] WEAPON_SHARD_NAMES = { NINJA_SHARD_NAME, "비철도 파편", "카타나 파편", "백화검 파편" };
     /** [2026-11-06] 갑옷 조각(66~69, 등급 = ARMOR_SHARD_GRADE + 번호): 사슬 갑옷 / 무사의 흉갑 / 닌자의 갑주 / 백화 갑주 -- 같은 등급이 또 나오면 분해, 강화 재료. */
     public static final String[] ARMOR_SHARD_CODES = { "ARMOR_SHARD_1", "ARMOR_SHARD_2", "ARMOR_SHARD_3", "ARMOR_SHARD_4" };
-    public static final String[] ARMOR_SHARD_NAMES = { "사슬 갑옷 조각", "무사의 흉갑 조각", "닌자의 갑주 조각", "백화 갑주 조각" };
+    public static final String[] ARMOR_SHARD_NAMES = { "사슬 갑옷 파편", "무사의 흉갑 파편", "닌자의 갑주 파편", "백화 갑주 파편" };
     public static final int ARMOR_SHARD_GRADE = 66;
     /** [2026-11-06] 은하수 조각(등급 값 70) -- 달빛석 1 + 칠요석 1(대장장이 합성). 음의 기운을 머금은 재료(나중에 음양석 재료), 16강부터 강화 재료. */
     public static final String GALAXY_CODE = "GALAXY_SHARD", GALAXY_NAME = "은하수 조각";

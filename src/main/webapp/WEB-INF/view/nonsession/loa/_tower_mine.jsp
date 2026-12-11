@@ -36,12 +36,12 @@ var TowerMine = (function () {
   ORE_NAME[96] = '해적의 화약'; ORE_COL[96] = ['#3a3a3a', '#e8c27a']; ORE_NAME[97] = '망원 조준경'; ORE_COL[97] = ['#8a6a2a', '#bfe8ff']; ORE_NAME[98] = '용궁 산호 판자'; ORE_COL[98] = ['#c85a6a', '#ffd0d8']; // [2026-12-08] 화포선 강화 재료(화포 / 사거리 / 선체)
   ORE_NAME[95] = '해적의 금화'; ORE_COL[95] = ['#c8962a', '#fff0a0']; RARE_GEM[95] = 1; // [2026-12-08] 해적왕
   // [2026-12-10] 월드보스 장비 조각(부위별, 100~105) -- 100개로 왕도 월드보스 장비 공방장에게서 그 장비
-  ORE_NAME[100] = '거룡의 이빨 조각'; ORE_COL[100] = ['#b8a878', '#fff8e0']; ORE_NAME[101] = '거룡의 피부 갑옷 조각'; ORE_COL[101] = ['#5a3a8a', '#d8b8ff'];
-  ORE_NAME[102] = '베히모스의 전율 조각'; ORE_COL[102] = ['#2a6ad8', '#bfe8ff']; ORE_NAME[103] = '베히모스의 진주 조각'; ORE_COL[103] = ['#c8c0d8', '#ffffff'];
-  ORE_NAME[104] = '베히모스의 수정 조각'; ORE_COL[104] = ['#3ab8d8', '#e8fbff']; ORE_NAME[105] = '베히모스의 비늘 갑옷 조각'; ORE_COL[105] = ['#1a5a8a', '#9fe0ff'];
+  ORE_NAME[100] = '거룡의 이빨 파편'; ORE_COL[100] = ['#b8a878', '#fff8e0']; ORE_NAME[101] = '거룡의 피부 갑옷 파편'; ORE_COL[101] = ['#5a3a8a', '#d8b8ff'];
+  ORE_NAME[102] = '베히모스의 전율 파편'; ORE_COL[102] = ['#2a6ad8', '#bfe8ff']; ORE_NAME[103] = '베히모스의 진주 파편'; ORE_COL[103] = ['#c8c0d8', '#ffffff'];
+  ORE_NAME[104] = '베히모스의 수정 파편'; ORE_COL[104] = ['#3ab8d8', '#e8fbff']; ORE_NAME[105] = '베히모스의 비늘 갑옷 파편'; ORE_COL[105] = ['#1a5a8a', '#9fe0ff'];
   // [2026-12-10] 진 월드보스 장비 조각(106~111, 각성 거룡) -- 불빛 색
-  ORE_NAME[106] = '진 거룡의 이빨 조각'; ORE_COL[106] = ['#c84a1a', '#ffe08a']; ORE_NAME[107] = '진 거룡의 피부 갑옷 조각'; ORE_COL[107] = ['#8a1a14', '#ff9a5a']; ORE_NAME[108] = '진 베히모스의 전율 조각'; ORE_COL[108] = ['#d8641a', '#bfe8ff'];
-  ORE_NAME[109] = '진 베히모스의 진주 조각'; ORE_COL[109] = ['#e0a070', '#ffffff']; ORE_NAME[110] = '진 베히모스의 수정 조각'; ORE_COL[110] = ['#e86a2a', '#e8fbff']; ORE_NAME[111] = '진 베히모스의 비늘 갑옷 조각'; ORE_COL[111] = ['#a8320e', '#ffc08a'];
+  ORE_NAME[106] = '진 거룡의 이빨 파편'; ORE_COL[106] = ['#c84a1a', '#ffe08a']; ORE_NAME[107] = '진 거룡의 피부 갑옷 파편'; ORE_COL[107] = ['#8a1a14', '#ff9a5a']; ORE_NAME[108] = '진 베히모스의 전율 파편'; ORE_COL[108] = ['#d8641a', '#bfe8ff'];
+  ORE_NAME[109] = '진 베히모스의 진주 파편'; ORE_COL[109] = ['#e0a070', '#ffffff']; ORE_NAME[110] = '진 베히모스의 수정 파편'; ORE_COL[110] = ['#e86a2a', '#e8fbff']; ORE_NAME[111] = '진 베히모스의 비늘 갑옷 파편'; ORE_COL[111] = ['#a8320e', '#ffc08a'];
   ORE_NAME[89] = '진 어둠의 심장'; ORE_COL[89] = ['#2a0a3a', '#e0b0ff']; RARE_GEM[89] = 1; ORE_NAME[90] = '진 얼음의 심장'; ORE_COL[90] = ['#2a8ad8', '#f0fcff']; RARE_GEM[90] = 1; ORE_NAME[91] = '진 화산의 심장'; ORE_COL[91] = ['#b8200a', '#ffe08a']; RARE_GEM[91] = 1; ORE_NAME[92] = '하늘고래의 비늘 조각'; ORE_COL[92] = ['#3a7ac8', '#d8f4ff']; RARE_GEM[92] = 1; /* [2026-12-07] */ ORE_NAME[93] = '여의주 조각'; ORE_COL[93] = ['#e8d8a0', '#fffbe8']; RARE_GEM[93] = 1; /* [2026-12-07] 이무기 */ ORE_NAME[94] = '고대 유물'; ORE_COL[94] = ['#c8a070', '#8ae8e0']; RARE_GEM[94] = 1; /* [2026-12-07] 사막 유적 */ // [2026-12-06] 각성 보스(쓰임새는 아직)
   ORE_NAME[88] = '초신성 조각'; ORE_COL[88] = ['#8a5aff', '#fff0ff']; RARE_GEM[88] = 1; // [2026-12-01] 신규 보스(몰락한 용병왕 · 호수 대왕 메기) 보상 -- 용병 장비 칸 +강화
   ORE_NAME[87] = '진짜다람쥐메달'; ORE_COL[87] = ['#e8a838', '#fff7c8']; RARE_GEM[87] = 1; // [2026-11-30] 최강다람쥐 보상 / 다람쥐메달 진품감정 -- 미스릴 광산 입장료
@@ -68,10 +68,10 @@ var TowerMine = (function () {
   var ELEM_ICON = ['', '🪨', '⚡', '💧', '❄️', '🌪️', '🔥', '🌑', '☀️'], ELEM_NAME = ['무', '땅', '번개', '물', '얼음', '바람', '불', '어둠', '빛'];
   // [2026-10-29] "구리~미스릴, 빙석, 요일석, 보석, 바다 보석, 괴 말고 다른 게 나오면 이펙트를 조금 더" -- 별빛석/달빛석/칠요석/세공품/고유 증표
   function specialDrop(g) { return !((g >= 1 && g <= 5) || g === 19 || (g >= 11 && g <= 17) || (g >= 21 && g <= 29) || (g >= 34 && g <= 38) || (g >= 40 && g <= 44)); }
-  ORE_NAME[60] = '닌자의 검 조각'; ORE_COL[60] = ['#4a4f5c', '#d8dee8']; // [2026-10-29] 같은 등급 이하 드랍 무기 자동 분해(60~63)
-  ORE_NAME[61] = '비철도 조각'; ORE_COL[61] = ['#6a5a4a', '#d8c8b0']; ORE_NAME[62] = '카타나 조각'; ORE_COL[62] = ['#5a2a2a', '#f0c8c8']; ORE_NAME[63] = '백화검 조각'; ORE_COL[63] = ['#c8c8d8', '#ffffff'];
-  ORE_NAME[66] = '사슬 갑옷 조각'; ORE_COL[66] = ['#6a7078', '#d0d6de']; ORE_NAME[67] = '무사의 흉갑 조각'; ORE_COL[67] = ['#7a2a24', '#e8b0a0']; // [2026-11-06] 갑옷 조각(66~69)
-  ORE_NAME[68] = '닌자의 갑주 조각'; ORE_COL[68] = ['#2a2e3a', '#9aa4c0']; ORE_NAME[69] = '백화 갑주 조각'; ORE_COL[69] = ['#d8d8e8', '#fff8e0'];
+  ORE_NAME[60] = '닌자의 검 파편'; ORE_COL[60] = ['#4a4f5c', '#d8dee8']; // [2026-10-29] 같은 등급 이하 드랍 무기 자동 분해(60~63)
+  ORE_NAME[61] = '비철도 파편'; ORE_COL[61] = ['#6a5a4a', '#d8c8b0']; ORE_NAME[62] = '카타나 파편'; ORE_COL[62] = ['#5a2a2a', '#f0c8c8']; ORE_NAME[63] = '백화검 파편'; ORE_COL[63] = ['#c8c8d8', '#ffffff'];
+  ORE_NAME[66] = '사슬 갑옷 파편'; ORE_COL[66] = ['#6a7078', '#d0d6de']; ORE_NAME[67] = '무사의 흉갑 파편'; ORE_COL[67] = ['#7a2a24', '#e8b0a0']; // [2026-11-06] 갑옷 조각(66~69)
+  ORE_NAME[68] = '닌자의 갑주 파편'; ORE_COL[68] = ['#2a2e3a', '#9aa4c0']; ORE_NAME[69] = '백화 갑주 파편'; ORE_COL[69] = ['#d8d8e8', '#fff8e0'];
   ORE_NAME[70] = '은하수 조각'; ORE_COL[70] = ['#1a1e4a', '#c8d8ff']; RARE_GEM[70] = 1; // [2026-11-06] 달빛석 + 칠요석
   ORE_NAME[39] = '사막의 심장'; ORE_COL[39] = ['#e8a23a', '#fff0c0']; RARE_GEM[39] = 1; // [2026-10-28] 피라미드 보상 상자
   ORE_NAME[65] = '번개의 심장'; ORE_COL[65] = ['#2a6ad8', '#ffe94a']; RARE_GEM[65] = 1; // [2026-11-05] 천둥 황소
@@ -9862,7 +9862,7 @@ var TowerMine = (function () {
   }
   function invEtcHtml(cats, mat) {
     var ores = (st.ores || []).filter(function (o) { return o.qty > 0; }), by = {}, used = {}, h = '';
-    var cell = function (o) { return '<div class="minv-item"><img src="' + oreIcon(o.grade) + '" alt=""><span>' + (o.name || ORE_NAME[o.grade]) + '</span><b>' + o.qty + '</b></div>'; };
+    var cell = function (o) { var nm = o.name || ORE_NAME[o.grade] || ''; return '<div class="minv-item"><img src="' + oreIcon(o.grade) + '" alt=""><span' + ' class="wnm"' + '>' + nm + '</span><b>' + o.qty + '</b></div>'; }; // [2026-12-11] 긴 이름은 두 줄(잘리지 않게)
     ores.forEach(function (o) { by[o.grade] = o; });
     INV_ORE_CATS.concat(INV_MAT_CATS).forEach(function (c) { c[1].forEach(function (g) { used[g] = 1; }); });
     var a = st.archi || {}, keys = [];
