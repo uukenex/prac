@@ -11776,7 +11776,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  갑주 · 반지 = 공격할 때 둘레를 도는 그 속성 회오리(진주목걸이처럼 그 속성 돌개베기 5단계). 예전 부위 옵션(속성 피해 +5~10%, 장갑 공격력 5%, 반지 받는 피해 -5%, 목걸이 검기)은 없앴다.
     //  세트(같은 속성 낀 수, 4부위): 2개 속성 피해 +30% · 3개 +100% · 4개 +200% + 그 속성 용병 피해 +25%(용병은 불 · 물 · 번개뿐). 무기 · 갑옷 기본 성능은 그대로.
     //  [2026-12-07] "속성 데미지는 장비 추가 효과로 인한 것도 반영" -- 속성 피해 = 검기 · 돌개베기 · 진 검 평타 + 장비 포격(진 검 · 장갑, 수정구슬 물대포) + 장비 회오리(진 갑주 · 반지, 진주목걸이).
-    static final int MINE_TS_LV = 150, MINE_TS_DROP_PCT = 2 /* [2026-12-07] "진 보스는 진 심장(100%)과 진 속성 장비(2%)만" */, MINE_TS_SET4_TAKE = 15, MINE_TS_MERC_PCT = 25, MINE_TS_CANNON_PCT = 5 /* [2026-12-09] 20 -> 5 */, MINE_TS_CANNON_DMG = 200_000;
+    static final int MINE_TS_LV = 150, MINE_TS_DROP_PCT = 3 /* [2026-12-11] "1% 올려줘" 2 -> 3 */ /* [2026-12-07] "진 보스는 진 심장(100%)과 진 속성 장비(2%)만" */, MINE_TS_SET4_TAKE = 15, MINE_TS_MERC_PCT = 25, MINE_TS_CANNON_PCT = 5 /* [2026-12-09] 20 -> 5 */, MINE_TS_CANNON_DMG = 200_000;
     static final String[] MINE_TS_PART = { "W", "A", "G", "N", "R" }, MINE_TS_PART_NAME = { "검", "갑주", "장갑", "목걸이", "반지" }; // N(목걸이)은 [2026-12-07]부터 없음(코드 자리만)
     static final int[] MINE_TS_SET_EL = { 0, 0, 30, 100, 200 }; // [2026-12-07] "2개 +30% · 3개 +100% · 4개 +200%(포격 · 소용돌이에도)"
     static final int[] MINE_TS_PARTS = { 0, 1, 2, 4 };
@@ -12145,7 +12145,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return g;
     }
     static boolean mineGradeFixed(String code) { return mineGradeShow(code, -9) != -9; }
-    /** 각성 보스 처치 -- MINE_TS_DROP_PCT%(2%)로 그 속성 진 장비 한 부위. 이미 가진 부위면 없음([2026-12-07] 진 심장 2개 안 나오게). */
+    /** 각성 보스 처치 -- MINE_TS_DROP_PCT%(3%)로 그 속성 진 장비 한 부위. 이미 가진 부위면 없음([2026-12-07] 진 심장 2개 안 나오게). */
     void mineTsDrop(String userName, int e, List<HashMap<String, Object>> drops, StringBuilder msg) {
         if (RND.nextInt(100) >= MINE_TS_DROP_PCT) return; // [2026-12-07] 관리자 x10 뺌(시험 때 여러 개 나와 보였다)
         int p = MINE_TS_PARTS[RND.nextInt(MINE_TS_PARTS.length)]; // [2026-12-07] 목걸이 없음
