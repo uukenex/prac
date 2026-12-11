@@ -12108,16 +12108,15 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (!wpn && !arm) return out;
         String sc = wpn ? S5MineMap.WEAPON_SHARD_CODES[g - 60] : S5MineMap.ARMOR_SHARD_CODES[g - S5MineMap.ARMOR_SHARD_GRADE];
         int n = have.getOrDefault(sc, 0);
-        MineWeapon on = wpn ? mineWeaponOn(it) : mineArmorOn(it);
-        if (on == null || !sc.equals(on.shard)) { // 지금 든 장비는 이 파편을 안 쓴다 -- 이 파편을 쓰는 내 장비 이름만
-            List<String> mine = new ArrayList<>();
-            for (MineWeapon w : wpn ? MINE_WEAPONS : MINE_ARMORS) if (sc.equals(w.shard) && mineWeaponGrade(it, w) >= 0 && !mineGradeFixed(w.code) && mine.size() < 3) mine.add(w.name);
-            add.accept(on == null ? "지금 " + (wpn ? "든 무기" : "입은 갑옷") + "가 없어요" : "지금 " + (wpn ? "든 " : "입은 ") + on.name + "은(는) 이 파편을 쓰지 않아요" + (mine.isEmpty() ? "" : " -- 이 파편을 쓰는 내 장비: " + String.join(", ", mine)), null);
-            return out;
+        // [2026-12-11] "내 백화검 최고 등급으로, 하나만" -- 이 파편을 쓰는 내 장비(고정 장비 빼고) 중 지금 든 것, 없으면 최고 등급이 가장 높은 것 하나
+        MineWeapon worn = wpn ? mineWeaponOn(it) : mineArmorOn(it), on = null;
+        for (MineWeapon w : wpn ? MINE_WEAPONS : MINE_ARMORS) {
+            if (!sc.equals(w.shard) || mineWeaponGrade(it, w) < 0 || mineGradeFixed(w.code)) continue;
+            if (w == worn) { on = w; break; }
+            if (on == null || mineWeaponTop(it, w) > mineWeaponTop(it, on)) on = w;
         }
-        int gr = mineWeaponGrade(it, on); // [2026-12-11] "강화 관련은 빼자" -- 등급만
-        add.accept("내 " + on.name + ": <b>" + MINE_GRADE_NAMES[mineGradeShow(on.code, gr)] + "</b>", null);
-        if (mineGradeFixed(on.code)) { add.accept("고정 장비라 등급을 올리지 않아요", null); return out; }
+        if (on == null) { add.accept("이 파편으로 등급을 올릴 내 " + (wpn ? "무기" : "갑옷") + "가 없어요", null); return out; }
+        add.accept("내 " + on.name + " 최고 등급: <b>" + MINE_GRADE_NAMES[mineWeaponTop(it, on)] + "</b>", null);
         int top = mineWeaponTop(it, on);
         List<Integer> tg = mineHermitTargets(on, top);
         if (tg.isEmpty()) { add.accept("더 올릴 수 있는 등급이 없어요", null); return out; }
