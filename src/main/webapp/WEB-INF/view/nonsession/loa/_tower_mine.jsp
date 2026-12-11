@@ -4742,12 +4742,12 @@ var TowerMine = (function () {
     g.fillStyle = '#1c1a48'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, by + h / 2 + 1); g.restore();
   }
   /** [2026-12-11] 마법사 둘 그리기 -- 배를 타고, 평소엔 거룡에게 마법탄, 하는 일(1 방벽 / 2 소용돌이 없애기 / 3 보호막)에 따라 빛줄기 · 보호막 · 말풍선. wbInfo.wiz = [[x, y, 일, 끝, 목표 x, 목표 y], ..]. */
-  var awkWizP = [null, null], awkWizBolts = [];
+  var awkWizP = [null, null, null], awkWizBolts = []; // [2026-12-11] 마법사 셋
   var WIZ_SAY = { 0: ['불의 정령이여, 길을 비켜라!', '고리를 잡게, 젊은이들!', '내 마법은 아직 멀쩡하다네!', '거룡의 비늘이 갈라지고 있어!'], 1: ['방벽을 세웠네! 뒤로 숨게!'], 2: ['이 소용돌이는 내가 잠재우겠네!'], 3: ['내 보호막 안으로 오게!', '이쪽 보호막으로!'] };
   function awkWizDraw(now, TS, camX, camY) {
     var wl = wbInfo && wbInfo.wiz; if (!wl || !wl.length) return;
     var t = nowSrv(), bc = wbBossCenter();
-    for (var i = 0; i < wl.length && i < 2; i++) {
+    for (var i = 0; i < wl.length && i < 3; i++) {
       var q = wl[i], act = q[2] | 0, live = act > 0 && t < q[3], p = awkWizP[i];
       if (!p || (live && act === 3 && p.act !== 3) || Math.abs(p.x - q[0]) + Math.abs(p.y - q[1]) > 14) { var ox0 = p ? p.x : q[0], oy0 = p ? p.y : q[1]; p = awkWizP[i] = { x: q[0], y: q[1], act: -1, t: now, boltT: now + i * 700, blink: p ? now : 0, bx: ox0, by: oy0, say: '', sayT: 0, idleT: now + 4000 + i * 7000 }; }
       var dt = Math.min(0.1, (now - p.t) / 1000); p.t = now; p.x += (q[0] - p.x) * Math.min(1, dt * 2.5); p.y += (q[1] - p.y) * Math.min(1, dt * 2.5);
@@ -4842,16 +4842,37 @@ var TowerMine = (function () {
     g.beginPath(); g.arc(0, 0, len * grow * 1.02, -1.05, 1.05); g.lineTo(0, 0); g.closePath(); if (tail > 0) { g.moveTo(len * tail * 0.95, 0); g.arc(0, 0, len * tail * 0.95, 0, 7, true); } g.clip('evenodd');
     g.drawImage(fr, -4 * sc, -H / 2, 128 * sc, H); g.restore();
   }
+  /** [2026-12-11] "외침(포효) 이펙트 잘 보이게" -- 거룡 가운데에서 퍼지는 굵은 충격파 고리 셋 + 화면 가장자리 붉은 테 + 위쪽 큰 글자(커졌다 작아짐). wbInfo.roar = [번호, 시각]. */
+  var wbRoarSeen = 0, wbRoarT0 = 0;
+  function wbRoarDraw(now, TS, camX, camY) {
+    var r = wbInfo && wbInfo.on && map && map.id === wbInfo.map ? wbInfo.roar : null;
+    if (r && r[0] !== wbRoarSeen) { wbRoarSeen = r[0]; if (nowSrv() - r[1] < 2000) wbRoarT0 = now - Math.max(0, nowSrv() - r[1]); }
+    var e = now - wbRoarT0; if (!wbRoarT0 || e < 0 || e > 1800) return;
+    var bc = wbBossCenter(), W = ctx.canvas.width, H = ctx.canvas.height, q = e / 1800;
+    if (bc) { var ox = bc.x * TS - camX, oy = bc.y * TS - camY;
+      for (var k = 0; k < 3; k++) { var t = (e - k * 220) / 1100; if (t < 0 || t > 1) continue;
+        var R = TS * (1.5 + t * 16); ctx.save(); ctx.globalAlpha = (1 - t) * 0.95;
+        ctx.strokeStyle = k === 1 ? '#fff4c8' : '#ff5a1a'; ctx.lineWidth = TS * (0.9 - t * 0.6); ctx.beginPath(); ctx.ellipse(ox, oy, R, R * 0.62, 0, 0, 7); ctx.stroke();
+        ctx.strokeStyle = 'rgba(40,0,0,.7)'; ctx.lineWidth = TS * 0.18; ctx.beginPath(); ctx.ellipse(ox, oy, R + TS * 0.5, (R + TS * 0.5) * 0.62, 0, 0, 7); ctx.stroke(); ctx.restore(); }
+      for (var j = 0; j < 16; j++) { var a = j / 16 * Math.PI * 2, t2 = Math.min(1, e / 500), l0 = TS * (1.6 + t2 * 3), l1 = TS * (2.4 + t2 * 9); ctx.save(); ctx.globalAlpha = Math.max(0, 1 - e / 900); ctx.strokeStyle = j % 2 ? '#ffd27a' : '#ffffff'; ctx.lineWidth = TS * 0.16; ctx.beginPath(); ctx.moveTo(ox + Math.cos(a) * l0, oy + Math.sin(a) * l0 * 0.62); ctx.lineTo(ox + Math.cos(a) * l1, oy + Math.sin(a) * l1 * 0.62); ctx.stroke(); ctx.restore(); }
+    }
+    var vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.7); vg.addColorStop(0, 'rgba(255,40,0,0)'); vg.addColorStop(1, 'rgba(200,20,0,' + 0.55 * (1 - q) + ')');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    var sc = e < 200 ? 0.6 + e / 200 * 0.7 : 1.3 - Math.min(0.3, (e - 200) / 600 * 0.3);
+    ctx.save(); ctx.globalAlpha = Math.min(1, (1800 - e) / 400); ctx.translate(W / 2, H * 0.24); ctx.scale(sc, sc);
+    drawTextImg(textImg(wbInfo && wbInfo.bh ? '🐋 베히모스의 울음!' : '🐉 거룡의 포효!', 'bold ' + Math.round(30 * dpr) + 'px sans-serif', '#ffe0a0', 5 * dpr, true), 0, 0);
+    ctx.restore();
+  }
   function awkZone2(wz, wleft, TS, camX, camY, now, all) {
     if ((wz[4] | 0) === 68) { awkWallDraw(wz, wleft, TS, camX, camY, now); return; } // [2026-12-11] 마법사의 방벽
     var k = wz[4] | 0, warn = wz[5] || 2500, cx = (wz[0] + 0.5) * TS - camX, cy = (wz[1] + 0.5) * TS - camY;
     if (k === 64) { // [2026-12-10] 용암 소용돌이 -- 도트 그림(시안 승인, awkVxDraw)
       var R = ((wz[3] | 0) + 0.5) * TS;
       if (wleft > 0) { awkVxDraw(ctx, cx, cy, R, 0, now, wleft, 1, dpr); drawTextImg(textImg('🌀', 'bold ' + Math.round(20 * dpr) + 'px sans-serif', '#fff', 0, false), cx, cy + TS * 0.3); return; }
-      if (-wleft > 6000) return;
+      if (-wleft > 12000) return; // [2026-12-11] 6 -> 12초(서버 MINE_AWK_VORTEX_MS)
       var fs = wz[6] ? Math.max(0, 1 - -wleft / 4000) : 1; // [2026-12-11] 마법사가 없애는 소용돌이 -- 점점 줄어들다 사라진다(빛가루)
       if (fs <= 0.02) { if (-wleft < 4700) for (var sp = 0; sp < 14; sp++) { var st2 = sp / 14 * 6.283 + now / 500, rr2 = TS * (0.6 + (sp % 3) * 0.4) * (1 + (-wleft - 4000) / 700); ctx.fillStyle = sp % 2 ? 'rgba(220,250,255,.9)' : 'rgba(140,220,255,.8)'; ctx.fillRect(cx + Math.cos(st2) * rr2 - 2, cy + Math.sin(st2) * rr2 * 0.6 - 2, 4 * dpr, 4 * dpr); } return; }
-      awkVxDraw(ctx, cx, cy, R * fs, 1, now, wleft, Math.max(0, Math.min(1, -wleft / 500, (6000 + wleft) / 500)) * (wz[6] ? Math.max(0.15, fs) : 1), dpr);
+      awkVxDraw(ctx, cx, cy, R * fs, 1, now, wleft, Math.max(0, Math.min(1, -wleft / 500, (12000 + wleft) / 500)) * (wz[6] ? Math.max(0.15, fs) : 1), dpr);
       if (fs < 1) { var gl2 = ctx.createRadialGradient(cx, cy, 2, cx, cy, R * Math.max(0.25, fs)); gl2.addColorStop(0, 'rgba(200,245,255,' + 0.5 * (1 - fs) + ')'); gl2.addColorStop(1, 'rgba(120,200,255,0)'); ctx.fillStyle = gl2; ctx.beginPath(); ctx.arc(cx, cy, R * Math.max(0.25, fs), 0, 7); ctx.fill(); }
       return;
     }
@@ -14039,7 +14060,7 @@ var TowerMine = (function () {
       for (var wzi = 0; wzi < wzAll.length; wzi++) {
         var wz = wzAll[wzi], wzr = wz[3] == null ? 2 : wz[3], wzk = wz[4] | 0, wzw = wz[5] || 3000, wc = WZC[wzk] || NB_ZC[wzk] || WZC[0];
         if (wzk >= 60 && wzk <= 63) { ctx.save(); ctx.beginPath(); ctx.rect(KEEP_RECT[0] * TS - camX, KEEP_RECT[1] * TS - camY, (KEEP_RECT[2] - KEEP_RECT[0] + 1) * TS, (KEEP_RECT[3] - KEEP_RECT[1] + 1) * TS); ctx.clip(); try { awkZoneDraw(wz, wz[2] - nowSrv(), TS, camX, camY, now); } catch (e) { } ctx.restore(); continue; } // [2026-12-10] 각성 거룡 패턴 -- "용암 지대 밖으로 불꽃 공격이 안 오게": 내성(불바다) 안만 그린다(서버도 내성 밖은 안 맞음)
-        if (wzk >= 64 && wzk <= 68) { try { awkZone2(wz, wz[2] - nowSrv(), TS, camX, camY, now, wzAll); } catch (e) { } continue; } // [2026-12-10] 추가 패턴
+        if (wzk >= 64 && wzk <= 68) { var clipK = wzk === 67; if (clipK) { ctx.save(); ctx.beginPath(); ctx.rect(KEEP_RECT[0] * TS - camX, KEEP_RECT[1] * TS - camY, (KEEP_RECT[2] - KEEP_RECT[0] + 1) * TS, (KEEP_RECT[3] - KEEP_RECT[1] + 1) * TS); ctx.clip(); } try { awkZone2(wz, wz[2] - nowSrv(), TS, camX, camY, now, wzAll); } catch (e) { } if (clipK) ctx.restore(); continue; } /* [2026-12-11] 화염 장벽은 불바다(내성) 밖에 그리지 않는다 */ // [2026-12-10] 추가 패턴
         var wzx = (wz[0] - wzr) * TS - camX, wzy = (wz[1] - wzr) * TS - camY, wzs = (wzr * 2 + 1) * TS, wleft = wz[2] - wtn;
         if (wzx > W || wzy > H || wzx + wzs < 0 || wzy + wzs < 0) continue;
         if (wzk === 21 && wleft <= 0 && wleft > -1500 && keepWaveSeenAt !== wz[2]) { keepWaveSeenAt = wz[2]; var kwc = wbBossCenter() || { x: wz[0] + 0.5, y: wz[1] + 0.5 }; keepWaveStart(kwc.x, kwc.y, performance.now() + wleft); } // [2026-11-24] 물보라 분출 -- 네 방향 물결
@@ -14204,7 +14225,8 @@ var TowerMine = (function () {
       }
     }
     if (wbAwk()) { try { awkChainDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-10] 각성 거룡 -- 사슬 고리
-    if (wbAwk()) { try { awkWizDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-11] 마법사 둘
+    if (wbAwk()) { try { awkWizDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-11] 마법사 셋
+    try { wbRoarDraw(now, TS, camX, camY); } catch (e) { } // [2026-12-11] 포효를 잘 보이게
     try { seaDrawFront(now, camX, camY); } catch (e) { } // [2026-11-18] 부표 불꽃 / 지원 함선
     try { krkSwingDraw(now, camX, camY); } catch (e) { } // [2026-11-19] 크라켄 다리 휘두르기
     // [2026-10-27] 왕도 주민(길을 왕복, 가끔 말풍선)

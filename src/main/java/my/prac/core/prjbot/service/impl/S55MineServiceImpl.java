@@ -2762,8 +2762,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // [2026-12-10] 13~16 = 각성 거룡 추가(시안 승인): 13 용암 소용돌이(6초 동안 반경 4칸을 끌어당김 · 가운데 피해) / 14 유성우(내성 전체 -- 안전 칸 셋 둘레 1칸만 무사, 예고 2.5초) / 15 불새 소환 / 16 화염 장벽(10초 동안 한 줄, 서 있으면 초마다 피해)
     static final long[] MINE_WB_PAT_GAP_MS = { 10_000L, 13_000L, 17_000L, 50_000L, 9_000L, 12_000L, 60_000L, 0L, 46_000L, 9_000L, 14_000L, 22_000L, 30_000L, 24_000L, 50_000L, 45_000L, 28_000L }, MINE_WB_PAT_WARN_MS = { 3_000L, 2_500L, 1_800L, 5_000L, 2_500L, 2_200L, 2_600L, 1_300L, 5_000L, 2_500L, 2_200L, 3_000L, 4_000L, 2_500L, 3_300L, 1_500L, 2_500L }, // [2026-12-11] 유성우 20초 -> 50초마다, 예고 3 -> 3.3초 · 불의 파도 예고 3 -> 4초(마법사의 방벽까지 가게) // [2026-12-10] "안전지대 생기는 패턴 자주 쓰게" -- 유성우(14) 40초 -> 20초마다, 예고 2.5 -> 3초
         MINE_WB_PAT_FIRST_MS = { 8_000L, 14_000L, 20_000L, 35_000L, 7_000L, 12_000L, 40_000L, Long.MAX_VALUE / 8, 32_000L, 6_000L, 12_000L, 20_000L, 25_000L, 30_000L, 20_000L, 35_000L, 45_000L }; // [2026-12-10] 유성우 첫 번째 50초 -> 20초 뒤 // [2026-11-23] 물보라 분출(6) = 등장 40초 뒤부터 1분마다(40초·1분40초·2분40초·3분40초·4분40초)
-    static final int[] MINE_WB_PAT_R = { 2, 1, 3, 13, 3, 2, 5, 2, 15, 1, 1, 14, 0, 4, 1, 0, 0 };
-    static final long MINE_AWK_VORTEX_MS = 6_000L, MINE_AWK_WALL_MS = 10_000L; // 장판 반경(체비셰프) -- 꼬리 휩쓸기 3 = 거룡(3x3) 가운데에서 둘레 2칸
+    static final int[] MINE_WB_PAT_R = { 2, 1, 3, 13, 3, 2, 5, 2, 15, 1, 1, 14, 0, 6, 1, 0, 0 }; // [2026-12-11] 용암 소용돌이 반경 4 -> 6
+    static final long MINE_AWK_VORTEX_MS = 12_000L /* [2026-12-11] "불소용돌이 더 크게, 더 길게(그동안 다른 패턴도)" 6 -> 12초 */, MINE_AWK_WALL_MS = 10_000L; // 장판 반경(체비셰프) -- 꼬리 휩쓸기 3 = 거룡(3x3) 가운데에서 둘레 2칸
     static final double[] MINE_WB_PAT_PCT = { 0.30, 0.20, 0.25, 0.55, 0.32, 0.22, 0.18, 0.24, 0.60, 0.30, 0.28, 0.45, 0, 0.35, 0.95, 0, 0.20 }; // [2026-12-10] "유성우는 안전지대 못 가면 거의 죽게" -- 유성우(14) 최대 체력의 60% -> 95%(불 속성 갑옷이면 그만큼 덜)
     static final String[] MINE_WB_PAT_NAME = { "화염", "심연의 비", "꼬리 휩쓸기", "멸망의 숨결", "돌풍", "회오리", "물보라 분출", "폭풍 낙하", "폭풍 숨결", "화염 낙하", "불기둥", "화염 숨결", "불의 파도", "용암 소용돌이", "유성우", "불새 소환", "화염 장벽" };
     static final int[] MINE_WB_ZK = { 0, 1, 2, 3, 19, 20, 21, 22, 23, 60, 61, 62, 63, 64, 65, 66, 67 }; // 화면 장판 종류(글자/색) 번호
@@ -2802,7 +2802,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  못 하면 날아올라 다른 자리에 내려앉으며 둘레에 불기둥.
     static final String MINE_AWK_NAME = "각성한 심연의 거룡";
     static final double MINE_AWK_HP_X = 20, MINE_AWK_DMG_MUL = 1.5;
-    static final int MINE_AWK_VORTEX_D = 5; // [2026-12-11] 소용돌이 -- 거룡 가운데에서 떨어진 칸
+    static final int MINE_AWK_VORTEX_D = 6; // [2026-12-11] 반경이 커져 5 -> 6 // [2026-12-11] 소용돌이 -- 거룡 가운데에서 떨어진 칸
     // [2026-12-11] "사슬 4군데, 성공한 사슬 수에 따라" -- 잡은 고리 수(2 · 3 · 4) -> 기절 초 / 받는 피해 증가(%). 하나 이하면 실패(날아오른다).
     static final int[] MINE_AWK_CHAIN_STUN_S = { 0, 0, 4, 7, 12 }, MINE_AWK_CHAIN_BONUS = { 0, 0, 20, 100, 200 };
     static final long MINE_AWK_CHAIN_FIRST_MS = 40_000L, MINE_AWK_CHAIN_GAP_MS = 55_000L, MINE_AWK_CHAIN_MS = 8_000L;
@@ -2850,7 +2850,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         final long[] patNext = new long[MINE_WB_PAT_N]; // 패턴 종류마다 다음에 쓸 시각
         volatile long flyNext, flyAt, flyUntil, diveNext; // [2026-11-23] 베히모스 -- 하늘을 나는 때
         volatile long chainNext, vulnUntil, chainResAt; volatile long[] chain; final String[] chainBy = new String[4]; volatile int chainRes, chainN; volatile double vulnMul = 1; volatile boolean landBurst;
-        final long[][] wiz = { new long[6], new long[6] }; volatile long wizMoveAt, patBusy; final java.util.ArrayDeque<Integer> awkBag = new java.util.ArrayDeque<>(); volatile int awkLast = -1; // awkBag = [2026-12-11] 각성 거룡 패턴 차례(골고루) // patBusy = [2026-12-11] 각성 거룡 패턴이 끝나는 시각(그동안 다른 패턴 · 사슬은 기다린다) // [2026-12-11] 마법사 둘 {x, y, 하는 일(0 싸움 / 1 방벽 / 2 소용돌이 없애기 / 3 보호막), 끝 시각, 목표 x, 목표 y} // [2026-12-11] 고리 넷 {x1, y1 .. x4, y4, 끝, 번호}, 잡은 사람, 잡은 수, 받는 피해 배율 / // [2026-12-10] 각성 거룡 -- 사슬 묶기 {x1, y1, x2, y2, 끝나는 시각, 번호}, 결과 1 성공 / 2 실패
+        final long[][] wiz = { new long[6], new long[6], new long[6] }; /* [2026-12-11] 마법사 셋 */ volatile long wizMoveAt, patBusy; final java.util.ArrayDeque<Integer> awkBag = new java.util.ArrayDeque<>(); volatile int awkLast = -1; // awkBag = [2026-12-11] 각성 거룡 패턴 차례(골고루) // patBusy = [2026-12-11] 각성 거룡 패턴이 끝나는 시각(그동안 다른 패턴 · 사슬은 기다린다) // [2026-12-11] 마법사 둘 {x, y, 하는 일(0 싸움 / 1 방벽 / 2 소용돌이 없애기 / 3 보호막), 끝 시각, 목표 x, 목표 y} // [2026-12-11] 고리 넷 {x1, y1 .. x4, y4, 끝, 번호}, 잡은 사람, 잡은 수, 받는 피해 배율 / // [2026-12-10] 각성 거룡 -- 사슬 묶기 {x1, y1, x2, y2, 끝나는 시각, 번호}, 결과 1 성공 / 2 실패
         final java.util.concurrent.ConcurrentHashMap<String, Double> score = new java.util.concurrent.ConcurrentHashMap<>(); // 싸운 몫(피해 / 내 기본 공격력)
         final java.util.concurrent.ConcurrentHashMap<String, Long> lastHit = new java.util.concurrent.ConcurrentHashMap<>();
         final java.util.Set<String> rooms = java.util.concurrent.ConcurrentHashMap.newKeySet(); // 채팅 알림을 붙인 방
@@ -4075,10 +4075,16 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                         for (int[] q : safe) if (Math.max(Math.abs(q[0] - sx), Math.abs(q[1] - sy)) < 8) { ok = false; break; }
                         if (ok) safe.add(new int[] { sx, sy });
                     }
+                    { // [2026-12-11] 셋째 안전 칸 -- 거룡 바로 근처, 싸우는 사람들의 맞은편(마법사 셋)
+                        double ux = 0, uy = 0; for (int[] q : ps) { ux += cx - q[0]; uy += cy - q[1]; }
+                        double ul = Math.sqrt(ux * ux + uy * uy); if (ul < 0.5) { double an = RND.nextDouble() * Math.PI * 2; ux = Math.cos(an); uy = Math.sin(an); ul = 1; }
+                        int[] nb = mineNearWalk(a, cx + (int) Math.round(ux / ul * 4), cy + (int) Math.round(uy / ul * 4));
+                        if (nb != null && S5MineMap.inRect(kp, nb[0], nb[1])) safe.add(nb);
+                    }
                     for (int qi = 0; qi < safe.size(); qi++) { int[] q = safe.get(qi); st.zones.add(new long[] { q[0], q[1], at, ++st.zoneSeq, MINE_WB_PAT_R[14], 14 }); mineAwkWizDo(st, a, qi, q[0], q[1], 3, at + 1_800L, q[0], q[1]); }
                 } else if (k == 15) { st.zones.add(new long[] { cx, cy, at, ++st.zoneSeq, 0, 15 }); mineAwkFirebirds(st, now); } // [2026-12-10] 불새 소환
                 else if (k == 16) { // [2026-12-10] 화염 장벽 -- 거룡 둘레에서 내성을 가로지르는 한 줄(세로 0 / 가로 1)
-                    int o = RND.nextInt(2); st.zones.add(new long[] { o == 0 ? cx - 6 + RND.nextInt(13) : cy - 6 + RND.nextInt(13), o, at, ++st.zoneSeq, 0, 16 });
+                    st.zones.add(new long[] { cx - 3 + RND.nextInt(7), 0, at, ++st.zoneSeq, 0, 16 }); st.zones.add(new long[] { cy - 3 + RND.nextInt(7), 1, at, ++st.zoneSeq, 0, 16 }); // [2026-12-11] "가로세로로 4분할" -- 세로 한 줄 + 가로 한 줄
                 } // [2026-12-10] 불의 파도 -- {방향 0 서->동 / 1 동->서 / 2 북->남 / 3 남->북}
                 else st.zones.add(new long[] { cx, cy, at, ++st.zoneSeq, MINE_WB_PAT_R[k], k }); // 꼬리 휩쓸기 / 멸망의 숨결 -- 거룡 가운데에서
             }
@@ -5292,12 +5298,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
     }
     /** [2026-12-10] "유성우 피해는 화포선 체력 10강화일 때 배 체력 100%" -- 화포선(20만 x 2) + 선체 강화 10단계(2만씩) = 60만. 안전 칸 밖에서 맞으면 그 아래 배는 한 번에 부서진다. */
-    static final long MINE_AWK_SHOWER_BOAT_DMG = 1_000_000L; // [2026-12-10] 같은 날 "유성우 피해는 100만" (예전 60만 = 화포선 선체 10강화)
+    static final long MINE_AWK_SHOWER_BOAT_DMG = 9_990_000L; // [2026-12-11] "유성우 데미지는 999만" // [2026-12-10] 같은 날 "유성우 피해는 100만" (예전 60만 = 화포선 선체 10강화)
     /** [2026-12-10] 불바다 위 배가 받는 피해 -- 패턴 종류마다 / 거룡 한 대 / 불새 한 대. */
     long mineAwkBoatDmg(S5MineMap map, List<HashMap<String, Object>> hits) {
         long b = 0;
         for (HashMap<String, Object> h : hits) {
-            if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); b += zk == 60 ? 30_000 : zk == 61 ? 25_000 : zk == 62 ? 40_000 : zk == 64 ? 50_000 : zk == 65 ? MINE_AWK_SHOWER_BOAT_DMG : zk == 67 ? 15_000 : 0; continue; }
+            if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); b += zk == 60 ? 30_000 : zk == 61 ? 25_000 : zk == 62 ? 5_000_000 /* [2026-12-11] "브레스도 배 체력 500만" */ : zk == 64 ? 50_000 : zk == 65 ? MINE_AWK_SHOWER_BOAT_DMG : zk == 67 ? 15_000 : 0; continue; }
             int id = intVal(h.get("mobId"), -1);
             if (id < 0 || id >= map.mobs().size()) continue;
             int t = map.mobs().get(id).type;
@@ -5398,7 +5404,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             int k = st.awkBag.poll(); st.awkLast = k; return k;
         }
     }
-    static long mineAwkPatLen(int k) { return k == 13 ? MINE_AWK_VORTEX_MS : k == 16 ? MINE_AWK_WALL_MS : k == 10 ? 3_000L : k == 12 ? 2_600L : k == 14 ? 1_800L : k == 15 ? 2_000L : 1_000L; }
+    static long mineAwkPatLen(int k) { return k == 13 ? 500L /* [2026-12-11] 소용돌이가 도는 동안에도 다른 패턴 */ : k == 16 ? MINE_AWK_WALL_MS : k == 10 ? 3_000L : k == 12 ? 2_600L : k == 14 ? 1_800L : k == 15 ? 2_000L : 1_000L; }
     /** 싸우는 사람(최근 때린, 내성 안) 자리. */
     List<int[]> mineAwkFighters(WbState st, long now) {
         List<int[]> ps = new ArrayList<>();
@@ -5410,11 +5416,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (a == null) return;
         boolean move = now >= st.wizMoveAt;
         if (move) st.wizMoveAt = now + 4_000L;
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < st.wiz.length; i++) {
             long[] q = st.wiz[i];
             if (q[2] != 0 && now >= q[3]) q[2] = 0;
             if (q[2] != 0 || (!move && q[0] > 0)) continue;
-            double an = i * Math.PI + (RND.nextDouble() - 0.5) * 1.6; int d = 4 + RND.nextInt(3);
+            double an = i * Math.PI * 2 / st.wiz.length + (RND.nextDouble() - 0.5) * 1.2; int d = 4 + RND.nextInt(3);
             int[] p = mineNearWalk(a, cx + (int) Math.round(Math.cos(an) * d), cy + (int) Math.round(Math.sin(an) * d));
             if (p != null && S5MineMap.inRect(S5MineMap.CASTLE_KEEP, p[0], p[1])) { q[0] = p[0]; q[1] = p[1]; q[4] = cx; q[5] = cy; }
         }
@@ -5429,10 +5435,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     /** (x, y)에 더 가까운 마법사(이미 일하는 중이면 다른 쪽). */
     int mineAwkWizNear(WbState st, int x, int y) {
-        long[] a = st.wiz[0], b = st.wiz[1];
-        if (a[2] != 0 && b[2] == 0) return 1;
-        if (b[2] != 0 && a[2] == 0) return 0;
-        return Math.max(Math.abs(a[0] - x), Math.abs(a[1] - y)) <= Math.max(Math.abs(b[0] - x), Math.abs(b[1] - y)) ? 0 : 1;
+        int best = 0; long bd = Long.MAX_VALUE; // [2026-12-11] 셋 중 쉬고 있는 가장 가까운 마법사(모두 바쁘면 가장 가까운)
+        for (int pass = 0; pass < 2 && bd == Long.MAX_VALUE; pass++) for (int i = 0; i < st.wiz.length; i++) { long[] q = st.wiz[i]; if (pass == 0 && q[2] != 0) continue; long d = Math.max(Math.abs(q[0] - x), Math.abs(q[1] - y)); if (d < bd) { bd = d; best = i; } }
+        return best;
     }
     /** 방벽 자리 -- 싸우는 사람들 가운데에서 4~6칸(뭉친 곳 한가운데는 피해서), 거룡에서 4칸 넘게, 방벽 3칸과 뒤 3칸이 모두 내성 안 걸을 수 있는 칸. */
     int[] mineAwkWallSpot(S5MineMap a, WbState st, long now, int cx, int cy, int dir) {
@@ -5497,9 +5502,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             w.put("n", mineWbShareMap().size());
             if (mineWbAwk()) { // [2026-12-10] 사슬 묶기 {x1, y1, x2, y2, 끝 시각, 고리1 잡음, 고리2 잡음, 결과(0 진행 / 1 성공 / 2 실패), 결과 시각} · 묶여 있는 끝 시각
                 long[] c = st.chain;
-                if (c != null && now < Math.max(c[8], st.chainResAt) + 4_000L) { long[] o = new long[18]; System.arraycopy(c, 0, o, 0, 9); synchronized (st.chainBy) { for (int i = 0; i < 4; i++) o[9 + i] = st.chainBy[i] != null ? 1 : 0; } o[13] = st.chainRes; o[14] = st.chainResAt; o[15] = MINE_AWK_CHAIN_STUN_S[st.chainN]; o[16] = MINE_AWK_CHAIN_BONUS[st.chainN]; o[17] = st.chainN; w.put("chain", o); } // [2026-12-11] {x1, y1 .. x4, y4, 끝, 잡음 x4, 결과, 결과 시각, 기절 초, 피해 +%, 잡은 수}
+                if (c != null && (now < Math.max(c[8], st.chainResAt) + 4_000L || st.vulnUntil > now)) { /* [2026-12-11] 묶여 있는 동안 사슬을 계속 보여 준다 */ long[] o = new long[18]; System.arraycopy(c, 0, o, 0, 9); synchronized (st.chainBy) { for (int i = 0; i < 4; i++) o[9 + i] = st.chainBy[i] != null ? 1 : 0; } o[13] = st.chainRes; o[14] = st.chainResAt; o[15] = MINE_AWK_CHAIN_STUN_S[st.chainN]; o[16] = MINE_AWK_CHAIN_BONUS[st.chainN]; o[17] = st.chainN; w.put("chain", o); } // [2026-12-11] {x1, y1 .. x4, y4, 끝, 잡음 x4, 결과, 결과 시각, 기절 초, 피해 +%, 잡은 수}
                 if (st.vulnUntil > now) w.put("vuln", st.vulnUntil);
             }
+            if (now - st.roarAt < 3_000L) w.put("roar", new long[] { st.roarSeq, st.roarAt }); // [2026-12-11] 포효 -- 화면이 크게 그린다
             if (mineWbFlying(st, now)) w.put("fly", new long[] { st.flyAt, st.flyUntil }); // [2026-11-23] 하늘을 나는 중
             w.put("act", act);
             long dn = mineWbDownUntil(userName, now);
