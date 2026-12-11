@@ -3634,6 +3634,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** 처치 -- 이번 주기에 싸운 모두(지금 메모리에 있는 사람)에게 보상. 서버를 다시 켜기 전에 싸우고 지금 없는 사람은 다음에 들어올 때(mineWbClaim). */
     void mineWbFinish(long now) { boolean own = mineWbBagOpen(); try { mineWbFinish0(now); } finally { mineWbBagSend(own, "🐉 " + MINE_WB_NAME + " 토벌 보상", "심연의 거룡을 함께 쓰러뜨린 보상이에요."); } } // [2026-11-27] 우편으로
     void mineWbFinish0(long now) {
+        mineFirebirdClear(S5MineMap.get(S5MineMap.CASTLE)); // [2026-12-11] 쓰러뜨려도 불새는 사라진다
         int n = 0;
         // [2026-11-20] "거룡의 심장 조각, 로스터리는 왜 없지?" -- 몫이 1위(41,650)였는데 순위 보상에서 빠졌다. 거룡은 여러 회차(매시 정각)에 걸쳐 잡는데, 그 사이 서버를 다시 켜면
         //  메모리의 몫(MINE_WB_SHARE)이 비고 다시 때린 사람만 저장값에서 이어 붙었다 -- 마지막 회차에 안 때린 사람은 순위/보상에서 빠졌다(기본 보상은 나중에 들어올 때 받음).
@@ -3718,6 +3719,15 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         for (MineEngage e : MINE_ENGAGE.values()) if (a.version().equals(e.mapVer)) e.mobs.keySet().removeIf(id -> id == bid);
         MINE_RANGED_NEXT.clear();
         synchronized (MINE_WB.zones) { MINE_WB.zones.clear(); }
+        mineFirebirdClear(a); // [2026-12-11] "진 거룡이 사라질 때 불새가 안 사라져"
+    }
+    /** [2026-12-11] 각성 거룡이 날아가거나 쓰러지면 불새도 없앤다(소환 몬스터 -- 상태를 지우면 불려 나오기 전처럼 없음), 불새와의 싸움도 푼다. */
+    void mineFirebirdClear(S5MineMap a) {
+        if (a == null) return;
+        java.util.Set<Integer> ids = new java.util.HashSet<>();
+        for (S5MineMap.Mob mb : a.mobs()) if (mb.type == S5MineMobs.FIREBIRD_TYPE) { ids.add(mb.id); MINE_MOB_STATE.remove(mineMobKey(a, mb.id)); }
+        if (ids.isEmpty()) return;
+        for (MineEngage e : MINE_ENGAGE.values()) if (a.version().equals(e.mapVer)) e.mobs.keySet().removeIf(ids::contains);
     }
     /** [2026-11-23] 물보라 분출 다음 시각 -- 정해진 1분 간격 그대로(아무도 안 싸워 늦었으면 지난 차례는 건너뛴다). */
     /** [2026-11-24] 물보라 분출 장판 -- 내성 가운데에서 내성을 다 덮는 반경(화면 그림용, 맞는지는 mineWbPattern에서 내성 안이면 모두). */
@@ -4275,6 +4285,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_ZK_PK_SHOT = 50, MINE_ZK_PK_VOLLEY = 51, MINE_ZK_PK_HOOK = 52, MINE_PIRATE_COINS = 20;
     static final long MINE_PIRATE_GUN_MS = 3_000L, MINE_PIRATE_STEP_MS = 1_400L, MINE_PIRATE_FIGHT_MS = 20_000L;
     static final String MINE_PIRATE_NOHIT = "🏴‍☠️ 해적선은 화포가 아니면 흠집도 안 나요! 화포선을 타고 물 위에서 쏘세요.";
+    static final String MINE_FIREBIRD_NOHIT = "🔥🐦 불새는 화포가 아니면 맞지 않아요! 배 위에서 화포로 쏘세요."; // [2026-12-11] 불새에 해적선 말이 뜨던 것
     static final String[] MINE_PIRATE_LINES = { "🏴‍☠️ 이 바다는 내 것이다! 쏴라!!", "🏴‍☠️ 대포를 장전해라!", "🏴‍☠️ 갈고리를 던져라, 끌어당겨!", "🏴‍☠️ 겨우 그 정도 배로 나를 막겠다고?", "🏴‍☠️ 금화는 한 닢도 못 준다!" };
     static boolean mineCannonOnly(S5MineMobs.Type t) { if (t == null) return false; for (int k : new int[] { S5MineMobs.PIRATE_TYPE, S5MineMobs.PIRATE_SKIFF, S5MineMobs.PIRATE_GUNBOAT, S5MineMobs.FIREBIRD_TYPE /* [2026-12-10] 불새 */ }) if (k >= 0 && t == S5MineMobs.TYPES.get(k)) return true; return false; } // [2026-12-08] + 해적 배
     static volatile double minePirateProg = 0;
@@ -8653,7 +8664,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         S5MineMap.Mob mob = map.mobs().get(mobId);
         S5MineMobs.Type type = S5MineMobs.TYPES.get(mob.type);
         if (gun && !(mineShipOn(map, items, x, y) && !type.dummy && !type.clone)) { out.put("gunOff", true); return out; } // [2026-11-24] 화포선을 타고 물 위에 있을 때만
-        if (!gun && (mineCannonOnly(type) || S5MineMap.inGunZone(map.id, x, y) || mineGunOnlyMob(map, type, MINE_MOB_STATE.get(mineMobKey(map, mobId)), mob))) { out.put("cannonOnly", true); out.put("message", mineCannonOnly(type) ? MINE_PIRATE_NOHIT : MINE_GUN_ZONE_MSG); return out; } // [2026-12-08] 해적 · 화포 존 -- 화포로만
+        if (!gun && (mineCannonOnly(type) || S5MineMap.inGunZone(map.id, x, y) || mineGunOnlyMob(map, type, MINE_MOB_STATE.get(mineMobKey(map, mobId)), mob))) { out.put("cannonOnly", true); out.put("message", mineCannonOnly(type) ? (type == S5MineMobs.TYPES.get(S5MineMobs.FIREBIRD_TYPE) ? MINE_FIREBIRD_NOHIT : MINE_PIRATE_NOHIT) : MINE_GUN_ZONE_MSG); return out; } // [2026-12-08] 해적 · 화포 존 -- 화포로만
         if (mineBossDead(mob.type)) { out.put("message", "지금은 보스가 없어요. 보스 소환사에게 말을 걸면 불러낼 수 있어요."); out.put("mobId", mobId); out.put("mobDeadUntil", Long.MAX_VALUE / 2); return out; }
         if (type.minion && MINE_MOB_STATE.get(mineMobKey(map, mobId)) == null) { out.put("mobId", mobId); out.put("mobDeadUntil", Long.MAX_VALUE / 2); out.put("far", true); return out; } // [2026-10-28] 불려 나오지 않은 수하
         int lv = mineLv(row);
