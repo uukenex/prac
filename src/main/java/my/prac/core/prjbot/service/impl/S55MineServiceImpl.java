@@ -14213,11 +14213,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 for (int e = 1; e <= 8; e++) sk += Math.max(0, Math.min(MINE_AURA_MAX, items.getOrDefault(mineAuraKey(false, e), 0))) + Math.max(0, Math.min(MINE_AURA_MAX, items.getOrDefault(mineWhirlKey(false, e), 0)));
                 for (int k = 0; k < 3; k++) sk += mineUltLv(items, k);
                 for (int k = 0; k <= MINE_MERC_K3; k++) ml += mineMercLv(items, k);
-                long kills = intVal(r.get("M_KILLS"), 0), digs = intVal(r.get("TOTAL_DIG"), 0) + (long) items.getOrDefault(MINE_ITEM_RUIN_DIGS, 0), fish = 0;
+                long kills = intVal(r.get("M_KILLS"), 0), mdig = intVal(r.get("TOTAL_DIG"), 0), ruin = items.getOrDefault(MINE_ITEM_RUIN_DIGS, 0), digs = mdig + ruin, fish = 0; // [2026-12-11] 채광 · 발굴 따로 셈
                 try { for (HashMap<String, Object> fr : dao.selectS55FishInvOf(u)) fish += intVal(fr.get("QTY"), 0); } catch (Exception ignore) { }
                 // [2026-12-09] "종합점수는 HP 빼고 레벨 · 처치 수 · 용병 레벨 합 · 기술 단계 합 · 광산 + 사막 발굴 + 낚시를 가중치로" (공격력 · 체력은 뺐다)
                 int sea = items.getOrDefault(MINE_ITEM_SHIP, 0) > 0 ? mineSeaLvOf(items, MINE_ITEM_GUN_LV) + mineSeaLvOf(items, MINE_ITEM_RANGE_LV) + mineSeaLvOf(items, MINE_ITEM_HULL_LV) : 0; // [2026-12-09] 화포선 강화 단계 합(화포선이 있어야)
-                long score = lv * MINE_RANK_W_LV + rb * MINE_RANK_W_RB + kills * MINE_RANK_W_KILL / 10 + ml * MINE_RANK_W_MERC + sk * MINE_RANK_W_SKILL + digs * MINE_RANK_W_DIG + fish * MINE_RANK_W_FISH + sea * MINE_RANK_W_SEA;
+                long score = Math.round(lv * MINE_RANK_W_LV + rb * MINE_RANK_W_RB + kills * MINE_RANK_W_KILL + ml * MINE_RANK_W_MERC + sk * MINE_RANK_W_SKILL + mdig * MINE_RANK_W_DIG + ruin * MINE_RANK_W_RUIN + fish * MINE_RANK_W_FISH + sea * MINE_RANK_W_SEA); // [2026-12-11] 가중치 바꿈(위 상수)
                 rows.add(new Object[] { u, rb, lv, score, atk, hp, sk, ml, kills, longOf(r.get("M_EXP"), 0L), digs, fish });
             }
         } catch (Exception e) { System.out.println("[광산] 순위 만들기 실패: " + e.getMessage()); return null; }
@@ -14227,7 +14227,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     static String mineRankWho(Object[] r) { int rb = (Integer) r[1]; return r[0] + " · " + (rb > 0 ? mineRbName(rb) + " " : "") + "Lv." + r[2]; }
     // [2026-12-09] 종합점수 가중치 -- 레벨 x1,000 + 환생 x10,000 + 처치 x0.5 + 용병 레벨 합 x200 + 기술 단계 합 x1,000 + (채광 + 사막 발굴) x2 + 낚시 x20 + 화포선 강화 단계 합 x300
-    static final long MINE_RANK_W_LV = 1_000, MINE_RANK_W_RB = 10_000, MINE_RANK_W_KILL = 5 /* 10분의 */, MINE_RANK_W_MERC = 200, MINE_RANK_W_SKILL = 1_000, MINE_RANK_W_DIG = 2, MINE_RANK_W_FISH = 20, MINE_RANK_W_SEA = 300 /* [2026-12-09] 화포선 강화 단계 x2,000 -> [2026-12-11] "화포선에 너무 많은 점수" x300 */;
+    // [2026-12-11] 사용자 지정 -- 레벨 x100 · 환생 0 · 처치 x0.1 · 용병 레벨 합 x50 · 기술 단계 합 x50 · 채광 x1 · 낚시 x1 · 발굴 x0.5 · 화포선 강화 합 x10
+    static final double MINE_RANK_W_LV = 100, MINE_RANK_W_RB = 0, MINE_RANK_W_KILL = 0.1, MINE_RANK_W_MERC = 50, MINE_RANK_W_SKILL = 50, MINE_RANK_W_DIG = 1, MINE_RANK_W_RUIN = 0.5, MINE_RANK_W_FISH = 1, MINE_RANK_W_SEA = 10;
+    // 예전: 레벨 x1,000 · 환생 x10,000 · 처치 x0.5 · 용병 x200 · 기술 x1,000 · 채광+발굴 x2 · 낚시 x20 · 화포선 x300(12-09 x2,000)
     static final String MINE_RANK_NOTE = "※ 최근 7일 접속 · 종합점수 = 레벨 · 처치 · 용병 레벨 · 기술 단계 · 화포선 강화 · 채광/발굴/낚시";
     /** [2026-12-09] "순위 - id - 레벨 - 종합점수" 한 줄. */
     static String mineRankLine(int i, Object[] r) { return (i + 1) + ". " + r[0] + " - Lv." + r[2] + " - " + String.format("%,d", (Long) r[3]) + "점"; }
