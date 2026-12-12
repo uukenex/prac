@@ -14228,7 +14228,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static String mineRankWho(Object[] r) { int rb = (Integer) r[1]; return r[0] + " · " + (rb > 0 ? mineRbName(rb) + " " : "") + "Lv." + r[2]; }
     // [2026-12-09] 종합점수 가중치 -- 레벨 x1,000 + 환생 x10,000 + 처치 x0.5 + 용병 레벨 합 x200 + 기술 단계 합 x1,000 + (채광 + 사막 발굴) x2 + 낚시 x20 + 화포선 강화 단계 합 x300
     // [2026-12-11] 사용자 지정 -- 레벨 x100 · 환생 0 · 처치 x0.1 · 용병 레벨 합 x50 · 기술 단계 합 x50 · 채광 x1 · 낚시 x1 · 발굴 x0.5 · 화포선 강화 합 x10
-    static final double MINE_RANK_W_LV = 100, MINE_RANK_W_RB = 0, MINE_RANK_W_KILL = 0.1, MINE_RANK_W_MERC = 50, MINE_RANK_W_SKILL = 50, MINE_RANK_W_DIG = 1, MINE_RANK_W_RUIN = 0.5, MINE_RANK_W_FISH = 1, MINE_RANK_W_SEA = 10;
+    static final double MINE_RANK_W_LV = 20 /* [2026-12-11] 100 -> 20 */, MINE_RANK_W_RB = 0, MINE_RANK_W_KILL = 0.05 /* 0.1 -> 0.05 */, MINE_RANK_W_MERC = 10 /* 50 -> 10 */, MINE_RANK_W_SKILL = 50, MINE_RANK_W_DIG = 1, MINE_RANK_W_RUIN = 0.5, MINE_RANK_W_FISH = 1, MINE_RANK_W_SEA = 10;
     // 예전: 레벨 x1,000 · 환생 x10,000 · 처치 x0.5 · 용병 x200 · 기술 x1,000 · 채광+발굴 x2 · 낚시 x20 · 화포선 x300(12-09 x2,000)
     static final String MINE_RANK_NOTE = "※ 최근 7일 접속 · 종합점수 = 레벨 · 처치 · 용병 레벨 · 기술 단계 · 화포선 강화 · 채광/발굴/낚시";
     /** [2026-12-09] "순위 - id - 레벨 - 종합점수" 한 줄. */
