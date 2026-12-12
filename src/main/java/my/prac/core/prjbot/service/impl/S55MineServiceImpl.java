@@ -9761,6 +9761,21 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             mineGossipAdd(mineNick(userName) + " 님이 " + MINE_FISH_REGION_NAMES[region] + "에서 " + MINE_GEM_FISH[region][0] + "을(를) 낚았대요!");
             return out;
         }
+        if (RND.nextInt(100) < MINE_FISH_WOOD_PCT) { // [2026-12-12] "낚시로 물고기 대신 나무 1~3개" -- 화포선 나무 수급
+            int wn = 1 + RND.nextInt(3);
+            dao.addUserOre(userName, S5MineMap.WOOD_CODE, wn);
+            HashMap<String, Object> wu = new HashMap<>();
+            wu.put("userName", userName); wu.put("pickDur", st); wu.put("atMs", now); wu.put("x", x); wu.put("y", y);
+            dao.updateMineUser(wu);
+            putMineFishDur(out, mineFishDurUse(userName, items));
+            long wx = mineSmallExp(userName, row, items, MINE_FISH_EXP_DIV, 1, now, out);
+            HashMap<String, Object> wf = new HashMap<>();
+            wf.put("id", 0); wf.put("name", "떠내려온 나무 " + wn + "개"); wf.put("grade", 1); wf.put("star", ""); wf.put("emoji", "🪵"); wf.put("desc", ""); wf.put("wood", wn);
+            out.put("ok", true); out.put("fish", wf); out.put("ores", mineOreList(userName));
+            out.put("rod", MINE_ROD_NAMES[Math.min(rod, MINE_ROD_NAMES.length - 1)] + " 낚싯대");
+            out.put("message", "🎣 🪵 떠내려온 나무 " + wn + "개를 건졌어요!" + (wx > 0 ? " 경험치 +" + wx : "") + (lakeHint != null ? lakeHint : ""));
+            return out;
+        }
         int star = mineFishRollStar(rod, bob);
         List<HashMap<String, Object>> fl = dao.selectS55FishByGrade(star);
         if (fl == null || fl.isEmpty()) { star = 1; fl = dao.selectS55FishByGrade(1); }
@@ -9795,6 +9810,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("message", "🎣 " + mineFishStar(grade) + " " + f.get("name") + "을(를) 낚았어요!" + (fx > 0 ? " 경험치 +" + fx : "") + (lakeHint != null ? lakeHint : ""));
         return out;
     }
+    static final int MINE_FISH_WOOD_PCT = 10; // [2026-12-12] 낚시 -- 물고기 대신 나무 1~3개
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_LAKE_HINT_AT = new java.util.concurrent.ConcurrentHashMap<>(); // [2026-12-09] 호수 메기 힌트(1분에 한 번)
 
     @Override

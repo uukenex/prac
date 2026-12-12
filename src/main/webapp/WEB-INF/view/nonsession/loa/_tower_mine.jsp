@@ -15605,6 +15605,7 @@ var TowerMine = (function () {
         ff.bite = performance.now();
         var f = d.fish || {}, col = FISH_COL[f.grade] || '#ffffff', big = f.grade >= 5;
         fishInvD = null; // [2026-11-19] 인벤토리 낚시 탭을 새로
+        if (d.ores) st.ores = d.ores; // [2026-12-12] 나무를 건지면 가방도 새로
         floats.push({ x: P.x, y: P.y - 1.0, text: (f.emoji || '🐟') + ' ' + (f.star || '') + ' ' + (f.name || ''), color: col, big: big, t0: performance.now() });
         try { killFeed('🎣 ' + (f.star || '') + ' ' + (f.name || ''), col); } catch (e) { }
         if (big) { flashT0 = performance.now(); banner = { text: '🎣 ' + f.star + ' ' + f.name + '!', t0: performance.now() }; }
