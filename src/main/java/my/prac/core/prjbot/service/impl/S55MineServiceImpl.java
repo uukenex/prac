@@ -14252,7 +14252,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         // [2026-12-09] "랭킹 정보가 너무 길어 -- 순위 - id - 레벨 - 종합점수 한 항목만"
         StringBuilder sb = new StringBuilder("🏆 광산 랭킹 (").append(rows.size()).append("명 중 ").append(MINE_RANK_TOP).append("위까지)");
         for (int i = 0; i < Math.min(MINE_RANK_TOP, rows.size()); i++) sb.append(NL).append(mineRankLine(i, rows.get(i)));
-        sb.append(NL).append(NL).append(MINE_RANK_NOTE).append(" (1분마다 새로)");
+        sb.append(NL).append(NL).append(MINE_RANK_NOTE); // [2026-12-11] "(1분마다 새로)" 뺌
         return sb.toString();
     }
     /** [2026-11-28] 채팅 "/용병" -- 내 광산 용병(이름 · 직업 · 레벨 · 속성 · 장비 · 3차 스킬 열림)을 글로. 읽기만 한다(계정이 없으면 만들지 않는다). */
