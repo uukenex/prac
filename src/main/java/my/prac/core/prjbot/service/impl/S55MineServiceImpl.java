@@ -14218,7 +14218,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 // [2026-12-09] "종합점수는 HP 빼고 레벨 · 처치 수 · 용병 레벨 합 · 기술 단계 합 · 광산 + 사막 발굴 + 낚시를 가중치로" (공격력 · 체력은 뺐다)
                 int sea = items.getOrDefault(MINE_ITEM_SHIP, 0) > 0 ? mineSeaLvOf(items, MINE_ITEM_GUN_LV) + mineSeaLvOf(items, MINE_ITEM_RANGE_LV) + mineSeaLvOf(items, MINE_ITEM_HULL_LV) : 0; // [2026-12-09] 화포선 강화 단계 합(화포선이 있어야)
                 long score = Math.round(lv * MINE_RANK_W_LV + rb * MINE_RANK_W_RB + kills * MINE_RANK_W_KILL + ml * MINE_RANK_W_MERC + sk * MINE_RANK_W_SKILL + mdig * MINE_RANK_W_DIG + ruin * MINE_RANK_W_RUIN + fish * MINE_RANK_W_FISH + sea * MINE_RANK_W_SEA); // [2026-12-11] 가중치 바꿈(위 상수)
-                rows.add(new Object[] { u, rb, lv, score, atk, hp, sk, ml, kills, longOf(r.get("M_EXP"), 0L), digs, fish });
+                rows.add(new Object[] { u, rb, lv, score, atk, hp, sk, ml, kills, longOf(r.get("M_EXP"), 0L), digs, fish, mdig, ruin, (long) sea }); // [2026-12-11] 12~14 = 채광 · 발굴 · 화포선(항목별 점수)
             }
         } catch (Exception e) { System.out.println("[광산] 순위 만들기 실패: " + e.getMessage()); return null; }
         rows.sort((a, b) -> Long.compare((Long) b[3], (Long) a[3]));
@@ -14255,7 +14255,19 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         StringBuilder sb = new StringBuilder("🏆 광산 랭킹 (").append(rows.size()).append("명 중 ").append(MINE_RANK_TOP).append("위까지)");
         for (int i = 0; i < Math.min(MINE_RANK_TOP, rows.size()); i++) sb.append(NL).append(mineRankLine(i, rows.get(i)));
         sb.append(NL).append(NL).append(MINE_RANK_NOTE); // [2026-12-11] "(1분마다 새로)" 뺌
+        sb.append("==="); // [2026-12-11] "항목별 점수도 더보기로" -- 채팅 더보기 자리(LoaChatController.allSeeStr)
+        sb.append(NL).append("📊 항목별 점수");
+        for (int i = 0; i < Math.min(MINE_RANK_TOP, rows.size()); i++) sb.append(NL).append(NL).append(mineRankParts(i, rows.get(i), NL));
         return sb.toString();
+    }
+    /** [2026-12-11] 한 사람의 항목별 점수(가중치를 곱한 값) 두 줄. */
+    static String mineRankParts(int i, Object[] r, String NL) {
+        java.util.function.DoubleFunction<String> f = v -> String.format("%,d", Math.round(v));
+        long lv = ((Number) r[2]).longValue(), kills = ((Number) r[8]).longValue(), ml = ((Number) r[7]).longValue(), sk = ((Number) r[6]).longValue(), fish = ((Number) r[11]).longValue();
+        long mdig = r.length > 12 ? ((Number) r[12]).longValue() : 0, ruin = r.length > 13 ? ((Number) r[13]).longValue() : 0, sea = r.length > 14 ? ((Number) r[14]).longValue() : 0;
+        return (i + 1) + ". " + r[0] + NL
+            + " 레벨 " + f.apply(lv * MINE_RANK_W_LV) + " · 처치 " + f.apply(kills * MINE_RANK_W_KILL) + " · 용병 " + f.apply(ml * MINE_RANK_W_MERC) + " · 기술 " + f.apply(sk * MINE_RANK_W_SKILL) + NL
+            + " 채광 " + f.apply(mdig * MINE_RANK_W_DIG) + " · 발굴 " + f.apply(ruin * MINE_RANK_W_RUIN) + " · 낚시 " + f.apply(fish * MINE_RANK_W_FISH) + " · 화포선 " + f.apply(sea * MINE_RANK_W_SEA);
     }
     /** [2026-11-28] 채팅 "/용병" -- 내 광산 용병(이름 · 직업 · 레벨 · 속성 · 장비 · 3차 스킬 열림)을 글로. 읽기만 한다(계정이 없으면 만들지 않는다). */
     public String mineMercChat(String userName) { return mineMercChat(userName, null); }
