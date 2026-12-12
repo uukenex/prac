@@ -825,8 +825,9 @@
         DELETE FROM TBOT_S5_MINE_DUG
     </delete>
 
+    <!-- [2026-12-11] 맵 초기화 때 마지막 접속 시각(POS_AT_MS)은 남긴다: 지우면 /광산랭킹 최근 7일 · 처치 보상 최근 3일 판정에서 그 뒤 안 들어온 사람이 빠졌다 -->
     <update id="resetAllMinePos">
-        UPDATE TBOT_S5_MINE_USER SET MAP_ID = NULL, POS_X = NULL, POS_Y = NULL, POS_AT_MS = NULL
+        UPDATE TBOT_S5_MINE_USER SET MAP_ID = NULL, POS_X = NULL, POS_Y = NULL
     </update>
 
     <!-- [2026-10-23] 설정값 한 개 읽기/쓰기(앱이 관리하는 값, 예: MINE_RESET_CYCLE) -->
