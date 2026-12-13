@@ -4946,7 +4946,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // [2026-11-24] "혼돈스러운 마계는 항상 사용자 레벨 + 20레벨로(지금은 Lv.135 기준)" -- 혼돈 몬스터는 1인 몬스터라 사람마다: 레벨 = 내 레벨 + MINE_CHAOS_LV_ADD.
     //  수치는 Lv.135 기준(S5MineMobs.CHAOS_*)에서 마계 규칙("레벨 10 차이 = 체력 x2.5, 공격 x2, 경험치 x1.5")대로 늘고 준다 -- 체력은 몬스터 체력 대신
     //  내가 주는 피해를 그만큼 나눈다(mineArmorFor -- 체력 막대/회복 계산은 그대로), 공격(평타/원거리/반격)은 곱하고, 경험치도 곱한다. 레벨 차이 받는 피해 감소도 이 레벨로(mineFoeLv).
-    static final int MINE_CHAOS_LV_ADD = 19; // [2026-12-13] "마계 의문사 -- 몬스터 레벨 +19로" (20 -> 19)
+    static final int MINE_CHAOS_LV_ADD = 20; // [2026-12-13] 같은 날 다시 20(대신 한 방 피해 상한 MINE_CHAOS_HIT_CAP)
+    /** [2026-12-13] "마계(혼돈스러운 마계)에서만 한 번에 최대 체력의 20%까지만" -- 악마화 몬스터 한 대(근접 · 원거리 · 반격) · 그 맵 장판(지옥불 등) 하나마다. */
+    static final double MINE_CHAOS_HIT_CAP = 0.20;
+    static int mineChaosCap(S5MineMap map, int d, int lv, int rb) { if (d <= 0 || map == null || !S5MineMap.CHAOS.equals(map.id)) return d; return Math.min(d, Math.max(1, (int) Math.round(mineHpFull(lv, rb) * MINE_CHAOS_HIT_CAP))); }
     static final java.util.concurrent.ConcurrentHashMap<String, Integer> MINE_CHAOS_LV = new java.util.concurrent.ConcurrentHashMap<>(); // 유저 -> 혼돈 몬스터 레벨
     static int mineChaosLvOf(String u) { Integer v = u == null ? null : MINE_CHAOS_LV.get(u); return v == null ? S5MineMobs.CHAOS_LV : v; }
     static double mineChaosMul(String u, double per10) { return Math.pow(per10, (mineChaosLvOf(u) - S5MineMobs.CHAOS_LV) / 10.0); }
@@ -6490,6 +6493,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                         MINE_RANGED_NEXT.put(userName, now + (S5MineMobs.sqIndex(map.mobs().get(id).type) >= 0 ? MINE_SQ_SHOT_MS : wbBoss ? MINE_WB_SHOT_MS[mineWbStage()] : harpyBoss ? (harpyMoving && mineHarpyNow(map, now)[2] != 1 ? MINE_HARPY_SHOT_MS : MINE_HARPY_HIDE_SHOT_MS)
                                 : pharaoh ? MINE_PHARAOH_SHOT_MS : MINE_RANGED_MIN_MS + RND.nextInt((int) MINE_RANGED_RAND_MS)) / (mineAwkRage(type, s) ? 2 : 1)); // [2026-12-06] 각성 광폭화 -- 불덩이도 두 배로 // [2026-11-08] 하피는 옮기는 중에 깃털을 연달아
                         int d = mineCoatHit(items, Math.max(1, (int) Math.round(S5MineMobs.atk(type, map.mobs().get(id).rank) * mineChaosAtk(type, userName) * MINE_RANGED_MULT * (0.8 + RND.nextDouble() * 0.4))), type.elem()); // [2026-11-22] 원거리 = 몬스터 속성
+                        d = mineChaosCap(map, d, lv, rb); // [2026-12-13] 마계 한 방 상한
                         if (wbBoss) d = d == 0 ? 0 : mineElHit(userName, Math.max(1, (int) Math.round(mineHpFull(lv, rb) * MINE_WB_HIT_PCT[mineWbStage()] * mineWbDmgMul() * (0.9 + RND.nextDouble() * 0.2))), type.elem(), false);
                         dmgSum += d;
                         if (d > 0) foeLv = Math.max(foeLv, mineFoeLv(type, userName));
@@ -6532,6 +6536,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 boolean shatterNow = iceHeld && id == boss.id; // [2026-10-30] 언 사람에게 닿는 순간(공격 간격 대기 없이) 즉사
                 if (dist <= 1 && !splitting && !type.venom && !S5MineMobs.diving(type, id, now) && (shatterNow || last == null || now - last >= (S5MineMobs.sqIndex(map.mobs().get(id).type) >= 0 ? MINE_SQ_HIT_MS : mineAwkRage(type, s) ? MINE_MOB_STRIKE_GAP_MS / 2 /* [2026-12-06] 각성 광폭화 */ : MINE_MOB_STRIKE_GAP_MS)) && hp - dmgSum > 0) { // [2026-11-23] 최강다람쥐 = 1초에 7번 // [2026-11-18] 물속에선 안 때린다
                     int d = mineCoatHit(items, Math.max(1, (int) Math.round(S5MineMobs.atk(type, map.mobs().get(id).rank) * mineChaosAtk(type, userName) * mineNightAtk(map, type, now) * mineBoroMul(map.mobs().get(id).type, now) * (0.8 + RND.nextDouble() * 0.4)))); // [2026-11-05] 마물의 숲 밤 2배 // [2026-10-29] 개체 단계, [2026-10-26] 방한 외투 = 2배([2026-10-28] 갑옷 1.5배)
+                    d = mineChaosCap(map, d, lv, rb); // [2026-12-13] 마계 한 방 상한
                     if (map.mobs().get(id).type == S5MineMobs.WB_BOSS_TYPE) d = Math.max(1, (int) Math.round(mineHpFull(lv, rb) * MINE_WB_MELEE_PCT * mineWbDmgMul())); // [2026-11-15] 월드보스 근접 = 최대 체력 %
                     int sqHitsN = 1; // [2026-11-23] 최강다람쥐 -- 격투가: 1초에 7번 "실제로 7번 타격"(전투 턴 사이에 친 만큼 따로따로 -- 아래에서 타격을 더 붙인다, 화면은 주먹질 + 숫자가 위로 쫙)
                     if (S5MineMobs.sqIndex(map.mobs().get(id).type) >= 0) { sqHitsN = last == null ? 1 : (int) Math.max(1, Math.min(7, (now - last) / MINE_SQ_HIT_MS)); out.put("sqPunch", sqHitsN); }
@@ -6584,7 +6589,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (wbz > 0) { dmgSum += wbz; killerName = mineWbName(); foeLv = Math.max(foeLv, S5MineMobs.TYPES.get(S5MineMobs.WB_BOSS_TYPE).lv()); }
         }
         if (hp - dmgSum > 0 && !MINE_ZONES.isEmpty()) { // [2026-11-16] 탑 수문장 / 악마의 장판
-            int zd = mineZoneHit(userName, map, x, y, lv, rb, now, hits, out);
+            int zd = mineChaosCap(map, mineZoneHit(userName, map, x, y, lv, rb, now, hits, out), lv, rb); // [2026-12-13] 마계 한 방 상한
             if (zd > 0) { dmgSum += zd; if (killerName == null) killerName = "장판"; S5MineMap.Mob zb = mineBossOf(map); if (zb != null) foeLv = Math.max(foeLv, S5MineMobs.TYPES.get(zb.type).lv()); }
         }
         if (hp - dmgSum > 0 && !MINE_AWK.isEmpty()) { int ad = mineAwkHit(userName, map, x, y, lv, rb, items, now, hits, out); if (ad > 0) { dmgSum += ad; if (killerName == null) killerName = "각성 보스"; } } // [2026-12-06] 각성 보스 -- 절대영도 / 용암 해일 / 눈보라
@@ -8848,6 +8853,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     s.fy = hitCell / map.w;
                     s.frozenUntil = now + MINE_MOB_FREEZE_MS;
                     counter = type.venom ? 0 : Math.max(1, (int) Math.round(S5MineMobs.atk(type, mob.rank) * mineChaosAtk(type, userName) * mineNightAtk(map, type, now) * mineBoroMul(mob.type, now) * (0.8 + RND.nextDouble() * 0.4))); // [2026-10-30] "여왕개미는 원거리만" -- 근접 반격 없음(독산만)
+                    counter = mineChaosCap(map, counter, lv, rb); // [2026-12-13] 마계 한 방 상한
                     if (mob.type == S5MineMobs.WB_BOSS_TYPE) counter = Math.max(1, (int) Math.round(mineHpFull(lv, rb) * MINE_WB_COUNTER_PCT * mineWbDmgMul() * (0.8 + RND.nextDouble() * 0.4))); // [2026-11-15] 거룡의 반격 = 최대 체력 %(공격 수치 3만을 그대로 쓰면 누구든 두 대에 쓰러진다)
                     if (farHit) counter = 0; // [2026-11-20] 2칸 이상 떨어져 때리면 반격 없음(은신 기습/수문장 강타도 붙은 뒤에)
                     if (!MINE_COUNTER_ON) counter = 0; // [2026-11-24] 반격 없음 -- 몬스터는 붙어서 전투 턴에만 때린다
