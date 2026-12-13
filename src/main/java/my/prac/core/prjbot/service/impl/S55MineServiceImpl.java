@@ -5680,7 +5680,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  소환하면 MINE_CALL_DELAY_MS 뒤(MINE_CALL_AT = 나타나는 시각)에 나온다 -- 그동안 소환사 머리 위 카운트(맵 안 모두에게, 위치 알림 bossCall.at).
     //  나온 뒤 쓰러지거나, 맵에 아무도 없는 채로(위치 알림 MINE_CALL_SEEN) MINE_CALL_LIFE_MS가 지나면 사라진다. 소환 기록은 메모리(배포하면 보스가 사라짐 -- 쿨타임은 DB라 남는다).
     //  쿨타임은 유저 아이템 BCALL_<맵>(마지막 소환 시각, 분 단위). 소환사 NPC는 보스 집 칸에 서 있고(보스가 없을 때만, 화면 위치 알림 bossCall), 보스가 나오면 사라진다.
-    static final long MINE_CALL_CD_MS = 2 * 3_600_000L, MINE_CALL_LIFE_MS = 10 * 60_000L, MINE_CALL_DELAY_MS = 3_000L;
+    static final long MINE_CALL_CD_MS = 1 * 3_600_000L /* [2026-12-13] "모든 보스 소환 대기 시간 1시간" (2 -> 1) */, MINE_CALL_LIFE_MS = 10 * 60_000L, MINE_CALL_DELAY_MS = 3_000L;
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_CALL_SEEN = new java.util.concurrent.ConcurrentHashMap<>(); // 맵 -> 누가 마지막으로 있던 시각
     static final String MINE_ITEM_CALL = "BCALL_";
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_CALL_AT = new java.util.concurrent.ConcurrentHashMap<>(); // 맵 -> 소환 시각
@@ -5729,11 +5729,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         boolean live = mineAwkLive(awkId, now);
         if (call) {
             if (live) { out.put("message", "⚡ 각성 전투가 이미 열려 있어요. ⚡ 들어가기로 함께하세요!"); return out; }
-            long ready = mineCallReadyAt(items, map.id);
-            if (ready > now) { out.put("message", "아직 다시 부를 수 없어요. " + mineCallLeft(ready - now) + " 뒤에 다시 와 주세요."); return out; }
+            long ready = mineCallReadyAt(items, awkId); // [2026-12-13] "일반 보스와 진 보스 소환 대기 시간은 따로" -- 각성 소환은 각성 전투 장소 id로 센다
+            if (ready > now) { out.put("message", "아직 다시 각성 소환을 할 수 없어요. " + mineCallLeft(ready - now) + " 뒤에 다시 와 주세요."); return out; }
             synchronized (MINE_CALL_AT) {
                 if (mineAwkLive(awkId, now)) { out.put("message", "⚡ 각성 전투가 이미 열려 있어요."); return out; }
-                dao.upsertMineItem(userName, MINE_ITEM_CALL + map.id, (int) (now / 60_000L)); // 쿨타임은 보통 소환과 같이(원래 맵)
+                dao.upsertMineItem(userName, MINE_ITEM_CALL + awkId, (int) (now / 60_000L)); // [2026-12-13] 일반 소환과 따로(예전: 원래 맵 것을 같이)
                 String prev = MINE_REQ_MAP.get();
                 MINE_REQ_MAP.set(awkId);
                 try { mineCallReset(cm, now); } finally { MINE_REQ_MAP.set(prev); }
@@ -5890,6 +5890,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("readyAt", ready);
         out.put("up", up);
         out.put("cdMin", MINE_CALL_CD_MS / 60_000L);
+        { String aid = S5MineMap.awkId(map.id); if (aid != null) out.put("awkReadyAt", mineCallReadyAt(items, aid)); } // [2026-12-13] 각성 소환 대기 시간(따로)
         boolean sqDen = S5MineMap.isSqDen(map.id);
         if (sqDen) { out.put("sq", true); out.put("giftCost", mineCostText(MINE_SQ_GIFT_COST)); Map<String, Integer> oh = mineOreHave(userName); out.put("medals", oh.getOrDefault(S5MineMap.SQ_MEDAL_CODE, 0)); out.put("rmedals", oh.getOrDefault(S5MineMap.SQ_MEDAL_R_CODE, 0)); out.put("sqLv", up ? S5MineMobs.SQ_LV : mineSqLvOf(mineItems(userName), now, mineSqUserLv(userName))); } // [2026-12-06] 나와 있지 않으면 내가 부를 때의 레벨(소환자별)
         if (action != null && action.startsWith("sqappraise") && sqDen) { // [2026-11-30] "금괴 주기는 다람쥐메달 진품감정으로 -- 10% 확률로 진짜다람쥐메달, 여러 개 한꺼번에도"
