@@ -9814,6 +9814,53 @@ var TowerMine = (function () {
   }
   var harmonyPick = false;
   function harmGo(p) { if (p === -2) { harmonyPick = false; harmonyPart = null; } else if (p === -1) { harmonyPick = true; harmonyPart = null; } else { harmonyPick = true; harmonyPart = p; } if (smithOpen) renderSmith(smithNpc); }
+  // ---- [2026-12-11] 조화의 장비 각인 효과(도트, 2배로 그림) -- 진 거룡 = 가운데 구슬 바로 바깥이 불꽃으로 탄다(64x64, 12장 반복),
+  //  진 베히모스 = 바깥 팔각 테두리를 따라 전기가 흐른다(120x120, 매 장면 새로 -- 전류 세 줄기가 테두리를 돌고 지지직 갈라진다).
+  var HFX_FIRE = null, HFX_EL = null, HFX_N = 12;
+  function hfxFireBuild() {
+    if (HFX_FIRE) return HFX_FIRE;
+    HFX_FIRE = [];
+    var R0 = 15.5, M = 14; // 구슬 반지름(그림 픽셀) · 불혀 수
+    for (var f = 0; f < HFX_N; f++) HFX_FIRE.push(f64Paint(64, 64, function (x, y) {
+      var dx = x - 31.5, dy = y - 31.5, r = Math.sqrt(dx * dx + dy * dy), u = r - R0; if (u < -0.5 || u > 16) return 0;
+      var th = Math.atan2(dy, dx), ph = f / HFX_N, q = function (p) { var rr = 3 + u * 0.32 - p * 2.4; return f64Fbm(Math.cos(th) * rr + 20, Math.sin(th) * rr + 20); };
+      var n = q(ph) * (1 - ph) + q(ph - 1) * ph; // 끊김 없이 반복
+      var tg = 0.5 + 0.5 * Math.cos(M * th + Math.sin(th * 3 + f * Math.PI * 2 / HFX_N) * 1.2), Hh = 4 + 6.5 * tg * (0.45 + n * 0.9);
+      if (u < 0) return 0; // 구슬 안은 비운다(구슬 바깥만 탄다)
+      var v = (1 - u / Hh) * (0.78 + n * 0.55) + (u < 1.5 ? 0.25 : 0);
+      return v > 0 ? Math.min(1, v) : 0;
+    }, true));
+    return HFX_FIRE;
+  }
+  function hfxFire(g, cx, cy, now) {
+    var fr = hfxFireBuild(), k = Math.floor(now / 80) % HFX_N;
+    var gl = g.createRadialGradient(cx, cy, 0, cx, cy, 64); gl.addColorStop(0, 'rgba(255,120,30,0)'); gl.addColorStop(0.46, 'rgba(255,120,30,0)'); gl.addColorStop(0.52, 'rgba(255,120,30,.5)'); gl.addColorStop(1, 'rgba(255,80,20,0)'); // 구슬 안은 그대로 g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, 64, 0, Math.PI * 2); g.fill();
+    g.save(); g.imageSmoothingEnabled = false; g.drawImage(fr[k], Math.round(cx - 64), Math.round(cy - 64), 128, 128); g.restore();
+  }
+  function hfxElec(g, cx, cy, R, now) {
+    var S = 120, c = HFX_EL || (HFX_EL = document.createElement('canvas')); c.width = S; c.height = S;
+    var x2 = c.getContext('2d'), d = x2.createImageData(S, S), a = d.data, ox = cx / 2, oy = cy / 2, r = R / 2;
+    function put(x, y, col, al) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= S || y >= S) return; var o = (y * S + x) * 4; if (a[o + 3] && a[o] + a[o + 1] + a[o + 2] > col[0] + col[1] + col[2]) return; a[o] = col[0]; a[o + 1] = col[1]; a[o + 2] = col[2]; a[o + 3] = al == null ? 255 : al; }
+    function line(x0, y0, x1, y1, col, al) { var n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0; for (var i = 0; i <= n; i++) put(x0 + (x1 - x0) * i / Math.max(1, n), y0 + (y1 - y0) * i / Math.max(1, n), col, al); }
+    var V = []; for (var k = 0; k < 8; k++) { var an = Math.PI / 8 + k * Math.PI / 4; V.push([ox + Math.cos(an) * r, oy + Math.sin(an) * r]); }
+    var side = Math.hypot(V[1][0] - V[0][0], V[1][1] - V[0][1]), per = side * 8;
+    function at(s) { s = ((s % per) + per) % per; var i = Math.floor(s / side), t = (s - i * side) / side, p = V[i], q = V[(i + 1) % 8]; return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, (q[1] - p[1]) / side, -(q[0] - p[0]) / side]; }
+    var CORE = [255, 255, 255], HOT = [190, 240, 255], MID = [90, 200, 255], DEEP = [40, 110, 255];
+    for (var s0 = 0; s0 < per; s0 += 1) { var p0 = at(s0); put(p0[0], p0[1], DEEP, 150); } // 테두리에 늘 흐르는 옅은 전기
+    var tk = Math.floor(now / 55), rnd = function (i) { return f64H(tk * 31 + i, 977); };
+    for (var b = 0; b < 3; b++) { // 테두리를 도는 전류 세 줄기
+      var head = (now / 2600 + b / 3) * per, len = per * 0.2, prev = null;
+      for (var s = 0; s <= len; s += 3) {
+        var p = at(head - s), j = (rnd(b * 100 + s) - 0.5) * (s < 4 ? 2 : 6), q2 = [p[0] + p[2] * j, p[1] + p[3] * j];
+        if (prev) { line(prev[0] + 1, prev[1], q2[0] + 1, q2[1], DEEP); line(prev[0], prev[1] + 1, q2[0], q2[1] + 1, MID); line(prev[0], prev[1], q2[0], q2[1], s < len * 0.6 ? CORE : HOT); }
+        if (rnd(b * 100 + s + 50) < 0.12) { var bl = 3 + rnd(b * 100 + s + 70) * 6, sg = rnd(b * 100 + s + 90) < 0.5 ? 1 : -1, ex = q2[0] + p[2] * bl * sg + (rnd(s + 7) - 0.5) * 4, ey = q2[1] + p[3] * bl * sg + (rnd(s + 9) - 0.5) * 4; line(q2[0], q2[1], ex, ey, MID); put(ex, ey, HOT); } // 갈래
+        prev = q2;
+      }
+      var hp = at(head); for (var sp = 0; sp < 6; sp++) { var sa = rnd(b * 7 + sp) * Math.PI * 2, sd = 2 + rnd(b * 9 + sp) * 4; put(hp[0] + Math.cos(sa) * sd, hp[1] + Math.sin(sa) * sd, sp % 2 ? CORE : HOT); } // 머리 불티
+    }
+    x2.putImageData(d, 0, 0);
+    g.save(); g.shadowColor = 'rgba(90,200,255,.9)'; g.shadowBlur = 10; g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, S * 2, S * 2); g.restore();
+  }
   function harmOct(g, x, y, r) { g.beginPath(); for (var k = 0; k < 8; k++) { var a = Math.PI / 8 + k * Math.PI / 4; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); }
   function harmIcon(g, p, cx, cy, s) {
     var P = function (x, y, w, h, c) { g.fillStyle = c; g.fillRect(cx + x * s, cy + y * s, w * s, h * s); };
@@ -9828,6 +9875,9 @@ var TowerMine = (function () {
     var bg = g.createRadialGradient(cx, cy, 10, cx, cy, 118); bg.addColorStop(0, '#2a2440'); bg.addColorStop(1, '#120e1c'); g.fillStyle = bg; g.fillRect(0, 0, W, W);
     g.lineWidth = 6; g.strokeStyle = '#8a7a5a'; harmOct(g, cx, cy, R + 22); g.stroke(); g.lineWidth = 2; g.strokeStyle = '#e8d8a8'; harmOct(g, cx, cy, R + 22); g.stroke();
     g.strokeStyle = 'rgba(232,216,168,.25)'; g.lineWidth = 1; harmOct(g, cx, cy, R - 24); g.stroke();
+    var hw = f.hwb | 0, L2 = HWB_P[hp.p] || [], hwF = false, hwE = false; // [2026-12-11] 진 월드보스 장비 각인 -- 진 거룡 = 구슬 바깥 불꽃(소켓 줄 · 이름 아래), 진 베히모스 = 바깥 테두리 전기(도트)
+    for (var wi = 0; wi < L2.length; wi++) if (hw & (1 << wi)) { if (L2[wi][1] === '🐋') hwE = true; else hwF = true; }
+    if (hwF) hfxFire(g, cx, cy, now);
     HARM_ORDER.forEach(function (e, i) {
       var a = -Math.PI / 2 + i * Math.PI / 4, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R, on = !!(f.hm & (1 << e)), c = TS_CANNON_COL[e] || '#fff', isF = fl && fl.e === e && fq < 1;
       g.save(); g.strokeStyle = on ? c : 'rgba(255,255,255,.08)'; g.lineWidth = on ? 3 : 1; if (on) { g.shadowColor = c; g.shadowBlur = 10; } g.beginPath(); g.moveTo(x - (x - cx) * 0.2, y - (y - cy) * 0.2); g.lineTo(cx + (x - cx) * 0.36, cy + (y - cy) * 0.36); g.stroke(); g.restore();
@@ -9841,20 +9891,7 @@ var TowerMine = (function () {
       var lx = cx + Math.cos(a) * (R - 33), ly = cy + Math.sin(a) * (R - 33) + 4;
       g.font = 'bold 11px sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#000'; g.strokeText(ELEM_NAME[e], lx, ly); g.fillStyle = on ? c : '#7a7088'; g.fillText(ELEM_NAME[e], lx, ly);
     });
-    var hw = f.hwb | 0, L2 = HWB_P[hp.p] || []; // [2026-12-11] 진 월드보스 장비 각인 -- 가운데가 불타오른다(시안). 거룡 = 주황, 베히모스 = 푸른 불, 둘이면 두 겹으로 크게
-    for (var wi = 0; wi < L2.length; wi++) {
-      if (!(hw & (1 << wi))) continue;
-      var blue = L2[wi][1] === '🐋', both = bitCnt2(hw) >= 2, rr = (both ? (wi ? 34 : 52) : 42), sp = both ? (wi ? -1 : 1) : 1;
-      var C0 = blue ? ['rgba(90,190,255,', 'rgba(200,240,255,'] : ['rgba(255,110,30,', 'rgba(255,220,120,'];
-      var gl = g.createRadialGradient(cx, cy, 6, cx, cy, rr + 16); gl.addColorStop(0, both ? C0[0] + '.6)' : C0[1] + '.9)'); gl.addColorStop(0.45, C0[0] + (both ? '.35)' : '.55)')); gl.addColorStop(1, C0[0] + '0)');
-      if (!(both && wi)) { g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, rr + 16, 0, Math.PI * 2); g.fill(); } // 둘이면 바깥 불빛 하나 + 불꽃 두 겹
-      var n = 14;
-      for (var k = 0; k < n; k++) {
-        var a = sp * now / 900 + k * Math.PI * 2 / n + wi * 0.22, fl2 = 0.75 + 0.35 * Math.sin(now / 90 + k * 1.7 + wi), L0 = rr * (k % 2 ? 0.8 : 1.12) * fl2, w2 = 0.2;
-        g.beginPath(); g.moveTo(cx + Math.cos(a - w2) * 16, cy + Math.sin(a - w2) * 16); g.lineTo(cx + Math.cos(a) * L0, cy + Math.sin(a) * L0); g.lineTo(cx + Math.cos(a + w2) * 16, cy + Math.sin(a + w2) * 16); g.closePath();
-        g.fillStyle = (k % 2 ? C0[1] : C0[0]) + (0.8 + 0.2 * fl2) + ')'; g.fill();
-      }
-    }
+    if (hwE) hfxElec(g, cx, cy, R + 22, now);
     var hal = g.createRadialGradient(cx, cy, 4, cx, cy, 44); hal.addColorStop(0, 'rgba(255,255,255,' + (0.15 + lit * 0.06) + ')'); hal.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = hal; g.beginPath(); g.arc(cx, cy, 44, 0, Math.PI * 2); g.fill();
     g.strokeStyle = '#c8b080'; g.lineWidth = 2; harmOct(g, cx, cy, 30); g.stroke();
     if (!f.has) g.globalAlpha = 0.35; harmIcon(g, hp.p, cx, cy + 2, 3); g.globalAlpha = 1;
@@ -15734,6 +15771,7 @@ var TowerMine = (function () {
   function preloadAll(vers) {
     try { angPrep(); } catch (e) { } // [2026-12-11] 천사 그림
     try { xtreeBuild(); } catch (e) { } // [2026-12-12] 크리스마스 트리
+    try { hfxFireBuild(); } catch (e) { } // [2026-12-13] 조화의 장비 각인 불꽃(12장)
     for (var g = 1; g < ORE_NAME.length; g++) { try { if (ORE_NAME[g]) oreIcon(g); } catch (e) { } } // [2026-11-20] 65까지만 -> 모든 아이템(나무/태초의 보석 등)
     return loadMaps(vers, function (done, total) { if (done < total && opened && el.load.style.display !== 'none') el.load.textContent = '리소스 준비 중... 맵 (' + done + ' / ' + total + ')'; }) // [2026-11-24] 묶음 + 병렬(받아 둔 것은 건너뛴다)
       .then(function () { try { Object.keys(BLD_MAPS).forEach(function (id) { if (mapMem[id]) { mapMem[id].id = mapMem[id].id || id; bldPrep(mapMem[id]); } }); } catch (e) { } }) // [2026-12-13] 왕도 건물 그림 미리
