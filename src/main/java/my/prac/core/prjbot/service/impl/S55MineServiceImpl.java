@@ -14971,6 +14971,16 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             m.put("max", MINE_BOSS_RW_MAX);
             l.add(m);
         }
+        for (int t : new int[] { S5MineMobs.RAID_BOSS_TYPE, S5MineMobs.ICE_BOSS_TYPE, S5MineMobs.LAVA_BOSS_TYPE }) { // [2026-12-12] "진 보스 횟수가 안 보인다" -- 각성(진) 보스는 따로 센다(BRWA<종류>), 목록에도 따로
+            if (t < 0) continue;
+            int v = it.getOrDefault("BRWA" + mineRwCanon(t), 0);
+            HashMap<String, Object> m = new HashMap<>();
+            m.put("name", "진 " + S5MineMobs.TYPES.get(t).name);
+            m.put("used", Math.min(MINE_BOSS_RW_MAX, v / 10 == mineTodayNum() ? v % 10 : 0));
+            m.put("max", MINE_BOSS_RW_MAX);
+            m.put("awk", true);
+            l.add(m);
+        }
         return l;
     }
     /** [2026-11-13] 보스 종류별 처치 보상(쓰러뜨린 사람과 같은 것). */

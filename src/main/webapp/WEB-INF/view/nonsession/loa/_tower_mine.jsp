@@ -6333,7 +6333,7 @@ var TowerMine = (function () {
     if (bossCallBusy) return;
     bossCallBusy = true;
     if (smithOpen && smithView === 'bosscall') renderSmith(smithNpc);
-    api('/api/tower-mine-bosscall?action=' + (act === 'awake' || act === 'awakejoin' ? act : 'call')).then(function (d) { // [2026-12-06] 각성 소환 // [2026-12-07] 들어가기
+    posSync().then(function () { return api('/api/tower-mine-bosscall?action=' + (act === 'awake' || act === 'awakejoin' ? act : 'call')); }).then(function (d) { // [2026-12-12] 자리 먼저 // [2026-12-06] 각성 소환 // [2026-12-07] 들어가기
       bossCallBusy = false;
       if (!d || d.tooFast) return;
       if (d.ok && d.awkGo) { // [2026-12-07] 각성 전투 장소로 옮겨 감
@@ -8039,8 +8039,11 @@ var TowerMine = (function () {
           + (b.alive ? '<b style="color:#ff6a6a">👑 나와 있어요</b>' : '<span style="color:#a89ec8">💤 없음</span>') + bossRwTag(b.name) + '<br><small>' + sub + '</small></div>';
     }).join('');
     // [2026-11-20] "동일 보스는 하루 5회까지만 보상 -- 지도에서 보스를 볼 때 몇 중 몇 남았는지 보스별로" -- 목록에 없는 보스(크라켄, 보로네오 등)도 아래 표에
-    var rwAll = ((st && st.bossRw) || []).map(function (r) { var left = Math.max(0, r.max - r.used); return '<span style="display:inline-block;margin:2px 8px 2px 0;' + (left ? '' : 'opacity:.55') + '">' + escAttr(r.name) + ' <b style="color:' + (left ? '#7cf08a' : '#ff8a8a') + '">' + left + '/' + r.max + '</b></span>'; }).join('');
+    var rwChip = function (r) { var left = Math.max(0, r.max - r.used); return '<span style="display:inline-block;margin:2px 8px 2px 0;' + (left ? '' : 'opacity:.55') + '">' + escAttr(r.name) + ' <b style="color:' + (left ? '#7cf08a' : '#ff8a8a') + '">' + left + '/' + r.max + '</b></span>'; };
+    var rwAwk = ((st && st.bossRw) || []).filter(function (r) { return r.awk; }).map(rwChip).join(''); // [2026-12-12] 진 보스는 따로
+    var rwAll = ((st && st.bossRw) || []).filter(function (r) { return !r.awk; }).map(function (r) { var left = Math.max(0, r.max - r.used); return '<span style="display:inline-block;margin:2px 8px 2px 0;' + (left ? '' : 'opacity:.55') + '">' + escAttr(r.name) + ' <b style="color:' + (left ? '#7cf08a' : '#ff8a8a') + '">' + left + '/' + r.max + '</b></span>'; }).join('');
     if (rwAll) rows += '<div class="mine-smith-say" style="font-size:12px">🎁 <b>오늘 남은 보스 보상</b> (보스마다 하루 ' + (((st.bossRw || [])[0] || {}).max || 5) + '번, 0시에 다시)<br>' + rwAll + '</div>';
+    if (rwAwk) rows += '<div class="mine-smith-say" style="font-size:12px;border:1px solid rgba(255,120,80,.45)">⚡ <b>오늘 남은 진 보스 보상</b> (일반 보스와 따로 하루 ' + (((st.bossRw || [])[0] || {}).max || 5) + '번)<br>' + rwAwk + '</div>';
     var adm = st && st.adminMaps ? '<div class="mine-smith-menu"><button type="button" onclick="TowerMine.wbTest(\'start\')">🛠️ 월드보스 시험 회차 시작 (10분, 동쪽 성곽 내성)</button><button type="button" onclick="TowerMine.wbTest(\'stop\')">🛠️ 월드보스 회차 끝내기</button></div>' : ''; // [2026-11-15] 관리자 시험
     return '<div class="mine-smith-say" style="border:1px solid #ffd27a">👑 <b>보스</b> -- 보스룸 소환사에게 말을 걸어 불러내요. 소환은 보스마다, 사람마다 2시간에 한 번이에요.</div>'
         + (rows || '<div class="mine-smith-say">아직 갈 수 있는 보스룸이 없어요.</div>') + adm;
@@ -8112,7 +8115,7 @@ var TowerMine = (function () {
     if (n.kind === 'ringsmith') { setAuto(false); farmInfo = null; farmNpc = n; openSmith(n, 'farmring'); farmGo('info'); return; } // [2026-12-09] 반지 세공사 -- 농부의 반지
     if (n.kind === 'elfelder') { setAuto(false); harmonyNpc = n; harmonyPart = null; harmonyPick = false; openSmith(n, 'harmony'); return; } // [2026-12-09] 엘프 장로 -- 진 속성 장갑 합치기
     if (n.kind === 'elfarch') { setAuto(false); ask('🔎 엘프 고고학자', '고대 유물 하나를 감정할까요? 무엇이 나올지는 열어 봐야 알아요.', '감정하기', function () { api('/api/tower-mine-ruin?action=appraise').then(function (d) { if (d.ores) st.ores = d.ores; msg(d.message || '감정하지 못했어요.', 4600); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }); return; } // [2026-12-07]
-    if (n.kind === 'relicchest') { setAuto(false); api('/api/tower-mine-ruin?action=chest').then(function (d) { if (d.ores) st.ores = d.ores; if (d.opened) relicOpen = true; msg(d.message || '상자를 열지 못했어요.', 4600); if (d.ok) flashT0 = performance.now(); }).catch(function () { }); return; } // [2026-12-07] 유물 상자
+    if (n.kind === 'relicchest') { setAuto(false); posSync().then(function () { return api('/api/tower-mine-ruin?action=chest'); }).then(function (d) { if (d.ores) st.ores = d.ores; if (d.opened) relicOpen = true; msg(d.message || '상자를 열지 못했어요.', 4600); if (d.ok) flashT0 = performance.now(); }).catch(function () { }); return; } // [2026-12-07] 유물 상자
     if (n.kind === 'elemforge') { setAuto(false); elupInfo = null; openSmith(n, 'elup'); elupGo('elupInfo', 0); return; } // [2026-12-07] 속성 강화사
     if (n.kind === 'alchemist') { setAuto(false); alchemyInfo = null; openSmith(n, 'alchemy'); alchemyGo('alchemyInfo', 0, 0); return; } // [2026-11-20] 연금술사
     if (n.kind === 'primalsmith') { setAuto(false); primalInfo = null; openSmith(n, 'primal'); primalGo('primalInfo'); return; } // [2026-11-20] 태초의 보석 세공사
@@ -14229,7 +14232,7 @@ var TowerMine = (function () {
   function openChest(n) {
     if (chestBusy) return;
     chestBusy = true;
-    api('/api/tower-mine-chest' + (n.kind === 'antchest' ? '?kind=ant' : '')).then(function (d) {
+    posSync().then(function () { return api('/api/tower-mine-chest' + (n.kind === 'antchest' ? '?kind=ant' : '')); }).then(function (d) { // [2026-12-12] 자리 먼저
       chestBusy = false;
       if (d && d.ores) st.ores = d.ores;
       if (d && d.ok) {
@@ -15490,6 +15493,14 @@ var TowerMine = (function () {
     P.x = P.tx = P.fx = x; P.y = P.ty = P.fy = y; P.moving = false;
     lastSaved = map.id + ':' + x + ',' + y;
     showCoord(); drawMini();
+  }
+  /** [2026-12-12] "이동 속도가 빨라져 NPC 앞에서 소환 · 상자가 잘 안 열린다" -- 서버가 아는 자리가 1초 늦어서. 누르기 직전에 지금 칸을 먼저 저장하고(이동 검사는 서버 그대로) 그다음 요청. */
+  function posSync() {
+    if (!opened || !map) return Promise.resolve();
+    var smap = map; lastSaved = map.id + ':' + P.x + ',' + P.y;
+    return api('/api/tower-mine-pos?mapId=' + encodeURIComponent(map.id) + '&x=' + P.x + '&y=' + P.y + verQ()).then(function (d) {
+      if (map === smap && d && d.ok === false && d.x != null) setPos(d.x, d.y);
+    }).catch(function () { lastSaved = ''; });
   }
   function savePos() {
     // [2026-10-24] 걷는 중에도 저장(P.x/P.y = 마지막으로 다 걸은 칸) -- 예전엔 움직이는 동안 건너뛰어서, 오래 계속 걸으면 멈출 때 한꺼번에 먼 거리를 보내
