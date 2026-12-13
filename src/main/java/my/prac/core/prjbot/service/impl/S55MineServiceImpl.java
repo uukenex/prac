@@ -4946,7 +4946,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // [2026-11-24] "혼돈스러운 마계는 항상 사용자 레벨 + 20레벨로(지금은 Lv.135 기준)" -- 혼돈 몬스터는 1인 몬스터라 사람마다: 레벨 = 내 레벨 + MINE_CHAOS_LV_ADD.
     //  수치는 Lv.135 기준(S5MineMobs.CHAOS_*)에서 마계 규칙("레벨 10 차이 = 체력 x2.5, 공격 x2, 경험치 x1.5")대로 늘고 준다 -- 체력은 몬스터 체력 대신
     //  내가 주는 피해를 그만큼 나눈다(mineArmorFor -- 체력 막대/회복 계산은 그대로), 공격(평타/원거리/반격)은 곱하고, 경험치도 곱한다. 레벨 차이 받는 피해 감소도 이 레벨로(mineFoeLv).
-    static final int MINE_CHAOS_LV_ADD = 20;
+    static final int MINE_CHAOS_LV_ADD = 19; // [2026-12-13] "마계 의문사 -- 몬스터 레벨 +19로" (20 -> 19)
     static final java.util.concurrent.ConcurrentHashMap<String, Integer> MINE_CHAOS_LV = new java.util.concurrent.ConcurrentHashMap<>(); // 유저 -> 혼돈 몬스터 레벨
     static int mineChaosLvOf(String u) { Integer v = u == null ? null : MINE_CHAOS_LV.get(u); return v == null ? S5MineMobs.CHAOS_LV : v; }
     static double mineChaosMul(String u, double per10) { return Math.pow(per10, (mineChaosLvOf(u) - S5MineMobs.CHAOS_LV) / 10.0); }
