@@ -1182,10 +1182,144 @@ var TowerMine = (function () {
     yongwang: { gender: 0, hair: '#f4f4f4', hairStyle: 'boy', top: '#b8202a|hanbok', hat: '#d9b44a|crown', bottom: '#7a1a1a', shoes: '', weapon: 'staff' }, // [2026-12-07] 용왕
     demonfolk: { gender: 0, hair: '#1a1a1a', hairStyle: 'spiky', top: '#6a1424|bat', hat: '#3a1a1a|horn', bottom: '#1a1010', shoes: '', weapon: 'none' }
   };
+  // ---- [2026-12-12] 크리스마스 -- "NPC가 크리스마스 분위기 나게 옷 갈아입고, 곳곳에 트리". 기간(KST 12/12 ~ 12/31)엔 사람 모습 NPC가 다섯 벌 중 하나(종류마다 고정)로 갈아입는다.
+  //  산타(모자 · 옷 · 장화) / 루돌프(뿔 머리띠 + 갈색 스웨터) / 요정(요정 모자 · 옷) / 털모자 + 초록 스웨터 / 트리 모자 + 빨간 스웨터. 머리 · 성별 · 들고 있는 것은 그대로.
+  var XMAS_FITS = [
+    { hat: '#d8202a|santa', top: '#c8202a|santa', bottom: '#c8202a', shoes: '#1a1a1e|santa' },
+    { hat: '#8a5a2a|antler', top: '#8a5a2a|xsweater' },
+    { hat: '#2e8b57|elf', top: '#2e8b57|elf', bottom: '#2a5a2a' },
+    { hat: '#d8202a|beanie', top: '#2e8b57|xsweater' },
+    { hat: '#2e8b57|xtree', top: '#c8202a|xsweater' }
+  ];
+  function xmasOn(t) { var d = new Date((t || Date.now()) + 9 * 3600000); return d.getUTCMonth() === 11 && d.getUTCDate() >= 12; }
+  function xmasLook(kind, look) {
+    var h = 0; for (var i = 0; i < kind.length; i++) h = (h * 31 + kind.charCodeAt(i)) | 0;
+    var f = XMAS_FITS[Math.abs(h) % XMAS_FITS.length], o = {};
+    for (var k in look) o[k] = look[k];
+    for (var k2 in f) o[k2] = f[k2];
+    return o;
+  }
+  // 크리스마스 트리(도트, 64x96 = 2칸 x 3칸, 칸 32px 기준) -- 층층 잎(어두운 테 · 밝은 결) + 금 별 + 장식 공 + 금 줄 + 선물 상자. 꼬마전구는 그릴 때 깜빡인다(xtreeDraw).
+  var XTREE = null, XTREE_LIGHTS = [];
+  function xtreeBuild() {
+    if (XTREE) return XTREE;
+    var c = document.createElement('canvas'); c.width = 64; c.height = 96; var g = c.getContext('2d');
+    var P = function (col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w || 1, h || 1); };
+    P('#5a3a1a', 28, 76, 8, 10); P('#3a2410', 34, 76, 2, 10); // 줄기
+    var tiers = [[14, 30, 10], [26, 44, 17], [40, 60, 24], [56, 78, 30]]; // [위, 아래, 반폭]
+    var LEAF = ['#0e3a1e', '#1a5a2a', '#24733a', '#3a9a4a', '#6ac07a'];
+    tiers.forEach(function (t, ti) {
+      for (var y = t[0]; y < t[1]; y++) {
+        var q = (y - t[0]) / (t[1] - t[0]), hw = Math.round(3 + (t[2] - 3) * q);
+        for (var x = 32 - hw; x < 32 + hw; x++) {
+          var edge = x === 32 - hw || x === 32 + hw - 1 || y === t[1] - 1, rx = (x - 32) / hw;
+          var col = edge ? LEAF[0] : rx < -0.35 ? LEAF[3] : rx > 0.45 ? LEAF[1] : LEAF[2];
+          if (!edge && ((x * 7 + y * 3) % 11 === 0)) col = LEAF[4];
+          if (!edge && y > t[1] - 4 && ((x + y) % 3 === 0)) col = LEAF[1]; // 톱니 아랫단
+          P(col, x, y);
+        }
+        if (y === t[1] - 1) for (var xx = 32 - hw; xx < 32 + hw; xx += 3) P(LEAF[0], xx, y + 1); // 늘어진 잎 끝
+      }
+    });
+    for (var s = 0; s < 3; s++) { // 금 줄(비스듬히)
+      var y0 = 24 + s * 16;
+      for (var x2 = 0; x2 < 34; x2++) { var xx2 = 16 + x2, yy = Math.round(y0 + x2 * 0.32); var a = g.getImageData(xx2, yy, 1, 1).data; if (a[3] && a[1] > 40) P(x2 % 4 === 0 ? '#fff4b0' : '#e8b830', xx2, yy); }
+    }
+    [[24, 33, '#d8202a'], [40, 38, '#3a7ad8'], [20, 52, '#e8b830'], [36, 50, '#d8202a'], [46, 56, '#c060e0'], [27, 66, '#3a7ad8'], [16, 70, '#d8202a'], [42, 70, '#e8b830'], [33, 25, '#c060e0']].forEach(function (b) {
+      P('#2a1010', b[0] - 1, b[1] - 1, 4, 4); P(b[2], b[0], b[1], 2, 2); P(b[2], b[0] - 1 + 1, b[1] + 1, 2, 1); P('#ffffff', b[0], b[1]); // 장식 공 + 반짝
+    });
+    // 별
+    [[32, 3], [31, 4], [33, 4], [30, 5], [34, 5], [27, 6], [28, 6], [29, 6], [30, 6], [31, 6], [32, 6], [33, 6], [34, 6], [35, 6], [36, 6], [37, 6], [29, 7], [30, 7], [31, 7], [32, 7], [33, 7], [34, 7], [35, 7], [30, 8], [31, 8], [32, 8], [33, 8], [34, 8], [29, 9], [30, 9], [34, 9], [35, 9], [28, 10], [29, 10], [35, 10], [36, 10]].forEach(function (p) { P('#ffd23a', p[0] - 0, p[1] + 2); });
+    P('#fffbe0', 32, 6, 1, 2); P('#fffbe0', 31, 8); P('#b88a10', 32, 12, 1, 3);
+    // 선물 상자 셋
+    [[14, 82, 12, 10, '#d8202a', '#ffd23a'], [38, 84, 14, 8, '#2e8b57', '#f4f4f4'], [27, 86, 10, 6, '#3a7ad8', '#ffd23a']].forEach(function (b) {
+      P('#1a1010', b[0] - 1, b[1] - 1, b[2] + 2, b[3] + 2); P(b[4], b[0], b[1], b[2], b[3]); P('rgba(0,0,0,.25)', b[0] + b[2] - 3, b[1], 3, b[3]);
+      P(b[5], b[0] + Math.floor(b[2] / 2) - 1, b[1], 2, b[3]); P(b[5], b[0], b[1] + 2, b[2], 1);
+      P(b[5], b[0] + Math.floor(b[2] / 2) - 3, b[1] - 2, 2, 2); P(b[5], b[0] + Math.floor(b[2] / 2) + 1, b[1] - 2, 2, 2); // 리본
+    });
+    XTREE_LIGHTS = [];
+    tiers.forEach(function (t, ti) { for (var k = 0; k < 4 + ti * 2; k++) { var q = (k + 0.5) / (4 + ti * 2), y = Math.round(t[0] + (t[1] - t[0]) * (0.45 + 0.4 * ((k % 2) ? 1 : 0.3))), hw = Math.round(3 + (t[2] - 3) * ((y - t[0]) / (t[1] - t[0]))); XTREE_LIGHTS.push([Math.round(32 - hw + 2 + q * (hw * 2 - 4)), y, k % 3]); } });
+    XTREE = c; return c;
+  }
+  var XTREE_COL = ['#ff4a4a', '#ffe14d', '#6ad0ff'];
+  /** 트리 하나 -- (sx, sy) = 화면에서 밑동 가운데 아래, ts = 한 칸 크기(px). 꼬마전구가 세 무리로 번갈아 깜빡이고, 별이 반짝인다. */
+  function xtreeDraw(g, sx, sy, ts, now) {
+    var c = xtreeBuild(), w = ts * 2, h = ts * 3, x0 = Math.round(sx - w / 2), y0 = Math.round(sy - h), u = w / 64, ph = Math.floor(now / 450) % 3;
+    g.save(); g.imageSmoothingEnabled = false;
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(sx, sy - u * 3, w * 0.42, u * 5, 0, 0, Math.PI * 2); g.fill();
+    g.drawImage(c, x0, y0, w, h);
+    XTREE_LIGHTS.forEach(function (l) {
+      var on = l[2] !== ph, col = XTREE_COL[l[2]];
+      if (on) { g.globalAlpha = 0.35; g.fillStyle = col; g.fillRect(x0 + (l[0] - 1) * u, y0 + (l[1] - 1) * u, 3 * u, 3 * u); g.globalAlpha = 1; }
+      g.fillStyle = on ? col : 'rgba(40,20,20,.8)'; g.fillRect(x0 + l[0] * u, y0 + l[1] * u, u, u);
+    });
+    var tw = 0.5 + 0.5 * Math.sin(now / 300); // 별 반짝
+    g.globalAlpha = 0.5 * tw; g.fillStyle = '#fffbe0'; g.fillRect(x0 + 32 * u, y0 + 0, u, 15 * u); g.fillRect(x0 + 25 * u, y0 + 8 * u, 15 * u, u); g.globalAlpha = 1;
+    g.restore();
+  }
+  // [2026-12-12] 크리스마스 꾸미기(마을 맵 = NPC 4명 이상 · 어둡지 않은 곳): 트리(빈 풀밭 · 광장, 맵마다 많아야 5그루, NPC · 포탈 둘레 2칸 · 건물 피함, 그림만 -- 지나다닐 수 있다)
+  //  + 건물(K 집 · Q 성당): 지붕 꼭대기 눈, 처마 아래 꼬마전구 줄(세 색 번갈아 깜빡), 벽면 군데군데 화환.
+  var XMAS_SPOTS = {};
+  function xmasTown() { return !!(map && xmasOn() && (map.npcs || []).length >= 4 && !map.dark); }
+  function xmasSpots() {
+    if (XMAS_SPOTS[map.id]) return XMAS_SPOTS[map.id];
+    var ok = { '.': 1, 'g': 1, 'V': 1, 's': 1, 'n': 1 }, nk = {}, out = [];
+    (map.npcs || []).forEach(function (n) { nk[n.x + ',' + n.y] = 1; });
+    var near = function (x, y, r, set) { for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) if (set[(x + dx) + ',' + (y + dy)]) return true; return false; };
+    var hard = function (x, y) { var c = cellAt(x, y); return c === 'N' || c === 'K' || c === 'Q' || c === 'X' || c === '^' || c === 'W' || c === '~' || c === 'q' || !!portalAt[x + ',' + y]; };
+    var cand = [];
+    for (var y = 3; y < map.h - 1; y++) for (var x = 2; x < map.w - 2; x++) {
+      if (!ok[cellAt(x, y)] || !ok[cellAt(x, y - 1)]) continue;
+      var bad = false;
+      for (var dy = -2; dy <= 0 && !bad; dy++) for (var dx = -1; dx <= 1 && !bad; dx++) if (hard(x + dx, y + dy)) bad = true;
+      if (bad || near(x, y, 2, nk) || near(x, y, 2, portalAt)) continue;
+      var h = 0; for (var i = 0; i < map.id.length; i++) h = (h * 31 + map.id.charCodeAt(i)) | 0; h = Math.imul(h ^ Math.imul(x, 374761393) ^ Math.imul(y, 668265263), 1274126177); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; // 고르게 섞인 무작위(칸마다 고정)
+      var nd = 99; (map.npcs || []).forEach(function (n) { nd = Math.min(nd, Math.max(Math.abs(n.x - x), Math.abs(n.y - y))); }); // 가장 가까운 NPC까지(사람들이 모이는 곳)
+      if (nd > 10 || x < 3 || y < 4 || x > map.w - 4 || y > map.h - 3) continue;
+      cand.push([x, y, (nd <= 6 ? 0 : 1) * 1e9 + (h >>> 0) % 1e9]);
+    }
+    cand.sort(function (a, b) { return a[2] - b[2]; }); // NPC 3~6칸 둘레 먼저(그 안에선 맵마다 고정된 무작위), 그다음 10칸까지
+    for (var k = 0; k < cand.length && out.length < 5; k++) { var c = cand[k]; if (out.every(function (o) { return Math.max(Math.abs(o[0] - c[0]), Math.abs(o[1] - c[1])) >= 8; })) out.push([c[0], c[1]]); }
+    return (XMAS_SPOTS[map.id] = out);
+  }
+  function xmasDraw(now, TS, camX, camY, x0, y0, x1, y1) {
+    if (!xmasTown()) return;
+    var u = TS / 16, ph = Math.floor(now / 450) % 3;
+    for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) {
+      var ch = cellAt(x, y); if (ch !== 'K' && ch !== 'Q') continue;
+      var sx = x * TS - camX, sy = y * TS - camY, up = cellAt(x, y - 1) !== ch, face = cellAt(x, y + 1) !== ch;
+      if (up) { // 지붕 꼭대기 눈
+        ctx.fillStyle = '#f4f8ff'; ctx.fillRect(sx, sy, TS, 3 * u);
+        ctx.fillStyle = '#dde8f8'; ctx.fillRect(sx, sy + 3 * u, TS, u);
+        for (var d = 0; d < 4; d++) if ((x * 5 + d * 3) % 4 !== 0) { ctx.fillStyle = '#f4f8ff'; ctx.fillRect(sx + (d * 4 + 1) * u, sy + 3 * u, 2 * u, (1 + (x + d) % 3) * u); }
+      }
+      if (face) { // 처마 아래 꼬마전구 줄
+        ctx.fillStyle = '#1f4a2a'; for (var i = 0; i < 16; i++) ctx.fillRect(sx + i * u, sy + (1.5 + Math.sin((i / 16) * Math.PI) * 1.5) * u, u, u);
+        for (var b = 0; b < 4; b++) {
+          var bc = (x * 4 + b) % 3, on = bc !== ph, col = XTREE_COL[bc], bx = sx + (b * 4 + 2) * u, by = sy + (2.5 + Math.sin(((b * 4 + 2) / 16) * Math.PI) * 1.5) * u;
+          if (on) { ctx.globalAlpha = 0.35; ctx.fillStyle = col; ctx.fillRect(bx - u, by - u, 3 * u, 3 * u); ctx.globalAlpha = 1; }
+          ctx.fillStyle = on ? col : '#3a2020'; ctx.fillRect(bx, by, u, 1.5 * u);
+        }
+        if (cellAt(x - 1, y) === ch && cellAt(x + 1, y) === ch && (x * 7 + y * 3) % 5 === 0) { // 화환
+          var wx = sx + TS / 2, wy = sy + TS * 0.45, r = 3.2 * u;
+          ctx.strokeStyle = '#1f6a2f'; ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.arc(wx, wy, r, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#3a9a4a'; [0, 1.6, 3.2, 4.8].forEach(function (a) { ctx.fillRect(wx + Math.cos(a) * r - u / 2, wy + Math.sin(a) * r - u / 2, u, u); });
+          ctx.fillStyle = '#d8202a'; [0.8, 2.4, 4.0, 5.6].forEach(function (a) { ctx.fillRect(wx + Math.cos(a) * r - u / 2, wy + Math.sin(a) * r - u / 2, u, u); });
+          ctx.fillStyle = '#e8202a'; ctx.fillRect(wx - 2 * u, wy + r - u, 4 * u, 2 * u); ctx.fillRect(wx - u / 2, wy + r, u, 3 * u);
+        }
+      }
+    }
+    xmasSpots().forEach(function (p) {
+      var bx = (p[0] + 0.5) * TS - camX, by = (p[1] + 1) * TS - camY;
+      if (bx < -TS * 2 || by < -TS || bx > ctx.canvas.width + TS * 2 || by > ctx.canvas.height + TS * 4) return;
+      xtreeDraw(ctx, bx, by, TS, now);
+    });
+  }
+  function npcLookOf(kind) { var lk = NPC_LOOK[kind] || NPC_LOOK_DEF; return xmasOn() ? xmasLook(kind, lk) : lk; } // [2026-12-12] 크리스마스엔 갈아입는다
   var npcHdC = {};
   function npcHD(kind) {
     if (!kind || NPC_NOHD[kind] || !charHD || !window.MineChar) return null;
-    if (npcHdC[kind] == null) { try { npcHdC[kind] = MineChar.sprite('down', 0, 0, NPC_LOOK[kind] || NPC_LOOK_DEF) || false; } catch (e) { npcHdC[kind] = false; } }
+    if (npcHdC[kind] == null) { try { npcHdC[kind] = MineChar.sprite('down', 0, 0, npcLookOf(kind)) || false; } catch (e) { npcHdC[kind] = false; } }
     return npcHdC[kind] || null;
   }
   function npcSprite(kind) {
@@ -12443,7 +12577,7 @@ var TowerMine = (function () {
   /** [2026-11-24] 64x64 NPC 그림을 지금 해상도와 상관없이 만들어 둔다(저해상도로 보다가 고해상도로 바꿔도 바로). */
   function npcHdBuild(kind) {
     if (!kind || NPC_NOHD[kind] || !window.MineChar) return null;
-    if (npcHdC[kind] == null) { try { MineChar.setHD(true); npcHdC[kind] = MineChar.sprite('down', 0, 0, NPC_LOOK[kind] || NPC_LOOK_DEF) || false; } catch (e) { npcHdC[kind] = false; } finally { try { MineChar.setHD(charHD); } catch (e2) { } } }
+    if (npcHdC[kind] == null) { try { MineChar.setHD(true); npcHdC[kind] = MineChar.sprite('down', 0, 0, npcLookOf(kind)) || false; } catch (e) { npcHdC[kind] = false; } finally { try { MineChar.setHD(charHD); } catch (e2) { } } }
     return npcHdC[kind] || null;
   }
   /** [2026-10-28] 대주교 마법 예고(불벼락 2초 전, 어둠가스 3초 전) + 위쪽 표시(깨어 있음/잠듦, 다음 마법까지 초). */
@@ -14334,6 +14468,7 @@ var TowerMine = (function () {
       }
     }
     if (wbAwk()) { try { awkSeaDraw(now, TS, camX, camY, x0, y0, x1, y1); } catch (e) { } } // [2026-12-10] 각성 거룡 -- 불바다
+    try { xmasDraw(now, TS, camX, camY, x0, y0, x1, y1); } catch (e) { } // [2026-12-12] 크리스마스 -- 건물 꾸미기 · 트리
     if (/^sandruin/.test(map.id)) { try { relicDraw(TS, camX, camY); } catch (e) { } } // [2026-12-09] 유물 상자(64x64, 연 사람에게만 열린 그림)
     if (map.abyss) { try { abyssDraw(now, TS, camX, camY); } catch (e) { } } // [2026-11-17] 마계 입구 포털
     if (ruinList.length) { try { ruinDraw(now, TS, camX, camY); } catch (e) { } } // [2026-12-07] 사막 유적 입구(판 사람에게만)
@@ -15433,6 +15568,7 @@ var TowerMine = (function () {
   }
   function preloadAll(vers) {
     try { angPrep(); } catch (e) { } // [2026-12-11] 천사 그림
+    try { xtreeBuild(); } catch (e) { } // [2026-12-12] 크리스마스 트리
     for (var g = 1; g < ORE_NAME.length; g++) { try { if (ORE_NAME[g]) oreIcon(g); } catch (e) { } } // [2026-11-20] 65까지만 -> 모든 아이템(나무/태초의 보석 등)
     return loadMaps(vers, function (done, total) { if (done < total && opened && el.load.style.display !== 'none') el.load.textContent = '리소스 준비 중... 맵 (' + done + ' / ' + total + ')'; }) // [2026-11-24] 묶음 + 병렬(받아 둔 것은 건너뛴다)
       .then(function () { return preloadExtra(null, function (dn, tt) { if (dn < tt && opened && el.load.style.display !== 'none') el.load.textContent = '리소스 준비 중... 그림 (' + dn + ' / ' + tt + ')'; }); }); // [2026-11-20] 그림들까지
