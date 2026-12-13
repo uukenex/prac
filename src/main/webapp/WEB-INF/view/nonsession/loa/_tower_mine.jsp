@@ -12764,14 +12764,17 @@ var TowerMine = (function () {
     }
     if (acc === 2) { P('#e86a8a', 4, 1, 1, 1); P('#ffd24a', 6, 0, 1, 1); P('#8ae8a0', 7, 1, 2, 1); P('#e86a8a', 9, 0, 1, 1); P('#ffffff', 11, 1, 1, 1); } // 꽃관
     else if (acc !== 0 || back) { P(gold, 4, 1, 8, 1); if (!back) P('#2a9a98', 7, 1, 2, 1); } // 금 머리띠
+    if (xmasOn()) { P('#d8202a', 5, 0, 6, 1); P('#d8202a', 4, 1, 8, 1); P('#ffffff', 4, 2, 8, 1); P('#d8202a', 11, 0, 2, 1); P('#ffffff', 13, 0, 1, 1); } // [2026-12-13] 크리스마스 -- 엘프도 산타 모자
     return (elfWalkC[k] = outline(c, '#1a1410'));
   }
+  /** [2026-12-13] "지나다니는 NPC도 크리스마스 복장" -- 기간엔 주민도 다섯 벌 중 하나(모습마다 고정). */
+  function citLookOf(i) { var lk = citLook(i); return xmasOn() ? xmasLook('cit' + i, lk) : lk; }
   function citSprite(i, dir, step, hd) {
     i = i % CIT_LOOKS; // [2026-11-24] 모습 CIT_LOOKS가지를 돌려 쓴다(미리 그릴 양 줄이기)
     var h = hd == null ? charHD : !!hd, k = (h ? 'h' : 's') + i + dir + step; // [2026-11-24] "고해상도/저해상도 모두 미리" -- 키에 해상도
     if (!citCache[k]) {
-      if (h !== charHD) { try { MineChar.setHD(h); citCache[k] = MineChar.sprite(dir, step, 0, citLook(i)); } finally { MineChar.setHD(charHD); } }
-      else citCache[k] = MineChar.sprite(dir, step, 0, citLook(i));
+      if (h !== charHD) { try { MineChar.setHD(h); citCache[k] = MineChar.sprite(dir, step, 0, citLookOf(i)); } finally { MineChar.setHD(charHD); } }
+      else citCache[k] = MineChar.sprite(dir, step, 0, citLookOf(i));
     }
     return citCache[k];
   }
@@ -15726,7 +15729,7 @@ var TowerMine = (function () {
   // [2026-11-24] "다 로딩된 상태에서 재접속해도 엄청 느리다" -- 맵은 저장해 두지만 그림(주민/NPC 64x64 캐릭터 그림, 한 장 약 1.7ms -- 폰은 몇 배)은 켤 때마다 다시 그렸다.
   //  다 그린 그림을 IndexedDB(spr)에 PNG로 두고(sprVer = 서버 캐릭터 그림 코드 해시 + SPR_VER + 고해상도 여부), 다음엔 그걸 ImageBitmap으로 바로 꺼내 쓴다.
   //  주민/NPC 모습 표(citLook / NPC_LOOK)를 바꾸면 SPR_VER를 올릴 것.
-  var SPR_VER = '2', sprVer = '', sprSaveQ = [], sprSaveOn = false;
+  var SPR_VER = '3' + (xmasOn() ? 'x' : ''), sprVer = '' /* [2026-12-13] 크리스마스 옷(NPC · 주민)은 저장해 둔 그림과 다르니 기간엔 따로 */, sprSaveQ = [], sprSaveOn = false;
   function sprLoad(prog) {
     if (!window.createImageBitmap || !sprVer) return Promise.resolve();
     return mapDb().then(function (db) {
