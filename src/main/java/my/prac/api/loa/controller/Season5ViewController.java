@@ -1472,7 +1472,7 @@ public class Season5ViewController {
             @RequestParam(value = "action", defaultValue = "") String action) {
         if (userName.trim().isEmpty()) return ResponseEntity.ok(new HashMap<String, Object>());
         HashMap<String, Object> out = s5Service.mineArchi(userName, action);
-        mineLog(userName, "[웹] 광산 다도해 " + action, String.valueOf(out.get("message")));
+        if (!action.startsWith("card:")) mineLog(userName, "[웹] 광산 다도해 " + action, String.valueOf(out.get("message"))); // [2026-12-13] 아이템 설명 카드(읽기만)는 로그에 안 남긴다
         return ResponseEntity.ok(out);
     }
 

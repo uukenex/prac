@@ -3376,6 +3376,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             MinePresence p = en.getValue(); String u = en.getKey();
             if (p == null || !S5MineMap.CASTLE.equals(p.mapId) || now - p.at > 15_000L || Math.abs(p.x - bx) > MINE_AWK_FACE_R || Math.abs(p.y - by) > MINE_AWK_FACE_R || !mineWbOk(u)) continue;
             try {
+                // [2026-12-13] 보안 점검 -- 1초 위치 알림(p)은 화면이 보낸 좌표 그대로라, 이동 검사를 거친 저장 위치(DB + 모아 둔 위치)로 한 번 더 본다
+                HashMap<String, Object> fr = dao.selectMineUser(u);
+                if (fr == null || !S5MineMap.CASTLE.equals(strVal(fr.get("MAP_ID"), "")) || fr.get("POS_X") == null || Math.abs(intVal(fr.get("POS_X"), -99) - bx) > MINE_AWK_FACE_R || Math.abs(intVal(fr.get("POS_Y"), -99) - by) > MINE_AWK_FACE_R) continue;
                 dao.addUserOre(u, S5MineMap.WP_KIT_CODE, 1);
                 MINE_SHRINE_REWARD_MSG.merge(u, "🐉 진 거룡과 정면으로 마주했어요! " + S5MineMap.WP_KIT_NAME + " +1", (x, y) -> x + " / " + y); // [2026-12-11] "멘트 축약"
                 S5MineSessionLog.gear(u, MINE_AWK_NAME, S5MineMap.WP_KIT_NAME + " 1개", "🐉 진 거룡을 정면에서 마주함");
@@ -12658,8 +12661,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final String MINE_ITEM_PRIMAL2 = "PRIMAL2", MINE_PRIMAL2_NAME = "태초의 보석 II";
     // [2026-12-11] "태초의 보석 II는 필살기 3종만 합치는 보석, II가 있으면 I도 인벤토리로, NPC로 만들면 인벤토리로, I · II 따로 유물에서" --
     //  II = 인벤토리 아이템 PRIMAL_GEM2(검기 폭은 주지 않는다 -- 그건 I). 예전 표시(광산 아이템 PRIMAL2 = 1)는 처음 볼 때 옮긴다: II 1개 + (I이 없으면) I 1개, 표시는 0.
+    static final Object MINE_PRIMAL2_LOCK = new Object(); // [2026-12-13] 보안 점검 -- 동시에 두 번 옮겨 두 개 받지 않게
     boolean minePrimal2(String userName, Map<String, Integer> items) {
-        if (items != null && items.getOrDefault(MINE_ITEM_PRIMAL2, 0) > 0) {
+        if (items != null && items.getOrDefault(MINE_ITEM_PRIMAL2, 0) > 0) synchronized (MINE_PRIMAL2_LOCK) {
+            if (mineItems(userName).getOrDefault(MINE_ITEM_PRIMAL2, 0) <= 0) { items.put(MINE_ITEM_PRIMAL2, 0); return mineOreHave(userName).getOrDefault(S5MineMap.PRIMAL_GEM2_CODE, 0) > 0; } // 다른 요청이 먼저 옮겼다
             try {
                 dao.upsertMineItem(userName, MINE_ITEM_PRIMAL2, 0); items.put(MINE_ITEM_PRIMAL2, 0);
                 Map<String, Integer> have = mineOreHave(userName);
