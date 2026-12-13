@@ -18216,6 +18216,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     @Override
     public HashMap<String, Object> minePresence(String userName, String mapId, int x, int y, String dir) {
         HashMap<String, Object> out = new HashMap<>();
+        MINE_REQ_MAP.set(mapId); // [2026-12-13] "진 보스 갈 때 소환사가 사라지거나 깜빡인다" -- 이 스레드가 바로 전에 다룬 다른 사람의 맵(각성 전투 장소)이 남아 있어, 원래 보스룸 사람에게도 복사본 보스가 나와 있는 걸로 보여 소환사(bossCall)를 안 보냈다
         long now = System.currentTimeMillis();
         List<HashMap<String, Object>> others = new ArrayList<>();
         out.put("others", others);
