@@ -6190,8 +6190,11 @@ var TowerMine = (function () {
     var kk = c.kakUntil > nowSrv(), nm = c.hpMaxN && c.kakUntil ? c.hpMaxN : c.hpMax, rcap = Math.max(nm, c.hp); // [2026-11-21] 각성 -- 넘친 체력은 그대로, 회복은 원래 최대(nm)까지
     var h = c.hp + Math.max(0, tSrv - from) * nm * mul / (c.fullMs || 60000);
     if (st && st.armorRegen > 0) h = h + Math.max(0, tSrv - c.at) * nm * st.armorRegen * dkHm / 100 / 1000; // [2026-11-06] 전설 이상 갑옷(서버 mineHpNow와 같은 식)
+    // [2026-12-13] "쌍격의 장갑 -- 마을에 서 있으면 체력이 닳다가 평타 한 번에 꽉 찬다" -- 화면은 회복을 최대 체력에서 먼저 자른 뒤 감소를 뺐다(회복이 더 빨라도 계속 줄어 보임).
+    //  서버(mineHpNow)처럼 회복과 감소를 먼저 합친 뒤 자르고, 감소 %도 서버 값(2단계 0.7%)으로
+    if (st && st.gloveCode === 'TWIN_GLOVES') h = h - Math.max(0, tSrv - c.at) * nm * (st.twinDrain != null ? st.twinDrain : 1) / 100 / 1000;
     h = Math.min(c.hp > nm ? c.hp : nm, h);
-    if (st && st.gloveCode === 'TWIN_GLOVES') h = Math.max(Math.min(c.hp, 1), h - Math.max(0, tSrv - c.at) * nm * 0.01 / 1000); // [2026-10-30] 쌍격의 장갑 -- 초당 -1%(서버 mineHpNow와 같은 식)
+    if (st && st.gloveCode === 'TWIN_GLOVES') h = Math.max(Math.min(c.hp, 1), h);
     return Math.min(kk ? rcap : nm, Math.floor(h));
   }
   function renderHp() {
@@ -11358,7 +11361,7 @@ var TowerMine = (function () {
   // [2026-10-24] 장비/합성/선장 응답 -- 서버가 장비 목록·광석·이동 속도·물 위 걷기를 함께 돌려준다.
   function applyGear(d) {
     if (!d) return;
-    ['gear', 'equip', 'wenh', 'aenh', 'wbr', 'armorRegen', 'gloveCode', 'archiShop', 'archi', 'dragon', 'sevenMax', 'galaxyMax', 'sevenDayNeed', 'deliverDone', 'ores', 'waterWalk', 'stepMs', 'step', 'regen', 'ult', 'mgs', 'look', 'cosShop', 'genderCosts', 'genderCan', 'durability', 'durabilityMax', 'ringMaps', 'ringReadyAt', 'hairStyles', 'hairDyes', 'hairStyleCur', 'hairDyeCur', 'barber', 'whirl'].forEach(function (k) { if (d[k] != null) st[k] = d[k]; });
+    ['gear', 'equip', 'wenh', 'aenh', 'wbr', 'armorRegen', 'gloveCode', 'twinDrain', 'archiShop', 'archi', 'dragon', 'sevenMax', 'galaxyMax', 'sevenDayNeed', 'deliverDone', 'ores', 'waterWalk', 'stepMs', 'step', 'regen', 'ult', 'mgs', 'look', 'cosShop', 'genderCosts', 'genderCan', 'durability', 'durabilityMax', 'ringMaps', 'ringReadyAt', 'hairStyles', 'hairDyes', 'hairStyleCur', 'hairDyeCur', 'barber', 'whirl'].forEach(function (k) { if (d[k] != null) st[k] = d[k]; });
     if (d.ringOff) { st.ringMaps = null; st.ringReadyAt = 0; } // [2026-11-20] 용의 반지를 빼면 지도 이동도 끝
     if (d.durability != null) showStamina(); // [2026-10-28] 구리 납품 -- 곡괭이 내구도 표시
     STEP_MS = st.stepMs || 140;

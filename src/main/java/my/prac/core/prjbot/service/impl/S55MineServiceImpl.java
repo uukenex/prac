@@ -16023,6 +16023,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("coatWorn", coatTier > 0 && mineCoatDef(items) > 0);
         out.put("glovesOn", mineGlovesOn(items));
         out.put("gloveCode", mineGloveCode(items));
+        out.put("twinDrain", mineTwinDrain(items)); // [2026-12-13] 쌍격의 장갑 초당 감소 %(2단계 0.7) -- 화면 체력 계산도 같게
         for (int k = 0; k < 2; k++) {
             boolean g2 = k == 1;
             int cur = g2 ? gloveTier : coatTier;
@@ -17485,6 +17486,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             out.put("wbr", wb);
         }
         out.put("gloveCode", mineGloveCode(items)); // [2026-10-28] 광전사의 장갑이면 화면도 체력을 안 올린다
+        out.put("twinDrain", mineTwinDrain(items)); // [2026-12-13]
         out.put("look", mineLookOf(items)); // [2026-10-28] 무기를 바꿔 들면 그림도
         List<HashMap<String, Object>> shop = new ArrayList<>(); // [2026-10-28] 다도해 상인
         HashMap<String, Object> ps = new HashMap<>();
