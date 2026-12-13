@@ -2136,7 +2136,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             boolean wide = items.getOrDefault(MINE_ITEM_AURA_WIDE, 0) > 0;
             int gem = mineOreHave(userName).getOrDefault(S5MineMap.PRIMAL_GEM_CODE, 0);
             boolean gem2 = minePrimal2(userName, items); if (gem2) gem = mineOreHave(userName).getOrDefault(S5MineMap.PRIMAL_GEM_CODE, 0); // [2026-12-11] 옮긴 뒤 다시
-            if ((gem > 0 || gem2) && !wide) { dao.upsertMineItem(userName, MINE_ITEM_AURA_WIDE, 1); items.put(MINE_ITEM_AURA_WIDE, 1); MINE_AURA_WIDE_U.put(userName, true); wide = true; } // [2026-12-06] "소모하지 않고 소지만 하면" -- 가진 사람은 바로 3줄
+            if (gem > 0 && !wide) { /* [2026-12-13] "태초의 보석 II 옵션에 검기는 빼야" -- 검기 폭은 I만 */ dao.upsertMineItem(userName, MINE_ITEM_AURA_WIDE, 1); items.put(MINE_ITEM_AURA_WIDE, 1); MINE_AURA_WIDE_U.put(userName, true); wide = true; } // [2026-12-06] "소모하지 않고 소지만 하면" -- 가진 사람은 바로 3줄
             if ("primalMake2".equals(action)) { // [2026-12-06] 태초의 보석 II -- 태초의 보석(가진 것 또는 예전에 검에 깃들인 것) + 같은 재료 한 번 더
                 if (!mineAtNpc(row, "primalsmith")) { out.put("message", "태초의 보석 세공사에게서만 만들 수 있어요."); return out; }
                 if (gem2) out.put("message", "💎 이미 " + MINE_PRIMAL2_NAME + "을(를) 가지고 있군.");
