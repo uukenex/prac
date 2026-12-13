@@ -4968,7 +4968,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_CHAOS_LV_ADD = 20; // [2026-12-13] 같은 날 다시 20(대신 한 방 피해 상한 MINE_CHAOS_HIT_CAP)
     /** [2026-12-13] "마계(혼돈스러운 마계)에서만 한 번에 최대 체력의 20%까지만" -- 악마화 몬스터 한 대(근접 · 원거리 · 반격) · 그 맵 장판(지옥불 등) 하나마다. */
     static final double MINE_CHAOS_HIT_CAP = 0.20;
-    static int mineChaosCap(S5MineMap map, int d, int lv, int rb) { if (d <= 0 || map == null || !S5MineMap.CHAOS.equals(map.id)) return d; return Math.min(d, Math.max(1, (int) Math.round(mineHpFull(lv, rb) * MINE_CHAOS_HIT_CAP))); }
+    static int mineChaosCap(S5MineMap map, int d, int lv, int rb) { if (d <= 0 || map == null || !(S5MineMap.CHAOS.equals(map.id) || S5MineMap.towerFloor(map.id) > 0) /* [2026-12-13] "탑에서도 한 대에 최대 체력 20%까지" */) return d; return Math.min(d, Math.max(1, (int) Math.round(mineHpFull(lv, rb) * MINE_CHAOS_HIT_CAP))); }
     static final java.util.concurrent.ConcurrentHashMap<String, Integer> MINE_CHAOS_LV = new java.util.concurrent.ConcurrentHashMap<>(); // 유저 -> 혼돈 몬스터 레벨
     static int mineChaosLvOf(String u) { Integer v = u == null ? null : MINE_CHAOS_LV.get(u); return v == null ? S5MineMobs.CHAOS_LV : v; }
     static double mineChaosMul(String u, double per10) { return Math.pow(per10, (mineChaosLvOf(u) - S5MineMobs.CHAOS_LV) / 10.0); }
@@ -6572,6 +6572,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     if (x2) { d *= MINE_NINJA_STEALTH_MULT; s.stealth = false; }
                     if (iceHeld && id == boss.id) shattered = true; // [2026-11-18] 언 채로 맞으면 최대 체력 50%(아래에서 한 번에)
                     boolean dodged = !(iceHeld && id == boss.id) && minePStealthDodge(userName, now); // [2026-10-30] 자객의 목걸이 은신 -- 일반 공격 회피
+                    d = mineChaosCap(map, d, lv, rb); // [2026-12-13] 탑 강타 · 은신 기습 배수까지 다 곱한 뒤 한 번 더(마계 · 탑 한 방 상한)
                     if (dodged) d = 0;
                     dmgSum += d;
                     e.mobs.put(id, now);
