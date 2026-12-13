@@ -3372,6 +3372,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** [2026-12-11] "진 거룡 나올 자리 가운데 조심 표시, 상하좌우 5칸 안에 있다가 출몰하면 거룡의 심장 조각 1개 -- 정면에서 마주해 보상" -- 나타날 때마다(매 출몰, 받는 횟수 제한 없음) 그 순간 한 번(15초 안 위치 알림 기준). */
     static final int MINE_AWK_FACE_R = 5;
     void mineAwkFace(int bx, int by, long now) {
+        final List<String> got = new ArrayList<>();
         for (java.util.Map.Entry<String, MinePresence> en : MINE_PRESENCE.entrySet()) {
             MinePresence p = en.getValue(); String u = en.getKey();
             if (p == null || !S5MineMap.CASTLE.equals(p.mapId) || now - p.at > 15_000L || Math.abs(p.x - bx) > MINE_AWK_FACE_R || Math.abs(p.y - by) > MINE_AWK_FACE_R || !mineWbOk(u)) continue;
@@ -3379,11 +3380,26 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 // [2026-12-13] 보안 점검 -- 1초 위치 알림(p)은 화면이 보낸 좌표 그대로라, 이동 검사를 거친 저장 위치(DB + 모아 둔 위치)로 한 번 더 본다
                 HashMap<String, Object> fr = dao.selectMineUser(u);
                 if (fr == null || !S5MineMap.CASTLE.equals(strVal(fr.get("MAP_ID"), "")) || fr.get("POS_X") == null || Math.abs(intVal(fr.get("POS_X"), -99) - bx) > MINE_AWK_FACE_R || Math.abs(intVal(fr.get("POS_Y"), -99) - by) > MINE_AWK_FACE_R) continue;
-                dao.addUserOre(u, S5MineMap.WP_KIT_CODE, 1);
-                MINE_SHRINE_REWARD_MSG.merge(u, "🐉 진 거룡과 정면으로 마주했어요! " + S5MineMap.WP_KIT_NAME + " +1", (x, y) -> x + " / " + y); // [2026-12-11] "멘트 축약"
-                S5MineSessionLog.gear(u, MINE_AWK_NAME, S5MineMap.WP_KIT_NAME + " 1개", "🐉 진 거룡을 정면에서 마주함");
+                got.add(u);
             } catch (Exception ignore) { }
         }
+        if (got.isEmpty()) return;
+        // [2026-12-13] DB 점검 -- 이 함수는 다른 사람의 요청(트랜잭션) 안에서 돈다: 그 요청이 롤백돼도 보상이 사라지지 않고, 남의 광석 행을 그 요청이 붙잡지 않게
+        //  요청이 끝난 뒤(커밋이든 롤백이든) 사람마다 새 트랜잭션으로 지급한다(보스 공동 처치 보상과 같은 방식).
+        Runnable give = () -> {
+            for (String u : got) {
+                org.springframework.transaction.support.TransactionTemplate tt = new org.springframework.transaction.support.TransactionTemplate(mineTxm);
+                tt.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+                try {
+                    tt.execute(stx -> { dao.addUserOre(u, S5MineMap.WP_KIT_CODE, 1); return null; });
+                    MINE_SHRINE_REWARD_MSG.merge(u, "🐉 진 거룡과 정면으로 마주했어요! " + S5MineMap.WP_KIT_NAME + " +1", (x, y) -> x + " / " + y); // [2026-12-11] "멘트 축약"
+                    S5MineSessionLog.gear(u, MINE_AWK_NAME, S5MineMap.WP_KIT_NAME + " 1개", "🐉 진 거룡을 정면에서 마주함");
+                } catch (Exception e) { System.out.println("[광산] 정면 보상 실패 " + u + ": " + e.getMessage()); }
+            }
+        };
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive())
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(new org.springframework.transaction.support.TransactionSynchronizationAdapter() { @Override public void afterCompletion(int status) { give.run(); } });
+        else give.run();
     }
     static int mineWbMax() {
         S5MineMap a = S5MineMap.get(S5MineMap.CASTLE);
@@ -14220,9 +14236,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static volatile List<Object[]> MINE_RANK_ROWS = null;
     static final long MINE_RANK_ACTIVE_MS = 7L * 24 * 60 * 60_000L;
     static volatile long MINE_RANK_ROWS_AT = 0;
+    static final Object MINE_RANK_LOCK = new Object();
     List<Object[]> mineRankRows() {
         long now = System.currentTimeMillis();
         List<Object[]> c = MINE_RANK_ROWS;
+        if (c != null && now - MINE_RANK_ROWS_AT < 60_000L) return c;
+        synchronized (MINE_RANK_LOCK) { // [2026-12-13] DB 점검 -- 1분 묶음이 끝나는 순간 여러 요청이 한꺼번에 다시 계산하지 않게
+        c = MINE_RANK_ROWS;
         if (c != null && now - MINE_RANK_ROWS_AT < 60_000L) return c;
         List<Object[]> rows = new ArrayList<>();
         try {
@@ -14251,6 +14271,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         rows.sort((a, b) -> Long.compare((Long) b[3], (Long) a[3]));
         MINE_RANK_ROWS = rows; MINE_RANK_ROWS_AT = now;
         return rows;
+        }
     }
     static String mineRankWho(Object[] r) { int rb = (Integer) r[1]; return r[0] + " · " + (rb > 0 ? mineRbName(rb) + " " : "") + "Lv." + r[2]; }
     // [2026-12-09] 종합점수 가중치 -- 레벨 x1,000 + 환생 x10,000 + 처치 x0.5 + 용병 레벨 합 x200 + 기술 단계 합 x1,000 + (채광 + 사막 발굴) x2 + 낚시 x20 + 화포선 강화 단계 합 x300
