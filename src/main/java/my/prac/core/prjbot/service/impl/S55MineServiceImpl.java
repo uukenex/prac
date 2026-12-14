@@ -9936,11 +9936,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (dx != 0 || dy != 0) around.add(new int[] { dx, dy });
         } else if (pickSlot == 4 && items.getOrDefault(MINE_ITEM_WIDE_PICK5, 0) > 0) { // [2026-11-13] 대광역 곡괭이 5x5(가까운 칸부터)
             for (int r2 = 1; r2 <= 2; r2++) for (int dy = -r2; dy <= r2; dy++) for (int dx = -r2; dx <= r2; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) == r2) around.add(new int[] { dx, dy });
-        } else if (pickSlot == 5 && items.getOrDefault(MINE_ITEM_WIDE_PICK10, 0) > 0) { // [2026-12-09] 초광역 10x10 -- 바라보는 쪽으로 5칸, 반대쪽 4칸(가까운 칸부터)
-            int x0 = "left".equals(dir) ? -5 : -4, x1 = "left".equals(dir) ? 4 : 5, y0 = "up".equals(dir) ? -5 : -4, y1 = "up".equals(dir) ? 4 : 5;
-            if (!"left".equals(dir) && !"right".equals(dir)) { x0 = -4; x1 = 5; }
-            if (!"up".equals(dir) && !"down".equals(dir)) { y0 = -4; y1 = 5; }
-            for (int r2 = 1; r2 <= 5; r2++) for (int dy = y0; dy <= y1; dy++) for (int dx = x0; dx <= x1; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) == r2) around.add(new int[] { dx, dy });
+        } else if (pickSlot == 5 && items.getOrDefault(MINE_ITEM_WIDE_PICK10, 0) > 0) { // [2026-12-14] "10x10 -> 9x9" -- 내 칸 둘레 사방 4칸(가까운 칸부터) // [2026-12-09] 초광역 10x10
+            int x0 = -4, x1 = 4, y0 = -4, y1 = 4;
+            for (int r2 = 1; r2 <= 4; r2++) for (int dy = y0; dy <= y1; dy++) for (int dx = x0; dx <= x1; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) == r2) around.add(new int[] { dx, dy });
         } else if (pickSlot == 3 && items.getOrDefault(MINE_ITEM_LINE_PICK, 0) > 0) {
             int[] v = "up".equals(dir) ? new int[] { 0, -1 } : "left".equals(dir) ? new int[] { -1, 0 } : "right".equals(dir) ? new int[] { 1, 0 } : new int[] { 0, 1 };
             around.add(v);
@@ -16237,7 +16235,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             new String[] { "캘 때 주변 5x5칸도 함께 (칸마다 내구도 1)" }, 0),
         new MineGear(MINE_ITEM_WIDE_PICK10, "초광역 곡괭이", "tool", // [2026-12-09] 10x10 -- 대광역 곡괭이가 있어야, 훨씬 비싸게, 왕도 대장장이만
             new String[][][] { { mineCost(8, 40), mineSeven(60), mineBar(1, 10), mineBar(4, 8), mineCut(8, 6) } },
-            new String[] { "캘 때 주변 10x10칸도 함께 (칸마다 내구도 1)" }, 0),
+            new String[] { "캘 때 주변 9x9칸도 함께 (칸마다 내구도 1)" }, 0), // [2026-12-14] 10x10 -> 9x9
         new MineGear(MINE_ITEM_DETECT_PICK, "탐지 곡괭이", "tool",
             new String[][][] { { mineCost(8, 8), mineSeven(10), { S5MineMap.ORE_CODES[4], "10" }, mineBar(4, 1), mineBar(3, 1), mineCut(2, 1) } }, // "많이 비싸게"
             new String[] { "빛나는 돌(별빛석·달빛석)을 탐지할 때까지 주변 광석(사방 4칸)을 알아챌 수 있다 (멈추면 12시간 뒤 다시 빛나요)" }),

@@ -6246,7 +6246,7 @@ var TowerMine = (function () {
   // [2026-11-13] 대광역 곡괭이(5x5) -- "자동캐기 시 캐고 나서 5칸은 이동한 뒤" -- 마지막으로 캔 곳에서 체비셰프 5칸 이상 떨어진 칸을 먼저 고른다(겹치지 않게)
   var lastDig = null;
   // [2026-12-09] 초광역 곡괭이(10x10) -- 자동캐기는 10칸 떨어진 곳에서 다음
-  function wideGap() { var r = 0; (st && st.gear || []).forEach(function (g) { if (g.on && g.code === 'WIDE_PICK10') r = 10; else if (g.on && g.code === 'WIDE_PICK5' && r < 5) r = 5; }); return r; }
+  function wideGap() { var r = 0; (st && st.gear || []).forEach(function (g) { if (g.on && g.code === 'WIDE_PICK10') r = 9; /* [2026-12-14] 9x9 */ else if (g.on && g.code === 'WIDE_PICK5' && r < 5) r = 5; }); return r; }
   function wide5On() { return wideGap() > 0; }
   function autoFar(x, y) { var gp = wideGap(); return !(gp && lastDig && map && lastDig.m === map.id && Math.max(Math.abs(x - lastDig.x), Math.abs(y - lastDig.y)) < gp); }
   function minable(x, y) {
@@ -6382,10 +6382,20 @@ var TowerMine = (function () {
     }).join('');
     h += '<div class="mine-log-head" style="margin-top:8px">🎁 최근 획득·구매</div>';
     if (!recentGet.length) h += '<div class="mine-log-empty">아직 없어요. (서버를 다시 켜면 비워져요)</div>';
-    else h += recentGet.slice(0, 20).map(function (e) {
-      var body = e.t === 'buy' ? '🛒 ' + e.text : '<b>+' + e.qty + '</b> ' + e.name;
-      return '<div class="mine-log-row"><span class="mine-log-src">' + e.src + '</span> ' + body + '<span class="mine-log-when">' + digTime(e.at) + '</span></div>';
-    }).join('');
+    else { // [2026-12-14] "한 줄씩 말고 구리 광석 30개처럼" -- 같은 곳(src)에서 얻은 같은 아이템은 한 줄로 합친다(가장 최근 시각, 최근 것 위). 구매는 그대로 한 줄씩
+      var grp = [], gi = {};
+      recentGet.forEach(function (e) {
+        if (e.t === 'buy') { grp.push({ buy: true, e: e, at: e.at }); return; }
+        var k = (e.src || '') + '|' + (e.name || ''), o = gi[k];
+        if (!o) { o = gi[k] = { src: e.src, name: e.name, qty: 0, at: e.at }; grp.push(o); }
+        o.qty += (e.qty | 0) || 1; if (e.at > o.at) o.at = e.at;
+      });
+      grp.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+      h += grp.slice(0, 20).map(function (o) {
+        var body = o.buy ? '🛒 ' + o.e.text : '<b>' + o.name + ' ' + Number(o.qty).toLocaleString() + '개</b>', src = o.buy ? o.e.src : o.src;
+        return '<div class="mine-log-row"><span class="mine-log-src">' + src + '</span> ' + body + '<span class="mine-log-when">' + digTime(o.at) + '</span></div>';
+      }).join('');
+    }
     h += '<div class="mine-log-head" style="margin-top:8px">⛏️ 최근 캔 곳</div>';
     if (!recent.length) h += '<div class="mine-log-empty">아직 캔 곳이 없어요.</div>';
     else h += recent.slice(0, 30).map(function (d) {
