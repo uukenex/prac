@@ -6399,6 +6399,11 @@ var TowerMine = (function () {
     h += '<div class="mine-log-head" style="margin-top:8px">⛏️ 최근 캔 곳</div>';
     if (!recent.length) h += '<div class="mine-log-empty">아직 캔 곳이 없어요.</div>';
     else h += recent.slice(0, 30).map(function (d) {
+      if (d.items) { // [2026-12-14] 한 번 캔 것 = 한 줄: "맵 (x, y) 주변 9x9 -- 구리 광석 30 · 철광석 12"
+        var aw = d.x1 - d.x0 + 1, ah = d.y1 - d.y0 + 1, area = aw > 1 || ah > 1 ? ' 주변 ' + aw + 'x' + ah : '';
+        var got = d.order.map(function (nm) { var o = d.items[nm]; return '<img src="' + oreIcon(o.g) + '" alt="" style="width:14px;height:14px;vertical-align:middle"> ' + nm + ' ' + Number(o.q).toLocaleString(); }).join(' · ');
+        return '<div class="mine-log-row"><span class="mine-log-xy">' + d.mapName + ' (' + d.x + ', ' + d.y + ')' + area + '</span> ' + got + '<span class="mine-log-when">' + digTime(d.at) + '</span></div>';
+      }
       return '<div class="mine-log-row"><span class="mine-log-xy">' + d.mapName + ' (' + d.x + ', ' + d.y + ')</span> <img src="' + oreIcon(d.grade) + '" alt=""> ' + ORE_NAME[d.grade]
           + '<span class="mine-log-when">' + digTime(d.at) + '</span></div>';
     }).join('');
@@ -16045,7 +16050,11 @@ var TowerMine = (function () {
         lastSaved = map.id + ':' + x + ',' + y;
         dug[x + ',' + y] = d.grade;
         (st.ores || []).forEach(function (o) { if (o.grade === d.grade) o.qty = d.qty; }); // 대장간 창의 보유 수량도 맞춘다
-        recent.unshift({ mapName: map.name, x: x, y: y, grade: d.grade, at: Date.now() });
+        // [2026-12-14] "최근 캔 곳 -- 칸마다 한 줄 말고 '캔 곳 주변 9x9'처럼" -- 한 번 캘 때 한 줄(가운데 칸 · 함께 캔 범위 · 얻은 것 합계)
+        var rcE = { mapName: map.name, x: x, y: y, at: Date.now(), items: {}, order: [], x0: x, x1: x, y0: y, y1: y }, rcAdd = function (g, nm, q) { if (!nm) return; var o = rcE.items[nm]; if (!o) { o = rcE.items[nm] = { g: g, q: 0 }; rcE.order.push(nm); } o.q += q || 1; };
+        rcAdd(d.grade, d.oreName || ORE_NAME[d.grade], d.gain || 1); if (d.gemGrade) rcAdd(d.gemGrade, d.gemName, 1);
+        (d.wide || []).forEach(function (w) { rcE.x0 = Math.min(rcE.x0, w.x); rcE.x1 = Math.max(rcE.x1, w.x); rcE.y0 = Math.min(rcE.y0, w.y); rcE.y1 = Math.max(rcE.y1, w.y); rcAdd(w.grade, w.oreName || ORE_NAME[w.grade], w.gain || 1); if (w.gemGrade) rcAdd(w.gemGrade, w.gemName, 1); if (w.cutGrade) rcAdd(w.cutGrade, w.cutName, 1); });
+        recent.unshift(rcE);
         var img = new Image(); img.src = oreIcon(d.grade);
         var rare = (d.grade >= 5 && d.grade <= 6) || !!RARE_GEM[d.grade]; // 미스릴/별빛석, 귀한 보석(바닷길에서 캔 칸은 보석)
         var digT0 = performance.now(); // [2026-12-10] 함께 캔 칸도 모두 이 순간에
@@ -16058,7 +16067,6 @@ var TowerMine = (function () {
         //  (예전: 칸마다 0.06초씩 늦게, 보석은 0.25초 더). 합산하지 않는다(사용자 -- "합산이 아니고 동시에").
         (d.wide || []).forEach(function (w) {
           dug[w.x + ',' + w.y] = w.grade;
-          recent.unshift({ mapName: map.name, x: w.x, y: w.y, grade: w.grade, at: Date.now() });
           var wi = new Image(); wi.src = oreIcon(w.grade);
           floats.push({ x: w.x, y: w.y, text: '+' + (w.gain || 1) + ' ' + w.oreName, color: (ORE_COL[w.grade] || ORE_COL[1])[1], icon: wi, t0: digT0 });
           if (w.gemGrade) { // [2026-11-13] 함께 캔 칸에서 나온 보석도
