@@ -9639,8 +9639,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_WEST_GEM_P10K = 100; // [2026-11-06] 마물의 숲 보석 1%
     static final double[] MINE_RANK_GEM_MUL = { 0.7, 1.0, 2.0 };
     List<HashMap<String, Object>> mineMobDrops(String userName, S5MineMap map, S5MineMobs.Type type, StringBuilder msg, int rank) {
+        if (type.chaos) return mineChaosDrops(userName, type, msg); // [2026-11-17] 혼돈스러운 마계 -- [2026-12-16] 고침: "파편이 안 나왔다" -- 혼돈 몬스터도 minion이라 아래 줄(12-02)에 먼저 걸려 종말의 파편이 안 나왔다(혼돈은 먼저)
         if (type.minion) return new ArrayList<>(); // [2026-12-02] "소환되는 몬스터는 드랍템이 없게"(언데드 용병, 새끼 메기, 보로네오/대주교 수하 등)
-        if (type.chaos) return mineChaosDrops(userName, type, msg); // [2026-11-17] 혼돈스러운 마계
         List<HashMap<String, Object>> drops = new ArrayList<>();
         mineSealDrop(userName, map, type, msg, drops); // [2026-11-17] 들판 인장
         mineShipPartDrop(userName, map, type, msg, drops); // [2026-12-08] 화포선 강화 재료(북쪽 바다 해적의 화약 / 가라앉은 왕국 용궁 산호 판자)
@@ -13074,17 +13074,6 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** [2026-10-29] 레벨대 무기 드랍(무기마다 확률, 한 번에 하나) -- 이미 가진 등급이면 조각으로 분해. [2026-11-04] 검기 처치와 함께 쓰려고 mineAttack에서 뺐다. */
     void mineWeaponDrop(String userName, Map<String, Integer> items, S5MineMobs.Type type, int rank, StringBuilder msg, HashMap<String, Object> out) {
         if (type != null && type.boss && mineAwkT(type)) return; // [2026-12-07] 진 보스는 진 심장만
-        if (type.chaos && !type.chaosBoss) { // [2026-12-16] "혼돈스러운 마계 몬스터 처치 시 100%로 아이템" -- 본디 몬스터가 떨어뜨리는 무기 · 갑옷 중 하나(등급은 일반 몬스터와 같은 비율)
-            int si = type.src == null ? -1 : S5MineMobs.indexOf(type.src);
-            S5MineMobs.Type src = si >= 0 ? S5MineMobs.TYPES.get(si) : null;
-            List<MineWeapon> c = new ArrayList<>();
-            if (src != null) { c.addAll(mineWeaponDrops(src)); c.addAll(mineArmorDrops(src)); }
-            if (c.isEmpty()) for (MineWeapon[] arr : new MineWeapon[][] { MINE_WEAPONS, MINE_ARMORS }) for (MineWeapon w : arr) if (!mineNoRandomDrop(w.code) && Math.abs(w.lv - type.lv()) <= 10) c.add(w);
-            if (c.isEmpty()) return;
-            MineWeapon cw = c.get(RND.nextInt(c.size()));
-            mineGearGrant(userName, items, cw, mineGradeRoll(cw.maxGrade, rank), msg, out);
-            return;
-        }
         if (type.minion) return; // [2026-12-02] 소환되는 몬스터는 무기도 안 떨어뜨린다
         MineWeapon dw = null;
         int wp = MINE_WEAPON_RANK_P10K[rank];
