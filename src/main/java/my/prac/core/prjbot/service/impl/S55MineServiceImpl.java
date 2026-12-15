@@ -6780,6 +6780,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  각성 전투 장소(성당 옛터 복사본)의 수하(타락한 성기사)는 못 때리고(공격 · 검기 · 회오리 · 용병 모두), 아무도 안 싸워도 물러나지 않는다.
     //  MINE_AWK_MIN_EVERY_MS마다 MINE_RAID_SUMMON_N마리씩 더(자리 S5MineMobs.MINION_SLOTS + AWK_MINION_EXTRA = 최대 12), 대주교가 쓰러지거나 각성이 끝나면 모두 사라진다.
     static final long MINE_AWK_MIN_EVERY_MS = 40_000L;
+    static final int MINE_AWK_MIN_MAX = 6; // [2026-12-16] "진 대주교 몹 최대 소환 수 6마리" -- 나와 있는 수하가 이만큼이면 더 부르지 않는다(자리는 12)
     static boolean mineAwkMinGuard(S5MineMap map, int mobId) {
         return map != null && mobId >= 0 && mobId < map.mobs().size() && map.mobs().get(mobId).type == S5MineMobs.MINION_TYPE && map.isAwkCopy() && S5MineMap.RUINS.equals(map.baseId()) && MINE_AWK.contains(map.id);
     }
@@ -6816,7 +6817,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         boolean awk = mineAwkMinGuardMap(map); // [2026-12-07] 각성 -- 40초마다 2마리 더, 못 때림
         if (bs == null || bs.deadUntil > now || now - be[1] < (awk ? MINE_AWK_MIN_EVERY_MS : MINE_RAID_SUMMON_MS)) return;
         be[1] = now;
-        int n = 0, slot = 0;
+        int n = 0, slot = 0, alive = 0;
+        if (awk) for (S5MineMap.Mob mb : map.mobs()) { if (mb.type != S5MineMobs.MINION_TYPE) continue; MobState s0 = MINE_MOB_STATE.get(mineMobKey(map, mb.id)); if (s0 != null && s0.deadUntil <= now) alive++; } // [2026-12-16]
         for (S5MineMap.Mob mb : map.mobs()) {
             if (mb.type != S5MineMobs.MINION_TYPE) continue; // [2026-12-07] 환영 자리는 수하로 부르지 않는다
             if (!awk && slot++ >= S5MineMobs.MINION_SLOTS) break; // 원래 맵은 예전처럼 6자리
@@ -6824,7 +6826,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             String key = mineMobKey(map, mb.id);
             MobState s = MINE_MOB_STATE.get(key);
             if (s != null && s.deadUntil <= now) { if (awk) mineRaidRally(userName, map, boss, mb.id, now); continue; } // 이미 나와 있다(각성 -- 다시 모두를 쫓게)
-            if (n >= MINE_RAID_SUMMON_N) { if (awk) continue; break; }
+            if (n >= MINE_RAID_SUMMON_N || (awk && alive + n >= MINE_AWK_MIN_MAX)) { if (awk) continue; break; } // [2026-12-16] 각성은 모두 합쳐 6마리까지
             MobState ns = new MobState(ty.hp());
             ns.fx = mb.x; ns.fy = mb.y;
             ns.frozenUntil = now + MINE_MOB_FREEZE_MS;
