@@ -3882,19 +3882,21 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         if (write) {
             int i; try { i = Integer.parseInt(action.substring("wbcraft:".length())); } catch (Exception e) { i = -1; }
-            if (i >= 100 && i < 100 + S5MineMap.TS_PIECE_CODES.length) { // [2026-12-11] 진 속성 장비 파편 30개 -> 그 속성 진 장비 중 없는 부위 하나(무작위)
-                int k = i - 100, e = S5MineMap.TS_PIECE_EL[k];
+            boolean tsPick = i >= 1000 && i < 1000 + S5MineMap.TS_PIECE_CODES.length * 10; // [2026-12-16] "30개 = 원하는 부위, 15개 = 무작위 한 부위" -- 1000 + 파편 번호 x 10 + 부위
+            if ((i >= 100 && i < 100 + S5MineMap.TS_PIECE_CODES.length) || tsPick) { // [2026-12-11] 진 속성 장비 파편 -> 그 속성 진 장비 중 없는 부위 하나
+                int k = tsPick ? (i - 1000) / 10 : i - 100, e = S5MineMap.TS_PIECE_EL[k], cost = tsPick ? MINE_TS_PIECE_PICK : MINE_TS_PIECE_NEED;
                 List<Integer> miss = mineTsMissing(mineItems(userName), e);
                 if (miss.isEmpty()) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: 진 " + S5MineMobs.ELEM_NAMES[e] + " 장비는 이미 다 가지고 있구먼."));
-                String[][] tc = { { S5MineMap.TS_PIECE_CODES[k], String.valueOf(MINE_TS_PIECE_NEED) } };
+                if (tsPick && !miss.contains((i - 1000) % 10)) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: 그 부위는 이미 가지고 있구먼."));
+                String[][] tc = { { S5MineMap.TS_PIECE_CODES[k], String.valueOf(cost) } };
                 if (!mineCostOk(tc, mineOreHave(userName))) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: 파편이 모자라네. (" + mineCostText(tc) + " 필요" + mineLackText(tc, userName) + ")"));
-                int p = miss.get(RND.nextInt(miss.size()));
+                int p = tsPick ? (i - 1000) % 10 : miss.get(RND.nextInt(miss.size()));
                 mineTakeCost(userName, tc, 1);
-                if (!mineTsGive(userName, p, e)) { dao.addUserOre(userName, S5MineMap.TS_PIECE_CODES[k], MINE_TS_PIECE_NEED); return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: 다시 한 번 말해 주게.")); }
+                if (!mineTsGive(userName, p, e)) { dao.addUserOre(userName, S5MineMap.TS_PIECE_CODES[k], cost); return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: 다시 한 번 말해 주게.")); }
                 String nm = mineTsName(p, e);
                 HashMap<String, Object> tout = mineGearResult(userName, true, "🔨 공방장: 자, " + nm + "일세! (인벤토리 장비 칸에서 장착)");
                 MINE_ANGEL.put(userName, new Object[] { p, e, nm, System.currentTimeMillis() }); // 천사 강림도
-                S5MineSessionLog.gear(userName, "공방장", nm, "⚜️ " + nm + " -- 진 속성 장비 파편 " + MINE_TS_PIECE_NEED + "개");
+                S5MineSessionLog.gear(userName, "공방장", nm, "⚜️ " + nm + " -- 진 속성 장비 파편 " + cost + "개" + (tsPick ? "(고른 부위)" : ""));
                 mineGossipAdd(mineNick(userName) + " 님이 공방장에게서 " + nm + "을(를) 받아 갔대요!");
                 if (!isMineAdmin(userName)) try { my.prac.core.util.S55AdminPush.notify("🔨 진 속성 장비 제작", mineNick(userName) + " -- " + nm); } catch (Exception ignore) { }
                 return mineWbCraftInfo(userName, tout);
@@ -3941,8 +3943,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         for (int k = 0; k < S5MineMap.TS_PIECE_CODES.length; k++) { // [2026-12-11] 진 속성 장비 파편(번호 100 + k) -- 30개 = 그 속성 진 장비 중 없는 부위 하나
             int e = S5MineMap.TS_PIECE_EL[k];
             HashMap<String, Object> m = new HashMap<>();
-            m.put("i", 100 + k); m.put("piece", S5MineMap.TS_PIECE_NAMES[k]); m.put("grade", S5MineMap.tsPieceGrade(k)); m.put("ts", true); m.put("need", MINE_TS_PIECE_NEED);
-            int miss = mineTsMissing(it, e).size();
+            m.put("i", 100 + k); m.put("piece", S5MineMap.TS_PIECE_NAMES[k]); m.put("grade", S5MineMap.tsPieceGrade(k)); m.put("ts", true); m.put("need", MINE_TS_PIECE_NEED); m.put("pick", MINE_TS_PIECE_PICK);
+            List<Integer> ml = mineTsMissing(it, e); int miss = ml.size();
+            List<Object[]> mp = new ArrayList<>(); for (int p : ml) mp.add(new Object[] { 1000 + k * 10 + p, MINE_TS_PART_NAME[p] }); m.put("miss", mp); // [2026-12-16] 고를 수 있는 부위 {번호, 이름}
             m.put("gear", "진 " + S5MineMobs.ELEM_NAMES[e] + " 장비 (없는 부위 하나)"); m.put("have", have.getOrDefault(S5MineMap.TS_PIECE_CODES[k], 0)); m.put("owned", miss == 0); m.put("got", MINE_TS_PARTS.length - miss); m.put("parts", MINE_TS_PARTS.length);
             l.add(m);
         }
@@ -12764,7 +12767,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return g;
     }
     static boolean mineGradeFixed(String code) { return mineGradeShow(code, -9) != -9; }
-    static final int MINE_TS_PIECE_NEED = 30; // [2026-12-11] 사용자 선택
+    static final int MINE_TS_PIECE_NEED = 15, MINE_TS_PIECE_PICK = 30; // [2026-12-16] "30개 = 원하는 부위, 15개 = 무작위 한 부위" (예전 30개 = 무작위) // [2026-12-11] 사용자 선택
     /** [2026-12-11] 그 속성 진 장비 중 아직 없는 부위(MINE_TS_PARTS 순서, 없으면 빈 목록). */
     static List<Integer> mineTsMissing(Map<String, Integer> it, int e) {
         List<Integer> l = new ArrayList<>();
