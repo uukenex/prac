@@ -151,9 +151,9 @@ public final class S5MineMap {
     public static final String[] TWB_PIECE_NAMES = { "진 거룡의 이빨 파편", "진 거룡의 피부 갑옷 파편", "진 베히모스의 전율 파편", "진 베히모스의 진주 파편", "진 베히모스의 수정 파편", "진 베히모스의 비늘 갑옷 파편" };
     public static final int TWB_PIECE_GRADE_BASE = 106; // 106~111
     /** [2026-12-11] 진 속성 장비 파편(113~115) -- "진 보스 처치 시 파편 1개", 사용자 선택: 속성별 3종 · 30개 = 그 속성 진 장비 중 없는 부위 하나(공방장). 순서 = 어둠 · 얼음 · 불. */
-    public static final String[] TS_PIECE_CODES = { "TSPC_DARK", "TSPC_ICE", "TSPC_FIRE", "TSPC_EARTH" /* [2026-12-16] 각성 파라오 미라 */ };
-    public static final String[] TS_PIECE_NAMES = { "진 어둠의 장비 파편", "진 얼음의 장비 파편", "진 불의 장비 파편", "진 땅의 장비 파편" };
-    public static final int[] TS_PIECE_EL = { 7, 4, 6, 1 }; // S5MineMobs.EL_DARK / EL_ICE / EL_FIRE / EL_EARTH
+    public static final String[] TS_PIECE_CODES = { "TSPC_DARK", "TSPC_ICE", "TSPC_FIRE", "TSPC_EARTH" /* [2026-12-16] 각성 파라오 미라 */, "TSPC_WIND" /* [2026-12-16] 각성 하피 여왕 */ };
+    public static final String[] TS_PIECE_NAMES = { "진 어둠의 장비 파편", "진 얼음의 장비 파편", "진 불의 장비 파편", "진 땅의 장비 파편", "진 바람의 장비 파편" };
+    public static final int[] TS_PIECE_EL = { 7, 4, 6, 1, 5 }; // S5MineMobs.EL_DARK / EL_ICE / EL_FIRE / EL_EARTH / EL_WIND
     public static final int TS_PIECE_GRADE_BASE = 113; // 113~115
     /** [2026-12-08] 선박 부품(등급 값 96) -- 바다 몬스터가 20%로 떨어뜨린다, 윤슬항 조선공 화포선 강화 재료. */
     public static final String SHIP_PART_CODE = "SHIP_POWDER", SHIP_PART_NAME = "해적의 화약";
@@ -221,7 +221,9 @@ public final class S5MineMap {
     public static final String TRUE_VOLCANO_HEART_CODE = "TVOLC_HEART", TRUE_VOLCANO_HEART_NAME = "진 화산의 심장";
     public static final int TRUE_DARK_HEART_GRADE = 89, TRUE_ICE_HEART_GRADE = 90, TRUE_VOLCANO_HEART_GRADE = 91;
     public static final String TRUE_DESERT_HEART_CODE = "TDESERT_HEART", TRUE_DESERT_HEART_NAME = "진 사막의 심장"; // [2026-12-16] 각성 파라오 미라
-    public static final int TRUE_DESERT_HEART_GRADE = 118; // (116 = 진 땅의 장비 파편, 117 = 진 바람의 장비 파편 자리)
+    public static final int TRUE_DESERT_HEART_GRADE = 118; // (116 = 진 땅의 장비 파편, 117 = 진 바람의 장비 파편)
+    public static final String TRUE_WIND_HEART_CODE = "TWIND_HEART", TRUE_WIND_HEART_NAME = "진 바람의 심장"; // [2026-12-16] 각성 하피 여왕
+    public static final int TRUE_WIND_HEART_GRADE = 119;
     /** [2026-12-07] "베히모스 처치 시에도 하늘고래의 비늘 조각, 워프 포털 내구도 NPC에게 거룡의 심장 조각으로 교환(비늘 1 : 심장 3), 1~5개" -- 베히모스 토벌 1~10위. */
     public static final String BH_SCALE_CODE = "BH_SCALE", BH_SCALE_NAME = "하늘고래의 비늘 조각";
     public static final int BH_SCALE_GRADE = 92;
@@ -1736,7 +1738,7 @@ public final class S5MineMap {
     //  맵 버전(id가 들어간다)이 달라 몬스터 상태 · 접속 인원 · 소환은 따로다. IDS에는 넣지 않는다(포탈로는 못 가고 소환사 창으로만 -- 화면이 미리 받지도 않는다).
     //  맵 규칙(대주교 기둥 · 얼음 장막 · 용암 등)은 baseId()로 원래 맵처럼 돈다.
     public static final String AWK_SUFFIX = "_awk";
-    static final String[] AWK_BASES = { RUINS, PEAK, ISLE7, PYRAMID_UNDER /* [2026-12-16] 각성 파라오 미라 */ };
+    static final String[] AWK_BASES = { RUINS, PEAK, ISLE7, PYRAMID_UNDER /* [2026-12-16] 각성 파라오 미라 */, HARPY_NEST /* [2026-12-16] 각성 하피 여왕 */ };
     String base; // 복사본이면 원래 맵 id
     /** 원래 맵 id(복사본이 아니면 자기 id). */
     public String baseId() { return base != null ? base : id; }

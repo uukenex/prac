@@ -571,7 +571,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         sc = java.util.stream.Stream.concat(java.util.Arrays.stream(sc), java.util.Arrays.stream(S5MineMap.WB_PIECE_CODES)).toArray(String[]::new); // [2026-12-10] 월드보스 장비 조각(부위별)
         sc = java.util.stream.Stream.concat(java.util.Arrays.stream(sc), java.util.Arrays.stream(S5MineMap.TWB_PIECE_CODES)).toArray(String[]::new); // [2026-12-10] 진 월드보스 장비 조각
         sc = java.util.stream.Stream.concat(java.util.Arrays.stream(sc), java.util.Arrays.stream(S5MineMap.TS_PIECE_CODES)).toArray(String[]::new); // [2026-12-11] 진 속성 장비 파편
-        sc = java.util.stream.Stream.concat(java.util.Arrays.stream(sc), java.util.stream.Stream.of(S5MineMap.TRUE_DESERT_HEART_CODE)).toArray(String[]::new); // [2026-12-16] 진 사막의 심장
+        sc = java.util.stream.Stream.concat(java.util.Arrays.stream(sc), java.util.stream.Stream.of(S5MineMap.TRUE_DESERT_HEART_CODE, S5MineMap.TRUE_WIND_HEART_CODE /* [2026-12-16] */)).toArray(String[]::new); // [2026-12-16] 진 사막의 심장
         { // [2026-10-28] 괴 / 세공된 보석
             List<String> scl = new ArrayList<>(java.util.Arrays.asList(sc));
             scl.addAll(java.util.Arrays.asList(S5MineMap.BAR_CODES));
@@ -1448,7 +1448,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         MINE_REQ_MAP.set(map.id); // [2026-12-07] 각성 전투 장소
         String prefix = mineMobPrefix(map); // [2026-11-15] 1인 층(탑)은 내 것만
         if (S5MineMap.NORTH_SEA.equals(map.id)) minePirateTick(map, now); // [2026-12-08] 해적왕 -- 뱃길을 돈다
-        if (S5MineMap.HARPY_NEST.equals(map.id)) mineHarpySync(map, now, out); // [2026-11-08] 하피 자리(나무 사이를 옮겨 다님) + 나무 상태
+        if (S5MineMap.HARPY_NEST.equals(map.baseId())) mineHarpySync(map, now, out); // [2026-11-08] 하피 자리(나무 사이를 옮겨 다님) + 나무 상태
         List<long[]> list = new ArrayList<>();
         java.util.Set<Long> seen = new java.util.HashSet<>();
         for (java.util.Map.Entry<String, MobState> e : MINE_MOB_STATE.entrySet()) {
@@ -4481,7 +4481,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_AWK_BOSS_LV = 150;
     // [2026-12-06] "보스 레벨이 어둠 속성 보스는 150, 얼음은 155, 화산은 160, 그만큼 더 강해지고" -- Lv.150(6억 · 42만)에서 마계 규칙(10레벨 = 체력 x2.5 · 공격 x2):
     //  얼음 여왕 Lv.155 = 약 9.5억 · 59만, 용암 거신 Lv.160 = 15억 · 84만. 레벨 차이 받는 피해 감소도 이 레벨로(mineFoeLv).
-    static int mineAwkLv(S5MineMobs.Type t) { return t == S5MineMobs.TYPES.get(S5MineMobs.PHARAOH_BOSS_TYPE) ? 170 /* [2026-12-16] */ : t == S5MineMobs.TYPES.get(S5MineMobs.LAVA_BOSS_TYPE) ? 160 : t == S5MineMobs.TYPES.get(S5MineMobs.ICE_BOSS_TYPE) ? 155 : MINE_AWK_BOSS_LV; }
+    static int mineAwkLv(S5MineMobs.Type t) { return t == S5MineMobs.TYPES.get(S5MineMobs.PHARAOH_BOSS_TYPE) ? 170 /* [2026-12-16] */ : t == S5MineMobs.TYPES.get(S5MineMobs.HARPY_BOSS_TYPE) ? 160 /* [2026-12-16] "레벨은 160" */ : t == S5MineMobs.TYPES.get(S5MineMobs.LAVA_BOSS_TYPE) ? 160 : t == S5MineMobs.TYPES.get(S5MineMobs.ICE_BOSS_TYPE) ? 155 : MINE_AWK_BOSS_LV; }
     static int mineAwkLv(int type) { return mineAwkLv(S5MineMobs.TYPES.get(type)); }
     static double mineAwkHpOf(S5MineMobs.Type t) { return MINE_AWK_HP_FIX * Math.pow(2.5, (mineAwkLv(t) - MINE_AWK_BOSS_LV) / 10.0); }
     static double mineAwkAtkOf(S5MineMobs.Type t) { return MINE_AWK_ATK_FIX * Math.pow(2.0, (mineAwkLv(t) - MINE_AWK_BOSS_LV) / 10.0); }
@@ -4540,12 +4540,47 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         String linkA, linkB;
         final java.util.HashMap<String, Long> qsIn = new java.util.HashMap<>(), qsHit = new java.util.HashMap<>(), sunHit = new java.util.HashMap<>();
         final java.util.Set<String> linkHurt = new java.util.HashSet<>();
+        // [2026-12-16] 각성 하피 여왕 -- 깃털비(방향 0 가로줄/1 세로줄, 첫 줄 시작, 떨어지는 시각) · 회오리 둘 {x0, y, x1} x2 · 낚아채기(그림자 자리, 채는 시각) · 깃털 보호막(빛나는 나무 둘)
+        long fwAt, fwHit, twAt, twStart, snAt, snHit, shNext, shBreakAt; int fwDir, fwBase, snX = -1, snY, shT0 = -1, shT1 = -1; boolean snDone, shOn; String snWho;
+        int[] tw;
+        final java.util.Set<String> fwHitSet = new java.util.HashSet<>(), twHitSet = new java.util.HashSet<>();
+        final java.util.HashMap<String, long[]> twThrow = new java.util.HashMap<>();
+        final java.util.HashMap<String, Integer> snVict = new java.util.HashMap<>();
     }
     // [2026-12-16] "각성 파라오 미라(시안 승인)" -- 모래 폭풍(10초 시야 4칸 + 미라 병사 넷) / 유사(세 곳 12초, 3초 넘게 있으면 3초 묶임 + 최대 체력 15%) /
     //  붕대 사슬(둘 이상일 때 두 사람 8초, 5칸 넘게 떨어지면 둘 다 30% + 2초 기절) / 태양 원반(체력 30% 아래, 십자 광선 넷이 12초 한 바퀴 -- 닿으면 초당 10%, 돌기둥 뒤 그늘은 안전).
     static final long MINE_PH_SAND_MS = 10_000L, MINE_PH_QS_MS = 12_000L, MINE_PH_QS_HOLD = 3_000L, MINE_PH_LINK_MS = 8_000L, MINE_PH_SUN_WARN = 2_000L, MINE_PH_SUN_MS = 12_000L;
     static final int MINE_PH_LINK_R = 5, MINE_PH_QS_PCT = 150, MINE_PH_LINK_PCT = 300, MINE_PH_SUN_PCT = 100;
-    static final int MINE_ZK_PH_QS = 46, MINE_ZK_PH_LINK = 47, MINE_ZK_PH_SUN = 48;
+    static final int MINE_ZK_PH_QS = 53, MINE_ZK_PH_LINK = 54, MINE_ZK_PH_SUN = 55; // [2026-12-16] 46~48은 이무기와 겹쳐 글씨가 이무기 기술로 나왔다
+    static final int MINE_ZK_HP_FEATHER = 56, MINE_ZK_HP_TWISTER = 57, MINE_ZK_HP_SNATCH = 58; // [2026-12-16] 각성 하피 여왕
+    // [2026-12-16] "각성 하피 여왕(시안 승인)" -- 폭풍 깃털비(세 줄 · 예고 1.5초, 맞으면 25% + 2칸 밀림, 가로/세로 번갈아) / 회오리 둘(양쪽에서 지그재그 8초, 닿으면 3초 빙글 + 20% 뒤 4칸 날려감) /
+    //  하늘 낚아채기(가장 먼 사람 머리 위 그림자 2초, 그림자 안 사람이 30%를 나눠 받고 여왕 앞으로) / 깃털 보호막(체력 50% 아래, 받는 피해 x0.1 -- 빛나는 나무 둘을 쓰러뜨리면 깨지고 5초 기절).
+    static final long MINE_HP_FW_WARN = 1_500L, MINE_HP_FW_FALL = 1_000L, MINE_HP_TW_MS = 8_000L, MINE_HP_TW_HOLD = 3_000L, MINE_HP_SN_WARN = 2_000L, MINE_HP_SH_STUN = 5_000L, MINE_HP_SH_AGAIN = 40_000L;
+    static final int MINE_HP_FW_PCT = 250, MINE_HP_FW_PUSH = 2, MINE_HP_TW_PCT = 200, MINE_HP_TW_THROW = 4, MINE_HP_TW_AMP = 3, MINE_HP_SN_PCT = 300;
+    static final double MINE_HP_SH_TAKEN = 0.1;
+    /** 회오리 k(0, 1)의 시각 t 자리(칸 가운데 기준 실수). 화면도 같은 식(twAt). */
+    static double[] mineHpTwAt(AwkState a, int k, long t) {
+        double q = Math.max(0, Math.min(1, (t - a.twStart) / (double) MINE_HP_TW_MS));
+        int b = k * 3;
+        return new double[] { a.tw[b] + 0.5 + (a.tw[b + 2] - a.tw[b]) * q, a.tw[b + 1] + 0.5 + MINE_HP_TW_AMP * Math.sin(q * Math.PI * 4 + k * Math.PI) };
+    }
+    static int[] mineHpPush(S5MineMap map, int x, int y, int dx, int dy, int n) {
+        int kx = x, ky = y;
+        for (int st = 0; st < n; st++) { int qx = kx + dx, qy = ky + dy; if (!map.inside(qx, qy) || !mineAwkFree(map, qx, qy)) break; kx = qx; ky = qy; }
+        return new int[] { kx, ky };
+    }
+    /** 여왕 앞(둥지 가운데 아래) 가장 가까운 빈 칸. */
+    static int[] mineHpFront(S5MineMap map) {
+        int cx = map.bossX(), cy = map.bossY() + 3;
+        for (int r = 0; r <= 4; r++) for (int yy = cy - r; yy <= cy + r; yy++) for (int xx = cx - r; xx <= cx + r; xx++) if (Math.max(Math.abs(xx - cx), Math.abs(yy - cy)) == r && map.inside(xx, yy) && mineAwkFree(map, xx, yy)) return new int[] { xx, yy };
+        return null;
+    }
+    /** [2026-12-16] 보호막이 깨져 기절한 각성 하피 -- 둥지 가운데로 떨어져(숨지 못하고) 약해진다. */
+    static boolean mineHarpyStunned(S5MineMap map, long now) {
+        if (!map.isAwkCopy()) return false;
+        for (S5MineMap.Mob mb : map.mobs()) if (mb.type == S5MineMobs.HARPY_BOSS_TYPE) { MobState s = MINE_MOB_STATE.get(mineMobKey(map, mb.id)); return s != null && s.deadUntil <= now && s.stunUntil > now; }
+        return false;
+    }
     /** 태양 광선 -- 보스 가운데(cx, cy)에서 (x, y)가 광선 넷 중 하나 위인지(폭 0.75칸), 돌기둥(못 걷는 칸)이 가리면 그늘. */
     static boolean minePhSunHit(S5MineMap map, double cx, double cy, int x, int y, double ang) {
         double px = x + 0.5 - cx, py = y + 0.5 - cy, d = Math.hypot(px, py);
@@ -4560,16 +4595,16 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final java.util.Set<String> MINE_AWK = java.util.concurrent.ConcurrentHashMap.newKeySet(); // 각성 소환된 보스 맵
     static final java.util.concurrent.ConcurrentHashMap<String, AwkState> MINE_AWK_ST = new java.util.concurrent.ConcurrentHashMap<>();
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_AWK_CHAIN = new java.util.concurrent.ConcurrentHashMap<>();
-    static boolean mineAwkType(int t) { return t == S5MineMobs.RAID_BOSS_TYPE || t == S5MineMobs.ICE_BOSS_TYPE || t == S5MineMobs.LAVA_BOSS_TYPE || t == S5MineMobs.PHARAOH_BOSS_TYPE /* [2026-12-16] */; }
+    static boolean mineAwkType(int t) { return t == S5MineMobs.RAID_BOSS_TYPE || t == S5MineMobs.ICE_BOSS_TYPE || t == S5MineMobs.LAVA_BOSS_TYPE || t == S5MineMobs.PHARAOH_BOSS_TYPE || t == S5MineMobs.HARPY_BOSS_TYPE /* [2026-12-16] */; }
     /** [2026-12-16] 처음 연 진 보스 3종인지(새 진 보스는 MINE_AWK2_OPEN 전까지 관리자만). */
     static boolean mineAwkOld(int t) { return t == S5MineMobs.RAID_BOSS_TYPE || t == S5MineMobs.ICE_BOSS_TYPE || t == S5MineMobs.LAVA_BOSS_TYPE; }
-    static final boolean MINE_AWK2_OPEN = false; // [2026-12-16] 각성 파라오 미라 -- 이펙트 시안 확인 전까지 관리자만
+    static final boolean MINE_AWK2_OPEN = false; // [2026-12-16] 각성 파라오 미라 · 각성 하피 여왕 -- 관리자 시험이 끝날 때까지 관리자만
     /** [2026-12-16] 진 보스 순번(심장 · 진 장비 파편 · 속성): 0 대주교 1 얼음 여왕 2 용암 거신 3 파라오 미라. */
-    static int mineAwkIdx(int t) { return t == S5MineMobs.RAID_BOSS_TYPE ? 0 : t == S5MineMobs.ICE_BOSS_TYPE ? 1 : t == S5MineMobs.LAVA_BOSS_TYPE ? 2 : t == S5MineMobs.PHARAOH_BOSS_TYPE ? 3 : -1; }
-    static final String[] MINE_AWK_HEART_CODE = { S5MineMap.TRUE_DARK_HEART_CODE, S5MineMap.TRUE_ICE_HEART_CODE, S5MineMap.TRUE_VOLCANO_HEART_CODE, S5MineMap.TRUE_DESERT_HEART_CODE };
-    static final String[] MINE_AWK_HEART_NAME = { S5MineMap.TRUE_DARK_HEART_NAME, S5MineMap.TRUE_ICE_HEART_NAME, S5MineMap.TRUE_VOLCANO_HEART_NAME, S5MineMap.TRUE_DESERT_HEART_NAME };
-    static final int[] MINE_AWK_HEART_GRADE = { S5MineMap.TRUE_DARK_HEART_GRADE, S5MineMap.TRUE_ICE_HEART_GRADE, S5MineMap.TRUE_VOLCANO_HEART_GRADE, S5MineMap.TRUE_DESERT_HEART_GRADE };
-    static final int[] MINE_AWK_EL = { S5MineMobs.EL_DARK, S5MineMobs.EL_ICE, S5MineMobs.EL_FIRE, S5MineMobs.EL_EARTH };
+    static int mineAwkIdx(int t) { return t == S5MineMobs.RAID_BOSS_TYPE ? 0 : t == S5MineMobs.ICE_BOSS_TYPE ? 1 : t == S5MineMobs.LAVA_BOSS_TYPE ? 2 : t == S5MineMobs.PHARAOH_BOSS_TYPE ? 3 : t == S5MineMobs.HARPY_BOSS_TYPE ? 4 : -1; }
+    static final String[] MINE_AWK_HEART_CODE = { S5MineMap.TRUE_DARK_HEART_CODE, S5MineMap.TRUE_ICE_HEART_CODE, S5MineMap.TRUE_VOLCANO_HEART_CODE, S5MineMap.TRUE_DESERT_HEART_CODE, S5MineMap.TRUE_WIND_HEART_CODE };
+    static final String[] MINE_AWK_HEART_NAME = { S5MineMap.TRUE_DARK_HEART_NAME, S5MineMap.TRUE_ICE_HEART_NAME, S5MineMap.TRUE_VOLCANO_HEART_NAME, S5MineMap.TRUE_DESERT_HEART_NAME, S5MineMap.TRUE_WIND_HEART_NAME };
+    static final int[] MINE_AWK_HEART_GRADE = { S5MineMap.TRUE_DARK_HEART_GRADE, S5MineMap.TRUE_ICE_HEART_GRADE, S5MineMap.TRUE_VOLCANO_HEART_GRADE, S5MineMap.TRUE_DESERT_HEART_GRADE, S5MineMap.TRUE_WIND_HEART_GRADE };
+    static final int[] MINE_AWK_EL = { S5MineMobs.EL_DARK, S5MineMobs.EL_ICE, S5MineMobs.EL_FIRE, S5MineMobs.EL_EARTH, S5MineMobs.EL_WIND };
     static boolean mineAwkOn(int t) { return !MINE_AWK.isEmpty() && mineAwkType(t) && MINE_AWK.contains(mineCallMap(t)); } // [2026-12-07] mineCallMap = 복사본에 있으면 복사본 id
     /** 이 몬스터 종류가 지금 각성 중인 보스인지(종류 객체로) -- [2026-12-07] 각성 전투 장소(복사본)에 있는 사람에게만. */
     static boolean mineAwkT(S5MineMobs.Type t) {
@@ -4579,7 +4614,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         String b = rq.substring(0, rq.length() - S5MineMap.AWK_SUFFIX.length());
         return (t == S5MineMobs.TYPES.get(S5MineMobs.RAID_BOSS_TYPE) && S5MineMap.RUINS.equals(b)) || (t == S5MineMobs.TYPES.get(S5MineMobs.ICE_BOSS_TYPE) && S5MineMap.PEAK.equals(b))
                 || (t == S5MineMobs.TYPES.get(S5MineMobs.LAVA_BOSS_TYPE) && S5MineMap.ISLE7.equals(b))
-                || (t == S5MineMobs.TYPES.get(S5MineMobs.PHARAOH_BOSS_TYPE) && S5MineMap.PYRAMID_UNDER.equals(b)); // [2026-12-16]
+                || (t == S5MineMobs.TYPES.get(S5MineMobs.PHARAOH_BOSS_TYPE) && S5MineMap.PYRAMID_UNDER.equals(b)) // [2026-12-16]
+                || (t == S5MineMobs.TYPES.get(S5MineMobs.HARPY_BOSS_TYPE) && S5MineMap.HARPY_NEST.equals(b)); // [2026-12-16] 각성 하피 여왕
     }
     static final String MINE_AWK_RUINS = S5MineMap.awkId(S5MineMap.RUINS), MINE_AWK_PEAK = S5MineMap.awkId(S5MineMap.PEAK), MINE_AWK_ISLE7 = S5MineMap.awkId(S5MineMap.ISLE7);
     // [2026-12-07] "쫄 소환이 70레벨 몬스터가 나와" -- 각성 대주교의 수하(타락한 성기사)도 각성: Lv.140(대주교 -10) · 체력 6,000만(대주교 1/10) · 공격 21만(대주교 절반).
@@ -4602,6 +4638,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (mineAwkCloneT(t)) return Math.min(1, t.hp() / (mineAwkHpOf(S5MineMobs.TYPES.get(S5MineMobs.RAID_BOSS_TYPE)) * MINE_AWK_CLONE_HP)); // [2026-12-07] 대주교의 환영 -- 체력 50%
         if (!mineAwkT(t)) return 1;
         double m = Math.min(1, t.hp() / mineAwkHpOf(t)); // [2026-12-06] 보스마다 레벨(150/155/160)
+        if (t == S5MineMobs.TYPES.get(S5MineMobs.HARPY_BOSS_TYPE)) { String rq = MINE_REQ_MAP.get(); AwkState a = rq == null ? null : MINE_AWK_ST.get(rq); if (a != null) synchronized (a) { if (a.shOn) m *= MINE_HP_SH_TAKEN; } } // [2026-12-16] 깃털 보호막
         if (t == S5MineMobs.TYPES.get(S5MineMobs.RAID_BOSS_TYPE)) { AwkState a = MINE_AWK_ST.get(MINE_AWK_RUINS); if (a != null) synchronized (a) { if (!a.pillars.isEmpty()) m *= MINE_AWK_PIL_TAKEN; } }
         return m;
     }
@@ -4627,7 +4664,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int bx = s.fx, by = s.fy;
         synchronized (a) {
             if (rage && !a.rageSaid) { a.rageSaid = true; mineAwkSay(a, "🔥 각성한 " + type.name + "이(가) 광폭해졌어요! 공격이 훨씬 빨라져요!", now); }
-            if (a.wave == 0) { a.wave = now + 8_000L; a.pillarAt = now + 12_000L; a.mirrorAt = now + 14_000L; a.blizAt = now + 22_000L; a.meteorAt = now + 6_000L; a.surgeAt = now + 18_000L; a.armorAt = now + 26_000L; a.wallAt = now + Math.max(1L, MINE_AWK_WALL_FIRST); a.qsAt = now + 9_000L; a.sandAt = now + 16_000L; a.linkAt = now + 24_000L; }
+            if (a.wave == 0) { a.wave = now + 8_000L; a.pillarAt = now + 12_000L; a.mirrorAt = now + 14_000L; a.blizAt = now + 22_000L; a.meteorAt = now + 6_000L; a.surgeAt = now + 18_000L; a.armorAt = now + 26_000L; a.wallAt = now + Math.max(1L, MINE_AWK_WALL_FIRST); a.qsAt = now + 9_000L; a.sandAt = now + 16_000L; a.linkAt = now + 24_000L; a.fwAt = now + 7_000L; a.twAt = now + 14_000L; a.snAt = now + 22_000L; }
             if (now >= a.wave) { // 공통 -- 각성 파동
                 a.wave = now + (rage ? 14_000L : 20_000L);
                 mineZoneAdd(map, bx, by, now + 1_500L, 3, MINE_ZK_AWK_WAVE, 1_500L, 250, 0);
@@ -4731,6 +4768,50 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     s.stunUntil = Math.max(s.stunUntil, a.zeroAt); s.frozenUntil = Math.max(s.frozenUntil, a.zeroAt); // 주문을 모으는 동안 제자리
                     a.mirror = null;
                     mineAwkSay(a, "🧊 절대영도! " + MINE_AWK_ZERO_WARN / 1000 + "초 안에 여왕 곁(파란 테두리 안)으로 붙어요!", now);
+                }
+            }
+            if (mob.type == S5MineMobs.HARPY_BOSS_TYPE) { // [2026-12-16] 각성 하피 여왕
+                if (now >= a.fwAt && now >= a.fwHit + MINE_HP_FW_FALL) { // 폭풍 깃털비 -- 이번 사람 줄을 가운데 줄로
+                    a.fwAt = now + (rage ? 13_000L : 18_000L);
+                    a.fwDir = 1 - a.fwDir;
+                    a.fwBase = (a.fwDir == 0 ? y : x) - 5 - RND.nextInt(2);
+                    a.fwHit = now + MINE_HP_FW_WARN; a.fwHitSet.clear();
+                    mineAwkSay(a, "🪶 폭풍 깃털비! 깃털이 세 줄로 쏟아져요 -- 줄 사이 빈 칸으로!", now);
+                }
+                if (now >= a.twAt && (a.tw == null || now >= a.twStart + MINE_HP_TW_MS)) { // 회오리 둘 -- 양쪽 끝에서
+                    a.twAt = now + (rage ? 20_000L : 26_000L);
+                    int ya = Math.max(4, Math.min(map.h - 5, y - 3 + RND.nextInt(7))), yb = Math.max(4, Math.min(map.h - 5, y - 6 + RND.nextInt(13)));
+                    a.tw = new int[] { 2, ya, map.w - 3, map.w - 3, yb, 2 };
+                    a.twStart = now + 1_000L; a.twHitSet.clear();
+                    mineAwkSay(a, "🌪️ 회오리 둘! 양쪽에서 지그재그로 몰려와요 -- 닿으면 빨려 들어가요!", now);
+                }
+                if (now >= a.snAt && (a.snX < 0 || a.snDone)) { // 하늘 낚아채기 -- 가장 멀리 있는 사람
+                    a.snAt = now + (rage ? 22_000L : 30_000L);
+                    String far = null; int fx = -1, fy = -1, best = -1;
+                    for (java.util.Map.Entry<String, MinePresence> en : MINE_PRESENCE.entrySet()) {
+                        MinePresence p = en.getValue();
+                        if (p == null || !map.id.equals(p.mapId) || now - p.at > MINE_PRESENCE_TTL_MS) continue;
+                        int px = en.getKey().equals(userName) ? x : p.x, py = en.getKey().equals(userName) ? y : p.y, d = Math.abs(px - bx) + Math.abs(py - by);
+                        if (d > best) { best = d; far = en.getKey(); fx = px; fy = py; }
+                    }
+                    if (far == null) { far = userName; fx = x; fy = y; }
+                    a.snX = fx; a.snY = fy; a.snHit = now + MINE_HP_SN_WARN; a.snDone = false; a.snWho = far; a.snVict.clear();
+                    mineAwkSay(a, "🦅 하늘 낚아채기! " + mineNick(far) + " 머리 위에 큰 그림자 -- 피하거나, 같이 서서 나눠 받아요!", now);
+                }
+                if (a.shOn) { // 깃털 보호막 -- 빛나는 나무 둘이 모두 쓰러지면(타도) 깨진다
+                    if (mineTreeState(map, a.shT0, now) != 0 && mineTreeState(map, a.shT1, now) != 0) {
+                        a.shOn = false; a.shNext = now + MINE_HP_SH_AGAIN; a.shBreakAt = now;
+                        s.stunUntil = Math.max(s.stunUntil, now + MINE_HP_SH_STUN);
+                        mineAwkSay(a, "🪶 깃털 보호막이 깨졌어요! 하피 여왕이 " + MINE_HP_SH_STUN / 1000 + "초 동안 기절해 떨어졌어요 -- 지금!", now);
+                    }
+                } else if (rage && now >= a.shNext) {
+                    List<Integer> live = new ArrayList<>();
+                    for (int i = 0; i < map.trees().size(); i++) if (mineTreeState(map, i, now) == 0) live.add(i);
+                    if (live.size() >= 2) {
+                        java.util.Collections.shuffle(live, RND);
+                        a.shT0 = live.get(0); a.shT1 = live.get(1); a.shOn = true;
+                        mineAwkSay(a, "🪶 깃털 보호막! 받는 피해가 크게 줄어요 -- 초록으로 빛나는 나무 둘을 곡괭이로 쓰러뜨려요!", now);
+                    } else a.shNext = now + 30_000L;
                 }
             }
             if (mob.type == S5MineMobs.PHARAOH_BOSS_TYPE) { // [2026-12-16] 각성 파라오 미라
@@ -4910,6 +4991,59 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 }
             }
         }
+        if (bm.type == S5MineMobs.HARPY_BOSS_TYPE) { // [2026-12-16] 각성 하피 여왕 -- 깃털비 · 회오리 · 낚아채기
+            int[] pz = new int[3]; long[] pst = new long[1]; int[] mv = null; String mvMsg = null;
+            synchronized (a) {
+                if (a.fwHit > 0 && now >= a.fwHit && now < a.fwHit + MINE_HP_FW_FALL + 300L && !a.fwHitSet.contains(userName)) {
+                    int r = (a.fwDir == 0 ? y : x) - a.fwBase;
+                    if (r >= 0 && r < 15 && r % 5 < 2) {
+                        a.fwHitSet.add(userName); pz[0] = MINE_HP_FW_PCT;
+                        int sg = r % 5 == 0 ? -1 : 1; // 가까운 빈 줄 쪽으로
+                        mv = mineHpPush(map, x, y, a.fwDir == 1 ? sg : 0, a.fwDir == 0 ? sg : 0, MINE_HP_FW_PUSH); mvMsg = "🪶 깃털에 맞아 밀려났어요!";
+                    }
+                }
+                if (a.tw != null && now >= a.twStart && now <= a.twStart + MINE_HP_TW_MS + 1_100L && !a.twHitSet.contains(userName)) { // 지난 턴부터 지나간 길을 0.1초씩
+                    long t0 = Math.max(a.twStart, now - 1_100L), t1 = Math.min(now, a.twStart + MINE_HP_TW_MS);
+                    outer:
+                    for (long tt = t0; tt <= t1; tt += 100L) for (int k = 0; k < 2; k++) {
+                        double[] p = mineHpTwAt(a, k, tt);
+                        if (Math.abs(p[0] - (x + 0.5)) <= 1.2 && Math.abs(p[1] - (y + 0.5)) <= 1.2) {
+                            a.twHitSet.add(userName); pz[1] = MINE_HP_TW_PCT; pst[0] = MINE_HP_TW_HOLD;
+                            a.twThrow.put(userName, new long[] { now + MINE_HP_TW_HOLD, Integer.signum(a.tw[k * 3 + 2] - a.tw[k * 3]) });
+                            break outer;
+                        }
+                    }
+                }
+                long[] th = a.twThrow.get(userName);
+                if (th != null && now >= th[0]) { a.twThrow.remove(userName); if (mv == null) { mv = mineHpPush(map, x, y, (int) th[1], 0, MINE_HP_TW_THROW); mvMsg = "🌪️ 회오리에 날려 갔어요!"; } }
+                if (a.snX >= 0 && !a.snDone && now >= a.snHit) { // 채는 순간 -- 그림자 안 사람 모두(먼저 온 턴이 한 번에 정한다)
+                    a.snDone = true;
+                    List<String> vs = new ArrayList<>();
+                    for (java.util.Map.Entry<String, MinePresence> en : MINE_PRESENCE.entrySet()) {
+                        MinePresence p = en.getValue(); String u = en.getKey();
+                        if (p == null || !map.id.equals(p.mapId) || now - p.at > MINE_PRESENCE_TTL_MS) continue;
+                        int px = u.equals(userName) ? x : p.x, py = u.equals(userName) ? y : p.y;
+                        if (Math.max(Math.abs(px - a.snX), Math.abs(py - a.snY)) <= 1) vs.add(u);
+                    }
+                    if (!vs.contains(userName) && Math.max(Math.abs(x - a.snX), Math.abs(y - a.snY)) <= 1) vs.add(userName);
+                    for (String v : vs) a.snVict.put(v, MINE_HP_SN_PCT / vs.size());
+                    mineAwkSay(a, vs.isEmpty() ? "🦅 하피 여왕이 허공을 낚아챘어요!" : vs.size() >= 2 ? "🦅 " + vs.size() + "명이 함께 버텨 낚아채기 피해를 나눴어요!" : "🦅 " + mineNick(vs.get(0)) + " -- 하늘로 채여 여왕 앞에 떨어졌어요!", now);
+                }
+                Integer sh = a.snVict.remove(userName);
+                if (sh != null) { pz[2] = sh; int[] fr = mineHpFront(map); if (fr != null) { mv = fr; mvMsg = "🦅 하늘로 채여 여왕 앞에 떨어졌어요!"; } }
+            }
+            int[] zks = { MINE_ZK_HP_FEATHER, MINE_ZK_HP_TWISTER, MINE_ZK_HP_SNATCH };
+            for (int k = 0; k < 3; k++) {
+                if (pz[k] <= 0) continue;
+                int d = Math.max(1, (int) Math.round(mineHpMax(lv, rb) * pz[k] / 1000.0 / mineUnityHp(userName)));
+                sum += d;
+                HashMap<String, Object> h = new HashMap<>();
+                h.put("mobId", bm.id); h.put("dmg", d); h.put("zone", true); h.put("zk", zks[k]);
+                hits.add(h);
+            }
+            if (pst[0] > 0) { MINE_STUN.put(userName, Math.max(MINE_STUN.getOrDefault(userName, 0L), now + pst[0])); out.put("stunUntil", MINE_STUN.get(userName)); out.put("twSpin", now + pst[0]); }
+            if (mv != null && (mv[0] != x || mv[1] != y)) { try { dao.updateMinePos(userName, map.id, mv[0], mv[1], now); } catch (Exception ignore) { } out.put("awkPush", mv); out.put("awkPushMsg", mvMsg); }
+        }
         if (bm.type == S5MineMobs.PHARAOH_BOSS_TYPE) { // [2026-12-16] 각성 파라오 미라 -- 유사 · 붕대 사슬 · 태양 원반
             int[] pz = new int[3]; long[] pst = new long[1]; // 이번 턴 피해 천분율(유사 / 사슬 / 태양), 기절
             synchronized (a) {
@@ -5045,6 +5179,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (a.armorUntil > now) o.put("armor", a.armorUntil);
             if (a.wallR >= 0) o.put("wall", new long[] { a.wx0, a.wy0, a.wx1, a.wy1, a.wallR, a.wallNext, a.wallHits, MINE_AWK_WALL_HITS, a.gapX, a.gapY, MINE_AWK_WALL_GAP, a.wallAt }); // [2026-12-07] + 틈(x, y, 반폭), 새 감옥 시각 // [2026-12-07] 얼음 장막
             if (a.boomAt > 0 && now - a.boomAt < 2_000L) o.put("boom", a.boomAt);
+            if (bm.type == S5MineMobs.HARPY_BOSS_TYPE) { // [2026-12-16] 각성 하피 여왕
+                if (a.fwHit > 0 && now < a.fwHit + MINE_HP_FW_FALL) o.put("fw", new long[] { a.fwDir, a.fwBase, a.fwHit, MINE_HP_FW_WARN, MINE_HP_FW_FALL });
+                if (a.tw != null && now < a.twStart + MINE_HP_TW_MS) o.put("tw", new long[] { a.twStart, MINE_HP_TW_MS, MINE_HP_TW_AMP, a.tw[0], a.tw[1], a.tw[2], a.tw[3], a.tw[4], a.tw[5] });
+                if (a.snX >= 0 && now < a.snHit + 1_200L) { HashMap<String, Object> sn = new HashMap<>(); sn.put("x", a.snX); sn.put("y", a.snY); sn.put("at", a.snHit); sn.put("warn", MINE_HP_SN_WARN); sn.put("who", a.snWho); o.put("snatch", sn); }
+                if (a.shOn) o.put("hShield", new int[] { a.shT0, a.shT1 });
+                if (a.shBreakAt > 0 && now - a.shBreakAt < MINE_HP_SH_STUN) o.put("hStun", a.shBreakAt + MINE_HP_SH_STUN);
+            }
             if (bm.type == S5MineMobs.PHARAOH_BOSS_TYPE) { // [2026-12-16] 각성 파라오 미라
                 if (a.sandUntil > now) o.put("sand", a.sandUntil);
                 List<long[]> ql = new ArrayList<>(); for (long[] q : a.qs) if (q[2] > now) ql.add(q.clone()); if (!ql.isEmpty()) o.put("qs", ql);
@@ -5978,7 +6119,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (boss.type == S5MineMobs.ICE_BOSS_TYPE) { long[] be = mineBenv(map); be[2] = 0; be[3] = 0; mineIceThawAll(map); }
         if (boss.type == S5MineMobs.LAVA_BOSS_TYPE) mineLavaOf(map).clear();
         if (boss.type == S5MineMobs.PHARAOH_BOSS_TYPE) MINE_PHARAOH_STUN_AT.clear();
-        if (boss.type == S5MineMobs.HARPY_BOSS_TYPE) { MINE_TREES.clear(); mineHarpyReset(); } // 나무가 모두 다시 자란다
+        if (boss.type == S5MineMobs.HARPY_BOSS_TYPE) { mineTrees(map).clear(); mineHarpyReset(map); } // 나무가 모두 다시 자란다
         if (boss.type == S5MineMobs.BORO_BOSS_TYPE) { mineBoroLastSummon = 0; mineBoroLastSay = 0; } // [2026-11-25]
         if (boss.type == S5MineMobs.KRAKEN_TYPE) { // [2026-11-25] 숨은 채 나와, 곧 바다 위 배 둘레에서 솟아오른다(관리자 되살리기와 같게)
             bs.kraken = true;
@@ -8747,6 +8888,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return drops;
     }
     List<HashMap<String, Object>> mineHarpyDrops(String userName, StringBuilder msg) {
+        if (mineAwkOn(S5MineMobs.HARPY_BOSS_TYPE)) { List<HashMap<String, Object>> drops = new ArrayList<>(); mineAwkDrop(userName, S5MineMobs.HARPY_BOSS_TYPE, drops, msg); return drops; } // [2026-12-16] 각성 하피 여왕 -- 진 바람의 심장 · 진 바람 장비만
         try { dao.upsertMineItem(userName, MINE_ITEM_HARPY_CLEAR, 1); } catch (Exception ignore) { } // [2026-11-15] 나루터에서 강 건너 탑의 도시로
         List<HashMap<String, Object>> drops = mineBossDrops(userName, msg);
         dao.addUserOre(userName, S5MineMap.SEA_GEM_CODES[4], 1); // [2026-11-11] "하피 보상에 흑진주 100%"
@@ -9165,7 +9307,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             else if (!twNo && !sqNoRw) msg.append(mineBossRwNoMsg(type.name)); // [2026-11-20] // [2026-11-25] 최강다람쥐 안내는 mineSqReward
             if (mob.type == S5MineMobs.HARPY_BOSS_TYPE) { // [2026-11-08] 하피 처치 -- 2시간 뒤 다시
                 mineBossKilledNow(MINE_HARPY_KEY, userName, now);
-                mineHarpyReset();
+                mineHarpyReset(map);
                 msg.insert(0, "👑 하피 여왕을 쓰러뜨렸어요! ");
                 out.put("bossKilled", true);
             }
@@ -12246,8 +12388,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  진 어둠의 심장 = 어둠, 진 얼음의 심장 = 얼음, 진 화산의 심장 = 불. 단계마다 그 속성 피해 +MINE_ELUP_PCT%(최대 MINE_ELUP_MAX단계), 늘 성공.
     //  n단계 비용 = 진 심장 (n+1)/2개(1,1,2,2,3,3,4,4,5,5 -- 끝까지 30개). 진 장비 세트 속성 피해와 같은 자리(mineTsElPct)에 더한다 -- 기본 공격 · 검기 · 회오리 · 포격 모두.
     static final int MINE_ELUP_PCT = 5, MINE_ELUP_MAX = 10;
-    static final int[] MINE_ELUP_EL = { S5MineMobs.EL_DARK, S5MineMobs.EL_ICE, S5MineMobs.EL_FIRE, S5MineMobs.EL_EARTH /* [2026-12-16] */ };
-    static final String[] MINE_ELUP_HEART = { S5MineMap.TRUE_DARK_HEART_CODE, S5MineMap.TRUE_ICE_HEART_CODE, S5MineMap.TRUE_VOLCANO_HEART_CODE, S5MineMap.TRUE_DESERT_HEART_CODE };
+    static final int[] MINE_ELUP_EL = { S5MineMobs.EL_DARK, S5MineMobs.EL_ICE, S5MineMobs.EL_FIRE, S5MineMobs.EL_EARTH /* [2026-12-16] */, S5MineMobs.EL_WIND };
+    static final String[] MINE_ELUP_HEART = { S5MineMap.TRUE_DARK_HEART_CODE, S5MineMap.TRUE_ICE_HEART_CODE, S5MineMap.TRUE_VOLCANO_HEART_CODE, S5MineMap.TRUE_DESERT_HEART_CODE, S5MineMap.TRUE_WIND_HEART_CODE };
     static String mineElUpKey(int e) { return "ELUP_" + e; }
     static int mineElUpLv(Map<String, Integer> it, int e) { return it == null ? 0 : Math.max(0, Math.min(MINE_ELUP_MAX, it.getOrDefault(mineElUpKey(e), 0))); }
     static int mineElUpCost(int next) { return (next + 1) / 2; }
@@ -12924,7 +13066,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int[] dv = mineDirVec(dir);
         if (dv == null || range <= 0) return new long[] { 0, 0 };
         java.util.Map<Integer, Integer> line = mineAuraLine(userName, map, x, y, dv, range);
-        if (S5MineMap.HARPY_NEST.equals(map.id) && (aura[6] > 0 || aura[2] > 0)) mineTreeFire(map, line.keySet(), aura[6], aura[2], now, out); // [2026-11-08] 불 검기 -- 나무에 불, [2026-11-11] 번개도
+        if (S5MineMap.HARPY_NEST.equals(map.baseId()) && (aura[6] > 0 || aura[2] > 0)) mineTreeFire(map, line.keySet(), aura[6], aura[2], now, out); // [2026-11-08] 불 검기 -- 나무에 불, [2026-11-11] 번개도
         return mineSweepCells(userName, map, items, line, MINE_AURA_MAX_TARGETS, skipMob, now, msg, out, (ot, dist) -> mineAuraHits(aura, atkBase, ot, dist, mineTsElMul(items)), "auraMobs", "auraDrops", "🌀 검기로 ");
     }
 
@@ -13140,7 +13282,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     public static boolean mineBossItemGrade(int g) {
         return g == S5MineMap.SEAL_GRADE || g == S5MineMap.NINJA_BOOK_GRADE || g == S5MineMap.ICE_HEART_GRADE || g == S5MineMap.DESERT_HEART_GRADE
                 || g == S5MineMap.VOLCANO_HEART_GRADE || g == S5MineMap.THUNDER_HEART_GRADE || g == S5MineMap.WIND_HEART_GRADE || g == S5MineMap.LIGHT_HEART_GRADE || g == S5MineMap.DARK_HEART_GRADE || g == S5MineMap.JUDGE_TOKEN_GRADE || g == S5MineMap.WATER_HEART_GRADE
-                || g == S5MineMap.TRUE_DARK_HEART_GRADE || g == S5MineMap.TRUE_ICE_HEART_GRADE || g == S5MineMap.TRUE_VOLCANO_HEART_GRADE || g == S5MineMap.TRUE_DESERT_HEART_GRADE || g == S5MineMap.BH_SCALE_GRADE || g == S5MineMap.PEARL_SHARD_GRADE; // [2026-12-07] 여의주 조각 // [2026-12-06] 진 심장 // [2026-12-07] 비늘 조각 // [2026-11-18]
+                || g == S5MineMap.TRUE_DARK_HEART_GRADE || g == S5MineMap.TRUE_ICE_HEART_GRADE || g == S5MineMap.TRUE_VOLCANO_HEART_GRADE || g == S5MineMap.TRUE_DESERT_HEART_GRADE || g == S5MineMap.TRUE_WIND_HEART_GRADE || g == S5MineMap.BH_SCALE_GRADE || g == S5MineMap.PEARL_SHARD_GRADE; // [2026-12-07] 여의주 조각 // [2026-12-06] 진 심장 // [2026-12-07] 비늘 조각 // [2026-11-18]
     }
     static long mineExpReal(int lv0, long exp0, int lv1, long exp1, int rb) {
         long s = exp1 - exp0;
@@ -13163,25 +13305,26 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_PHARAOH_STUN_AT = new java.util.concurrent.ConcurrentHashMap<>();
     static final long MINE_HARPY_HIDE_SHOT_MS = 2_500L; // 체력 절반 전(둥지 가운데)에도 같은 간격 // [2026-11-11] "하피가 나무에 숨어서도 공격" -- 숨어 있는 동안(6초)에도 깃털 2.5초마다(예전엔 6~10초라 거의 못 쏨)
     static final int MINE_HARPY_SHOT_RANGE = 18; // 숨은 나무가 멀어도 닿게(다른 보스 12칸)
-    static final java.util.concurrent.ConcurrentHashMap<Integer, long[]> MINE_TREES = new java.util.concurrent.ConcurrentHashMap<>(); // 나무 번호 -> {불 쌓인 양, 불붙은 시각}
-    static final Object MINE_HARPY_LOCK = new Object();
-    static int mineHarpyTree = -1, mineHarpyFx, mineHarpyFy, mineHarpyTx, mineHarpyTy;
-    static long mineHarpyAt = 0;
-    static boolean mineHarpyMoving = false;
+    // [2026-12-16] 각성 하피 -- 나무 · 하피 자리를 맵마다 따로(둥지 복사본이 원래 둥지와 섞이지 않게)
+    static final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.ConcurrentHashMap<Integer, long[]>> MINE_TREES_M = new java.util.concurrent.ConcurrentHashMap<>(); // 맵 -> 나무 번호 -> {불 쌓인 양, 불붙은 시각, 마지막 불, 마지막 번개, 찍은 수, 쓰러진 시각}
+    static java.util.concurrent.ConcurrentHashMap<Integer, long[]> mineTrees(S5MineMap map) { return MINE_TREES_M.computeIfAbsent(map.id, k -> new java.util.concurrent.ConcurrentHashMap<>()); }
+    static final class HarpyPos { int tree = -1, fx, fy, tx, ty; long at; boolean moving; }
+    static final java.util.concurrent.ConcurrentHashMap<String, HarpyPos> MINE_HARPY_POS = new java.util.concurrent.ConcurrentHashMap<>();
     /** 0 살아 있음 / 1 불타는 중 / 2 다 탐 / 3 곡괭이에 쓰러져 밑동만(2, 3은 다시 자랄 때까지). */
-    static int mineTreeState(int i, long now) {
-        long[] t = MINE_TREES.get(i);
-        if (t != null && t.length > 5 && t[5] > 0) { if (now - t[5] < MINE_TREE_REGROW_MS) return 3; MINE_TREES.remove(i, t); return 0; } // [2026-11-11] 쓰러진 나무
+    static int mineTreeState(S5MineMap map, int i, long now) {
+        java.util.concurrent.ConcurrentHashMap<Integer, long[]> trees = mineTrees(map);
+        long[] t = trees.get(i);
+        if (t != null && t.length > 5 && t[5] > 0) { if (now - t[5] < MINE_TREE_REGROW_MS) return 3; trees.remove(i, t); return 0; } // [2026-11-11] 쓰러진 나무
         if (t == null || t[1] == 0) return 0;
         long e = now - t[1];
         if (e < MINE_TREE_BURN_MS) return 1;
         if (e < MINE_TREE_BURN_MS + MINE_TREE_REGROW_MS) return 2;
-        MINE_TREES.remove(i, t);
+        trees.remove(i, t);
         return 0;
     }
     static boolean mineForestBurnt(S5MineMap map, long now) {
         if (map.trees().isEmpty()) return false;
-        for (int i = 0; i < map.trees().size(); i++) if (mineTreeState(i, now) < 2) return false; // [2026-11-11] 다 탔거나 쓰러졌거나
+        for (int i = 0; i < map.trees().size(); i++) if (mineTreeState(map, i, now) < 2) return false; // [2026-11-11] 다 탔거나 쓰러졌거나
         return true;
     }
     // [2026-11-11] "나무는 불 속성에 타지만 번개 속성도 공격되고, 동시 공격 받으면 더 잘 부서진다" -- 불/번개 단계를 더해 쌓고, 한 번에 둘 다이거나
@@ -13196,8 +13339,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             int[] tp = tr.get(i);
             boolean hit = false;
             for (int y = tp[1] - 2; y < tp[1] + 2 && !hit; y++) for (int x = tp[0]; x < tp[0] + 3; x++) if (cells.contains(y * map.w + x)) { hit = true; break; } // [2026-11-17] "나무 잎 부분을 공격해도 나무가 공격받은 걸로" -- 밑동 + 수관(위 두 줄)
-            if (!hit || mineTreeState(i, now) != 0) continue;
-            long[] t = MINE_TREES.computeIfAbsent(i, k -> new long[6]);
+            if (!hit || mineTreeState(map, i, now) != 0) continue;
+            long[] t = mineTrees(map).computeIfAbsent(i, k -> new long[6]);
             synchronized (t) {
                 int add = lv;
                 if ((fire > 0 && thunder > 0) || (fire > 0 && now - t[3] < MINE_TREE_COMBO_MS) || (thunder > 0 && now - t[2] < MINE_TREE_COMBO_MS)) { add *= MINE_TREE_COMBO_MUL; out.put("treeCombo", true); }
@@ -13230,9 +13373,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int ti = -1;
         for (int i = 0; i < map.trees().size(); i++) { int[] tp = map.trees().get(i); if (tx >= tp[0] && tx < tp[0] + 3 && ty >= tp[1] - 2 && ty < tp[1] + 2) { ti = i; break; } } // [2026-11-17] 수관(위 두 줄)도 나무
         if (ti < 0) { out.put("message", "나무 바로 옆에서 나무 쪽을 바라보고 캐세요."); return out; }
-        int ts = mineTreeState(ti, now);
+        int ts = mineTreeState(map, ti, now);
         if (ts != 0) { out.put("message", ts == 3 ? "이미 쓰러진 나무예요." : "타 버린 나무예요."); return out; }
-        long[] t = MINE_TREES.computeIfAbsent(ti, k -> new long[6]);
+        long[] t = mineTrees(map).computeIfAbsent(ti, k -> new long[6]);
         int n;
         boolean felled = false;
         synchronized (t) {
@@ -13253,7 +13396,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return out;
     }
     static int[] mineHarpyPerch(S5MineMap map, int i) { int[] t = map.trees().get(i); return new int[] { t[0] + 1, t[1] - 2 }; } // 나무 위쪽(뒤) -- 화면은 수관에 가려 그린다
-    static void mineHarpyReset() { synchronized (MINE_HARPY_LOCK) { mineHarpyTree = -1; mineHarpyAt = 0; mineHarpyMoving = false; } }
+    static void mineHarpyReset(S5MineMap map) { MINE_HARPY_POS.remove(map.id); }
     /** 하피 지금 자리 {x, y, 숨음 1/0, 약해짐 1/0, 옮기는 중 1/0}. 부를 때마다 시간에 맞춰 다음 단계로 넘어간다. */
     // [2026-11-11] "체력이 절반이 되면 그때부터 나무에 숨어서 원거리 공격" -- 절반 전엔 둥지 가운데(bossX, bossY)에서 깃털 + 돌풍(mineHarpyGust)만.
     static boolean mineHarpyLow(S5MineMap map, long now) {
@@ -13264,29 +13407,31 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return false;
     }
     static int[] mineHarpyNow(S5MineMap map, long now) {
-        synchronized (MINE_HARPY_LOCK) {
-            if (!mineHarpyLow(map, now)) { mineHarpyTree = -1; mineHarpyAt = 0; mineHarpyMoving = false; return new int[] { map.bossX(), map.bossY(), 0, 0, 0 }; }
-            if (mineForestBurnt(map, now)) { mineHarpyTree = -1; mineHarpyMoving = false; return new int[] { map.bossX(), map.bossY(), 0, 1, 0 }; }
+        HarpyPos hp = MINE_HARPY_POS.computeIfAbsent(map.id, k -> new HarpyPos());
+        synchronized (hp) {
+            if (!mineHarpyLow(map, now)) { hp.tree = -1; hp.at = 0; hp.moving = false; return new int[] { map.bossX(), map.bossY(), 0, 0, 0 }; }
+            if (mineHarpyStunned(map, now)) { hp.tree = -1; hp.at = 0; hp.moving = false; return new int[] { map.bossX(), map.bossY(), 0, 1, 0 }; } // [2026-12-16] 보호막이 깨져 기절 -- 가운데로 떨어져 약해짐
+            if (mineForestBurnt(map, now)) { hp.tree = -1; hp.moving = false; return new int[] { map.bossX(), map.bossY(), 0, 1, 0 }; }
             List<int[]> tr = map.trees();
             List<Integer> live = new ArrayList<>();
-            for (int i = 0; i < tr.size(); i++) if (mineTreeState(i, now) == 0) live.add(i);
-            if (mineHarpyAt == 0) { // 처음 -- 살아 있는 나무 하나에 앉아 있다
-                mineHarpyTree = live.isEmpty() ? -1 : live.get(RND.nextInt(live.size()));
-                int[] p = mineHarpyTree < 0 ? new int[] { map.bossX(), map.bossY() } : mineHarpyPerch(map, mineHarpyTree);
-                mineHarpyFx = mineHarpyTx = p[0]; mineHarpyFy = mineHarpyTy = p[1];
-                mineHarpyAt = now; mineHarpyMoving = false;
+            for (int i = 0; i < tr.size(); i++) if (mineTreeState(map, i, now) == 0) live.add(i);
+            if (hp.at == 0) { // 처음 -- 살아 있는 나무 하나에 앉아 있다
+                hp.tree = live.isEmpty() ? -1 : live.get(RND.nextInt(live.size()));
+                int[] p = hp.tree < 0 ? new int[] { map.bossX(), map.bossY() } : mineHarpyPerch(map, hp.tree);
+                hp.fx = hp.tx = p[0]; hp.fy = hp.ty = p[1];
+                hp.at = now; hp.moving = false;
             }
-            if (!mineHarpyMoving && (now - mineHarpyAt >= MINE_HARPY_PERCH_MS || mineHarpyTree < 0 || mineTreeState(mineHarpyTree, now) != 0)) { // 떠난다
-                live.remove(Integer.valueOf(mineHarpyTree));
+            if (!hp.moving && (now - hp.at >= MINE_HARPY_PERCH_MS || hp.tree < 0 || mineTreeState(map, hp.tree, now) != 0)) { // 떠난다
+                live.remove(Integer.valueOf(hp.tree));
                 int nt = live.isEmpty() ? -1 : live.get(RND.nextInt(live.size()));
                 int[] p = nt < 0 ? new int[] { map.bossX(), map.bossY() } : mineHarpyPerch(map, nt);
-                mineHarpyFx = mineHarpyTx; mineHarpyFy = mineHarpyTy; mineHarpyTx = p[0]; mineHarpyTy = p[1];
-                mineHarpyTree = nt; mineHarpyAt = now; mineHarpyMoving = true;
-            } else if (mineHarpyMoving && now - mineHarpyAt >= MINE_HARPY_MOVE_MS) { mineHarpyMoving = false; mineHarpyAt = now; }
-            int x = mineHarpyTx, y = mineHarpyTy;
-            if (mineHarpyMoving) { double k = Math.min(1, (now - mineHarpyAt) / (double) MINE_HARPY_MOVE_MS); x = (int) Math.round(mineHarpyFx + (mineHarpyTx - mineHarpyFx) * k); y = (int) Math.round(mineHarpyFy + (mineHarpyTy - mineHarpyFy) * k); }
-            boolean hidden = !mineHarpyMoving && mineHarpyTree >= 0 && mineTreeState(mineHarpyTree, now) == 0;
-            return new int[] { x, y, hidden ? 1 : 0, 0, mineHarpyMoving ? 1 : 0 };
+                hp.fx = hp.tx; hp.fy = hp.ty; hp.tx = p[0]; hp.ty = p[1];
+                hp.tree = nt; hp.at = now; hp.moving = true;
+            } else if (hp.moving && now - hp.at >= MINE_HARPY_MOVE_MS) { hp.moving = false; hp.at = now; }
+            int x = hp.tx, y = hp.ty;
+            if (hp.moving) { double k = Math.min(1, (now - hp.at) / (double) MINE_HARPY_MOVE_MS); x = (int) Math.round(hp.fx + (hp.tx - hp.fx) * k); y = (int) Math.round(hp.fy + (hp.ty - hp.fy) * k); }
+            boolean hidden = !hp.moving && hp.tree >= 0 && mineTreeState(map, hp.tree, now) == 0;
+            return new int[] { x, y, hidden ? 1 : 0, 0, hp.moving ? 1 : 0 };
         }
     }
     // [2026-11-11] 하피 돌풍 -- "전체 유저를 날려 버리면서 피해": 싸움이 시작되면(하피가 누군가를 노리는 중) MINE_HARPY_GUST_MS마다 둥지 안 모두를
@@ -13335,7 +13480,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             out.put("harpy", hm);
         }
         List<long[]> ts = new ArrayList<>();
-        for (int i = 0; i < map.trees().size(); i++) { long[] t = MINE_TREES.get(i); ts.add(new long[] { i, mineTreeState(i, now), t == null ? 0 : Math.min(MINE_TREE_FIRE_NEED, t[0]) }); }
+        for (int i = 0; i < map.trees().size(); i++) { long[] t = mineTrees(map).get(i); ts.add(new long[] { i, mineTreeState(map, i, now), t == null ? 0 : Math.min(MINE_TREE_FIRE_NEED, t[0]) }); }
         out.put("trees", ts);
         out.put("treeNeed", MINE_TREE_FIRE_NEED);
     }
@@ -13416,7 +13561,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             int lx = x + ox, ly = y + oy;
             if ((ox != 0 || oy != 0) && lx >= 0 && ly >= 0 && lx < map.w && ly < map.h) cells.put(ly * map.w + lx, 1);
         }
-        if (S5MineMap.HARPY_NEST.equals(map.id) && (w[6] > 0 || w[2] > 0)) mineTreeFire(map, cells.keySet(), w[6], w[2], now, out); // [2026-11-08] 불 돌개베기 -- 나무에 불, [2026-11-11] 번개도
+        if (S5MineMap.HARPY_NEST.equals(map.baseId()) && (w[6] > 0 || w[2] > 0)) mineTreeFire(map, cells.keySet(), w[6], w[2], now, out); // [2026-11-08] 불 돌개베기 -- 나무에 불, [2026-11-11] 번개도
         final double gBase = atkBase * (MINE_ITEM_BH_PEARL.equals(mineWbBase(mineNeckCode(items))) ? mineWbU(items, MINE_ITEM_BH_PEARL) : 1); // [2026-12-06] 진주목걸이 재련(장비 회오리에만)
         final int[] wl = mineWhirlLearned(items), wg = mineWhirlGear(items); // [2026-12-07] 배운 돌개베기와 장비 회오리는 따로 -- 둘 다면 두 번
         final double[] eb = mineTsElMul(items);
@@ -15145,7 +15290,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             m.put("max", MINE_BOSS_RW_MAX);
             l.add(m);
         }
-        for (int t : new int[] { S5MineMobs.RAID_BOSS_TYPE, S5MineMobs.ICE_BOSS_TYPE, S5MineMobs.LAVA_BOSS_TYPE, S5MineMobs.PHARAOH_BOSS_TYPE }) { // [2026-12-12] "진 보스 횟수가 안 보인다" -- 각성(진) 보스는 따로 센다(BRWA<종류>), 목록에도 따로
+        for (int t : new int[] { S5MineMobs.RAID_BOSS_TYPE, S5MineMobs.ICE_BOSS_TYPE, S5MineMobs.LAVA_BOSS_TYPE, S5MineMobs.PHARAOH_BOSS_TYPE, S5MineMobs.HARPY_BOSS_TYPE }) { // [2026-12-12] "진 보스 횟수가 안 보인다" -- 각성(진) 보스는 따로 센다(BRWA<종류>), 목록에도 따로
             if (t < 0) continue;
             int v = it.getOrDefault("BRWA" + mineRwCanon(t), 0);
             HashMap<String, Object> m = new HashMap<>();
@@ -15221,7 +15366,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (t == S5MineMobs.RAID_BOSS_TYPE) { mineBenv(map)[0] = 0; mineBossKilledNow(MINE_RAID_KEY, userName, now); }
         if (t == S5MineMobs.ICE_BOSS_TYPE) { mineBenv(map)[2] = 0; mineBenv(map)[3] = 0; mineIceThawAll(map); mineBossKilledNow(MINE_ICE_KEY, userName, now); }
         if (t == S5MineMobs.PHARAOH_BOSS_TYPE) { mineBossKilledNow(MINE_PHARAOH_KEY, userName, now); MINE_RANGED_NEXT.clear(); }
-        if (t == S5MineMobs.HARPY_BOSS_TYPE) { mineBossKilledNow(MINE_HARPY_KEY, userName, now); mineHarpyReset(); } // [2026-11-08]
+        if (t == S5MineMobs.HARPY_BOSS_TYPE) { mineBossKilledNow(MINE_HARPY_KEY, userName, now); mineHarpyReset(map); } // [2026-11-08]
         if (t == S5MineMobs.LAVA_BOSS_TYPE) { mineBossKilledNow(MINE_LAVA_KEY, userName, now); MINE_RANGED_NEXT.clear(); mineLavaOf(map).clear(); mo.put("lava", Collections.emptyList()); }
         if (t == S5MineMobs.BOSS_TYPE) mineBossKilledNow(MINE_BOSS_KEY, userName, now);
         boolean sqNoRw = mineSqNoRw(map, t, userName); // [2026-11-25] 최강다람쥐는 부른 사람만
@@ -15937,7 +16082,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("safe", safe);
         boolean iceFrozen = S5MineMap.PEAK.equals(map.baseId()) /* [2026-12-07] 각성 전투 장소도(상태는 따로) */ && mineIceTick(userName, map, now, out); // [2026-10-28] 설산 봉우리 -- 얼음 여왕 빙결/얼음땡(언 동안 한기 없음)
         boolean thunderMap = S5MineMap.WESTROAD.equals(map.id); // [2026-11-05] 마물의 숲 입구 -- 천둥 황소 장판/전체 낙뢰
-        boolean harpyMap = S5MineMap.HARPY_NEST.equals(map.id); // [2026-11-11] 하피 돌풍
+        boolean harpyMap = S5MineMap.HARPY_NEST.equals(map.baseId()); // [2026-11-11] 하피 돌풍
         boolean undead = mineDkUndeadAt(map, x, y, now); // [2026-12-01] 언데드 땅 -- 초당 최대 체력 2%
         if (undead) out.put("undead", true);
         int landDmg = mineDkLandDmg(userName, now); // [2026-12-02] 할버드 후려치기 -- 날아가 떨어진 뒤의 피해
@@ -16823,6 +16968,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (S5MineMap.TRUE_ICE_HEART_CODE.equals(code)) return S5MineMap.TRUE_ICE_HEART_GRADE;
         if (S5MineMap.TRUE_VOLCANO_HEART_CODE.equals(code)) return S5MineMap.TRUE_VOLCANO_HEART_GRADE;
         if (S5MineMap.TRUE_DESERT_HEART_CODE.equals(code)) return S5MineMap.TRUE_DESERT_HEART_GRADE; // [2026-12-16]
+        if (S5MineMap.TRUE_WIND_HEART_CODE.equals(code)) return S5MineMap.TRUE_WIND_HEART_GRADE; // [2026-12-16]
         for (int i = 0; i < S5MineMap.BAR_CODES.length; i++) if (S5MineMap.BAR_CODES[i].equals(code)) return S5MineMap.BAR_GRADE_BASE + i; // [2026-10-28] 괴
         for (int i = 0; i < S5MineMap.GEM_CODES.length; i++) if (S5MineMap.cutCode(i).equals(code)) return S5MineMap.CUT_GRADE_BASE + i; // [2026-10-28] 세공된 보석
         if (S5MineMap.CUT_ICE_CODE.equals(code)) return S5MineMap.CUT_ICE_GRADE; // [2026-10-28] 세공된 빙석
@@ -16877,6 +17023,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (g == S5MineMap.TRUE_ICE_HEART_GRADE) return S5MineMap.TRUE_ICE_HEART_NAME;
         if (g == S5MineMap.TRUE_VOLCANO_HEART_GRADE) return S5MineMap.TRUE_VOLCANO_HEART_NAME;
         if (g == S5MineMap.TRUE_DESERT_HEART_GRADE) return S5MineMap.TRUE_DESERT_HEART_NAME; // [2026-12-16]
+        if (g == S5MineMap.TRUE_WIND_HEART_GRADE) return S5MineMap.TRUE_WIND_HEART_NAME; // [2026-12-16]
         if (g >= S5MineMap.BAR_GRADE_BASE && g < S5MineMap.BAR_GRADE_BASE + S5MineMap.BAR_CODES.length) return S5MineMap.BAR_NAMES[g - S5MineMap.BAR_GRADE_BASE]; // [2026-10-28] 괴(보석 줄보다 먼저)
         if (g >= S5MineMap.CUT_GRADE_BASE && g < S5MineMap.CUT_GRADE_BASE + S5MineMap.GEM_CODES.length) return S5MineMap.cutName(g - S5MineMap.CUT_GRADE_BASE); // 세공된 보석
         if (g == S5MineMap.CUT_ICE_GRADE) return S5MineMap.CUT_ICE_NAME;
