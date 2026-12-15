@@ -453,6 +453,7 @@ public final class S5MineMobs {
     public static final int IMUGI_TYPE = indexOf("이무기"); // [2026-12-07] 이무기의 굴
     public static final int PIRATE_TYPE = indexOf("해적왕"); // [2026-12-08] 윤슬항 북쪽 바다
     public static final int PIRATE_SKIFF = indexOf("해적 쾌속선"), PIRATE_GUNBOAT = indexOf("해적 포격선");
+    public static final int MUMMY_SOLDIER_TYPE = indexOf("미라 병사"), MUMMY_SOLDIER_SLOTS = 4; // [2026-12-16] 각성 파라오 미라 졸개
     public static final int FIREBIRD_TYPE = indexOf("불새"), FIREBIRD_SLOTS = 3; // [2026-12-10] 각성 거룡이 부르는 불새(동쪽 성곽, 보스 바로 앞 자리)
     public static final int GULL_TYPE = indexOf("갈매기"), GULL_SLOTS = 2; // [2026-12-09] 해적왕이 부르는 갈매기 // [2026-12-08] 해적왕 둘레 해적(화포로만)
     public static final int AWK_CLONE_SLOTS = 4;
@@ -577,6 +578,8 @@ public final class S5MineMobs {
         l.add(new Type("갈매기", 26, "flyer", "#f4f4f0").fix(3_000_000, 38_000).expx(5).showLv(112).el(3).asMinion().asFirstStrike());
         // [2026-12-10] "각성 거룡 -- 불새 소환(시안 승인, 64x64)" -- 각성 거룡이 부르는 졸개(평소엔 없음), 불바다 위를 날아 배를 쫓는다. 화포로만 잡힌다(mineCannonOnly).
         l.add(new Type("불새", 26, "flyer", "#ff7a1a").fix(4_000_000, 40_000).expx(5).showLv(120).el(6).asMinion().asFirstStrike());
+        // [2026-12-16] "각성 파라오 미라 -- 모래 폭풍 때 미라 병사 넷" -- 평소엔 없고 각성 미라가 부른다(때릴 수 있음, 처치 보상 없음 -- minion)
+        l.add(new Type("미라 병사", 26, "human", "#d8c8a0").fix(30_000_000, 150_000).expx(5).showLv(165).el(7).asMinion().asFirstStrike());
         return l;
     }
     private static List<Type> withTowerFloors(List<Type> base) {
@@ -946,6 +949,14 @@ public final class S5MineMobs {
                 int x = m.bossX() + (int) Math.round(Math.cos(a) * 6), y = m.bossY() + 2 + (int) Math.round(Math.sin(a) * 4);
                 if (x < 1 || y < 1 || x >= m.w - 1 || y >= m.h - 1 || !mobCell(t[y][x])) { x = m.bossX(); y = m.bossY() + 3; }
                 out.add(new S5MineMap.Mob(out.size(), MINION_TYPE, x, y, new int[] { y * m.w + x }));
+            }
+        }
+        if (S5MineMap.PYRAMID_UNDER.equals(m.id) && m.bossX() >= 0 && MUMMY_SOLDIER_TYPE >= 0) { // [2026-12-16] 미라 병사 자리(평소엔 없음 -- 각성 미라가 부르면 그 자리에서)
+            for (int i = 0; i < MUMMY_SOLDIER_SLOTS; i++) {
+                double a = Math.PI * 2 * (i + 0.5) / MUMMY_SOLDIER_SLOTS;
+                int x = m.bossX() + (int) Math.round(Math.cos(a) * 5), y = m.bossY() + 3 + (int) Math.round(Math.sin(a) * 3);
+                if (x < 1 || y < 1 || x >= m.w - 1 || y >= m.h - 1 || !mobCell(t[y][x])) { x = m.bossX(); y = m.bossY() + 4; }
+                out.add(new S5MineMap.Mob(out.size(), MUMMY_SOLDIER_TYPE, x, y, new int[] { y * m.w + x }));
             }
         }
         if (S5MineMap.SHRINE_BOSS.equals(m.id) && m.bossX() >= 0) { // [2026-10-28] 닌자 두목 분신 자리(평소엔 없음, 분신술 때 서버가 자리를 정해 세운다)
