@@ -4475,7 +4475,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  얼음 여왕: 눈보라 돌풍(10초 이동 느려짐, 잠깐 피어난 모닥불 곁 1칸이면 괜찮다), 얼음 거울(여왕이 세 자리 중 하나로, 나머지 둘에 환영 -- 진짜를 때릴 때까지 환영이 서리 폭발),
     //   절대영도(체력 20% 아래 한 번 -- 5초 뒤 여왕 곁 2칸 밖이면 최대 체력 40% + 3초 얼어붙음).
     //  용암 거신: 화산 분출(불덩이 8개), 용암 해일(한쪽에서 밀려오는 용암 벽 -- 벽이 오는 쪽 바로 앞 칸이 막혀 있으면(바위 뒤) 안 맞는다, 최대 체력 35%), 분노의 갑주(5초 동안 때리면 최대 체력 6%씩 반사).
-    static final int MINE_AWK_LV = 135 /* [2026-12-07] "진 보스 3종 오픈, 레벨 제한 135" */, MINE_AWK_PIL_HITS = 4, MINE_AWK_PIL_N = 4;
+    static final int MINE_AWK_LV = 135 /* [2026-12-07] "진 보스 3종 오픈, 레벨 제한 135" */, MINE_AWK_PIL_HITS = 4, MINE_AWK_PIL_N = 3 /* [2026-12-16] "대주교 비석 소환 하나 줄여" 4 -> 3 */;
     static final double MINE_AWK_HP_FIX = 600_000_000d, MINE_AWK_ATK_FIX = 420_000d, MINE_AWK_PIL_TAKEN = 0.1;
     static final int MINE_AWK_BOSS_LV = 150;
     // [2026-12-06] "보스 레벨이 어둠 속성 보스는 150, 얼음은 155, 화산은 160, 그만큼 더 강해지고" -- Lv.150(6억 · 42만)에서 마계 규칙(10레벨 = 체력 x2.5 · 공격 x2):
