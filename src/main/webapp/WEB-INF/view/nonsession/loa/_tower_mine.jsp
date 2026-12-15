@@ -11624,7 +11624,7 @@ var TowerMine = (function () {
       var vh2 = viewHalf(); // [2026-11-07] "선공 -- 플레이어 기준 맵에 보이면"
       return ty && !ty.boss && !ty.minion && !ty.dummy && mb._p && Math.abs(mb._p.cx - P.x) <= vh2[0] && Math.abs(mb._p.cy - P.y) <= vh2[1] && !(mobSt[mb.id] && mobSt[mb.id].du > nowSrv());
     });
-    if (!fight && !nearBoss && !nearStrong && !mercPre && !frozenMe() && !(healUntil > nowSrv()) && !lakeFight() && !(awkOn() && mapBase() === 'westroad')) return; // [2026-12-16] 각성 천둥 지역은 가는 길부터(낙뢰 · 울타리) // [2026-12-01] 호수 대왕 메기가 나와 있으면 호수 안 모두 // [2026-10-28] 재생의 장갑 회복 중에도 // [2026-10-28] 얼어 있으면 얼음 여왕이 쫓아오는 것도 받는다
+    if (!fight && !nearBoss && !nearStrong && !mercPre && !frozenMe() && !(healUntil > nowSrv()) && !lakeFight()) return; // [2026-12-01] 호수 대왕 메기가 나와 있으면 호수 안 모두 // [2026-10-28] 재생의 장갑 회복 중에도 // [2026-10-28] 얼어 있으면 얼음 여왕이 쫓아오는 것도 받는다
     lastBossT = now; bossBusy = true;
     tickC = function (d) { // [2026-11-03] 1초 턴(presTick)에 함께 -- 응답의 c
       bossBusy = false;
@@ -11775,6 +11775,11 @@ var TowerMine = (function () {
       if (d.gustNext) harpyGustAt = d.gustNext; // [2026-11-11] 하피 돌풍(다음 시각 -- 2초 전부터 화면 위에 경고)
       if (d.gust) { flashT0 = performance.now(); if (d.knockX != null) setPos(d.knockX, d.knockY); floats.push({ x: P.x, y: P.y - 0.7, text: '🌪️ 돌풍!' + (d.gustDmg ? ' -' + d.gustDmg : ''), color: '#bfeee0', big: true, t0: t }); msg('🌪️ 하피 여왕의 돌풍에 날려 갔어요!', 2400); }
       if (d.lavaDmg) floats.push({ x: P.x - 0.3, y: P.y - 0.2, text: '-' + d.lavaDmg + '🌋', color: '#ff5a1a', t0: t });
+      if (d.thDrain) floats.push({ x: P.x - 0.3, y: P.y - 0.2, text: '-' + d.thDrain + '⚡', color: '#ffe94a', t0: t }); // [2026-12-16] 각성 천둥 지역 -- 초당 3% + 1만
+      if (d.thHits) d.thHits.forEach(function (q, k) { flashT0 = t; floats.push({ x: P.x, y: P.y - 0.5 - 0.35 * k, text: (NB_ZN_PH[q[0]] || '⚡') + ' -' + q[1], color: '#fff08a', big: true, t0: t + k * 120 }); });
+      if (d.thStun) { stunUntil = d.thStun; zapStunUntil = d.thStun; }
+      if (d.awkPush) { setPos(d.awkPush[0], d.awkPush[1]); try { savePos(); } catch (e) { } msg(d.awkPushMsg || '밀려났어요!', 1600); }
+      if (d.thHealed) { floats.push({ x: P.x, y: P.y - 1.1, text: '💚 기믹 성공! 체력 가득', color: '#8affb0', big: true, t0: t + 200 }); }
       if (d.undeadDmg) floats.push({ x: P.x + 0.3, y: P.y - 0.2, text: '-' + d.undeadDmg + '💀', color: '#b8ffe8', t0: t }); // [2026-12-01] 언데드 땅
       if (d.combat) setCombat(d.combat);
       renderCold();
