@@ -44,6 +44,7 @@ var TowerMine = (function () {
   ORE_NAME[109] = '진 베히모스의 진주 파편'; ORE_COL[109] = ['#e0a070', '#ffffff']; ORE_NAME[110] = '진 베히모스의 수정 파편'; ORE_COL[110] = ['#e86a2a', '#e8fbff']; ORE_NAME[111] = '진 베히모스의 비늘 갑옷 파편'; ORE_COL[111] = ['#a8320e', '#ffc08a'];
   ORE_NAME[116] = '진 땅의 장비 파편'; ORE_COL[116] = ['#8a5a2a', '#ffd88a']; ORE_NAME[118] = '진 사막의 심장'; ORE_COL[118] = ['#a8642a', '#ffe08a']; RARE_GEM[118] = 1; // [2026-12-16] 각성 파라오 미라
   ORE_NAME[117] = '진 바람의 장비 파편'; ORE_COL[117] = ['#2a7a62', '#b8ffe4']; ORE_NAME[119] = '진 바람의 심장'; ORE_COL[119] = ['#2a8a6a', '#c8fff0']; RARE_GEM[119] = 1; // [2026-12-16] 각성 하피 여왕
+  ORE_NAME[120] = '진 천둥의 장비 파편'; ORE_COL[120] = ['#3a4a8a', '#fff08a']; ORE_NAME[121] = '진 천둥의 심장'; ORE_COL[121] = ['#2a3a8a', '#fff4a0']; RARE_GEM[121] = 1; // [2026-12-16] 각성 천둥 황소
   ORE_NAME[113] = '진 어둠의 장비 파편'; ORE_COL[113] = ['#3a1a5a', '#e0b0ff']; ORE_NAME[114] = '진 얼음의 장비 파편'; ORE_COL[114] = ['#2a8ad8', '#f0fcff']; ORE_NAME[115] = '진 불의 장비 파편'; ORE_COL[115] = ['#b8200a', '#ffe08a']; // [2026-12-11] 진 속성 장비 파편
   ORE_NAME[89] = '진 어둠의 심장'; ORE_COL[89] = ['#2a0a3a', '#e0b0ff']; RARE_GEM[89] = 1; ORE_NAME[90] = '진 얼음의 심장'; ORE_COL[90] = ['#2a8ad8', '#f0fcff']; RARE_GEM[90] = 1; ORE_NAME[91] = '진 화산의 심장'; ORE_COL[91] = ['#b8200a', '#ffe08a']; RARE_GEM[91] = 1; ORE_NAME[92] = '하늘고래의 비늘 조각'; ORE_COL[92] = ['#3a7ac8', '#d8f4ff']; RARE_GEM[92] = 1; /* [2026-12-07] */ ORE_NAME[93] = '여의주 조각'; ORE_COL[93] = ['#e8d8a0', '#fffbe8']; RARE_GEM[93] = 1; /* [2026-12-07] 이무기 */ ORE_NAME[94] = '고대 유물'; ORE_COL[94] = ['#c8a070', '#8ae8e0']; RARE_GEM[94] = 1; /* [2026-12-07] 사막 유적 */ // [2026-12-06] 각성 보스(쓰임새는 아직)
   ORE_NAME[88] = '초신성 조각'; ORE_COL[88] = ['#8a5aff', '#fff0ff']; RARE_GEM[88] = 1; // [2026-12-01] 신규 보스(몰락한 용병왕 · 호수 대왕 메기) 보상 -- 용병 장비 칸 +강화
@@ -2420,8 +2421,8 @@ var TowerMine = (function () {
   function oreIcon(grade) {
     if (oreIcons[grade]) return oreIcons[grade];
     var c = mk(T, T), g = c.getContext('2d'), col = ORE_COL[grade] || ORE_COL[1];
-    if ((grade >= 89 && grade <= 91) || grade === 118 || grade === 119) { // [2026-12-06] 진 어둠/얼음/화산의 심장 -- 심장 둘레 금빛 테 + 작은 왕관 + 반짝임 // [2026-12-16] + 진 사막의 심장
-      var TC = grade === 119 ? ['#12503e', '#3ab88e', '#e0fff4'] : grade === 118 ? ['#6a3a12', '#c8843a', '#ffe8a8'] : grade === 89 ? ['#2a0a3a', '#7a2aa8', '#e0b0ff'] : grade === 90 ? ['#1a5a98', '#4fc8f0', '#f0fcff'] : ['#8a1a0a', '#e8461a', '#ffe08a'];
+    if ((grade >= 89 && grade <= 91) || grade === 118 || grade === 119 || grade === 121) { // [2026-12-06] 진 어둠/얼음/화산의 심장 -- 심장 둘레 금빛 테 + 작은 왕관 + 반짝임 // [2026-12-16] + 진 사막의 심장
+      var TC = grade === 121 ? ['#1a2a6a', '#5a7ae8', '#fff6b0'] : grade === 119 ? ['#12503e', '#3ab88e', '#e0fff4'] : grade === 118 ? ['#6a3a12', '#c8843a', '#ffe8a8'] : grade === 89 ? ['#2a0a3a', '#7a2aa8', '#e0b0ff'] : grade === 90 ? ['#1a5a98', '#4fc8f0', '#f0fcff'] : ['#8a1a0a', '#e8461a', '#ffe08a'];
       [[4, 5, 3, 2], [9, 5, 3, 2], [3, 6, 10, 4], [4, 10, 8, 2], [5, 12, 6, 1], [6, 13, 4, 1], [7, 14, 2, 1]].forEach(function (r) { px(g, '#ffd24a', r[0] - 1, r[1] - 1, r[2] + 2, r[3] + 2); });
       [[4, 5, 3, 2], [9, 5, 3, 2], [3, 6, 10, 4], [4, 10, 8, 2], [5, 12, 6, 1], [6, 13, 4, 1], [7, 14, 2, 1]].forEach(function (r) { px(g, TC[0], r[0], r[1], r[2], r[3]); });
       px(g, TC[1], 4, 6, 3, 3); px(g, TC[1], 9, 6, 3, 3); px(g, TC[1], 5, 9, 6, 2); px(g, TC[2], 5, 6, 1, 1); px(g, TC[2], 10, 6, 1, 1);
@@ -3958,10 +3959,10 @@ var TowerMine = (function () {
   /** [2026-12-01] 줄다리기 빨간 줄 -- 지금 당기기(yk) 또는 서버가 미리 알려 준 다음 당기기(yn) 안이면. */
   function lakeYank(L, t) { return !!((L.yk && t >= L.yk[0] && t < L.yk[1]) || (L.yn && t >= L.yn[0] && t < L.yn[1])); }
   var NB_ZC = { 28: [255, 120, 40], 29: [255, 120, 40], 30: [255, 120, 40], 31: [255, 120, 40], /* [2026-12-02] 어두운 불꽃 */ 32: [200, 140, 80], 33: [70, 160, 255], 34: [120, 200, 255], 35: [255, 230, 90], 36: [255, 120, 150], 37: [170, 220, 90], 38: [255, 120, 40], /* [2026-12-06] 각성 보스 */ 39: [200, 120, 255], 40: [255, 110, 30], 41: [170, 230, 255], 45: [190, 235, 255], /* [2026-12-07] 이무기 */ 46: [255, 230, 140], 47: [90, 210, 150], 48: [80, 170, 255], 49: [40, 110, 230], 50: [255, 140, 60], 51: [255, 70, 50], 52: [190, 190, 200] };
-  var NB_ZN_PH = { 53: '⏳ 유사에 묶임 💫', 54: '🩹 붕대 조임 💫', 55: '☀️ 태양 광선', 56: '🪶 폭풍 깃털비', 57: '🌪️ 회오리 💫', 58: '🦅 하늘 낚아채기' }; // [2026-12-16] 각성 파라오 미라 · 각성 하피 여왕(46~48은 이무기와 겹쳐 53~)
+  var NB_ZN_PH = { 53: '⏳ 유사에 묶임 💫', 54: '🩹 붕대 조임 💫', 55: '☀️ 태양 광선', 56: '🪶 폭풍 깃털비', 57: '🌪️ 회오리 💫', 58: '🦅 하늘 낚아채기', 59: '⚡ 추적 낙뢰 💫', 60: '⚡ 전류 울타리 💫', 61: '🌩️ 대방전 💫', 62: '⛓️ 번개 사슬', 63: '🐂 천둥 질주' }; // [2026-12-16] 각성 파라오 미라 · 각성 하피 여왕(46~48은 이무기와 겹쳐 53~)
   var NB_ZN = { 28: '🔱 할버드 내려찍기', 29: '🌙 반달 베기', 30: '🐎 돌진 찌르기', 31: '💀 죽음의 휩쓸기', 32: '🌋 지진 💫', 33: '💦 물대포', 34: '🌊 꼬리 물벼락', 35: '〰️ 수염 휘두르기', 36: '👄 통째로 삼키기', 37: '🫧 소화액', 38: '🔱 할버드 후려치기', /* [2026-12-06] 각성 보스 */ 39: '⚡ 각성 파동', 40: '☄️ 화산탄', 41: '🪞 거울 서리 💫', 42: '🧊 절대영도 💫', 43: '🌋 용암 해일', 44: '🛡️ 반사', 45: '💥 얼음 장막 대폭발', /* [2026-12-07] 이무기 */ 46: '🔮 여의주 광선', 47: '🐍 똬리 조이기 💫', 48: '💧 물기둥', 49: '🌊 이무기의 대해일', /* [2026-12-08] 해적왕 */ 50: '💣 해적선 포격', 51: '🏴‍☠️ 일제 사격', 52: '⛓️ 갈고리 사슬 💫' };
   // ---- [2026-12-06] 각성 보스 -- 위치 알림 awk(서버 mineAwkState): 광폭화(rage), 어둠의 기둥(pil), 얼음 거울(mir), 눈보라(bliz/fires), 절대영도(zero), 용암 해일(surge), 분노의 갑주(armor), 소식(msg)
-  var awkSt = null, awkMsgSeen = 0, awkPilFx = [], awkZeroFlash = 0, AWK_MAPS = { ruins: 1, snowpeak: 1, isle7: 1, pyramidb: 1 /* [2026-12-16] 각성 파라오 미라 */, harpynest: 1 /* [2026-12-16] 각성 하피 여왕 */ };
+  var awkSt = null, awkMsgSeen = 0, awkPilFx = [], awkZeroFlash = 0, AWK_MAPS = { ruins: 1, snowpeak: 1, isle7: 1, pyramidb: 1 /* [2026-12-16] 각성 파라오 미라 */, harpynest: 1 /* [2026-12-16] 각성 하피 여왕 */, westroad: 1 /* [2026-12-16] 각성 천둥 황소 */ };
   function awkOn() { return !!(awkSt && map && AWK_MAPS[mapBase()]); }
   /** [2026-12-07] 각성 전투 장소(맵 복사본)는 원래 맵 id(서버 base)로 -- 기둥 · 장막 · 용암 같은 규칙과 그림. */
   function mapBase() { return map ? (map.base || map.id) : ''; }
@@ -4051,6 +4052,7 @@ var TowerMine = (function () {
     (A.pil || []).forEach(function (p) { awkPillarDraw(p, TS, camX, camY, now); });
     try { phFloorDraw(A, tn, now, TS, camX, camY); } catch (e) { } // [2026-12-16] 각성 파라오 미라
     try { hpFloorDraw(A, tn, now, TS, camX, camY); } catch (e) { } // [2026-12-16] 각성 하피 여왕
+    try { thFloorDraw(A, tn, now, TS, camX, camY); } catch (e) { } // [2026-12-16] 각성 천둥 황소
     awkPilFx = awkPilFx.filter(function (f) { return performance.now() - f.t0 < 900; });
     awkPilFx.forEach(function (f) { // 친 자리 -- 보랏빛 조각이 튄다(무너지면 크게)
       var q = (performance.now() - f.t0) / 900, cx = (f.x + 0.5) * TS - camX, cy = (f.y + 0.2) * TS - camY, n = f.broke ? 14 : 6;
@@ -4345,6 +4347,60 @@ var TowerMine = (function () {
     }
     var lab = A.hStun > tn ? '💫 하피 여왕 기절 ' + Math.ceil((A.hStun - tn) / 1000) : A.hShield ? '🪶 깃털 보호막 -- 빛나는 나무 둘을 쓰러뜨려요' : null;
     if (lab) drawTextImg(textImg(lab, 'bold ' + Math.round(12 * dpr) + 'px sans-serif', A.hStun > tn ? '#fff0a0' : '#c8ffe8', 3 * dpr, true), W / 2, 40 * dpr);
+  }
+  // [2026-12-16] 각성 천둥 황소 -- 바닥: 싸움터 테두리, 추적 낙뢰 표식, 피뢰침, 천둥 질주 길. 위: 전류 울타리, 번개 사슬, 낙뢰 번쩍.
+  function thBolt(x0, y0, x1, y1, seed, wid, col) {
+    var n = 7, px = x0, py = y0; ctx.strokeStyle = col; ctx.lineWidth = wid; ctx.beginPath(); ctx.moveTo(x0, y0);
+    for (var i = 1; i <= n; i++) { var q = i / n, j = i === n ? 0 : (Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453 % 1) * 14 * dpr; var nx = x0 + (x1 - x0) * q + (y1 - y0 === 0 ? 0 : j * (y0 - y1) / Math.hypot(x1 - x0, y1 - y0)), ny = y0 + (y1 - y0) * q + (x1 - x0 === 0 ? 0 : j * (x1 - x0) / Math.hypot(x1 - x0, y1 - y0)); ctx.lineTo(nx, ny); }
+    ctx.stroke();
+  }
+  function thFloorDraw(A, tn, now, TS, camX, camY) {
+    if (mapBase() !== 'westroad') return;
+    if (A.arena) { var ax = A.arena[0] * TS - camX, ay = A.arena[1] * TS - camY; ctx.strokeStyle = 'rgba(140,170,255,.35)'; ctx.lineWidth = 2 * dpr; ctx.setLineDash([10 * dpr, 8 * dpr]); ctx.beginPath(); ctx.arc(ax, ay, A.arena[2] * TS, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
+    (A.lt || []).forEach(function (m) {
+      var left = m[0] - tn;
+      for (var k = 0; k < 3; k++) {
+        var cx = (m[1 + k * 2] + 0.5) * TS - camX, cy = (m[2 + k * 2] + 0.5) * TS - camY;
+        if (left > 0) { var q = 1 - left / 1200; ctx.fillStyle = 'rgba(255,240,120,' + (0.15 + 0.3 * q) + ')'; ctx.fillRect(cx - TS / 2, cy - TS / 2, TS, TS); ctx.strokeStyle = 'rgba(255,230,90,.9)'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.arc(cx, cy, TS * (0.5 - 0.3 * q), 0, Math.PI * 2); ctx.stroke(); }
+      }
+    });
+    if (A.rods) A.rods.forEach(function (r, i) {
+      var cx = (r[0] + 0.5) * TS - camX, cy = (r[1] + 0.5) * TS - camY, left = (A.rodHit || 0) - tn;
+      ctx.fillStyle = 'rgba(120,220,255,' + (0.18 + 0.1 * Math.sin(now / 120 + i)) + ')'; ctx.fillRect(cx - 1.5 * TS, cy - 1.5 * TS, 3 * TS, 3 * TS);
+      ctx.strokeStyle = 'rgba(160,235,255,.9)'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(cx - 1.5 * TS, cy - 1.5 * TS, 3 * TS, 3 * TS);
+      ctx.fillStyle = '#8a8f9a'; ctx.fillRect(cx - 2 * dpr, cy - TS * 1.1, 4 * dpr, TS * 1.3); ctx.fillStyle = '#d8dee8'; ctx.fillRect(cx - 3 * dpr, cy - TS * 1.2, 6 * dpr, 5 * dpr);
+      ctx.fillStyle = '#5a5f6a'; ctx.fillRect(cx - 6 * dpr, cy + TS * 0.15, 12 * dpr, 4 * dpr);
+      if (left > 0 && i === 0) drawTextImg(textImg('🌩️ 대방전 ' + Math.ceil(left / 1000), 'bold ' + Math.round(12 * dpr) + 'px sans-serif', '#fff0a0', 3 * dpr, true), cx, cy - TS * 1.6);
+    });
+    if (A.stamp) {
+      var s = A.stamp, left = s[4] - tn, x0 = s[0] * TS - camX, y0 = s[1] * TS - camY, x1 = s[2] * TS - camX, y1 = s[3] * TS - camY, L = Math.hypot(x1 - x0, y1 - y0) || 1;
+      ctx.save(); ctx.translate(x0, y0); ctx.rotate(Math.atan2(y1 - y0, x1 - x0));
+      ctx.fillStyle = left > 0 ? 'rgba(255,90,70,' + (0.2 + 0.15 * Math.sin(now / 70)) + ')' : 'rgba(255,240,160,.55)'; ctx.fillRect(0, -1.6 * TS, L, 3.2 * TS);
+      ctx.strokeStyle = 'rgba(255,140,110,.9)'; ctx.lineWidth = 2 * dpr; ctx.setLineDash(left > 0 ? [8 * dpr, 6 * dpr] : []); ctx.strokeRect(0, -1.6 * TS, L, 3.2 * TS); ctx.setLineDash([]);
+      for (var a = 0; a < 3; a++) { var ax0 = L * (0.25 + a * 0.25); ctx.fillStyle = 'rgba(255,200,170,.8)'; ctx.beginPath(); ctx.moveTo(ax0, -0.5 * TS); ctx.lineTo(ax0 + 0.6 * TS, 0); ctx.lineTo(ax0, 0.5 * TS); ctx.fill(); }
+      ctx.restore();
+    }
+  }
+  function thTopDraw(now, W, H) {
+    if (!awkOn() || mapBase() !== 'westroad' || !phCam) return;
+    var A = awkSt, tn = nowSrv(), c = phCam, TS = c.TS;
+    if (A.fence && A.fenceT) A.fence.forEach(function (fx, i) { // 전류 울타리 -- 세로로 맵 끝까지
+      var x = (fx + 0.5) * TS - c.camX; if (x < -TS || x > W + TS) return;
+      var ph = ((tn + i * A.fenceT[2]) % A.fenceT[0] + A.fenceT[0]) % A.fenceT[0], on = ph < A.fenceT[1], soon = !on && A.fenceT[0] - ph < 700;
+      for (var y = -((c.camY % TS) + TS); y < H + TS; y += TS * 2) { ctx.fillStyle = '#4a4f5a'; ctx.fillRect(x - 3 * dpr, y, 6 * dpr, TS * 0.5); ctx.fillStyle = on ? '#fff6a0' : soon ? '#ffb070' : '#8a90a0'; ctx.fillRect(x - 4 * dpr, y - 3 * dpr, 8 * dpr, 4 * dpr); }
+      if (on) { ctx.save(); ctx.shadowColor = '#9ad8ff'; ctx.shadowBlur = 10 * dpr; for (var k = 0; k < 2; k++) thBolt(x, -10, x, H + 10, Math.floor(now / 60) + k * 7 + i, (k ? 1.5 : 3) * dpr, k ? 'rgba(255,255,255,.95)' : 'rgba(140,210,255,.85)'); ctx.restore(); }
+      else { ctx.strokeStyle = soon ? 'rgba(255,170,110,.7)' : 'rgba(150,160,180,.45)'; ctx.lineWidth = 1.5 * dpr; ctx.setLineDash([4 * dpr, 8 * dpr]); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); ctx.setLineDash([]); }
+    });
+    (A.lt || []).forEach(function (m) { // 낙뢰 번쩍
+      var since = tn - m[0]; if (since < 0 || since > 400) return;
+      for (var k = 0; k < 3; k++) { var cx = (m[1 + k * 2] + 0.5) * TS - c.camX, cy = (m[2 + k * 2] + 0.5) * TS - c.camY; ctx.save(); ctx.globalAlpha = 1 - since / 400; ctx.shadowColor = '#fff6a0'; ctx.shadowBlur = 12 * dpr; thBolt(cx, cy - TS * 6, cx, cy, m[0] / 7 + k, 3 * dpr, '#fffbe0'); ctx.restore(); }
+    });
+    if (A.rods && A.rodHit && tn >= A.rodHit && tn < A.rodHit + 600) { ctx.fillStyle = 'rgba(220,240,255,' + (0.55 * (1 - (tn - A.rodHit) / 600)) + ')'; ctx.fillRect(0, 0, W, H); A.rods.forEach(function (r, i) { var cx = (r[0] + 0.5) * TS - c.camX, cy = (r[1] + 0.5) * TS - c.camY; thBolt(cx, -10, cx, cy - TS, i + 3, 4 * dpr, '#ffffff'); }); }
+    if (A.chain) { // 번개 사슬
+      var ch = A.chain, left = ch.at - tn, me = phPos(ch.who, ch.nick);
+      if (me && left > 0) { var mx = (me.x + 0.5) * TS - c.camX, my = (me.y + 0.5) * TS - c.camY; ctx.strokeStyle = 'rgba(255,230,90,' + (0.6 + 0.4 * Math.sin(now / 80)) + ')'; ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.arc(mx, my, TS * 0.7, 0, Math.PI * 2); ctx.stroke(); ctx.strokeStyle = 'rgba(255,230,90,.35)'; ctx.setLineDash([6 * dpr, 6 * dpr]); ctx.beginPath(); ctx.arc(mx, my, (ch.r || 4) * TS, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); drawTextImg(textImg('⛓️ ' + Math.ceil(left / 1000), 'bold ' + Math.round(12 * dpr) + 'px sans-serif', '#fff0a0', 3 * dpr, true), mx, my - TS * 1.3); }
+      if (left <= 0 && ch.links) { ctx.save(); ctx.globalAlpha = Math.max(0, 1 + left / 1500); ctx.shadowColor = '#bfe8ff'; ctx.shadowBlur = 10 * dpr; ch.links.forEach(function (l, i) { thBolt((l[0] + 0.5) * TS - c.camX, (l[1] + 0.5) * TS - c.camY, (l[2] + 0.5) * TS - c.camX, (l[3] + 0.5) * TS - c.camY, i + Math.floor(now / 80), 3 * dpr, '#e8f6ff'); }); ctx.restore(); }
+    }
   }
   function phTopDraw(now, W, H) {
     if (!awkOn() || mapBase() !== 'pyramidb' || !(awkSt.sand > nowSrv()) || !phCam) return;
@@ -6718,7 +6774,8 @@ var TowerMine = (function () {
   function bossNpcOn() { return !!(bossNpc && map && bossNpc.m === map.id && !(bossNpc.at && bossNpc.at <= nowSrv())); }
   function bossNpcObj() {
     if (map && /^sqden/.test(map.id)) return { x: bossNpc.x, y: bossNpc.y, kind: 'squirrel', name: '최강다람쥐', line: '도토리 줄래? 한판 붙을래?' }; // [2026-11-23] // [2026-11-25] 짧게
-    return { x: bossNpc.x, y: bossNpc.y, kind: 'bosscall', name: '보스 소환사', line: '이곳의 주인을 불러내 드리지요. 한 번 부르면 한 시간 뒤에 다시 부를 수 있소.' };
+    if (map && mapBase() === 'westroad') return { x: bossNpc.x, y: bossNpc.y, kind: 'bosscall', name: '숲 입구 안내인', line: '천둥 황소를 불러낼 수도, 번개가 들끓는 각성 지역으로 들어갈 수도 있지.' }; // [2026-12-16]
+    return { x: bossNpc.x, y: bossNpc.y, kind: 'bosscall', name: '보스 소환사', line: '이곳의 주인을 불러내 드리지요. 쓰러뜨리면 언제든 다시 부를 수 있소.' }; // [2026-12-16] 쿨타임 없음
   }
   function squirrelHtml(n) { // [2026-11-23] 최강다람쥐 -- 선택지(도토리를 바친다 / 한판 붙자 / 그냥 간다)
     var d = bossCallInfo, h = npcHead('🐿️ ' + n.name + (d && d.sqLv ? ' Lv.' + d.sqLv : ''), false) + talkBlock(n, n.line); // [2026-11-30] 지금 레벨
@@ -6764,14 +6821,23 @@ var TowerMine = (function () {
   function callLeftTxt(ms) { var m = Math.ceil(ms / 60000); return m >= 60 ? Math.floor(m / 60) + '시간' + (m % 60 ? ' ' + m % 60 + '분' : '') : m + '분'; }
   function callHhmm(ms) { var d = new Date(ms), /* [2026-11-18] "월드보스 59분에 나온다는 거 정각으로" -- 예전 ms - srvOff(내 시계 기준)는 1초만 늦어도 :59로 잘렸다. 서버 시각 그대로 */ p = function (v) { return (v < 10 ? '0' : '') + v; }; return (d.toDateString() === new Date().toDateString() ? '' : (d.getMonth() + 1) + '/' + d.getDate() + ' ') + p(d.getHours()) + ':' + p(d.getMinutes()); }
   function bossCallHtml(n) {
-    var d = bossCallInfo, h = npcHead('🔮 ' + n.name, false) + talkBlock(n, n.line);
+    var d = bossCallInfo, h = npcHead((d && d.wrNpc ? '⚡ ' : '🔮 ') + n.name, false) + talkBlock(n, n.line);
     if (!d) return h + '<div class="mine-smith-say">...</div>';
     if (!d.ok) return h + '<div class="mine-smith-say">' + escAttr(d.message || '...') + '</div>';
+    if (d.wrNpc) { // [2026-12-16] 마물의 숲 입구 안내인 -- 천둥 황소 소환(언제든) + 각성 지역 진입
+      h += '<div class="mine-smith-say">👑 <b>' + escAttr(d.boss) + '</b> -- ' + (d.up ? '지금 맵 가운데에 나와 있어요!' : '지금 불러낼 수 있어요.') + '<br><small>마물을 많이 쓰러뜨려도 나타나요. 쓰러뜨리면 언제든 다시 부를 수 있어요.</small></div>';
+      if (d.awkLive) h += '<div class="mine-smith-say" style="border:1px solid #c88aff">⚡ <b>각성 지역 전투 진행 중</b>' + (d.awkBy ? ' -- ' + escAttr(d.awkBy) + ' 님이 열었어요' : '') + '<br><small>' + (d.awkJoin ? '함께 들어갈 수 있어요.' : '진환생 ' + (d.awkLv || 150) + '레벨부터 들어갈 수 있어요.') + '</small></div>';
+      if (d.awkOk) h += '<div class="mine-smith-say" style="border:1px solid #c88aff">⚡ <b>각성 지역</b> -- 맵 가운데에 각성한 천둥 황소(Lv.' + (d.awkBossLv || 160) + ')가 기다려요. 입구에서 가운데로 가는 길부터 낙뢰와 전류 울타리가 막아서요. 쓰러뜨리면 <b>' + escAttr(d.awkHeart || '진 천둥의 심장') + '</b>(진환생 ' + (d.awkLv || 150) + '레벨부터)!'
+        + '<br><small>' + (d.awkCan ? ((d.awkReadyAt || 0) > nowSrv() && !d.awkLive ? callHhmm(d.awkReadyAt) + '부터 다시 열 수 있어요 (' + callLeftTxt(d.awkReadyAt - nowSrv()) + ' 뒤) · ' : '') + '한 시간에 한 번 열 수 있어요(열려 있으면 언제든 함께).' : '진환생 ' + (d.awkLv || 150) + '레벨부터 들어갈 수 있어요.') + '</small></div>';
+      var aGo = d.awkLive ? (d.awkJoin ? 'awakejoin' : '') : (d.awkOk && d.awkCan && (d.awkReadyAt || 0) <= nowSrv() ? 'awake' : '');
+      return h + '<div class="mine-smith-menu"><button type="button" ' + (!d.up && !bossCallBusy ? '' : 'disabled ') + 'onclick="TowerMine.bossCall()">👑 천둥 황소 소환</button>'
+        + (d.awkOk || d.awkLive ? '<button type="button" ' + (aGo && !bossCallBusy ? '' : 'disabled ') + 'onclick="TowerMine.bossCall(\'' + (aGo || 'awake') + '\')">⚡ 각성 지역으로 진입하기</button>' : '') + '</div>';
+    }
     var left = (d.readyAt || 0) - nowSrv(), can = !d.up && left <= 0;
     h += '<div class="mine-smith-say">👑 <b>' + escAttr(d.boss) + '</b> -- ' + (d.up ? '지금 나와 있어요!' : can ? '지금 불러낼 수 있어요.' : callHhmm(d.readyAt) + '부터 다시 부를 수 있어요 (' + callLeftTxt(left) + ' 뒤).')
-        + '<br><small>한 번 부르면 ' + Math.round((d.cdMin || 120) / 60) + '시간 뒤에 다시 부를 수 있어요. 사람마다 따로예요.</small></div>'; // [2026-12-13] 1시간
+        + '<br><small>쓰러뜨리면 언제든 다시 부를 수 있어요.</small></div>'; // [2026-12-16] 일반 소환 쿨타임 없음
     if (d.awkLive) h += '<div class="mine-smith-say" style="border:1px solid #c88aff">⚡ <b>각성 전투 진행 중</b>' + (d.awkBy ? ' -- ' + escAttr(d.awkBy) + ' 님이 불렀어요' : '') + '<br><small>' + (d.awkJoin ? '같은 장소의 각성 전투 장소로 따라 들어갈 수 있어요(일반 보스와 따로).' : '진환생 ' + (d.awkLv || 150) + '레벨부터 들어갈 수 있어요.') + '</small></div>'; // [2026-12-07]
-    if (d.awkOk) h += '<div class="mine-smith-say" style="border:1px solid #c88aff">⚡ <b>각성 소환</b> -- Lv.' + (d.awkBossLv || 150) + ', 호수 대왕 메기 이상으로 강하고 광폭화와 새로운 기술을 써요(여럿이 함께!). 쓰러뜨리면 <b>진 ' + (d.boss === '타락한 대주교' ? '어둠' : d.boss === '얼음 여왕' ? '얼음' : '화산') + '의 심장</b>(진환생 ' + (d.awkLv || 150) + '레벨부터)!'
+    if (d.awkOk) h += '<div class="mine-smith-say" style="border:1px solid #c88aff">⚡ <b>각성 소환</b> -- Lv.' + (d.awkBossLv || 150) + ', 호수 대왕 메기 이상으로 강하고 광폭화와 새로운 기술을 써요(여럿이 함께!). 쓰러뜨리면 <b>' + escAttr(d.awkHeart || ('진 ' + (d.boss === '타락한 대주교' ? '어둠' : d.boss === '얼음 여왕' ? '얼음' : '화산') + '의 심장')) + '</b>(진환생 ' + (d.awkLv || 150) + '레벨부터)!'
         + '<br><small>' + (d.awkCan ? ((d.awkReadyAt || 0) > nowSrv() ? callHhmm(d.awkReadyAt) + '부터 다시 각성 소환 (' + callLeftTxt(d.awkReadyAt - nowSrv()) + ' 뒤) · ' : '') + '일반 소환과 따로 ' + Math.round((d.cdMin || 60) / 60) + '시간에 한 번이에요.' : '진환생 ' + (d.awkLv || 150) + '레벨부터 부를 수 있어요.') + '</small></div>'; // [2026-12-06]
     return h + '<div class="mine-smith-menu"><button type="button" ' + (can && !bossCallBusy ? '' : 'disabled ') + 'onclick="TowerMine.bossCall()">👑 보스 소환</button>'
       + (d.awkOk && !d.awkLive ? '<button type="button" ' + ((d.awkReadyAt || 0) <= nowSrv() && d.awkCan && !bossCallBusy ? '' : 'disabled ') + 'onclick="TowerMine.bossCall(\'awake\')">⚡ 각성 소환</button>' : '') /* [2026-12-07] 각성은 일반 보스와 따로(나와 있어도 부를 수 있다) */
@@ -10341,11 +10407,11 @@ var TowerMine = (function () {
     ['✂️ 세공', [45, 46, 47, 48, 49, 50, 51, 52, 53, 55, 56, 57, 58, 59, 54]]
   ];
   var INV_MAT_CATS = [ // [2026-12-11] "보스 심장 -> 보스 성장 / 보스 기타, 유물 묶음 새로" -- 말한 순서 그대로
-    ['💪 보스 성장', [95, 90, 91, 89, 118, 119, 33, 64, 65, 71, 77, 78, 81, 39, 82, 92, 87, 93]], // 해적의 금화 / 진 심장 / 심장 / 거룡의 심장 조각 / 하늘고래의 비늘 조각 / 진짜다람쥐메달 / 여의주 조각
+    ['💪 보스 성장', [95, 90, 91, 89, 118, 119, 121, 33, 64, 65, 71, 77, 78, 81, 39, 82, 92, 87, 93]], // 해적의 금화 / 진 심장 / 심장 / 거룡의 심장 조각 / 하늘고래의 비늘 조각 / 진짜다람쥐메달 / 여의주 조각
     ['🎫 보스 기타', [31, 72, 79, 73, 74, 32, 86]], // 한 번 쓰는 증표 · 인장 · 비급서 · 다람쥐메달 (+ 신궁 열쇠 · 1인용 배)
     ['⛵ 선박', [83, 96, 97, 98]],
     ['🗿 유물', [94, 84, 112]], // 고대 유물 · 태초의 보석 I · II
-    ['🧩 장비 파편', [113, 114, 115, 116, 117, 108, 109, 110, 111, 106, 107, 102, 103, 104, 105, 100, 101, 63, 69, 62, 68, 61, 67, 60, 66]] // 강한 장비부터 (+ 용병 장비 파편)
+    ['🧩 장비 파편', [113, 114, 115, 116, 117, 120, 108, 109, 110, 111, 106, 107, 102, 103, 104, 105, 100, 101, 63, 69, 62, 68, 61, 67, 60, 66]] // 강한 장비부터 (+ 용병 장비 파편)
   ];
   // [2026-12-11] 인벤토리 아이템 설명 카드(시안 승인) -- 광석 · 재료 칸을 누르면. [기울임 한 줄, 쓰는 곳, 얻는 곳]. 장비 파편은 서버(card:등급)가 지금 내 장비 기준 줄을 덧붙인다.
   var ITEM_CARD = {
@@ -10443,6 +10509,8 @@ var TowerMine = (function () {
     113: ['각성한 대주교가 흘린 어둠의 장비 조각. 만지면 그림자가 손을 감아요.', '진 어둠 장비 만들기(왕도 공방장, 30개 = 없는 부위 하나)', '각성한 타락한 대주교(처치마다 1개)'],
     114: ['각성한 얼음 여왕의 장비 조각. 입김을 불면 서리가 피어요.', '진 얼음 장비 만들기(왕도 공방장, 30개 = 없는 부위 하나)', '각성한 얼음 여왕(처치마다 1개)'],
     116: ['각성한 파라오 미라의 장비 조각. 모래를 털어도 끝없이 흘러나와요.', '진 땅 장비 만들기(왕도 공방장, 30개 = 없는 부위 하나)', '각성한 파라오 미라(처치마다 1개)'],
+    120: ['각성한 천둥 황소의 장비 조각. 만지면 찌릿, 머리카락이 곤두서요.', '진 천둥 장비 만들기(왕도 공방장, 30개 = 없는 부위 하나)', '각성한 천둥 황소(처치마다 1개)'],
+    121: ['각성한 천둥 황소의 심장. 쿵쿵 뛸 때마다 작은 번개가 튀어요.', '🔮 천둥 속성 강화 -- 단계마다 천둥 피해 +5%(속성 강화사)', '각성한 천둥 황소'],
     117: ['각성한 하피 여왕의 장비 조각. 손에 올리면 바람에 날아가려 해요.', '진 바람 장비 만들기(왕도 공방장, 30개 = 없는 부위 하나)', '각성한 하피 여왕(처치마다 1개)'],
     119: ['각성한 하피 여왕의 심장. 쥐고 있으면 손끝에서 회오리가 일어요.', '🔮 바람 속성 강화 -- 단계마다 바람 피해 +5%(속성 강화사)', '각성한 하피 여왕'],
     118: ['각성한 파라오 미라의 심장. 귀에 대면 사막 바람 소리가 들려요.', '🔮 땅 속성 강화 -- 단계마다 땅 피해 +5%(속성 강화사)', '각성한 파라오 미라'],
@@ -10480,7 +10548,7 @@ var TowerMine = (function () {
     var place = function () { var hh2 = d.offsetHeight, top = cr.top - hh2 - 6; up = top >= 6; if (!up) top = Math.min(cr.bottom + 6, (window.innerHeight || 640) - hh2 - 6); d.style.top = Math.max(6, top) + 'px'; };
     d.style.left = Math.max(6, Math.min(VW - w - 6, cr.left + cr.width / 2 - w / 2)) + 'px'; place();
     invCardT = setTimeout(invCardClose, 5000);
-    if (!x && ((g >= 60 && g <= 63) || (g >= 66 && g <= 69) || (g >= 100 && g <= 111) || (g >= 113 && g <= 117))) { // 장비 파편 -- 지금 내 장비 기준
+    if (!x && ((g >= 60 && g <= 63) || (g >= 66 && g <= 69) || (g >= 100 && g <= 111) || (g >= 113 && g <= 117) || g === 120)) { // 장비 파편 -- 지금 내 장비 기준
       api('/api/tower-mine-archi?action=card:' + g).then(function (r) {
         if (invCardEl !== d || !r || !r.dyn || !r.dyn.length) return;
         var dy = d.querySelector('.dyn'), bad = false;
@@ -11556,7 +11624,7 @@ var TowerMine = (function () {
       var vh2 = viewHalf(); // [2026-11-07] "선공 -- 플레이어 기준 맵에 보이면"
       return ty && !ty.boss && !ty.minion && !ty.dummy && mb._p && Math.abs(mb._p.cx - P.x) <= vh2[0] && Math.abs(mb._p.cy - P.y) <= vh2[1] && !(mobSt[mb.id] && mobSt[mb.id].du > nowSrv());
     });
-    if (!fight && !nearBoss && !nearStrong && !mercPre && !frozenMe() && !(healUntil > nowSrv()) && !lakeFight()) return; // [2026-12-01] 호수 대왕 메기가 나와 있으면 호수 안 모두 // [2026-10-28] 재생의 장갑 회복 중에도 // [2026-10-28] 얼어 있으면 얼음 여왕이 쫓아오는 것도 받는다
+    if (!fight && !nearBoss && !nearStrong && !mercPre && !frozenMe() && !(healUntil > nowSrv()) && !lakeFight() && !(awkOn() && mapBase() === 'westroad')) return; // [2026-12-16] 각성 천둥 지역은 가는 길부터(낙뢰 · 울타리) // [2026-12-01] 호수 대왕 메기가 나와 있으면 호수 안 모두 // [2026-10-28] 재생의 장갑 회복 중에도 // [2026-10-28] 얼어 있으면 얼음 여왕이 쫓아오는 것도 받는다
     lastBossT = now; bossBusy = true;
     tickC = function (d) { // [2026-11-03] 1초 턴(presTick)에 함께 -- 응답의 c
       bossBusy = false;
@@ -15191,8 +15259,9 @@ var TowerMine = (function () {
       if (cdn > 0 && !sqN) ctx.restore();
       if (!(cdn > 0) && Math.abs(bossNpc.x - P.x) + Math.abs(bossNpc.y - P.y) <= 10) {
         ctx.font = 'bold ' + Math.round(12 * dpr) + 'px sans-serif'; ctx.textAlign = 'center';
-        ctx.lineWidth = 4 * dpr; ctx.strokeStyle = '#000'; ctx.strokeText(sqN ? '🐿️ 최강다람쥐' : '🔮 보스 소환사', bxp + TS / 2, byp - (sqN ? TS * 0.6 : 6 * dpr));
-        ctx.fillStyle = sqN ? '#ffd24a' : '#e0b0ff'; ctx.fillText(sqN ? '🐿️ 최강다람쥐' : '🔮 보스 소환사', bxp + TS / 2, byp - (sqN ? TS * 0.6 : 6 * dpr));
+        ctx.lineWidth = 4 * dpr; ctx.strokeStyle = '#000'; var bnl = sqN ? '🐿️ 최강다람쥐' : mapBase() === 'westroad' ? '⚡ 숲 입구 안내인' : '🔮 보스 소환사'; // [2026-12-16]
+        ctx.strokeText(bnl, bxp + TS / 2, byp - (sqN ? TS * 0.6 : 6 * dpr));
+        ctx.fillStyle = sqN ? '#ffd24a' : '#e0b0ff'; ctx.fillText(bnl, bxp + TS / 2, byp - (sqN ? TS * 0.6 : 6 * dpr));
       }
       if (cdn > 0) { // 화면 가운데 큰 숫자 3 -> 2 -> 1
         var cn = Math.ceil(cdn / 1000), fr = 1 - (cdn % 1000) / 1000, fs = Math.round((90 + 40 * (1 - fr)) * dpr);
@@ -15292,6 +15361,7 @@ var TowerMine = (function () {
     }
     try { awkTopDraw(now, W, H); } catch (e) { } // [2026-12-06] 눈보라 / 절대영도
     try { phTopDraw(now, W, H); } catch (e) { } // [2026-12-16] 모래 폭풍
+    try { thTopDraw(now, W, H); } catch (e) { } // [2026-12-16] 각성 천둥 황소 -- 울타리 · 번개
     try { hpTopDraw(now, W, H); } catch (e) { } // [2026-12-16] 각성 하피 여왕 -- 회오리 · 떨어지는 깃털 · 빛나는 나무
     if (redEyes && redEyes.length) { // [2026-11-05] 마물의 숲 밤 -- 어둠 속에서 빛나는 붉은 눈
       var eg = 0.75 + 0.25 * Math.sin(now / 240);

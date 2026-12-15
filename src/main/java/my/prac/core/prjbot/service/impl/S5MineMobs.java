@@ -679,7 +679,7 @@ public final class S5MineMobs {
     }
 
     static final String[] DEMON_NAMES = { "지옥불 임프", "악마 검사", "심연의 마도사", "발록" }; // [2026-11-16] S5MineMap.fixedMobs의 종류 번호
-    private static int indexOf(String name) {
+    static int indexOf(String name) { // [2026-12-16] 패키지 공개(혼돈 몬스터 본디 종류)
         for (int i = 0; i < TYPES.size(); i++) if (TYPES.get(i).name.equals(name)) return i;
         throw new IllegalStateException("mob type " + name);
     }
