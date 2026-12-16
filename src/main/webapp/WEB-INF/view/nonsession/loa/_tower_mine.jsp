@@ -10726,13 +10726,32 @@ var TowerMine = (function () {
     h += '<div class="mine-smith-say">거룡 · 베히모스를 함께 쓰러뜨리면 부위별 조각이 0~5개씩 나와요. <b>' + need + '개</b>를 모으면 그 장비를 만들어 줘요.<br><small>남는 조각은 <b>' + ex + '개 = 월드보스 장비 조각(재련) 1개</b>로 녹여 줘요(왕도 무기 강화사에서 재련). 가진 재련 조각 ' + fmtN(wbCraftSh | 0) + '개</small></div>';
     var wbCraftTsHead = 0;
     d.forEach(function (w) {
-      if (w.ts) { // [2026-12-11] 진 속성 장비 파편
-        if (!wbCraftTsHead) { wbCraftTsHead = 1; h += '<div class="mine-smith-say" style="margin-top:8px">⚜️ <b>진 속성 장비</b> <small>-- 각성 보스를 쓰러뜨릴 때마다 그 속성 파편이 1개씩 나와요. <b>' + w.need + '개</b>면 그 속성 진 장비(검 · 갑주 · 장갑 · 반지) 중 아직 없는 부위 하나를 무작위로, <b>' + (w.pick || 30) + '개</b>면 원하는 부위로 만들어 줘요.</small></div>'; }
-        var tok = (w.have | 0) >= w.need;
-        h += '<div class="mine-smith-row"><img src="' + oreIcon(w.grade) + '" alt="" style="width:28px;height:28px;image-rendering:pixelated;margin-right:6px">'
-          + '<span class="nm">' + escAttr(w.gear) + ' <small style="color:#9fe0ff">(' + (w.got | 0) + ' / ' + (w.parts | 0) + '부위)</small><small>' + escAttr(w.piece) + ' ' + fmtN(w.have | 0) + ' / ' + w.need + '</small></span>'
-          + (w.owned ? '<button type="button" disabled>다 가지고 있어요</button>' : '<button type="button" ' + (tok ? '' : 'data-lack="1" ') + 'onclick="TowerMine.wbCraft(\'wbcraft:' + w.i + '\')">무작위 (' + w.need + ')</button>') + '</div>';
-        if (!w.owned && w.miss && w.miss.length) { var pok = (w.have | 0) >= (w.pick || 30); h += '<div class="mine-smith-row" style="justify-content:flex-end;gap:4px;flex-wrap:wrap"><small style="margin-right:auto;color:#ffd88a">골라서 (' + (w.pick || 30) + '개)</small>' + w.miss.map(function (q) { return '<button type="button" ' + (pok ? '' : 'data-lack="1" ') + 'onclick="TowerMine.wbCraft(\'wbcraft:' + q[0] + '\')">' + escAttr(q[1]) + '</button>'; }).join('') + '</div>'; } // [2026-12-16] 원하는 부위
+      if (w.ts) { // [2026-12-11] 진 속성 장비 파편 -- [2026-12-16] "속성 파편으로 속성 장비 만드는 UI 가독성" -- 속성마다 카드(파편 막대 · 부위 표시 · 무작위/골라서 나눔)
+        var tsNeed = w.need | 0, tsPick = w.pick || 30, tsHave = w.have | 0;
+        if (!wbCraftTsHead) {
+          wbCraftTsHead = 1;
+          h += '<div class="mine-smith-say" style="margin-top:12px;padding-top:8px;border-top:2px solid rgba(255,216,138,.45)">⚜️ <b style="font-size:14px">진 속성 장비</b><br><small style="color:#e8e0ff">각성 보스를 쓰러뜨리면 그 속성 파편이 1개씩 나와요. 이미 가진 부위는 안 나와요.</small>'
+            + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><span style="background:#2f4a6a;color:#cfe8ff;border-radius:10px;padding:2px 8px;font-size:11px">🎲 ' + tsNeed + '개 = 없는 부위 중 무작위</span><span style="background:#5a3f1a;color:#ffe2a8;border-radius:10px;padding:2px 8px;font-size:11px">🎯 ' + tsPick + '개 = 원하는 부위</span></div></div>';
+        }
+        var tsCol = { '어둠': '#b48cff', '얼음': '#8fe3ff', '불': '#ff8a5c', '땅': '#d8b26a', '바람': '#8ff0b0', '번개': '#ffe066' }[w.el] || '#ffd88a';
+        var tsPct = Math.min(100, Math.round(tsHave * 100 / tsPick)), tsNeedPct = Math.round(tsNeed * 100 / tsPick);
+        var tsNumCol = tsHave >= tsPick ? '#8ff0b0' : tsHave >= tsNeed ? '#ffe066' : '#cfc8e8';
+        h += '<div style="border:1px solid ' + tsCol + '66;border-left:4px solid ' + tsCol + ';background:rgba(255,255,255,.05);border-radius:6px;padding:8px 9px;margin:8px 0">'
+          + '<div style="display:flex;align-items:center;gap:8px"><img src="' + oreIcon(w.grade) + '" alt="" style="width:30px;height:30px;image-rendering:pixelated">'
+          + '<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:800;color:' + tsCol + '">' + escAttr(w.gear) + '</div><div style="font-size:11px;color:#cfc8e8">' + escAttr(w.piece) + '</div></div>'
+          + '<div style="text-align:right;line-height:1.1"><div style="font-size:18px;font-weight:900;color:' + tsNumCol + '">' + fmtN(tsHave) + '<small style="font-size:11px;color:#cfc8e8;font-weight:700">개</small></div></div></div>'
+          + '<div style="position:relative;height:9px;background:#241d38;border:1px solid rgba(244,240,230,.25);border-radius:5px;margin:8px 0 2px;overflow:hidden"><div style="height:100%;width:' + tsPct + '%;background:' + tsCol + '"></div><div style="position:absolute;top:0;bottom:0;left:' + tsNeedPct + '%;width:2px;background:#f4f0e6"></div></div>'
+          + '<div style="position:relative;height:14px;font-size:10px;color:#cfc8e8"><span style="position:absolute;left:' + tsNeedPct + '%;transform:translateX(-50%)">🎲 ' + tsNeed + '</span><span style="position:absolute;right:0">🎯 ' + tsPick + '</span></div>'
+          + '<div style="display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 6px">' + (w.all || []).map(function (q) { return q[1] ? '<span style="font-size:11px;padding:2px 7px;border-radius:9px;background:rgba(143,240,176,.16);color:#8ff0b0">✓ ' + escAttr(q[0]) + '</span>' : '<span style="font-size:11px;padding:2px 7px;border-radius:9px;border:1px dashed rgba(244,240,230,.5);color:#f4f0e6">' + escAttr(q[0]) + '</span>'; }).join('') + '<span style="font-size:11px;color:#cfc8e8;margin-left:auto;align-self:center">' + (w.got | 0) + ' / ' + (w.parts | 0) + '부위</span></div>';
+        if (w.owned) h += '<div style="font-size:12px;color:#8ff0b0;font-weight:700">✅ 모든 부위를 가지고 있어요</div>';
+        else {
+          var tsShort = function (n) { return tsHave >= n ? '' : ' <small style="font-weight:600">(' + fmtN(n - tsHave) + '개 부족)</small>'; };
+          h += '<div class="mine-smith-row" style="border-top:none;padding:2px 0"><span class="nm" style="font-size:12px;font-weight:700">🎲 무작위 부위 <small>없는 부위 중 하나 · 파편 ' + tsNeed + '개</small></span>'
+            + '<button type="button" ' + (tsHave >= tsNeed ? '' : 'data-lack="1" ') + 'onclick="TowerMine.wbCraft(\'wbcraft:' + w.i + '\')">만들기' + tsShort(tsNeed) + '</button></div>';
+          if (w.miss && w.miss.length) h += '<div class="mine-smith-row" style="border-top:1px dashed rgba(244,240,230,.2);padding:4px 0 0;flex-wrap:wrap"><span class="nm" style="font-size:12px;font-weight:700;flex-basis:100%">🎯 원하는 부위 <small>파편 ' + tsPick + '개' + (tsHave >= tsPick ? '' : ' -- ' + fmtN(tsPick - tsHave) + '개 부족') + '</small></span>'
+            + '<div style="display:flex;gap:5px;flex-wrap:wrap;width:100%;margin-top:3px">' + w.miss.map(function (q) { return '<button type="button" style="flex:1;min-width:64px" ' + (tsHave >= tsPick ? '' : 'data-lack="1" ') + 'onclick="TowerMine.wbCraft(\'wbcraft:' + q[0] + '\')">' + escAttr(q[1]) + '</button>'; }).join('') + '</div></div>';
+        }
+        h += '</div>';
         return;
       }
       if (w.tw && !wbCraftTwHead) { wbCraftTwHead = 1; h += '<div class="mine-smith-say" style="margin-top:8px">🔥 <b>진 월드보스 장비</b> <small>-- 각성한 거룡의 진 조각 ' + need + '개로 만들어요. 옵션은 원래 장비와 같고 재련은 없어요. 엘프 장로가 조화의 장비에 75%로 각인해 줘요(목걸이 빼고).</small></div>'; }

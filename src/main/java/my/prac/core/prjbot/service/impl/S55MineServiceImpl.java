@@ -3946,7 +3946,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             m.put("i", 100 + k); m.put("piece", S5MineMap.TS_PIECE_NAMES[k]); m.put("grade", S5MineMap.tsPieceGrade(k)); m.put("ts", true); m.put("need", MINE_TS_PIECE_NEED); m.put("pick", MINE_TS_PIECE_PICK);
             List<Integer> ml = mineTsMissing(it, e); int miss = ml.size();
             List<Object[]> mp = new ArrayList<>(); for (int p : ml) mp.add(new Object[] { 1000 + k * 10 + p, MINE_TS_PART_NAME[p] }); m.put("miss", mp); // [2026-12-16] 고를 수 있는 부위 {번호, 이름}
-            m.put("gear", "진 " + S5MineMobs.ELEM_NAMES[e] + " 장비 (없는 부위 하나)"); m.put("have", have.getOrDefault(S5MineMap.TS_PIECE_CODES[k], 0)); m.put("owned", miss == 0); m.put("got", MINE_TS_PARTS.length - miss); m.put("parts", MINE_TS_PARTS.length);
+            m.put("gear", S5MineMap.TS_PIECE_NAMES[k].replace(" 파편", "")); m.put("el", S5MineMobs.ELEM_NAMES[e]);
+            { List<Object[]> al = new ArrayList<>(); for (int p : MINE_TS_PARTS) al.add(new Object[] { MINE_TS_PART_NAME[p], ml.contains(p) ? 0 : 1 }); m.put("all", al); }
+            m.put("have", have.getOrDefault(S5MineMap.TS_PIECE_CODES[k], 0)); m.put("owned", miss == 0); m.put("got", MINE_TS_PARTS.length - miss); m.put("parts", MINE_TS_PARTS.length); // [2026-12-16] 창 가독성 -- all = 부위마다 {이름, 1=가짐}
             l.add(m);
         }
         out.put("wbcraft", l); out.put("need", MINE_WB_PIECE_NEED); out.put("ex", MINE_WB_PIECE_EX); out.put("wbsh", it.getOrDefault(MINE_ITEM_WBSH, 0)); // [2026-12-10] 재련 조각으로 바꾸기
