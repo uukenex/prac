@@ -11032,12 +11032,19 @@ var TowerMine = (function () {
     var a = st && st.archi;
     if (!a || (!a.boat && !a.ship)) return '<div class="mine-eq-empty">아직 배가 없어요.<br>다도해 본섬 배 목수에게서 ⛵ 1인용 배를, 윤슬항 조선공에게서 ⚓ 화포선을 만들 수 있어요.</div>';
     var hp = a.boatHp | 0, mx = Math.max(1, a.boatHpMax | 0), pc = Math.round(hp * 100 / mx);
-    var h = '<div class="ship-inv"><img class="ship-inv-img" src="' + shipInvImg(a.ship) + '" alt="내 배"><div class="ship-inv-info"><b>' + (a.ship ? '⚓ 화포선' : '⛵ 1인용 배') + '</b>'
+    var sh = myShip(); // [2026-12-16] 지금 띄우는 배(화포선이 있어도 1인용 배를 고를 수 있다)
+    var h = '<div class="ship-inv"><img class="ship-inv-img" src="' + shipInvImg(sh) + '" alt="내 배"><div class="ship-inv-info"><b>' + (sh ? '⚓ 화포선' : '⛵ 1인용 배') + '</b>'
         + '<small>배 체력 ' + fmtN(hp) + ' / ' + fmtN(mx) + '</small><span class="mine-bar hp"><i style="width:' + pc + '%;background:' + (pc > 30 ? '#4fc3f7' : '#ff6b5a') + '"></i></span>'
-        + (a.sea ? (a.ship ? '<small>💥 화포 한 방 ' + fmtN(a.sea.gunDmg) : '<small>🏹 화살 한 방 ' + fmtN(Math.round(a.sea.gunDmg / (a.sea.bowDiv || 20)))) + ' · 🔭 사거리 ' + a.sea.rangeCells + '칸</small>' : '') + '</div></div>';
+        + (a.sea ? (sh ? '<small>💥 화포 한 방 ' + fmtN(a.sea.gunDmg) : '<small>🏹 화살 한 방 ' + fmtN(Math.round(a.sea.gunDmg / (a.sea.bowDiv || 20)))) + ' · 🔭 사거리 ' + a.sea.rangeCells + '칸</small>' : '') + '</div></div>';
+    h += shipPickHtml(a);
     if (!a.ship) h += '<div class="mine-smith-say">🏹 물 위에선 화살을 저절로 쏴요(화포의 1/' + ((a.sea && a.sea.bowDiv) || 20) + ' 피해, 같은 강화). 윤슬항 조선공에게 1인용 배와 재료를 가져가면 ⚓ 화포선으로 바꿔 줘요.</div>'; // [2026-12-16]
     h += seaLvHtml(a, false);
     return h;
+  }
+  function shipPickHtml(a) { // [2026-12-16] "일반배랑 화포선 선택" -- 화포선이 있으면 띄울 배를 고른다(서버 shipmode:, 물 위에선 못 바꿈)
+    if (!a || !a.ship || !a.boat) return '';
+    var on = a.shipOn !== false, b = function (k, lb, cur) { return '<button type="button" ' + (cur ? 'disabled ' : '') + 'onclick="TowerMine.archiAct(\'shipmode:' + k + '\')">' + (cur ? '✔ ' : '') + lb + '</button>'; };
+    return '<div class="mine-smith-row"><span class="nm">🚢 띄울 배<small>' + (on ? '⚓ 화포선 -- 화포 · 배 체력 2배' : '⛵ 1인용 배 -- 🏹 화살(화포의 1/' + ((a.sea && a.sea.bowDiv) || 20) + ')') + ' · 강화 단계는 함께 써요 · 물 위에선 못 바꿔요</small></span>' + b('boat', '⛵ 1인용 배', !on) + b('ship', '⚓ 화포선', on) + '</div>';
   }
   function seaLvHtml(a, btn) {
     var s = a && a.sea;
@@ -11049,7 +11056,7 @@ var TowerMine = (function () {
         + '<span class="mine-bar hp" style="margin-top:2px"><i style="width:' + pc + '%;background:' + col + '"></i></span></span>'
         + (btn && cost ? '<button type="button" ' + (can ? '' : 'data-lack="1" ') + 'onclick="TowerMine.archiAct(\'' + act + '\')">강화</button>' : '') + '</div>';
     }
-    return '<div class="mine-smith-say">' + (a.ship ? '⚓ 화포선 강화' : '⛵ 배 강화 <small>(🏹 화살 = 화포 한 방의 1/' + (s.bowDiv || 20) + ')</small>') + (btn ? '' : ' -- 강화는 윤슬항 조선공에게서') + '<br><small>💥 해적의 화약: 북쪽 바다 해적(자주) · 바다 몬스터 / 🔭 망원 조준경: 이무기(가끔) / 🪸 용궁 산호 판자: 가라앉은 왕국 몬스터</small></div>'
+    return '<div class="mine-smith-say">' + ((a.ship && a.shipOn !== false) ? '⚓ 화포선 강화' : '⛵ 배 강화 <small>(🏹 화살 = 화포 한 방의 1/' + (s.bowDiv || 20) + ')</small>') + (btn ? '' : ' -- 강화는 윤슬항 조선공에게서') + '<br><small>💥 해적의 화약: 북쪽 바다 해적(자주) · 바다 몬스터 / 🔭 망원 조준경: 이무기(가끔) / 🪸 용궁 산호 판자: 가라앉은 왕국 몬스터</small></div>'
       + row('💥', '화포 강화', s.gun, s.gunMax, s.gunCost, '화포 한 방 ' + fmtN(s.gunDmg) + ' (단계마다 +' + fmtN(s.gunStep) + ')', '💥 해적의 화약', s.powder | 0, 'shipgun', '#ffb04a')
       + row('🔭', '사거리 강화', s.range, s.rangeMax, s.rangeCost, '화포 사거리 ' + s.rangeCells + '칸 (단계마다 +1칸)', '🔭 망원 조준경', s.scope | 0, 'shiprange', '#bfe8ff')
       + row('🛡️', '선체 강화', s.hull, s.hullMax, s.hullCost, '배 최대 체력 +' + fmtN(s.hullAdd) + ' (단계마다 +' + fmtN(s.hullStep) + ')', '🪸 용궁 산호 판자', s.plank | 0, 'shiphull', '#4fc3f7')
@@ -11068,7 +11075,7 @@ var TowerMine = (function () {
   }
   function shipyardHtml(n) { // [2026-11-24] 조선공 -- 1인용 배 + 재료(서버 MINE_SHIP_COST) -> 화포선
     var a = st.archi || {}, h = npcHead('⚓ ' + n.name, false) + talkBlock(n, n.line);
-    if (a.ship) return h + '<div class="mine-smith-say">⚓ 이미 화포선이 있어요. 배를 띄우면 화포선으로 나가요. 물 위에 있으면 갑판 대포가 10초마다(해적 · 화포 존은 3초) ' + shipGunR() + '칸 안 가장 가까운 몬스터를 저절로 쏴요.</div>' + seaLvHtml(a, true);
+    if (a.ship) return h + '<div class="mine-smith-say">⚓ 이미 화포선이 있어요. 물 위에 있으면 갑판 대포가 10초마다(해적 · 화포 존은 3초) ' + shipGunR() + '칸 안 가장 가까운 몬스터를 저절로 쏴요. 아래에서 1인용 배로 바꿔 띄울 수도 있어요.</div>' + shipPickHtml(a) + seaLvHtml(a, true);
     if (!a.boat) return h + '<div class="mine-smith-say">⛵ 1인용 배가 있어야 해요. 다도해 본섬 배 목수에게서 먼저 만들어 오세요.</div>';
     h += seaLvHtml(a, true); // [2026-12-16] 1인용 배도 강화(화살 -- 화포의 1/20, 화포선으로 바꿔도 단계는 그대로)
     return h + '<div class="mine-smith-row"><span class="nm">⚓ 화포선<small>물 위에선 갑판 대포가 10초마다 저절로 (4칸 안 가장 가까운 몬스터, 한 방 ' + fmtN((a.sea && a.sea.gunDmg) || 200000) + ') · 배 체력 2배</small>' + costHtml(a.shipCosts) + '</span>'
@@ -13464,8 +13471,8 @@ var TowerMine = (function () {
     }
     return true;
   }
-  function myShip() { return !!(st && st.archi && st.archi.ship); } // [2026-11-24] 화포선이 있으면 배를 띄울 때 늘 화포선
-  function myBow() { return !!(st && st.archi && st.archi.boat && !st.archi.ship); } // [2026-12-16] 1인용 배 -- 화살(화포의 1/20, 같은 강화)
+  function myShip() { return !!(st && st.archi && st.archi.ship && st.archi.shipOn !== false); } // [2026-11-24] 화포선이 있으면 배를 띄울 때 늘 화포선
+  function myBow() { return !!(st && st.archi && st.archi.boat && !myShip()); } // [2026-12-16] 1인용 배 -- 화살(화포의 1/20, 같은 강화)
   var shipShots = [], shipGunAt = 0; // [2026-11-24] 갑판 대포 {tx, ty(칸, 맞는 곳 가운데), at}
   /** 화포선 포격 -- 포구(이물 갑판 대포 끝)에서 맞는 칸으로. (x, y) = 캐릭터 그림 왼쪽 위(배를 그린 자리). */
   function shipShotsDraw(x, y, left, now, camX, camY, boat) { // [2026-11-24] camX/camY는 draw()의 지역 변수라 받아서 쓴다(예전엔 없는 이름이라 배 위에선 매 프레임 오류 -- 그 뒤 검기/숫자/포격이 안 그려졌다)
@@ -14860,7 +14867,7 @@ var TowerMine = (function () {
   }
   function pirateFireBtn() {
     var zone = inGunZone(P.x, P.y);
-    if (!myShip() || !map || !(map.boat || map.sail) || cellAt(P.x, P.y) !== '~') { if (zone) { msg(map.gunAll ? '💣 북쪽 바다에선 화포선을 타야 싸울 수 있어요.' : '💣 화포 존이에요! 화포선을 타야 싸울 수 있어요.', 1200); return true; } return false; }
+    if (!myShip() || !map || !(map.boat || map.sail) || cellAt(P.x, P.y) !== '~') { if (zone) { msg((map.gunAll ? '💣 북쪽 바다에선 화포선을 타야 싸울 수 있어요.' : '💣 화포 존이에요! 화포선을 타야 싸울 수 있어요.') + (st.archi && st.archi.ship && !myShip() ? ' (뭍에서 가방 ⛵ 배 탭 -- 띄울 배를 화포선으로)' : ''), 1600); return true; } return false; }
     var pk = pirateNear(), pkl = pk ? shipGunTargets(true) : [];
     if (!pk) { if (zone) { msg('💣 화포 사거리(' + shipGunR() + '칸) 안에 적이 없어요.', 900); return true; } return false; }
     var nw = performance.now();

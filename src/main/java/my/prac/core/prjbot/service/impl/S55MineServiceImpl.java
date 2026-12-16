@@ -17508,7 +17508,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static boolean mineOnBoat(S5MineMap map, int x, int y, Map<String, Integer> items) { return map != null && map.boat() && map.terrainAt(x, y) == '~' && items != null && items.getOrDefault(S5MineMap.BOAT_ITEM, 0) > 0; }
     static long mineBoatHpMax(Map<String, Integer> items) { return mineBoatHpBase(items) + mineSeaLvOf(items, MINE_ITEM_HULL_LV) * MINE_HULL_STEP; } // [2026-12-08] + 선체 강화(단계마다 고정)
     /** 강화 전 최대 체력(망망대해 %만 이것 기준, 맞는 피해는 고정 MINE_BOAT_UNIT). */
-    static long mineBoatHpBase(Map<String, Integer> items) { long b = MINE_BOAT_HP; return items.getOrDefault(MINE_ITEM_SHIP, 0) > 0 ? b * MINE_SHIP_HP_MUL : b; } // [2026-11-24] 화포선 체력 2배
+    static long mineBoatHpBase(Map<String, Integer> items) { long b = MINE_BOAT_HP; return mineShipUse(items) ? b * MINE_SHIP_HP_MUL : b; } // [2026-11-24] 화포선 체력 2배
     // ---- [2026-11-24] 화포선(대형선박, 시안 승인) -- "나무와 철괴로 더 큰 배, 플레이어가 공격하면 같이 공격(화포선)".
     //  바다마을 윤슬항 조선공(64,61)에게 1인용 배 + 재료(MINE_SHIP_COST) -> SHIP = 1. 가지면 배를 띄울 때 늘 화포선(그림), 배 체력 x MINE_SHIP_HP_MUL(수리는 % 그대로).
     //  [2026-11-24] 같은 날 "화포선에서 공격 시 검기도 화포도 안 나간다 -- 화포는 일정 주기 자동 공격으로(용병처럼, 약 10초), 만드는 비용은 비싸게" --
@@ -17522,13 +17522,38 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final long MINE_SHIP_GUN_MS = 10_000L;
     /** 화포선을 타고 물 위에 있다(배 맵 / 배를 띄운 바닷가). */
     static boolean mineShipOn(S5MineMap map, Map<String, Integer> items, int x, int y) {
-        if (mineAwkSea(map.id, x, y, System.currentTimeMillis())) return items.getOrDefault(MINE_ITEM_SHIP, 0) > 0; // [2026-12-10] 각성 거룡 불바다 -- 화포선이면 쏜다
-        return (map.boat() || map.sail()) && map.inside(x, y) && map.terrainAt(x, y) == '~' && items.getOrDefault(MINE_ITEM_SHIP, 0) > 0 && items.getOrDefault(S5MineMap.BOAT_ITEM, 0) > 0;
+        if (mineAwkSea(map.id, x, y, System.currentTimeMillis())) return mineShipUse(items); // [2026-12-10] 각성 거룡 불바다 -- 화포선이면 쏜다
+        return (map.boat() || map.sail()) && map.inside(x, y) && map.terrainAt(x, y) == '~' && mineShipUse(items) && items.getOrDefault(S5MineMap.BOAT_ITEM, 0) > 0;
     }
     // [2026-12-16] "화포선이 아닌 일반 배도 화살을 쏘도록 -- 화포의 1/20 피해, 화포선처럼 강화도" -- 1인용 배를 타고 물 위면 화포처럼 저절로 쏜다(같은 장전 · 사거리 · 화포 단계, 피해만 1/MINE_BOW_DIV).
     static final int MINE_BOW_DIV = 20;
     static boolean mineBowOn(S5MineMap map, Map<String, Integer> items, int x, int y) {
-        return items.getOrDefault(MINE_ITEM_SHIP, 0) <= 0 && items.getOrDefault(S5MineMap.BOAT_ITEM, 0) > 0 && (map.boat() || map.sail()) && map.inside(x, y) && map.terrainAt(x, y) == '~';
+        return !mineShipUse(items) && items.getOrDefault(S5MineMap.BOAT_ITEM, 0) > 0 && (map.boat() || map.sail()) && map.inside(x, y) && map.terrainAt(x, y) == '~';
+    }
+    // [2026-12-16] "일반배랑 화포선 선택" -- 화포선이 있어도 SHIP_OFF(1)면 1인용 배(화살 · 체력 1배)로 나간다. 강화 단계는 함께 쓴다. 바꿀 땐 배 체력 %를 그대로 옮긴다.
+    static final String MINE_ITEM_SHIP_OFF = "SHIP_OFF";
+    static boolean mineShipUse(Map<String, Integer> items) { return items != null && items.getOrDefault(MINE_ITEM_SHIP, 0) > 0 && items.getOrDefault(MINE_ITEM_SHIP_OFF, 0) <= 0; }
+    HashMap<String, Object> mineShipMode(String userName, String mode) {
+        HashMap<String, Object> row = dao.selectMineUserForUpdate(userName);
+        if (row == null) return mineGearResult(userName, false, "잠시 뒤 다시 시도해 주세요.");
+        Map<String, Integer> items = mineItems(userName);
+        if (items.getOrDefault(MINE_ITEM_SHIP, 0) <= 0) return mineGearResult(userName, false, "⚓ 화포선이 있어야 고를 수 있어요. (윤슬항 조선공)");
+        boolean want = "ship".equals(mode);
+        if (want == mineShipUse(items)) return mineGearResult(userName, true, want ? "⚓ 이미 화포선으로 나가요." : "⛵ 이미 1인용 배로 나가요.");
+        S5MineMap map = mineMapOf(row);
+        int px = intVal(row.get("POS_X"), -1), py = intVal(row.get("POS_Y"), -1);
+        if (map != null && map.inside(px, py) && (((map.boat() || map.sail()) && map.terrainAt(px, py) == '~') || mineAwkSea(map.id, px, py, System.currentTimeMillis()))) return mineGearResult(userName, false, "🌊 물 위에선 배를 바꿀 수 없어요. 뭍에 내린 뒤에 바꿔 주세요.");
+        mineBoatFlush(userName);
+        items = mineItems(userName);
+        long[] h0 = mineBoatHp(items);
+        dao.upsertMineItem(userName, MINE_ITEM_SHIP_OFF, want ? 0 : 1);
+        items.put(MINE_ITEM_SHIP_OFF, want ? 0 : 1);
+        long mx1 = mineBoatHpMax(items), hp1 = h0[1] <= 0 ? mx1 : Math.round((double) h0[0] * mx1 / h0[1]);
+        int dmg1 = (int) Math.max(0, Math.min(Integer.MAX_VALUE, mx1 - hp1));
+        dao.upsertMineItem(userName, MINE_ITEM_BOAT_DMG, dmg1);
+        items.put(MINE_ITEM_BOAT_DMG, dmg1);
+        { MinePresence shp = MINE_PRESENCE.get(userName); if (shp != null) shp.lookAt = 0; } // 다른 사람 화면에도 바로
+        return mineGearResult(userName, true, want ? "⚓ 이제 배를 띄우면 화포선으로 나가요. (화포 · 배 체력 2배)" : "⛵ 이제 배를 띄우면 1인용 배로 나가요. (🏹 화살 = 화포의 1/" + MINE_BOW_DIV + " · 강화 단계는 그대로)");
     }
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_SHIP_GUN_AT = new java.util.concurrent.ConcurrentHashMap<>();
     static final java.util.concurrent.ConcurrentHashMap<String, java.util.Set<Integer>> MINE_SHIP_GUN_VOL = new java.util.concurrent.ConcurrentHashMap<>(); // [2026-12-09] 이번 일제 사격에 쏜 몬스터
@@ -17909,6 +17934,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if ("fishinv".equals(action)) return mineFishInv(userName); // [2026-11-19] 인벤토리 낚시 탭
         if (action != null && action.startsWith("cook:")) { try { return mineFeastCook(userName, Integer.parseInt(action.substring(5))); } catch (NumberFormatException e) { return mineGearResult(userName, false, "요리할 물고기를 골라 주세요."); } } // [2026-12-08] 물고기 요리
         if (action != null && action.startsWith("eat:")) { try { return mineFeastEat(userName, Long.parseLong(action.substring(4))); } catch (NumberFormatException e) { return mineGearResult(userName, false, "그 만찬은 없어요."); } } // [2026-12-08] 만찬 먹기
+        if (action != null && action.startsWith("shipmode:")) return mineShipMode(userName, action.substring(9)); // [2026-12-16] 띄울 배 고르기
         if ("ship".equals(action)) return mineShipBuild(userName); // [2026-11-24] 윤슬항 조선공 -- 화포선
         if ("shipgun".equals(action) || "shiphull".equals(action) || "shiprange".equals(action)) return mineShipUp(userName, action.substring(4)); // [2026-12-08] 화포선 강화
         if ("shipspd".equals(action)) return mineShipUlt(userName); // [2026-12-09] 궁극 강화(화포 장전 속도)
@@ -18186,6 +18212,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             ar.put("bossReward", items.getOrDefault(MINE_ITEM_SHRINE_BOSS_REWARD, 0) > 0); // 닌자 두목 첫 처치 보상을 받았는지
             ar.put("boat", items.getOrDefault(S5MineMap.BOAT_ITEM, 0) > 0);
             ar.put("ship", items.getOrDefault(MINE_ITEM_SHIP, 0) > 0); // [2026-11-24] 화포선
+            ar.put("shipOn", mineShipUse(items)); // [2026-12-16] 화포선 / 1인용 배 중 띄울 배
             ar.put("shipSkin", mineShipSkin(items)); // [2026-12-09] 화포선 외형(해적 밀수상)
             ar.put("shipCosts", mineCostList(MINE_SHIP_COST, have));
             ar.put("shipCan", mineCostOk(MINE_SHIP_COST, have));
@@ -19008,7 +19035,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
               if (ael > 0 || imm > 0 || weak > 0) out.put("ael", new int[] { left > 0 ? ael : 0, left, imm, weak });
           } }
         if (dir != null && dir.matches("up|down|left|right")) me.dir = dir;
-        if (me.look == null || now - me.lookAt > 30_000L) { Map<String, Integer> lit = mineItems(userName); me.look = mineLookOf(lit); me.merc = mineMercOn(lit); if (me.merc >= 0) { me.mercEl = mineMercEl(lit, me.merc); me.mercSt = mineMercStage(mineMercLv(lit, me.merc)); me.mercNi = mineMercNi(lit, me.merc, "NM"); } me.merc2 = mineMercOn2(lit) ? mineMercCls(lit, MINE_MERC_K2) : -1; if (me.merc2 >= 0) { me.mercEl2 = mineMercEl(lit, MINE_MERC_K2); me.mercSt2 = mineMercStage(mineMercLv(lit, MINE_MERC_K2)); me.mercNi2 = mineMercNi(lit, MINE_MERC_K2, "NM"); } me.merc3 = mineMercOn3(lit) ? mineMercCls(lit, MINE_MERC_K3) : -1; if (me.merc3 >= 0) { me.mercEl3 = mineMercEl(lit, MINE_MERC_K3); me.mercSt3 = mineMercStage(mineMercLv(lit, MINE_MERC_K3)); me.mercNi3 = mineMercNi(lit, MINE_MERC_K3, "NM"); } me.ship = lit.getOrDefault(MINE_ITEM_SHIP, 0) > 0; me.shipSkin = mineShipSkin(lit); me.lookAt = now; } // [2026-11-24] 화포선 // 외형은 30초마다 다시 읽는다([2026-11-05] 용병 단계도)
+        if (me.look == null || now - me.lookAt > 30_000L) { Map<String, Integer> lit = mineItems(userName); me.look = mineLookOf(lit); me.merc = mineMercOn(lit); if (me.merc >= 0) { me.mercEl = mineMercEl(lit, me.merc); me.mercSt = mineMercStage(mineMercLv(lit, me.merc)); me.mercNi = mineMercNi(lit, me.merc, "NM"); } me.merc2 = mineMercOn2(lit) ? mineMercCls(lit, MINE_MERC_K2) : -1; if (me.merc2 >= 0) { me.mercEl2 = mineMercEl(lit, MINE_MERC_K2); me.mercSt2 = mineMercStage(mineMercLv(lit, MINE_MERC_K2)); me.mercNi2 = mineMercNi(lit, MINE_MERC_K2, "NM"); } me.merc3 = mineMercOn3(lit) ? mineMercCls(lit, MINE_MERC_K3) : -1; if (me.merc3 >= 0) { me.mercEl3 = mineMercEl(lit, MINE_MERC_K3); me.mercSt3 = mineMercStage(mineMercLv(lit, MINE_MERC_K3)); me.mercNi3 = mineMercNi(lit, MINE_MERC_K3, "NM"); } me.ship = mineShipUse(lit); me.shipSkin = mineShipSkin(lit); me.lookAt = now; } // [2026-11-24] 화포선 // 외형은 30초마다 다시 읽는다([2026-11-05] 용병 단계도)
         int soloF = S5MineMap.towerFloor(mapId);
         boolean soloMap = (soloF > 0 && !S5MineMap.towerTownFloor(soloF)) || S5MineMap.isSandRuin(mapId); // [2026-11-15] 탑 1인 층 -- 다른 사람은 안 보인다 // [2026-12-09] "유적 안에서 사람들끼리 마주쳤다" -- 모래 유적(소형 · 중형 · 대형)도 혼자
         for (java.util.Map.Entry<String, MinePresence> e : MINE_PRESENCE.entrySet()) {
