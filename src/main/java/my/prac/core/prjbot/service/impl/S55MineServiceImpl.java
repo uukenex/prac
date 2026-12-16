@@ -9737,7 +9737,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 MINE_SWEEP_SKIP.set(skA);
                 ar = auraRange > 0 ? mineAuraSweep(userName, map, items, aura, auraRange, atkBase, x, y, dir, mobId, now, am, out) : new long[] { 0, 0 };
                 MINE_SWEEP_SKIP.set(skW);
-                wr = mineWhirlSweep(userName, map, items, atkBase, x, y, now, am, out);
+                wr = mineWhirlSweep(userName, map, items, atkBase, x, y, dir, now, am, out);
             } finally { MINE_SWEEP_SKIP.remove(); }
             ar[0] += wr[0]; ar[1] += wr[1];
             if (ar[0] > 0) {
@@ -12591,7 +12591,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static String mineHarmonyEffect(int mask) { return mineHarmonyEffect(2, mask); }
     static String mineHarmonyEffect(int p, int mask) {
         String ef = p == 0 || p == 2 ? "켜진 속성마다 맞히면 " + (MINE_TS_CANNON_PCT * MINE_HARMONY_MUL) + "% 그 속성 포격(최대 체력 " + (MINE_PROC_PCT * MINE_HARMONY_MUL) + "% · 보스에게는 피해 20%)"
-                : "공격할 때 " + MINE_GEAR_WHIRL_PCT + "% 확률로 켜진 속성 회오리(피해 75% -- 최대 체력 " + (MINE_PROC_PCT * MINE_HARMONY_MUL) + "% · 보스에게는 피해 20%)";
+                : "공격할 때 " + MINE_GEAR_WHIRL_PCT + "% 확률로 켜진 속성 토네이도(앞으로 4칸 · 폭 3칸, 피해 75% -- 최대 체력 " + (MINE_PROC_PCT * MINE_HARMONY_MUL) + "% · 보스에게는 피해 20%)";
         return ef + (mask >= 0 ? " · 켜진 속성: " + mineHarmonyEls(mask) : "") + " · 엘프 장로에게 진 " + MINE_TS_PART_NAME[p] + "을(를) 넣으면 그 속성이 켜져요(넣은 장비는 다시 떼어낼 수 없음) · 켜진 속성마다 그 속성 세트 1개로 세요 · Lv." + MINE_TS_LV + "↑";
     }
     /** [2026-12-10] 조화 장비 각인 설명 -- " · 🐉 진 거룡의 이빨 각인(75%) ..." */
@@ -12749,7 +12749,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** [2026-12-07] 부위 설명(짧게) -- 포격(검 · 장갑) / 회오리(갑주 · 반지). */
     static String mineTsEffect(int p, int e) {
         String en = S5MineMobs.ELEM_NAMES[e];
-        return (p == 0 || p == 2 ? "맞히면 " + MINE_TS_CANNON_PCT + "% " + en + " 포격(최대 체력 1% · 보스에게는 피해 20%)" : "공격할 때 " + MINE_GEAR_WHIRL_PCT + "% " + en + " 회오리(최대 체력 1% · 보스에게는 피해 20%)") + " · Lv." + MINE_TS_LV + "↑";
+        return (p == 0 || p == 2 ? "맞히면 " + MINE_TS_CANNON_PCT + "% " + en + " 포격(최대 체력 1% · 보스에게는 피해 20%)" : "공격할 때 " + MINE_GEAR_WHIRL_PCT + "% " + en + " 토네이도(앞으로 4칸 · 폭 3칸, 최대 체력 1% · 보스에게는 피해 20%)") + " · Lv." + MINE_TS_LV + "↑";
     }
     /** [2026-12-07] 세트 설명(짧게) -- "세트 2/4 ▸ 2개 어둠 피해 +15% · 3개 +30% · 4개 +50% · 어둠 몹에게 받는 피해 -15%". n < 0이면 낀 수 없이. */
     static String mineTsSetText(int e, int n) {
@@ -13868,7 +13868,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     // [2026-12-09] "반지류 퍼센트 데미지는 확률 20%(쌍격의 장갑이면 40%)" -- 장비 회오리(진 반지 · 진 갑주 · 베히모스 진주목걸이)는 공격할 때마다가 아니라 이 확률로.
     //  쌍격의 장갑은 한 번 공격에 두 번 때리므로 확률 두 배(한 번만 굴린다 -- 정확히 40%).
-    static final int MINE_GEAR_WHIRL_PCT = 20;
+    static final int MINE_GEAR_WHIRL_PCT = 20, MINE_GTOR_LEN = 4; // [2026-12-16] 장비 회오리 토네이도 -- 앞으로 4칸 · 폭 3칸
     static int mineGearWhirlPct(Map<String, Integer> items) { return MINE_GEAR_WHIRL_PCT; } // [2026-12-10] "조화 장갑과 쌍격의 장갑은 같이 못 끼어 헷갈린다, 쌍격의 장갑 효과는 지우자" -- 쌍격의 장갑 2배(40%) 없앰
     static boolean mineWhirlOn(int[] w) { for (int e = 1; e <= 8; e++) if (w[e] > 0) return true; return false; }
     static HashMap<String, Object> mineWhirlInfo(Map<String, Integer> items) {
@@ -13883,7 +13883,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     /** 돌개베기 -- 내 둘레 8칸 몬스터에게 켠 속성 피해. 결과를 검기 결과(auraMobs/auraDrops)에 합친다. 반환 {처치 수, 경험치}. */
     @SuppressWarnings("unchecked")
-    long[] mineWhirlSweep(String userName, S5MineMap map, Map<String, Integer> items, double atkBase, int x, int y, long now, StringBuilder msg, HashMap<String, Object> out) {
+    long[] mineWhirlSweep(String userName, S5MineMap map, Map<String, Integer> items, double atkBase, int x, int y, String dir, long now, StringBuilder msg, HashMap<String, Object> out) {
         int[] w = mineWhirlActive(items);
         if (!mineWhirlOn(w)) return new long[] { 0, 0 };
         java.util.Map<Integer, Integer> cells = new java.util.HashMap<>();
@@ -13909,7 +13909,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             MINE_SWEEP_PEARL.set(Boolean.TRUE); // [2026-12-09] 장비 회오리 중(진주목걸이 · 진 갑주 · 반지)
             Object wm0 = out.remove("whirlMobs"), wd0 = out.remove("whirlDrops");
             try {
-                long[] r2 = mineSweepCells(userName, map, items, cells, 8, -1, now, msg, out, (ot, dist) -> mineAuraHits(wg, gBase, ot, 1, eb), "whirlMobs", "whirlDrops", "🌀 장비 회오리로 ");
+                // [2026-12-16] "단일 회오리는 앞으로 발사되는 토네이도 -- 앞으로 4칸 · 폭 3칸" -- 장비 회오리 판정은 둘레 8칸 대신 바라보는 쪽 앞 MINE_GTOR_LEN칸 x 폭 3칸
+                java.util.Map<Integer, Integer> gCells = new java.util.HashMap<>(); int[] gv = mineDirVec(dir);
+                for (int f = 1; f <= MINE_GTOR_LEN; f++) for (int sd = -1; sd <= 1; sd++) { int lx = x + gv[0] * f + (gv[0] == 0 ? sd : 0), ly = y + gv[1] * f + (gv[1] == 0 ? sd : 0); if (lx >= 0 && ly >= 0 && lx < map.w && ly < map.h) gCells.put(ly * map.w + lx, 1); }
+                long[] r2 = mineSweepCells(userName, map, items, gCells, 8, -1, now, msg, out, (ot, dist) -> mineAuraHits(wg, gBase, ot, 1, eb), "whirlMobs", "whirlDrops", "🌀 장비 회오리로 ");
                 r = new long[] { r[0] + r2[0], r[1] + r2[1] };
             } finally { MINE_SWEEP_SKIP.set(sk); MINE_SWEEP_PCT.remove(); MINE_SWEEP_PEARL.remove(); }
             for (Object[] kv : new Object[][] { { "whirlMobs", wm0 }, { "whirlDrops", wd0 } }) if (kv[1] instanceof List) { List<Object> l = new ArrayList<>((List<Object>) kv[1]); if (out.get((String) kv[0]) instanceof List) l.addAll((List<Object>) out.get((String) kv[0])); out.put((String) kv[0], l); }
@@ -14314,7 +14317,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             MINE_SWEEP_SKIP.set(skA);
             r = mineAuraSweep(userName, map, items, aura, range, mineAtkP(lv, items) * mineAtkMul(items) * mineUnityAtk(userName) + mineWeaponFlat(items), x, y, dir, -1, now, msg, out);
             MINE_SWEEP_SKIP.set(skW);
-            wr = mineWhirlSweep(userName, map, items, mineAtkP(lv, items) * mineAtkMul(items) * mineUnityAtk(userName) + mineWeaponFlat(items), x, y, now, msg, out); // [2026-11-07] 돌개베기
+            wr = mineWhirlSweep(userName, map, items, mineAtkP(lv, items) * mineAtkMul(items) * mineUnityAtk(userName) + mineWeaponFlat(items), x, y, dir, now, msg, out); // [2026-11-07] 돌개베기
         } finally { MINE_SWEEP_SKIP.remove(); }
         r = new long[] { r[0] + wr[0], r[1] + wr[1] };
         mineMercShare(userName, items, r[1], lv, r[0], out); // [2026-11-06] 용병 경험치(검기만)
@@ -17968,8 +17971,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
         }
         if (items.getOrDefault(MINE_ITEM_HARMONY_GLOVES, 0) > 0) { HashMap<String, Object> hr = mineEquipRow("gloves", MINE_ITEM_HARMONY_GLOVES, "조화의 장갑", mineHarmonyEffect(2, mineHarmonyMask(items)), MINE_ITEM_HARMONY_GLOVES.equals(mineGloveCode(items))); hr.put("hm", mineHarmonyMask(items)); hr.put("grade", MINE_HARMONY_SHOW_GRADE); out.add(hr); } // [2026-12-11] 희귀 // [2026-12-09]
-        if (items.getOrDefault(MINE_TWB_PEARL, 0) > 0) out.add(mineEquipRow("necklace", MINE_TWB_PEARL, "진 베히모스의 진주목걸이", "공격할 때 " + MINE_GEAR_WHIRL_PCT + "% 확률로 둘레를 휘도는 물 회오리 -- 베히모스의 진주목걸이와 같은 옵션(재련 없음) · 조화의 장비에는 넣을 수 없어요 · Lv." + MINE_WB_ACC_LV + "↑", MINE_TWB_PEARL.equals(mineNeckCode(items)))); // [2026-12-10]
-        if (items.getOrDefault(MINE_ITEM_BH_PEARL, 0) > 0) out.add(mineEquipRow("necklace", MINE_ITEM_BH_PEARL, "베히모스의 진주목걸이", "공격할 때 " + MINE_GEAR_WHIRL_PCT + "% 확률로 둘레를 휘도는 물 회오리(몬스터 최대 체력 1% · 보스에게는 피해 20%)", MINE_ITEM_BH_PEARL.equals(mineNeckCode(items)))); // [2026-11-23]
+        if (items.getOrDefault(MINE_TWB_PEARL, 0) > 0) out.add(mineEquipRow("necklace", MINE_TWB_PEARL, "진 베히모스의 진주목걸이", "공격할 때 " + MINE_GEAR_WHIRL_PCT + "% 확률로 앞으로 4칸(폭 3칸)을 휩쓰는 물 토네이도 -- 베히모스의 진주목걸이와 같은 옵션(재련 없음) · 조화의 장비에는 넣을 수 없어요 · Lv." + MINE_WB_ACC_LV + "↑", MINE_TWB_PEARL.equals(mineNeckCode(items)))); // [2026-12-10]
+        if (items.getOrDefault(MINE_ITEM_BH_PEARL, 0) > 0) out.add(mineEquipRow("necklace", MINE_ITEM_BH_PEARL, "베히모스의 진주목걸이", "공격할 때 " + MINE_GEAR_WHIRL_PCT + "% 확률로 앞으로 4칸(폭 3칸)을 휩쓰는 물 토네이도(몬스터 최대 체력 1% · 보스에게는 피해 20%)", MINE_ITEM_BH_PEARL.equals(mineNeckCode(items)))); // [2026-11-23]
         boolean pon = mineParasolOn(items); // [2026-10-28] 무기 칸 -- 칼(기본), 양산
         MineWeapon won = mineWeaponOn(items); // [2026-10-29] 드랍 무기(등급 = 색)
         out.add(mineEquipRow("weapon", "SWORD", "칼", "기본 무기", !pon && won == null));

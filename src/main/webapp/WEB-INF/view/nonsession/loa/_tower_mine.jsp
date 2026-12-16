@@ -10299,7 +10299,7 @@ var TowerMine = (function () {
       var c = TS_CANNON_COL[e] || '#fff';
       out += '<div style="margin-top:3px;padding-left:6px;border-left:3px solid ' + c + ';font-size:11px;font-weight:600;color:#eee">' + ELEM_ICON[e] + ' '
         + (cannon ? '공격 시 3.75% 확률로 대상 몬스터 최대 체력의 0.75% <b style="color:' + c + '">' + ELEM_NAME[e] + ' 속성</b> 공격'
-          : '공격 시 20% 확률로 둘레 8칸 몬스터 최대 체력의 0.75% <b style="color:' + c + '">' + ELEM_NAME[e] + ' 속성</b> 회오리') + '</div>';
+          : '공격 시 20% 확률로 앞으로 4칸(폭 3칸) 몬스터 최대 체력의 0.75% <b style="color:' + c + '">' + ELEM_NAME[e] + ' 속성</b> 토네이도') + '</div>';
     }
     return out ? '<div class="mine-smith-say" style="margin-top:6px">📜 <b>켜진 속성</b>' + out + '<small style="display:block;margin-top:4px;opacity:.75">보스류는 피해 20%</small></div>' : '';
   }
@@ -10774,7 +10774,7 @@ var TowerMine = (function () {
   var EQ_TIPS = { ASSASSIN_NECKLACE: '공격할 때 15% 확률로 은신. 은신 중엔 몸이 반투명해지고 몬스터의 일반 공격을 2번 회피(15초지속). 회피가 남아 있을 때 공격하면 은신이 풀리며 2배 피해! 원거리 공격과 한기·더위는 못 피해요. ',
     MIND_NECKLACE: '착용시 몬스터 처치 경험치 추가(1~3단계 +10/20/30%)',
     HUNT_NECKLACE: '착용시 몬스터를 쓰러뜨릴 때 보석이 나올 확률 증가(1~5단계 1.3/1.6/2.2/3/4배)', // [2026-11-13]
-    BH_PEARL_NECKLACE: '베히모스가 떨어뜨린 진주목걸이. 공격할 때 20% 확률로 둘레 8칸을 휘도는 물 회오리(몬스터 최대 체력 1% · 보스에게는 피해 20%)', // [2026-11-23] [2026-12-07] 최대 체력 1%
+    BH_PEARL_NECKLACE: '베히모스가 떨어뜨린 진주목걸이. 공격할 때 20% 확률로 앞으로 4칸(폭 3칸)을 휩쓰는 물 토네이도(몬스터 최대 체력 1% · 보스에게는 피해 20%)', // [2026-11-23] [2026-12-07] 최대 체력 1%
     BH_ORB_GLOVES: '베히모스가 떨어뜨린 수정구슬. 공격이 맞으면 20% 확률로 하늘에서 물대포(물 속성, 몬스터 최대 체력 1% · 보스에게는 피해 20%)', // [2026-12-07]
     MERC_DMG_NECKLACE: '착용시 용병 피해 증가(1~5단계 +3/6/10/15/20%)', // [2026-11-23]
     MERC_CD_NECKLACE: '착용시 용병 스킬 쿨타임 감소(1~5단계 -3/6/10/15/20%)',
@@ -13752,9 +13752,36 @@ var TowerMine = (function () {
   // [2026-12-09] 장비 회오리(진 반지 · 갑주, 진주목걸이)는 20% -- 서버가 터뜨렸을 때(d.gWhirl)만 그린다. 공격 즉시 그리는 건 배운 돌개베기만.
   function gWhirlFx(d) {
     if (!d || !d.gWhirl || !d.gWhirl.length) return;
-    var t = performance.now(), els = d.gWhirl.filter(function (e) { return !(e === 3 && pearlOn()); });
-    if (d.gWhirl.indexOf(3) >= 0 && pearlOn()) pearlFx.push({ t0: t });
-    if (els.length) { whirlLoad(); auraFx.push({ x: P.x, y: P.y, dir: P.dir, r: 1, els: els, rs: [], t0: t, w: true, wo: true }); }
+    var t = performance.now(), els = d.gWhirl.slice(); // [2026-12-16] 진주목걸이 물 회오리도 앞으로 나가는 토네이도로(판정이 같이 앞 4칸 · 폭 3칸)
+    if (els.length) gTorFx.push({ x: P.x, y: P.y, dir: P.dir, els: els, t0: t }); // [2026-12-16] "단일 회오리는 앞으로 발사되는 토네이도(용병 물 마법사처럼)"
+  }
+  // [2026-12-16] 장비 회오리 -- 내 앞으로 GTOR_LEN칸 날아가는 토네이도(켜진 속성 색이 번갈아 감긴다), 지나간 길엔 흙먼지
+  var gTorFx = [], GTOR_MS = 650, GTOR_FADE = 260, GTOR_LEN = 4;
+  function gTorDraw(now, TS, camX, camY) {
+    for (var i = gTorFx.length - 1; i >= 0; i--) {
+      var f = gTorFx[i], age = now - f.t0;
+      if (age > GTOR_MS + GTOR_FADE) { gTorFx.splice(i, 1); continue; }
+      if (age < 0) continue;
+      var dx = f.dir === 'left' ? -1 : f.dir === 'right' ? 1 : 0, dy = f.dir === 'up' ? -1 : f.dir === 'down' ? 1 : 0;
+      var k = Math.min(1, age / GTOR_MS), dist = 0.5 + (1 - Math.pow(1 - k, 2)) * GTOR_LEN, s = TS / 32;
+      var al = age > GTOR_MS ? 1 - (age - GTOR_MS) / GTOR_FADE : Math.min(1, age / 70), c0 = AURA_COL[f.els[0]] || '#8ef08e';
+      var cx = (f.x + 0.5 + dx * dist) * TS - camX, cy = (f.y + 0.5 + dy * dist) * TS - camY;
+      ctx.save();
+      for (var t2 = 0; t2 < 7; t2++) { // 지나간 길 흙먼지
+        var q = Math.max(0.3, dist - t2 * 0.5), px = (f.x + 0.5 + dx * q) * TS - camX, py = (f.y + 0.5 + dy * q) * TS - camY + TS * 0.38;
+        ctx.globalAlpha = al * Math.max(0, 0.32 - t2 * 0.04); ctx.fillStyle = c0; ctx.beginPath(); ctx.ellipse(px, py, TS * (0.5 - t2 * 0.04), TS * 0.17, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      var gg = ctx.createRadialGradient(cx, cy - TS * 0.55, 2, cx, cy - TS * 0.55, TS * 1.2); gg.addColorStop(0, c0); gg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = al * 0.35; ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(cx, cy - TS * 0.55, TS * 1.2, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = al * 0.5; ctx.fillStyle = 'rgba(20,24,30,.55)'; ctx.beginPath(); ctx.ellipse(cx, cy + TS * 0.4, TS * 0.42, TS * 0.14, 0, 0, Math.PI * 2); ctx.fill(); // 발밑 그림자
+      for (var L = 0; L < 10; L++) { // 감겨 오르는 고리(아래 좁고 위 넓게)
+        var hh = L / 9, w = TS * (0.16 + hh * 0.66), yy = cy + TS * 0.36 - hh * TS * 2.0, xx = cx + Math.sin(age / 55 + L * 0.8) * TS * (0.04 + hh * 0.14), rot = (age / 130 + L * 0.37) % 1;
+        ctx.globalAlpha = al * (0.5 + 0.05 * L); ctx.strokeStyle = L % 3 === 2 ? '#ffffff' : (AURA_COL[f.els[L % f.els.length]] || c0); ctx.lineWidth = (1.8 + hh * 1.8) * s;
+        ctx.beginPath(); ctx.ellipse(xx, yy, w, w * 0.3, 0, Math.PI * 2 * rot, Math.PI * 2 * rot + Math.PI * 1.45); ctx.stroke();
+      }
+      for (var d = 0; d < 8; d++) { var an = age / 75 + d * 0.85, rr = TS * (0.3 + d * 0.07); ctx.globalAlpha = al; ctx.fillStyle = d % 2 ? '#ffffff' : (AURA_COL[f.els[d % f.els.length]] || c0); ctx.fillRect(cx + Math.cos(an) * rr, cy + TS * 0.2 - d * TS * 0.22 + Math.sin(an) * TS * 0.1, 2.5 * s, 2.5 * s); }
+      ctx.restore();
+    }
   }
   function whirlLEls() { var w = st && st.whirl; if (!w || !w.la) return whirlEls(); var out = []; for (var e = 1; e <= 8; e++) if (w.la[e] > 0) out.push(e); return out; }
   function auraFxGo() { var r = auraRange(), a = (st && st.aura && st.aura.a) || []; var we = whirlLEls(); if ((st && st.adminMaps) || we.length) whirlLoad(); if (r > 0) auraFx.push({ x: P.x, y: P.y, dir: P.dir, r: r, els: auraEls(), rs: auraEls().map(function (e) { return a[e]; }), t0: performance.now(), w: !!(st && st.adminMaps) && !we.length }); if (we.length) auraFx.push({ x: P.x, y: P.y, dir: P.dir, r: 1, els: we, rs: [], t0: performance.now(), w: true, wo: true }); } // [2026-11-07] 돌개베기(wo = 돌개바람만) // [2026-11-05] w = 관리자(둘레 공격) -- [2026-11-07] 돌개바람은 whirlDraw가 캐릭터 앞뒤로 // [2026-11-04] 속성마다 자기 단계만큼
@@ -15526,6 +15553,7 @@ var TowerMine = (function () {
       }
     }
     if (map.thunder && stormNext && stormNext - nowSrv() < 1500 && stormNext > nowSrv()) { ctx.fillStyle = 'rgba(160,200,255,' + (0.08 + 0.08 * Math.sin(now / 40)) + ')'; ctx.fillRect(0, 0, W, H); } // [2026-11-05] 낙뢰 직전 깜빡임
+    try { gTorDraw(performance.now(), TS, camX, camY); } catch (e) { } // [2026-12-16] 장비 회오리 토네이도
     drawRainbow(performance.now(), W, H, TS, camX, camY); // [2026-11-05] 전설 이상 / 세공된 보석 -- 떨어진 자리에서 빛줄기
     if (performance.now() - stormT0 < 700) { // [2026-11-05] 전체 낙뢰 -- 화면이 하얗게 번쩍, 하늘에서 내 머리 위로 번개
       var sq = (performance.now() - stormT0) / 700;
