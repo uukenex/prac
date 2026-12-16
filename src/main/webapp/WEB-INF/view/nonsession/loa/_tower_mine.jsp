@@ -2674,36 +2674,66 @@ var TowerMine = (function () {
         D: function (cx, cy, r, c, hi) { for (var y = -r; y <= r; y++) for (var x = -r; x <= r; x++) if (Math.abs(x) + Math.abs(y) <= r) P(cx + x, cy + y, c); if (hi) P(cx - 1, cy - 1, hi); }
       };
     }
-    var ART64 = { pirate: 1, treant: 1, osiris: 1, set: 1 }; // [2026-12-08] 64x64로 그리는 보스(4x4 칸)
+    var ART64 = { pirate: 1, osiris: 1, set: 1 }, ART96 = { treant: 1 }; // [2026-12-16] 나무 괴물은 96x96(4x4칸) // [2026-12-08] 64x64로 그리는 보스(4x4 칸)
     var ART = {
-      // [2026-12-16] 나무 괴물(진하피 50% -- 64x64) -- 뒤틀린 줄기 몸통, 옹이 속에서 빛나는 두 눈, 갈라진 입, 가지 팔 둘(잎 뭉치), 뿌리 다리, 위는 이끼 낀 수관
+      // [2026-12-16] 나무 괴물 -- "4x4, 멋지게, 64 이상" -> "더 험악하게, 어둡게" -> 참고 그림 "이렇게"(분위기만) -> "나무색, 몸통 갈색, 온화 · 인자한 표정, 주름 많게": 96x96 고대 나무 수호자.
+      //  어깨와 몸통을 덮은 덥수룩한 잎 갈기(아래로 덩굴처럼 늘어짐), 청보라 껍질의 길고 마디진 팔 · 뿌리 발톱, 잎 속 움푹한 얼굴에 해골 같은 껍질 가면(붉은 버섯 이마 · 퍼렇게 타는 눈 · 긴 이빨),
+      //  머리 위엔 마른 가지 왕관. 공격 땐 두 팔을 치켜들고 입을 크게 벌린다.
       treant: function (pt, pf, f, pose) {
-        var b0 = '#2e1c10', b1 = '#4a2e18', b2 = '#6a4424', b3 = '#8a5e34', lf0 = '#1e3a18', lf1 = '#2e5a24', lf2 = '#4a8a34', lf3 = '#7ab84a', moss = '#5a7a2a', eye = '#c8ff6a', eye2 = '#f4ffd0', mo = '#140a04';
-        var sw = f ? 1 : 0, up = pose ? -5 : 0;
-        // 수관(뒤)
-        [[32, 10, 15, 8], [18, 14, 9, 6], [46, 14, 9, 6], [26, 6, 8, 5], [40, 6, 8, 5]].forEach(function (q, i) { pt.E(q[0] + (i % 2 ? sw : -sw), q[1], q[2], q[3], lf0); });
-        [[32, 9, 13, 6], [19, 13, 7, 4], [45, 13, 7, 4], [27, 5, 6, 3], [39, 5, 6, 3]].forEach(function (q, i) { pt.E(q[0] + (i % 2 ? sw : -sw), q[1], q[2], q[3], lf1); });
-        [[30, 6, 6, 2], [20, 11, 3, 2], [44, 11, 3, 2], [36, 4, 3, 1]].forEach(function (q) { pt.E(q[0] + sw, q[1], q[2], q[3], lf2); });
-        for (var i = 0; i < 14; i++) pf.P(14 + (i * 37) % 38, 3 + (i * 11) % 14, i % 3 ? lf3 : '#a8e070');
-        // 뿌리 다리
-        [[-1, 0], [1, 0]].forEach(function (d) { var bx = 32 + d[0] * 9; pt.L(bx, 50, bx + d[0] * 7, 62, b1, 3); pt.L(bx + d[0] * 2, 52, bx + d[0] * 12, 61, b0, 2); pt.L(bx - d[0] * 2, 54, bx - d[0] * 1, 63, b1, 2); pt.R(bx + d[0] * 7 - 2, 61, 5, 2, b0); });
-        // 몸통(뒤틀린 줄기)
-        pt.E(32, 36, 13, 17, b0); pt.E(32, 36, 11, 16, b1); pt.E(30, 34, 7, 13, b2);
-        for (var k = 0; k < 7; k++) pt.L(23 + k * 3, 22 + (k % 2) * 3, 22 + k * 3 + (k % 3), 50, k % 2 ? b0 : b3, 1); // 나무결
-        pt.E(26, 22, 4, 2, moss); pt.E(39, 46, 3, 2, moss); pf.P(25, 21, '#8aaa4a'); pf.P(40, 45, '#8aaa4a');
-        // 옹이 눈 + 빛
-        [[26, 30], [38, 30]].forEach(function (q) { pt.E(q[0], q[1], 4, 3, mo); pt.E(q[0], q[1], 3, 2, b0); pf.E(q[0], q[1], 2, 1, pose ? '#ffe46a' : eye); pf.P(q[0] - 1, q[1] - 1, eye2); });
-        pt.L(21, 25, 29, 27, b0, 2); pt.L(43, 25, 35, 27, b0, 2); // 찌푸린 이마
-        // 갈라진 입
-        var mh = pose ? 5 : 2; pt.R(25, 40, 14, mh, mo); for (var t = 0; t < 5; t++) { pt.P(26 + t * 3, 40, b3); pt.P(27 + t * 3, 40 + mh - 1, b3); }
-        if (pose) pf.R(27, 41, 10, 2, 'rgba(200,255,106,.55)');
-        // 가지 팔(공격 땐 위로)
-        [[-1, 0], [1, 0]].forEach(function (d) {
-          var sx = 32 + d[0] * 11, ex = 32 + d[0] * 26, ey = 30 + up + (f ? 1 : -1) * d[0];
-          pt.L(sx, 32, ex, ey, b0, 3); pt.L(sx, 31, ex, ey - 1, b2, 2);
-          pt.L(ex, ey, ex + d[0] * 3, ey - 6, b1, 2); pt.L(ex, ey, ex + d[0] * 5, ey + 3, b1, 2); pt.L(ex - d[0] * 6, ey + 1, ex - d[0] * 7, ey + 7, b1, 1);
-          pt.E(ex + d[0] * 2, ey - 7, 4, 3, lf1); pt.E(ex + d[0] * 2, ey - 8, 2, 1, lf2); pf.P(ex + d[0] * 3, ey - 9, lf3);
+        var k0 = '#140c06', k1 = '#2e1c0e', k2 = '#4a2e18', k3 = '#6a4426', k4 = '#8c6038', k5 = '#b88c5a'; // 갈색 나무껍질
+        var g0 = '#0e1e08', g1 = '#1c3810', g2 = '#2c5618', g3 = '#407a20', g4 = '#5c9e2a', g5 = '#86c63e'; // 잎
+        var up = !!pose, br = f ? 1 : 0;
+        var TL = function (x0, y0, x1, y1, r0, r1, c) { var n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0))); for (var i = 0; i <= n; i++) { var q = i / n, r = Math.round(r0 + (r1 - r0) * q); pt.E(x0 + (x1 - x0) * q, y0 + (y1 - y0) * q, r, r, c); } };
+        var HS = function (x, y) { var h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return h - Math.floor(h); };
+        var limb = function (pts, r0, r1) { // 마디진 팔다리: 검은 테 -> 껍질 -> 위쪽 빛 줄
+          for (var i = 0; i < pts.length - 1; i++) { var a = pts[i], b = pts[i + 1], ra = r0 + (r1 - r0) * i / (pts.length - 1), rb = r0 + (r1 - r0) * (i + 1) / (pts.length - 1); TL(a[0], a[1], b[0], b[1], ra + 1, rb + 1, k0); }
+          for (var j = 0; j < pts.length - 1; j++) { var c = pts[j], d = pts[j + 1], rc = r0 + (r1 - r0) * j / (pts.length - 1), rd = r0 + (r1 - r0) * (j + 1) / (pts.length - 1); TL(c[0], c[1], d[0], d[1], rc, rd, k2); pt.L(c[0] - 1, c[1], d[0] - 1, d[1], k4, 1); pt.L(c[0] + Math.max(1, rc - 1), c[1], d[0] + Math.max(1, rd - 1), d[1], k1, 1); }
+          for (var m = 1; m < pts.length - 1; m++) { pt.E(pts[m][0], pts[m][1], 3, 3, k3); pt.P(pts[m][0] - 1, pts[m][1] - 1, k5); } // 옹이 마디
+        };
+        var claws = function (x, y, dir, spread) { for (var c = -2; c <= 2; c++) { var ex = x + c * spread, ey = y + dir * (7 - Math.abs(c)); pt.L(x + c, y, ex, ey, k0, 2); pt.L(x + c, y, ex, ey, k3, 1); pt.P(ex, ey + dir, k5); } };
+        // 머리 위 마른 가지 왕관
+        [[48, 14, 48, 1], [44, 15, 36, 3], [52, 15, 60, 3], [40, 17, 30, 9], [56, 17, 66, 9]].forEach(function (q, i) { TL(q[0], q[1], q[2], q[3], 2, 0, k0); pt.L(q[0], q[1], q[2], q[3], k3, 1); pt.L(q[2], q[3], q[2] + (q[2] < 48 ? -2 : 2), q[3] - 2, k2, 1); });
+        pf.P(48, 1, '#c8ff90'); pt.P(47, 2, g4); pt.P(49, 2, g4); // 가지 끝 새싹
+        // 다리 -- 굵고 벌어진, 뿌리 발가락
+        limb([[38, 64], [32, 78], [29, 89]], 5, 4); limb([[58, 64], [64, 78], [67, 89]], 5, 4);
+        [[29, 90, -1], [67, 90, 1]].forEach(function (q) { for (var t = -2; t <= 2; t++) { pt.L(q[0] + t * 2, q[1], q[0] + t * 4 + q[2], 95, k0, 2); pt.P(q[0] + t * 4 + q[2], 95, k3); } });
+        // 팔 -- 평소엔 땅 가까이 늘어뜨린 긴 팔, 공격 땐 치켜든다
+        if (up) { limb([[22, 32], [9, 22], [8, 9]], 5, 3); limb([[74, 32], [87, 22], [88, 9]], 5, 3); claws(8, 7, -1, 2); claws(88, 7, -1, 2); }
+        else { limb([[22, 32], [11, 50], [13, 72 + br]], 5, 3); limb([[74, 32], [85, 50], [83, 72 + br]], 5, 3); claws(13, 75 + br, 1, 1.6); claws(83, 75 + br, 1, 1.6); }
+        // 잎 갈기 -- 어깨 · 몸통을 덮고 아래로 늘어진다
+        var inM = function (x, y) { var e = function (cx, cy, rx, ry) { return ((x - cx) * (x - cx)) / (rx * rx) + ((y - cy) * (y - cy)) / (ry * ry) <= 1; }; return e(48, 36, 29, 22) || e(27, 30, 14, 12) || e(69, 30, 14, 12) || e(48, 55, 22, 13); };
+        for (var y = 8; y < 72; y++) for (var x = 12; x < 86; x++) if (inM(x, y)) pt.P(x, y, g1);
+        for (var sx = 24; sx <= 72; sx += 3) { var len = 6 + Math.floor(HS(sx, 3) * 10), sy = 58 + Math.round(Math.abs(sx - 48) * -0.25) + 6; for (var d = 0; d < len; d++) { var wx = sx + Math.round(Math.sin((d + sx) * 0.5) * 1) + (d > len / 2 ? br : 0); pt.P(wx, sy + d, d % 2 ? g2 : g1); if (d % 3 === 0) pt.P(wx + 1, sy + d, g3); } pt.P(sx, sy + len, g0); }
+        for (var cy = 10; cy <= 66; cy += 5) for (var cx = 14 + ((cy / 5) % 2 ? 3 : 0); cx <= 84; cx += 6) { // 겹친 잎 덩어리(위에서 아래로 층층이 늘어짐)
+          if (!inM(cx, cy)) continue; var hh = HS(cx, cy), lt = ((96 - cx) * 0.5 + (72 - cy)) / 90 + (hh - 0.5) * 0.3, cc = lt > 0.85 ? g4 : lt > 0.6 ? g3 : lt > 0.38 ? g2 : g1, cl = lt > 0.85 ? g5 : lt > 0.6 ? g4 : g3;
+          pt.E(cx, cy + 2, 4, 3, g0); pt.E(cx, cy, 4, 3, cc); pt.E(cx - 1, cy - 1, 2, 1, cl); pt.L(cx - 1, cy + 3, cx, cy + 5 + br, cc, 1);
+        }
+        for (var ly = 8; ly < 72; ly += 2) for (var lx = 12 + (ly % 4 ? 1 : 0); lx < 86; lx += 3) {
+          if (!inM(lx, ly)) continue;
+          var h = HS(lx, ly), lit = ((96 - lx) * 0.5 + (72 - ly)) / 90 + (h - 0.5) * 0.5, c = lit > 0.95 ? g5 : lit > 0.75 ? g4 : lit > 0.55 ? g3 : lit > 0.35 ? g2 : g1;
+          if (h > 0.55) { pt.P(lx, ly, c); if (h > 0.8) pt.P(lx + 1, ly + 1, g0); }
+        }
+        // 갈기 가장자리 잎 끝(삐죽삐죽)
+        for (var a = 0; a < 40; a++) { var an = Math.PI * (1.0 + a / 39), ex = 48 + Math.cos(an) * 32, ey = 34 + Math.sin(an) * 25; if (ey > 40) continue; pt.L(ex, ey, ex + Math.cos(an) * 3, ey + Math.sin(an) * 3 + 1, HS(a, 1) > 0.5 ? g3 : g2, 1); }
+        // 늘어진 덩굴과 노란 열매
+        [[20, 34, 18], [76, 34, 18], [30, 60, 14], [66, 60, 14]].forEach(function (v, i) { for (var d = 0; d < v[2]; d++) { var vx = v[0] + Math.round(Math.sin(d * 0.4 + i) * 1.5) + (d > 8 ? br : 0); pt.P(vx, v[1] + d, d % 2 ? '#3a4a1a' : '#2a3612'); if (d % 5 === 4) { pt.P(vx + 1, v[1] + d, '#c89a2a'); pt.P(vx + 1, v[1] + d - 1, '#f0cc50'); } } });
+        // 잎 속 나무 얼굴 -- 주름 많은 온화한 할아버지 얼굴(눈웃음 · 잎 눈썹 · 옹이 코 · 이끼 수염)
+        pt.E(48, 48, 14, 16, g0); pt.E(48, 48, 12, 14, k1); pt.E(48, 47, 11, 13, k3); pt.E(46, 44, 8, 8, k4); pt.E(44, 40, 4, 2, k5);
+        for (var wl = 0; wl < 3; wl++) for (var wx = 41; wx <= 55; wx++) { if ((wx + wl) % 5 === 0) continue; pt.P(wx, 36 + wl * 2 + Math.round((wx - 48) * (wx - 48) / 40), k2); } // 이마 주름
+        [[39, 44, 46, 42], [50, 42, 57, 44]].forEach(function (q, i) { pt.L(q[0], q[1], q[2], q[3], g3, 2); pt.L(q[0], q[1] - 1, q[2], q[3] - 1, g4, 1); pt.L(i ? q[2] : q[0], i ? q[3] : q[1], i ? q[2] + 2 : q[0] - 2, (i ? q[3] : q[1]) + 3, g3, 1); }); // 늘어진 잎 눈썹
+        [[44, 47], [52, 47]].forEach(function (q, i) {
+          if (up) { pt.E(q[0], q[1], 2, 2, '#1a0c04'); pf.P(q[0], q[1], '#ffd27a'); pf.E(q[0], q[1], 3, 3, 'rgba(255,200,110,.2)'); }
+          else { for (var ei = -3; ei <= 3; ei++) pt.P(q[0] + ei, q[1] - Math.round((3 - Math.abs(ei)) * 0.6), k0); pf.P(q[0] - 1, q[1], 'rgba(255,210,120,.7)'); pf.P(q[0] + 1, q[1], 'rgba(255,210,120,.7)'); } // 눈웃음
+          var o = i ? 1 : -1; pt.L(q[0] + o * 4, q[1] - 1, q[0] + o * 6, q[1] - 2, k2, 1); pt.L(q[0] + o * 4, q[1] + 1, q[0] + o * 6, q[1] + 2, k2, 1); pt.L(q[0] - 2, q[1] + 2, q[0] + 2, q[1] + 2, k2, 1); // 눈가 주름 · 눈 밑 주름
         });
+        pt.E(48, 51, 3, 3, k4); pt.E(47, 50, 1, 1, k5); pt.L(46, 54, 50, 54, k1, 1); pt.P(46, 53, k0); pt.P(50, 53, k0); // 옹이 코
+        pt.E(41, 53, 3, 2, '#9a6440'); pt.E(55, 53, 3, 2, '#9a6440'); pt.P(40, 52, k5); pt.P(54, 52, k5); // 볼
+        pt.L(44, 52, 42, 57, k2, 1); pt.L(52, 52, 54, 57, k2, 1); // 팔자 주름
+        if (up) { pt.E(48, 57, 3, 2, '#1a0c04'); pt.L(46, 56, 50, 56, k2, 1); } else for (var mx = 43; mx <= 53; mx++) pt.P(mx, 57 - Math.round((mx - 48) * (mx - 48) / 12), k0); // 미소
+        pt.E(48, 60, 6, 2, k3); pt.L(44, 61, 52, 61, k2, 1); // 턱
+        for (var bx = 42; bx <= 54; bx += 2) { var bl = 6 + Math.round((6 - Math.abs(bx - 48)) * 0.8) + (bx % 4 ? 1 : 0); for (var bd = 0; bd < bl; bd++) pt.P(bx + (bd > bl / 2 ? (bx < 48 ? -1 : bx > 48 ? 1 : 0) : 0) + (bd > bl - 3 ? br : 0), 61 + bd, bd % 3 === 0 ? g4 : bd % 2 ? g2 : g3); } // 이끼 수염
+        // 떠도는 포자
+        (f ? [[16, 20], [80, 14], [8, 60], [90, 64]] : [[18, 16], [78, 18], [10, 64], [88, 58]]).forEach(function (p) { pf.P(p[0], p[1], 'rgba(255,230,140,.8)'); }); // 반딧불
       },
       // [2026-12-16] 오시리스(진미라 50% 분신 -- 64x64) -- 초록 피부, 하얀 아테프 관(양옆 깃털 · 금 띠), 금 수염, 가슴에 엇갈린 갈고리 지팡이와 도리깨, 미라 붕대 몸 + 청금 목걸이
       osiris: function (pt, pf, f, pose) {
@@ -3484,7 +3514,7 @@ var TowerMine = (function () {
       }
     };
     return function (name, f, pose) {
-      var S = ART64[name] ? 64 : 48, c = mk(S, S), fx = mk(S, S); // [2026-12-08] 해적왕은 64x64
+      var S = ART96[name] ? 96 : ART64[name] ? 64 : 48, c = mk(S, S), fx = mk(S, S); // [2026-12-08] 해적왕은 64x64
       ART[name](painter(c.getContext('2d'), S), painter(fx.getContext('2d'), S), f, pose);
       outline(c, '#140d0a');
       c.getContext('2d').drawImage(fx, 0, 0);
@@ -4047,7 +4077,7 @@ var TowerMine = (function () {
   /** [2026-12-01] 줄다리기 빨간 줄 -- 지금 당기기(yk) 또는 서버가 미리 알려 준 다음 당기기(yn) 안이면. */
   function lakeYank(L, t) { return !!((L.yk && t >= L.yk[0] && t < L.yk[1]) || (L.yn && t >= L.yn[0] && t < L.yn[1])); }
   var NB_ZC = { 28: [255, 120, 40], 29: [255, 120, 40], 30: [255, 120, 40], 31: [255, 120, 40], /* [2026-12-02] 어두운 불꽃 */ 32: [200, 140, 80], 33: [70, 160, 255], 34: [120, 200, 255], 35: [255, 230, 90], 36: [255, 120, 150], 37: [170, 220, 90], 38: [255, 120, 40], /* [2026-12-06] 각성 보스 */ 39: [200, 120, 255], 40: [255, 110, 30], 41: [170, 230, 255], 45: [190, 235, 255], /* [2026-12-07] 이무기 */ 46: [255, 230, 140], 47: [90, 210, 150], 48: [80, 170, 255], 49: [40, 110, 230], 50: [255, 140, 60], 51: [255, 70, 50], 52: [190, 190, 200] };
-  var NB_ZN_PH = { 53: '⏳ 유사에 묶임 💫', 54: '🩹 붕대 조임 💫', 55: '☀️ 태양 광선', 56: '🪶 폭풍 깃털비', 57: '🌪️ 회오리 💫', 58: '🦅 하늘 낚아채기', 59: '⚡ 추적 낙뢰 💫', 60: '☁️ 먹구름 번개 💫', 64: '⚡ 전광석화', 65: '🌊 모래 해일 💫', 66: '⚡ 전기 장판 💫', 67: '⚡ 번개 관문 💫', 68: '🪶 깃털 탄', 69: '🌱 나무 괴물 뿌리 💫', 70: '⛓️ 초록 사슬', 71: '🏜️ 모래 돌진 💫', 72: '🏜️ 붉은 모래', 73: '🔺 혼돈의 문양', 61: '🌩️ 대방전 💫', 62: '⛓️ 번개 사슬', 63: '🐂 천둥 질주' }; // [2026-12-16] 각성 파라오 미라 · 각성 하피 여왕(46~48은 이무기와 겹쳐 53~)
+  var NB_ZN_PH = { 53: '⏳ 유사에 묶임 💫', 54: '🩹 붕대 조임 💫', 55: '☀️ 태양 광선', 56: '🪶 폭풍 깃털비', 57: '🌪️ 회오리 💫', 58: '🦅 하늘 낚아채기', 59: '⚡ 추적 낙뢰 💫', 60: '☁️ 먹구름 번개 💫', 64: '⚡ 전광석화', 65: '🌊 모래 해일 💫', 66: '⚡ 전기 장판 💫', 67: '⚡ 번개 관문 💫', 68: '🪶 깃털 탄', 69: '🌱 나무 괴물 뿌리 💫', 70: '⛓️ 초록 사슬', 71: '🏜️ 모래 돌진 💫', 72: '🏜️ 붉은 모래', 73: '🔺 혼돈의 문양', 74: '⚖️ 무거운 심장', 61: '🌩️ 대방전 💫', 62: '⛓️ 번개 사슬', 63: '🐂 천둥 질주' }; // [2026-12-16] 각성 파라오 미라 · 각성 하피 여왕(46~48은 이무기와 겹쳐 53~)
   var NB_ZN = { 28: '🔱 할버드 내려찍기', 29: '🌙 반달 베기', 30: '🐎 돌진 찌르기', 31: '💀 죽음의 휩쓸기', 32: '🌋 지진 💫', 33: '💦 물대포', 34: '🌊 꼬리 물벼락', 35: '〰️ 수염 휘두르기', 36: '👄 통째로 삼키기', 37: '🫧 소화액', 38: '🔱 할버드 후려치기', /* [2026-12-06] 각성 보스 */ 39: '⚡ 각성 파동', 40: '☄️ 화산탄', 41: '🪞 거울 서리 💫', 42: '🧊 절대영도 💫', 43: '🌋 용암 해일', 44: '🛡️ 반사', 45: '💥 얼음 장막 대폭발', /* [2026-12-07] 이무기 */ 46: '🔮 여의주 광선', 47: '🐍 똬리 조이기 💫', 48: '💧 물기둥', 49: '🌊 이무기의 대해일', /* [2026-12-08] 해적왕 */ 50: '💣 해적선 포격', 51: '🏴‍☠️ 일제 사격', 52: '⛓️ 갈고리 사슬 💫' };
   // ---- [2026-12-06] 각성 보스 -- 위치 알림 awk(서버 mineAwkState): 광폭화(rage), 어둠의 기둥(pil), 얼음 거울(mir), 눈보라(bliz/fires), 절대영도(zero), 용암 해일(surge), 분노의 갑주(armor), 소식(msg)
   var awkSt = null, awkMsgSeen = 0, awkPilFx = [], awkZeroFlash = 0, AWK_MAPS = { ruins: 1, snowpeak: 1, isle7: 1, pyramidb: 1 /* [2026-12-16] 각성 파라오 미라 */, harpynest: 1 /* [2026-12-16] 각성 하피 여왕 */, westroad: 1 /* [2026-12-16] 각성 천둥 황소 */ };
@@ -4506,9 +4536,9 @@ var TowerMine = (function () {
   function thBullImg(f) { var k = null; (map.mobs || []).forEach(function (m) { if ((map.mobTypes[m.k] || {}).name === '천둥 황소') k = m.k; }); return k == null ? null : mobSprite(k, true, f | 0); }
   // ---- [2026-12-16] 진하피 · 진미라 2페이즈 그림(시안 승인) -- 나무 괴물 뿌리 · 깃털 탄 / 오시리스 초록 사슬 · 생명의 빛 / 세트 모래 돌진 · 붉은 모래 · 혼돈의 문양 ----
   var feImgC = {};
-  function feImg(boom) {
-    var k = boom ? 1 : 0; if (feImgC[k]) return feImgC[k];
-    var c = mk(20, 8), g = c.getContext('2d'), cc = boom ? ['#7ae0c0', '#e8fff4', '#2a8a6a'] : ['#3ad8a8', '#a8ffe0', '#1a7a5a'];
+  function feImg(boom) { // boom: 0 하피 깃털 / 1 부메랑 / 2 마아트의 하얀 깃털
+    var k = boom | 0; if (feImgC[k]) return feImgC[k];
+    var c = mk(20, 8), g = c.getContext('2d'), cc = k === 2 ? ['#f4f4f0', '#ffffff', '#b8c8d8'] : k === 1 ? ['#7ae0c0', '#e8fff4', '#2a8a6a'] : ['#3ad8a8', '#a8ffe0', '#1a7a5a'];
     var P = function (x, y, col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
     for (var x = 0; x < 20; x++) P(x, 4, '#f0f0e0');
     for (x = 3; x < 17; x++) { var h = Math.round(Math.sin((x - 3) / 14 * Math.PI) * 3); for (var y = 4 - h; y <= 4 + h; y++) P(x, y, (x + y) % 3 ? cc[0] : cc[1]); P(x, 4 - h, cc[2]); P(x, 4 + h, cc[2]); }
@@ -4524,6 +4554,27 @@ var TowerMine = (function () {
     else { d = e * spd; if (d > R) return null; }
     var ang = f[3] / 1000;
     return [f[1] / 100 + Math.cos(ang) * d, f[2] / 100 + Math.sin(ang) * d, leg, ang];
+  }
+  // [2026-12-16] 마아트의 천칭(오시리스) -- 금빛 기둥 · 가로대 · 사슬에 매달린 두 접시(왼쪽 하얀 깃털, 오른쪽 붉은 심장). tilt(라디안, +면 심장 쪽이 내려감)
+  var scaleImgC = {};
+  function scaleImg(tilt) {
+    var k = Math.round(tilt * 20); if (scaleImgC[k]) return scaleImgC[k];
+    var S = 64, c = mk(S, S), g = c.getContext('2d'), t = k / 20, gd = '#e8b830', gd2 = '#a87818', gd3 = '#fff0a0';
+    var P = function (x, y, col) { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
+    var L = function (x0, y0, x1, y1, col, w) { var n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (var i = 0; i <= n; i++) { var x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; P(x, y, col); if (w > 1) P(x + 1, y, col); } };
+    g.fillStyle = gd2; g.fillRect(24, 58, 16, 4); g.fillStyle = gd; g.fillRect(26, 56, 12, 3); // 받침
+    g.fillStyle = gd2; g.fillRect(31, 14, 3, 43); g.fillStyle = gd; g.fillRect(31, 14, 2, 43); P(32, 20, gd3); P(32, 30, gd3);
+    g.fillStyle = gd; g.beginPath(); g.arc(32.5, 12, 3, 0, Math.PI * 2); g.fill(); P(32, 11, gd3); // 꼭대기 구슬
+    var cx = 32.5, cy = 16, bl = 21, ex = Math.cos(t) * bl, ey = Math.sin(t) * bl;
+    L(cx - ex, cy - ey, cx + ex, cy + ey, gd2, 2); L(cx - ex, cy - ey - 1, cx + ex, cy + ey - 1, gd, 1); // 가로대
+    [[-1, '#f4f4f0'], [1, '#d82a3a']].forEach(function (q) {
+      var hx = cx + q[0] * ex, hy = cy + q[0] * ey, py = hy + 22;
+      L(hx, hy, hx - 7, py, '#c8a040', 1); L(hx, hy, hx + 7, py, '#c8a040', 1); // 사슬
+      g.fillStyle = gd2; g.beginPath(); g.ellipse(hx, py + 1, 9, 3, 0, 0, Math.PI); g.fill(); g.fillStyle = gd; g.fillRect(hx - 9, py - 1, 18, 2);
+      if (q[0] < 0) { L(hx - 5, py - 2, hx + 4, py - 9, '#f4f4f0', 2); for (var i = 0; i < 7; i++) { P(hx - 4 + i * 1.2, py - 3 - i * 0.9, '#c8d8e8'); P(hx - 3 + i * 1.2, py - 5 - i * 0.9, '#ffffff'); } } // 깃털
+      else { g.fillStyle = q[1]; g.beginPath(); g.arc(hx - 2, py - 5, 2.6, 0, Math.PI * 2); g.arc(hx + 2, py - 5, 2.6, 0, Math.PI * 2); g.fill(); g.beginPath(); g.moveTo(hx - 4.6, py - 4.4); g.lineTo(hx, py); g.lineTo(hx + 4.6, py - 4.4); g.fill(); P(hx - 2, py - 6, '#ff8a9a'); } // 심장
+    });
+    return (scaleImgC[k] = outline(c, '#140d0a'));
   }
   function awkHpHid() { var A = awkSt; return awkOn() && mapBase() === 'harpynest' && !!A && !!A.tm && !A.tm[0] && nowSrv() >= A.tm[1]; }
   function awkPhBur() { var A = awkSt; return awkOn() && mapBase() === 'pyramidb' && !!A && !!A.p2 && !A.p2[0]; }
@@ -4548,6 +4599,15 @@ var TowerMine = (function () {
       ctx.fillStyle = 'rgba(176,58,26,' + (0.45 * al) + ')'; ctx.fillRect(p[0], p[1], TS, TS);
       ctx.fillStyle = 'rgba(232,140,70,' + (0.7 * al) + ')'; for (var i = 0; i < 3; i++) { var hx = Math.sin((t[0] * 7 + t[1] * 13 + i * 5 + Math.floor(now / 150)) * 12.9898) * 43758.5; hx -= Math.floor(hx); ctx.fillRect(p[0] + TS * hx, p[1] + TS * ((i * 0.33 + now / 900) % 1), 2 * dpr, 2 * dpr); }
     });
+    if (A.ms) { // [2026-12-16] 마아트의 천칭 -- 깃털의 원(안전) + 차오르는 고리
+      var m = A.ms, left0 = m[2] - tn, pc = tile(m[0] - m[4], m[1] - m[4]), sz = TS * (m[4] * 2 + 1), kq = 1 - Math.max(0, Math.min(1, left0 / (m[3] || 4000)));
+      if (left0 > -600) {
+        ctx.save(); ctx.fillStyle = 'rgba(255,248,210,' + (0.16 + 0.1 * Math.sin(now / 120)) + ')'; ctx.fillRect(pc[0], pc[1], sz, sz);
+        ctx.strokeStyle = 'rgba(255,230,140,.95)'; ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.arc(pc[0] + sz / 2, pc[1] + sz / 2, sz * 0.5, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 4 * dpr; ctx.beginPath(); ctx.arc(pc[0] + sz / 2, pc[1] + sz / 2, sz * 0.43, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * kq); ctx.stroke();
+        ctx.translate(pc[0] + sz / 2, pc[1] + sz / 2); ctx.rotate(-0.6 + 0.08 * Math.sin(now / 300)); ctx.globalAlpha = 0.9; ctx.imageSmoothingEnabled = false; ctx.drawImage(feImg(2), -TS * 1.1, -TS * 0.45, TS * 2.2, TS * 0.9); ctx.restore();
+      }
+    }
     (A.rn || []).forEach(function (r) { // 혼돈의 문양 -- 예고: 붉은 원 + 도는 삼각 문양 + 차오르는 고리
       var left = r[2] - tn; if (left < 0) return;
       var p = tile(r[0], r[1]), cx = p[0] + TS / 2, cy = p[1] + TS / 2, R = TS * 1.5, k = 1 - Math.min(1, left / (A.rnWarn || 1500));
@@ -4581,6 +4641,11 @@ var TowerMine = (function () {
       for (var i = -2; i <= 2; i++) { var hx = bx + i * TS * 0.45, hh = TS * (1.1 + 0.5 * (2 - Math.abs(i)) * 0.5) * up; ctx.fillStyle = '#3a2410'; ctx.beginPath(); ctx.moveTo(hx - TS * 0.18, by); ctx.lineTo(hx + i * 2 * dpr, by - hh); ctx.lineTo(hx + TS * 0.18, by); ctx.fill(); ctx.fillStyle = '#7a5230'; ctx.beginPath(); ctx.moveTo(hx - TS * 0.07, by); ctx.lineTo(hx + i * 2 * dpr, by - hh * 0.92); ctx.lineTo(hx + TS * 0.05, by); ctx.fill(); }
     });
     var os = awkMobAt('오시리스'), st2 = awkMobAt('세트');
+    if (A.ms && os) { // [2026-12-16] 마아트의 천칭 -- 오시리스 위에 떠서 흔들리다 심판 때 심장 쪽으로 기운다 + 금빛 번쩍
+      var ml = A.ms[2] - tn, tilt = ml > 0 ? Math.sin(now / 260) * 0.28 * (0.4 + 0.6 * (1 - ml / (A.ms[3] || 4000))) : Math.min(0.4, -ml / 500 * 0.4), sw = TS * 2.6;
+      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = ml > -800 ? 1 : 0; ctx.drawImage(scaleImg(tilt), Math.round(sx(os.x) - sw / 2), Math.round(sy(os.y - 1.3) - sw), sw, sw); ctx.restore();
+      if (ml <= 0 && ml > -500) { ctx.fillStyle = 'rgba(255,230,140,' + (0.35 * (1 + ml / 500)) + ')'; ctx.fillRect(0, 0, W, H); }
+    }
     if (A.tm && A.tm[3] > tn) { var gl = '💫 하피 여왕 그로기 -- 받는 피해 2배 (' + Math.ceil((A.tm[3] - tn) / 1000) + '초)'; ctx.save(); ctx.font = 'bold ' + Math.round(14 * dpr) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4 * dpr; ctx.strokeStyle = 'rgba(20,10,0,.85)'; ctx.strokeText(gl, W / 2, H * 0.22); ctx.fillStyle = '#ffe46a'; ctx.fillText(gl, W / 2, H * 0.22); ctx.restore(); } // [2026-12-16]
     if (false && A.ol && os && st2 && tn - A.ol < 1200) { // 생명의 빛(없앰 -- [2026-12-16] "세트에게 체력 회복은 없애줘")
       var k = (tn - A.ol) / 1200; ctx.save(); ctx.globalAlpha = 1 - k; ctx.shadowColor = '#8affa0'; ctx.shadowBlur = 14 * dpr;
@@ -15597,7 +15662,7 @@ var TowerMine = (function () {
         var mb = map.mobs[mi], mp = mb._p;
         if (!mp) continue;
         var mx = mp.x * TS - camX, my = mp.y * TS - camY;
-        var tyC = map.mobTypes[mb.k] || {}, mgC = tyC.boss || tyC.clone ? ((bossT && tyC.clone ? bossT.foot : tyC.foot) || 2) + 2 : tyC.chaos ? 4 : 2; // [2026-11-19] "보스가 화면에 일부 가려지면 통째로 안 보인다" -- 왼쪽 위 칸만 보고 잘랐다. 그림 크기만큼 여유
+        var tyC = map.mobTypes[mb.k] || {}, mgC = tyC.boss || tyC.clone ? ((bossT && tyC.clone ? bossT.foot : tyC.foot) || 2) + 2 : (tyC.foot | 0) > 1 ? tyC.foot + 2 /* [2026-12-16] 큰 졸개 */ : tyC.chaos ? 4 : 2; // [2026-11-19] "보스가 화면에 일부 가려지면 통째로 안 보인다" -- 왼쪽 위 칸만 보고 잘랐다. 그림 크기만큼 여유
         if (mx < -mgC * TS || my < -mgC * TS || mx > W + TS || my > H + mgC * TS) continue;
         var ty = map.mobTypes[mb.k] || {}, sk = mb.k, bid = mb.id, pose = ty.name === '심판자 보로네오' && Math.floor(nowSrv() / 12000) % 2 === 1; // [2026-11-17] 보로네오 -- 망치를 든 차례
         if (ty.clone && bossT && bossT.boss) { ty = bossT; sk = bossM.k; bid = bossM.id; } else if (splitOn && mb === bossM) pose = true;
@@ -15657,12 +15722,12 @@ var TowerMine = (function () {
             ctx.drawImage(mobSprite(sk, pose, Math.floor(now / 150 + bid)), -dkW / 2, dkPz.spin ? -dkW / 2 : -dkW, dkW, dkW); ctx.restore();
           } else { var bsi = mobSprite(sk, ty.name === '최강다람쥐' ? sqCast() : pose, Math.floor(now / (fo || hopL ? 150 : 480) + bid)); if (awkOn() && !ty.sea) { try { awkOutline(bsi, bdx, bdy, bw, now, awkSt.rage); } catch (e) { } } if (bf === 3 && wbAwk() && ty.name === '심연의 거룡') { try { awkFireAura(bsi, bdx, bdy, bw, now); } catch (e) { } } /* [2026-12-10] 각성 거룡 -- 불 기운 */ ctx.drawImage(bsi, bdx, bdy, bw, bw); } // [2026-12-07] 각성 보스 보라 테두리 /* [2026-11-23] 최강다람쥐는 번개 부를 때만 팔 들기 */
         } else if (ty.name === '나무 괴물' || ty.name === '오시리스' || ty.name === '세트') { // [2026-12-16] 진하피 · 진미라 2페이즈(64x64, 2x2칸)
-          var gw = TS * 2.5, gtn = nowSrv(), gA = awkSt || {}, gpo = ty.name === '오시리스' ? !!(gA.oc && gtn < gA.oc.at + 400) : ty.name === '세트' ? !!(gA.sd && gtn < gA.sd[4] + 300) : !!(gA.roots && gA.roots.length && gtn < gA.roots[0][2] + 600);
-          var gx = Math.round(mx + TS - gw / 2), gy = Math.round(my + TS * 2 - gw - bob), gim = mobSprite(sk, gpo, Math.floor(now / 480 + bid));
-          ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(mx + TS, my + TS * 1.9, TS * 0.95, TS * 0.25, 0, 0, Math.PI * 2); ctx.fill();
+          var gfo = ty.foot || 2, gw = TS * gfo * 1.25, gtn = nowSrv(), gA = awkSt || {}, gpo = ty.name === '오시리스' ? !!(gA.oc && gtn < gA.oc.at + 400) : ty.name === '세트' ? !!(gA.sd && gtn < gA.sd[4] + 300) : !!(gA.roots && gA.roots.length && gtn < gA.roots[0][2] + 600);
+          var gx = Math.round(mx + TS * gfo / 2 - gw / 2), gy = Math.round(my + TS * gfo - gw - bob), gim = mobSprite(sk, gpo, Math.floor(now / 480 + bid));
+          ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(mx + TS * gfo / 2, my + TS * (gfo - 0.1), TS * gfo * 0.48, TS * gfo * 0.12, 0, 0, Math.PI * 2); ctx.fill();
           if (awkOn()) { try { awkOutline(gim, gx, gy, gw, now, false); } catch (e) { } }
           ctx.drawImage(gim, gx, gy, gw, gw);
-          my -= Math.round(TS * 1.4);
+          my -= Math.round(TS * (gfo * 1.25 - 1.1));
         } else if (ty.name === '불새') { // [2026-12-10] 각성 거룡의 불새(64x64) -- 1.6칸 크기로 날며 불빛 그림자
           var ffl = Math.sin(now / 150 + bid) * TS * 0.15, fw = TS * 1.6;
           ctx.fillStyle = 'rgba(255,120,30,.25)'; ctx.beginPath(); ctx.ellipse(mx + TS / 2, my + TS * 0.92, TS * 0.6, TS * 0.16, 0, 0, Math.PI * 2); ctx.fill();

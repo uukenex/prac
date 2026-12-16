@@ -4563,7 +4563,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         long fwAt, fwHit, twAt, twStart, snAt, snHit, shNext, shBreakAt; int fwDir, fwBase, snX = -1, snY, shT0 = -1, shT1 = -1; boolean snDone, shOn; String snWho;
         int[] tw;
         // [2026-12-16] 2페이즈 -- 진하피(나무 괴물 · 깃털 탄 · 뿌리) / 진미라(오시리스 · 세트)
-        long phAt, hpOutUntil, hpOutNext, feAt, feSeq, rootAt, hpGroggyUntil, osSumAt; int feKind; boolean tmOn, tmDead;
+        long phAt, hpOutUntil, hpOutNext, feAt, feSeq, rootAt, hpGroggyUntil, osSumAt, msAt, msHit; int msX, msY; final java.util.Set<String> msHitSet = new java.util.HashSet<>(); int feKind; boolean tmOn, tmDead;
         final List<long[]> fe = new ArrayList<>(), roots = new ArrayList<>();
         final java.util.HashMap<String, Long> feChk = new java.util.HashMap<>(); final java.util.Set<String> feHit = new java.util.HashSet<>(), rootHit = new java.util.HashSet<>();
         boolean p2On, p2Done, ocDone, sdMoved; final long[] p2Dead = new long[2]; long olAt, olFx, ocAt, ocHit, sdAt, sdHit, rnAt; String ocWho; double sdX0, sdY0, sdX1, sdY1;
@@ -4619,6 +4619,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final long MINE_HP_OUT_MS = 3_500L, MINE_HP_OUT_GAP = 8_000L, MINE_HP_OUT_GAP_RAGE = 6_500L, MINE_HP_TM_STUN = 15_000L; // [2026-12-16] "나무 괴물 처치 시 그로기 15초, 받는 피해 100% 추가"
     static final double MINE_HP_GROGGY_MUL = 2.0;
     static final int MINE_P2_APART = 6; // [2026-12-16] "오시리스 · 세트는 둘이 붙지 못하게" -- 서로 6칸 안으로는 다가가지 않는다
+    // [2026-12-16] "천칭도 있으면 좋겠어" -- 오시리스의 마아트의 천칭(심장의 무게 달기): 오시리스 둘레에 깃털의 원(5x5)이 뜨고 MINE_MS_WARN 뒤 심판 -- 원 밖이면 최대 체력 30%
+    static final long MINE_MS_GAP = 18_000L, MINE_MS_WARN = 4_000L; static final int MINE_MS_R = 2, MINE_MS_PCT = 300, MINE_ZK_OS_SCALE = 74;
     static final long MINE_OS_SUM_GAP = 20_000L; // [2026-12-16] 오시리스(명계의 왕) -- 망자(미라 병사) 소환
     /** 오시리스 · 세트가 (fx, fy) -> (nx, ny)로 옮기면 서로 MINE_P2_APART칸 안으로 더 가까워지나. */
     static boolean mineP2Near(S5MineMap map, int type, int fx, int fy, int nx, int ny, long now) {
@@ -4672,7 +4674,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     MobState mineAwkSpawn(String userName, S5MineMap map, int type, int fx, int fy, long now, List<long[]> rows) {
         S5MineMap.Mob mb = mineMobOfType(map, type);
         if (mb == null) return null;
-        int[] p = mineFree2(map, fx, fy);
+        int[] p = mineFreeN(map, fx, fy, Math.max(1, S5MineMobs.TYPES.get(type).foot()));
         MobState ns = new MobState(S5MineMobs.TYPES.get(type).hp());
         ns.fx = p[0]; ns.fy = p[1]; ns.frozenUntil = now + MINE_MOB_FREEZE_MS; ns.target = userName; ns.lastMoveAt = now;
         MINE_MOB_STATE.put(mineMobKey(map, mb.id), ns);
@@ -4680,11 +4682,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (rows != null) rows.add(mineMobRow(mb.id, ns));
         return ns;
     }
-    static int[] mineFree2(S5MineMap map, int x, int y) { // 2x2가 설 수 있는 가까운 자리
+    static int[] mineFreeN(S5MineMap map, int x, int y, int n) { // n x n이 설 수 있는 가까운 자리
         for (int r = 0; r <= 6; r++) for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++) {
             if (Math.max(Math.abs(dx), Math.abs(dy)) != r) continue;
-            int qx = x + dx, qy = y + dy;
-            if (map.walkable(qx, qy) && map.walkable(qx + 1, qy) && map.walkable(qx, qy + 1) && map.walkable(qx + 1, qy + 1)) return new int[] { qx, qy };
+            int qx = x + dx, qy = y + dy; boolean ok = true;
+            for (int oy = 0; oy < n && ok; oy++) for (int ox = 0; ox < n && ok; ox++) if (!map.walkable(qx + ox, qy + oy)) ok = false;
+            if (ok) return new int[] { qx, qy };
         }
         return new int[] { x, y };
     }
@@ -4711,7 +4714,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (bm.type == S5MineMobs.HARPY_BOSS_TYPE) {
                 if (!a.tmOn && (long) bs.hp * 2 <= bmax) {
                     a.tmOn = true; a.hpOutUntil = 0; a.hpOutNext = now + 5_000L; a.rootAt = now + 4_000L;
-                    mineAwkSpawn(userName, map, S5MineMobs.TREANT_TYPE, bs.fx, bs.fy + foot + 1, now, rows);
+                    mineAwkSpawn(userName, map, S5MineMobs.TREANT_TYPE, bs.fx - 1, bs.fy + foot + 1, now, rows); // 4x4 -- 여왕 바로 앞 가운데
                     mineAwkSay(a, "🌳 하피 여왕이 나무 괴물을 깨웠어요! 나무 괴물은 불 · 번개 공격만 맞아요 -- 여왕은 그 뒤에 숨었다가 깃털을 날릴 때만 맞아요!", now);
                 }
                 if (a.tmOn && !a.tmDead) {
@@ -4742,7 +4745,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (bm.type == S5MineMobs.PHARAOH_BOSS_TYPE) {
                 if (!a.p2On && (long) bs.hp * 2 <= bmax) {
                     a.p2On = true; a.p2Dead[0] = a.p2Dead[1] = 0;
-                    a.osSumAt = now + 7_000L; a.ocAt = now + 5_000L; a.sdAt = now + 4_000L; a.rnAt = now + 9_000L;
+                    a.osSumAt = now + 7_000L; a.msAt = now + 12_000L; a.msHit = 0; a.ocAt = now + 5_000L; a.sdAt = now + 4_000L; a.rnAt = now + 9_000L;
                     mineAwkSpawn(userName, map, S5MineMobs.OSIRIS_TYPE, bs.fx - 4, bs.fy + 1, now, rows);
                     mineAwkSpawn(userName, map, S5MineMobs.SET_TYPE, bs.fx + 4, bs.fy + 1, now, rows);
                     mineAwkSay(a, "🏺 파라오 미라가 모래 속으로 숨고 오시리스와 세트가 나타났어요! 둘을 " + MINE_P2_REV_MS / 1000 + "초 안에 함께 쓰러뜨려야 해요!", now);
@@ -4786,6 +4789,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                                     n++;
                                 }
                                 if (n > 0) { a.olFx = now; mineAwkSay(a, "⚱️ 명계의 왕 오시리스가 망자 " + n + "을(를) 불러냈어요!", now); }
+                            }
+                            if (now >= a.msAt && (a.msHit == 0 || now > a.msHit + 1_500L)) { // 마아트의 천칭 -- 오시리스 둘레 3~6칸에 깃털의 원
+                                a.msAt = now + MINE_MS_GAP;
+                                for (int t = 0; t < 40; t++) { double ang = RND.nextDouble() * Math.PI * 2, rr = 3 + RND.nextInt(4); int qx = os.fx + 1 + (int) Math.round(Math.cos(ang) * rr), qy = os.fy + 1 + (int) Math.round(Math.sin(ang) * rr); if (map.walkable(qx, qy)) { a.msX = qx; a.msY = qy; a.msHit = now + MINE_MS_WARN; a.msHitSet.clear(); break; } }
+                                if (a.msHit > now) mineAwkSay(a, "⚖️ 오시리스가 마아트의 천칭을 들었어요! " + MINE_MS_WARN / 1000 + "초 안에 깃털의 원 안으로 -- 밖에 있으면 심장이 무거워요!", now);
                             }
                             if (now >= a.ocAt && (a.ocHit == 0 || now > a.ocHit + 1_500L)) { // 초록 사슬 -- 가장 먼 사람
                                 a.ocAt = now + MINE_OS_CH_GAP;
@@ -5612,7 +5620,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (mv != null && (mv[0] != x || mv[1] != y)) { try { dao.updateMinePos(userName, map.id, mv[0], mv[1], now); } catch (Exception ignore) { } out.put("awkPush", mv); out.put("awkPushMsg", mvMsg); }
         }
         if (bm.type == S5MineMobs.PHARAOH_BOSS_TYPE) { // [2026-12-16] 각성 파라오 미라 -- 유사 · 붕대 사슬 · 태양 원반
-            int[] pz = new int[8]; long[] pst = new long[1]; int[] mv = null; String mvMsg = "🌊 모래 해일에 휩쓸렸어요!"; // 이번 턴 피해 천분율(유사 / 사슬 / 태양 / 해일 / [2026-12-16] 초록 사슬 / 모래 돌진 / 붉은 모래 / 혼돈의 문양), 기절, 밀림
+            int[] pz = new int[9]; long[] pst = new long[1]; int[] mv = null; String mvMsg = "🌊 모래 해일에 휩쓸렸어요!"; // 이번 턴 피해 천분율(유사 / 사슬 / 태양 / 해일 / [2026-12-16] 초록 사슬 / 모래 돌진 / 붉은 모래 / 혼돈의 문양), 기절, 밀림
             synchronized (a) {
                 if (a.swGo > 0 && now >= a.swGo && !a.swHit.contains(userName)) { // [2026-12-16] 모래 해일 -- 지난 확인 뒤 앞머리가 나를 지나갔으면
                     long prev = Math.max(a.swGo, a.swChk.getOrDefault(userName, a.swGo)); a.swChk.put(userName, now);
@@ -5643,6 +5651,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     double cx = (bs == null ? map.bossX() : bs.fx) + fo / 2.0, cy = (bs == null ? map.bossY() : bs.fy) + fo / 2.0;
                     if (minePhSunHit(map, cx, cy, x, y, minePhSunAng(a, now))) { a.sunHit.put(userName, now); pz[2] = MINE_PH_SUN_PCT; }
                 }
+                if (a.msHit > 0 && now >= a.msHit && now < a.msHit + 1_500L && a.msHitSet.add(userName) && Math.max(Math.abs(x - a.msX), Math.abs(y - a.msY)) > MINE_MS_R) pz[8] = MINE_MS_PCT; // [2026-12-16] 마아트의 천칭 -- 깃털의 원 밖
                 if (a.ocHit > 0 && !a.ocDone && now >= a.ocHit && userName.equals(a.ocWho)) { // [2026-12-16] 오시리스 초록 사슬 -- 곁으로 끌려간다
                     a.ocDone = true; pz[4] = MINE_OS_CH_PCT;
                     MobState os = mineLive(map, S5MineMobs.OSIRIS_TYPE, now);
@@ -5653,7 +5662,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 for (int ri = 0; ri < a.runes.size(); ri++) { long[] r = a.runes.get(ri); if (now >= r[2] && now < r[2] + 900L && Math.max(Math.abs(x - r[0]), Math.abs(y - r[1])) <= 1 && a.rnHit.add(userName + "#" + ri + "#" + r[2])) pz[7] = Math.min(500, pz[7] + MINE_RN_PCT); } // 혼돈의 문양
             }
             if (mv != null && (mv[0] != x || mv[1] != y)) { try { dao.updateMinePos(userName, map.id, mv[0], mv[1], now); } catch (Exception ignore) { } out.put("awkPush", mv); out.put("awkPushMsg", mvMsg); }
-            int[] zks = { MINE_ZK_PH_QS, MINE_ZK_PH_LINK, MINE_ZK_PH_SUN, MINE_ZK_PH_WAVE, MINE_ZK_OS_CHAIN, MINE_ZK_SD_DASH, MINE_ZK_SD_TRAIL, MINE_ZK_SD_RUNE };
+            int[] zks = { MINE_ZK_PH_QS, MINE_ZK_PH_LINK, MINE_ZK_PH_SUN, MINE_ZK_PH_WAVE, MINE_ZK_OS_CHAIN, MINE_ZK_SD_DASH, MINE_ZK_SD_TRAIL, MINE_ZK_SD_RUNE, MINE_ZK_OS_SCALE };
             for (int k = 0; k < zks.length; k++) {
                 if (pz[k] <= 0) continue;
                 int d = Math.max(1, (int) Math.round(mineHpMax(lv, rb) * pz[k] / 1000.0 / mineUnityHp(userName)));
@@ -5790,7 +5799,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
             if (bm.type == S5MineMobs.PHARAOH_BOSS_TYPE) { // [2026-12-16] 각성 파라오 미라
                 if (a.sandUntil > now) o.put("sand", a.sandUntil);
-                if (a.swGo > 0 && now < a.swGo + (long) (Math.max(map.w, map.h) * MINE_PH_SW_TILE) + 800L) o.put("sw", new long[] { a.swGo, a.swDir, a.swGap, MINE_PH_SW_GAP, MINE_PH_SW_TILE, MINE_PH_SW_WARN }); /* [2026-12-16] 2페이즈 */ if (a.p2On) { o.put("p2", new long[] { a.p2Done ? 1 : 0, a.p2Dead[0], a.p2Dead[1], MINE_P2_REV_MS }); if (a.ocHit > 0 && now < a.ocHit + 1_000L) { HashMap<String, Object> oc = new HashMap<>(); oc.put("who", a.ocWho); oc.put("nick", mineNick(a.ocWho)); oc.put("at", a.ocHit); oc.put("warn", MINE_OS_CH_WARN); o.put("oc", oc); } if (a.olFx > 0 && now < a.olFx + 1_500L) o.put("ol", a.olFx); if (a.sdHit > 0 && now < a.sdHit + 1_200L) o.put("sd", new double[] { a.sdX0, a.sdY0, a.sdX1, a.sdY1, a.sdHit, MINE_SD_WARN }); if (!a.trail.isEmpty()) { List<long[]> tl = new ArrayList<>(); for (long[] tq : a.trail) tl.add(tq.clone()); o.put("tr", tl); } if (!a.runes.isEmpty()) { List<long[]> rl = new ArrayList<>(); for (long[] r : a.runes) rl.add(r.clone()); o.put("rn", rl); o.put("rnWarn", MINE_RN_WARN); } } // [2026-12-16] 모래 해일
+                if (a.swGo > 0 && now < a.swGo + (long) (Math.max(map.w, map.h) * MINE_PH_SW_TILE) + 800L) o.put("sw", new long[] { a.swGo, a.swDir, a.swGap, MINE_PH_SW_GAP, MINE_PH_SW_TILE, MINE_PH_SW_WARN }); /* [2026-12-16] 2페이즈 */ if (a.p2On) { o.put("p2", new long[] { a.p2Done ? 1 : 0, a.p2Dead[0], a.p2Dead[1], MINE_P2_REV_MS }); if (a.ocHit > 0 && now < a.ocHit + 1_000L) { HashMap<String, Object> oc = new HashMap<>(); oc.put("who", a.ocWho); oc.put("nick", mineNick(a.ocWho)); oc.put("at", a.ocHit); oc.put("warn", MINE_OS_CH_WARN); o.put("oc", oc); } if (a.olFx > 0 && now < a.olFx + 1_500L) o.put("ol", a.olFx); if (a.msHit > 0 && now < a.msHit + 1_200L) o.put("ms", new long[] { a.msX, a.msY, a.msHit, MINE_MS_WARN, MINE_MS_R }); if (a.sdHit > 0 && now < a.sdHit + 1_200L) o.put("sd", new double[] { a.sdX0, a.sdY0, a.sdX1, a.sdY1, a.sdHit, MINE_SD_WARN }); if (!a.trail.isEmpty()) { List<long[]> tl = new ArrayList<>(); for (long[] tq : a.trail) tl.add(tq.clone()); o.put("tr", tl); } if (!a.runes.isEmpty()) { List<long[]> rl = new ArrayList<>(); for (long[] r : a.runes) rl.add(r.clone()); o.put("rn", rl); o.put("rnWarn", MINE_RN_WARN); } } // [2026-12-16] 모래 해일
                 List<long[]> ql = new ArrayList<>(); for (long[] q : a.qs) if (q[2] > now) ql.add(q.clone()); if (!ql.isEmpty()) o.put("qs", ql);
                 if (a.linkUntil > now) { HashMap<String, Object> lk = new HashMap<>(); lk.put("a", a.linkA); lk.put("b", a.linkB); lk.put("an", mineNick(a.linkA)); lk.put("bn", mineNick(a.linkB)); lk.put("until", a.linkUntil); lk.put("r", MINE_PH_LINK_R); o.put("link", lk); }
                 if (a.sunUntil > now) { int fo = Math.max(1, t.foot()); o.put("sun", new double[] { a.sunStart, a.sunUntil, a.sunA0 / 1000.0, (s == null ? map.bossX() : s.fx) + fo / 2.0, (s == null ? map.bossY() : s.fy) + fo / 2.0, MINE_PH_SUN_MS }); }
