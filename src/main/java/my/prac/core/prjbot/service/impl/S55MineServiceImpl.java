@@ -18317,6 +18317,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final String[] MINE_PRS_NM = { "무기", "갑옷", "장갑", "목걸이", "반지", "신발", "채집 도구" };
     static final String MINE_ITEM_PRS_ON = "PRS_ON";
     static final int MINE_PRS_N = 3;
+    static final long MINE_PRS_CD_MS = 5_000L; // [2026-12-16] 바꾼 뒤 5초 동안 다시 못 바꿈
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_PRS_AT = new java.util.concurrent.ConcurrentHashMap<>();
     static int minePrsHash(String code) { int h = code.hashCode(); return h == 0 ? 1 : h; }
     static String minePrsWorn(List<HashMap<String, Object>> eq, String slot) {
@@ -18344,12 +18345,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         try { n = Integer.parseInt(arg.trim()); } catch (Exception e) { n = 0; }
         if (n < 1 || n > MINE_PRS_N) return mineGearResult(userName, false, "프리셋은 1~" + MINE_PRS_N + "번이에요.");
         long now = System.currentTimeMillis();
-        Long last = MINE_PRS_AT.get(userName);
-        if (last != null && now - last < 1_200L) return mineGearResult(userName, false, "🎒 장비를 바꾸는 중이에요. 잠깐만요!");
-        MINE_PRS_AT.put(userName, now);
         Map<String, Integer> items = mineItems(userName);
         int cur = minePrsOn(items);
         if (n == cur && items.getOrDefault("PRS" + n, 0) > 0) { minePrsSave(userName, items, n); return mineGearResult(userName, true, "🎒 지금 프리셋 " + n + "번이에요. (지금 장비 그대로 " + n + "번에 저장)"); }
+        if (mineEngaged(userName, now)) return mineGearResult(userName, false, "⚔️ 싸우는 중엔 프리셋을 바꿀 수 없어요."); // [2026-12-16] "전투 중엔 안 되게"
+        Long last = MINE_PRS_AT.get(userName);
+        if (last != null && now - last < MINE_PRS_CD_MS) return mineGearResult(userName, false, "🎒 프리셋은 " + (MINE_PRS_CD_MS / 1000) + "초마다 바꿀 수 있어요. (" + Math.max(1, (MINE_PRS_CD_MS - (now - last) + 999) / 1000) + "초 남음)"); // [2026-12-16] 5초 쿨타임
+        MINE_PRS_AT.put(userName, now);
         minePrsSave(userName, items, cur); // 지금 장비는 지금 프리셋에
         if (items.getOrDefault("PRS" + n, 0) <= 0) {
             minePrsSave(userName, items, n);

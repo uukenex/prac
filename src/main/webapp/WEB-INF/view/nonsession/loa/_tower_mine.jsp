@@ -10382,7 +10382,7 @@ var TowerMine = (function () {
     var g = st && st.fishGear;
     if (!g) return '';
     var fc = ['', '#c8c8c8', '#6ad86a', '#6ab8ff', '#c08aff', '#ffb347'];
-    return '<div class="ia-row on" style="cursor:default"><span class="dt">🎣 낚시</span><b><span style="color:' + (fc[g.rodG] || '#fff') + '">' + escAttr(g.rod) + '</span> · <span style="color:' + (fc[g.bobG] || '#fff') + '">' + escAttr(g.bob) + '</span></b>' + (st.fishDur != null ? '<small style="color:#a8a0c0;white-space:nowrap">' + st.fishDur + '/' + (st.fishDurMax || 100) + '</small>' : '<span></span>') + '</div>';
+    return '<div class="ib-slot on" style="cursor:default"><span class="dt">🎣 낚시' + (st.fishDur != null ? ' · 내구도 ' + st.fishDur + '/' + (st.fishDurMax || 100) : '') + '</span><b><span style="color:' + (fc[g.rodG] || '#fff') + '">' + escAttr(g.rod) + '</span> · <span style="color:' + (fc[g.bobG] || '#fff') + '">' + escAttr(g.bob) + '</span></b></div>';
   }
   function dollHtml() {
     var dws = tsWornSets();
@@ -10391,14 +10391,16 @@ var TowerMine = (function () {
     var row = function (sl) {
       var rows = (st.equip || []).filter(function (e) { return e.slot === sl.id; }), w = rows.filter(function (e) { return e.worn; })[0];
       var en = sl.id === 'weapon' && st.wenh && st.wenh.lv ? ' <span style="color:#ffd27a">+' + st.wenh.lv + '</span>' : sl.id === 'armor' && st.aenh && st.aenh.lv ? ' <span style="color:#ffd27a">+' + st.aenh.lv + '</span>' : '';
-      return '<button type="button" class="ia-row' + (w ? ' on' : '') + '" onclick="TowerMine.eqPop(\'' + sl.id + '\')"><span class="dt">' + sl.name + '</span><b>' + (w ? gradeName(w.name, w.grade) + en : '<span style="color:#8a84a0">없음</span>') + '</b>' + invElChip(sl.id, dws) + '</button>';
+      var el = dws.s[sl.id] || []; // [2026-12-16] B안 -- 2열 칸, 속성은 아이콘 한 줄
+      return '<button type="button" class="ib-slot' + (w ? ' on' : '') + '" onclick="TowerMine.eqPop(\'' + sl.id + '\')"><span class="dt">' + sl.name + '</span><b>' + (w ? gradeName(w.name, w.grade) + en : '<span style="color:#8a84a0">없음</span>') + '</b>'
+          + (el.length ? '<span class="ib-dots">' + el.map(function (e) { return '<i title="' + ELEM_NAME[e] + ' ' + Math.min(4, dws.c[e] | 0) + '세트"' + ((dws.c[e] | 0) >= 2 ? '' : ' style="opacity:.45"') + '>' + ELEM_ICON[e] + '</i>'; }).join('') + '</span>' : '') + '</button>';
     };
     var by = {}; EQ_SLOTS.forEach(function (sl) { by[sl.id] = sl; });
     var sc = ''; for (var e = 1; e <= 8; e++) { var n = Math.min(4, dws.c[e] | 0); if (n >= 2) sc += '<em title="' + ELEM_NAME[e] + ' ' + n + '세트 +' + TS_SET_PCT[n] + '%" style="background:' + TS_CANNON_COL[e] + '33;border:1px solid ' + TS_CANNON_COL[e] + ';color:' + TS_CANNON_COL[e] + '">' + ELEM_ICON[e] + n + '</em>'; }
     var pn = {}; for (var e2 = 1; e2 <= 8; e2++) { var n2 = Math.min(4, dws.c[e2] | 0); if (n2 >= 2) pn[n2] = 1; }
     var h = '<div class="ia-top"><img src="' + lookImg(st.look || {}, 'down') + '" alt="내 캐릭터"><div style="min-width:0"><div class="ia-top-h">Lv.' + myLv() + ' · ⚜️ 켜진 세트 <small>' + (sc ? '(' + Object.keys(pn).map(function (k) { return k + '세트 +' + TS_SET_PCT[k] + '%'; }).join(' · ') + ')' : '') + '</small></div>'
         + (sc ? '<div class="ia-sets">' + sc + '</div>' : '<small style="color:#a8a0c0">없음 -- 같은 속성 진 장비(조화 장비의 켜진 속성 포함)를 2부위 이상 끼면 켜져요</small>') + '</div></div>' + presetBarHtml()
-        + '<div class="ia-list">' + ['weapon', 'armor', 'gloves', 'ring', 'necklace', 'boots', 'tool'].map(function (k) { return row(by[k]); }).join('') + fishRowHtml() + '</div>';
+        + '<div class="ib-grid">' + ['weapon', 'armor', 'gloves', 'ring', 'necklace', 'boots', 'tool'].map(function (k) { return row(by[k]); }).join('') + fishRowHtml() + '</div>';
     var sd = tsSetHtml(true);
     if (sd) h += '<div class="ia-more" onclick="TowerMine.invSetOpen()">' + (invSetOpen ? '▲ 세트 효과 접기' : '▼ 세트 효과 자세히 (속성별 2 · 3 · 4세트)') + '</div>' + (invSetOpen ? sd : '');
     if (eqPop && by[eqPop]) {

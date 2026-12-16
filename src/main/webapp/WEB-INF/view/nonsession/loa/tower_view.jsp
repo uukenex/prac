@@ -916,6 +916,13 @@
     .ia-row .chs{ display:flex; gap:2px; }
     .ia-row .ch{ font-size:11px; font-weight:800; padding:2px 5px; border-radius:8px; white-space:nowrap; }
     .ia-row .ch-rb{ background:linear-gradient(90deg,#ff6b5a55,#ffd86a55,#4fc3f755,#b98cff55); border:1px solid #ffd86a; color:#fff; }
+    .ib-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:6px; }
+    .ib-slot{ display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-width:0; box-sizing:border-box; padding:6px 8px; background:#2a2340; border:2px solid rgba(244,240,230,.35); text-align:left; color:#fff; font:inherit; cursor:pointer; }
+    .ib-slot.on{ border-color:#ffcf4a; }
+    .ib-slot .dt{ font-size:10px; color:#a8a0c0; font-weight:700; white-space:nowrap; }
+    .ib-slot b{ max-width:100%; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ib-dots{ display:flex; flex-wrap:wrap; gap:2px; font-size:12px; line-height:1; }
+    .ib-dots i{ font-style:normal; }
     .ia-more{ font-size:12px; color:#9fe0ff; text-align:center; padding:6px; border:1px dashed #4a4268; margin-top:6px; cursor:pointer; }
     .eq-preset{ display:flex; align-items:center; gap:6px; margin:8px 0 2px; }
     .eq-preset-l{ font-size:12px; font-weight:800; color:#ffd86a; white-space:nowrap; }
