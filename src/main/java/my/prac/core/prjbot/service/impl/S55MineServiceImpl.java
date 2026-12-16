@@ -6313,7 +6313,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         boolean live = mineAwkLive(awkId, now);
         if (call) {
             if (live) { out.put("message", "⚡ 각성 전투가 이미 열려 있어요. ⚡ 들어가기로 함께하세요!"); return out; }
-            long ready = mineCallReadyAt(items, awkId); // [2026-12-13] "일반 보스와 진 보스 소환 대기 시간은 따로" -- 각성 소환은 각성 전투 장소 id로 센다
+            long ready = isMineAdmin(userName) ? 0 : mineCallReadyAt(items, awkId); // [2026-12-16] 관리자는 각성 소환 대기 없음 // [2026-12-13] "일반 보스와 진 보스 소환 대기 시간은 따로" -- 각성 소환은 각성 전투 장소 id로 센다
             if (ready > now) { out.put("message", "아직 다시 각성 소환을 할 수 없어요. " + mineCallLeft(ready - now) + " 뒤에 다시 와 주세요."); return out; }
             synchronized (MINE_CALL_AT) {
                 if (mineAwkLive(awkId, now)) { out.put("message", "⚡ 각성 전투가 이미 열려 있어요."); return out; }
@@ -6512,13 +6512,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         { int ai0 = mineAwkIdx(boss.type); if (ai0 >= 0) out.put("awkHeart", MINE_AWK_HEART_NAME[ai0]); } // [2026-12-16] 창에 진 심장 이름
         S5MineMobs.Type bt = S5MineMobs.TYPES.get(boss.type);
         Map<String, Integer> items = mineItems(userName);
-        long ready = mineCallReadyAt(items, map.id);
+        long ready = isMineAdmin(userName) ? 0 : mineCallReadyAt(items, map.id); // [2026-12-16] 관리자는 대기 없음
         boolean up = wrNpc ? mineThunderOn(now) : mineBossUp(boss.type, now); // [2026-12-16]
         out.put("boss", bt.name);
         out.put("readyAt", ready);
         out.put("up", up);
         out.put("cdMin", MINE_CALL_CD_MS / 60_000L);
-        { String aid = S5MineMap.awkId(map.id); if (aid != null) out.put("awkReadyAt", mineCallReadyAt(items, aid)); } // [2026-12-13] 각성 소환 대기 시간(따로)
+        { String aid = S5MineMap.awkId(map.id); if (aid != null) out.put("awkReadyAt", isMineAdmin(userName) ? 0 : mineCallReadyAt(items, aid)); } // [2026-12-13] 각성 소환 대기 시간(따로)
         boolean sqDen = S5MineMap.isSqDen(map.id);
         if (sqDen) { out.put("sq", true); out.put("giftCost", mineCostText(MINE_SQ_GIFT_COST)); Map<String, Integer> oh = mineOreHave(userName); out.put("medals", oh.getOrDefault(S5MineMap.SQ_MEDAL_CODE, 0)); out.put("rmedals", oh.getOrDefault(S5MineMap.SQ_MEDAL_R_CODE, 0)); out.put("sqLv", up ? S5MineMobs.SQ_LV : mineSqLvOf(mineItems(userName), now, mineSqUserLv(userName))); } // [2026-12-06] 나와 있지 않으면 내가 부를 때의 레벨(소환자별)
         if (action != null && action.startsWith("sqappraise") && sqDen) { // [2026-11-30] "금괴 주기는 다람쥐메달 진품감정으로 -- 10% 확률로 진짜다람쥐메달, 여러 개 한꺼번에도"
@@ -6574,7 +6574,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         out.put("ok", true);
         out.put("at", now + MINE_CALL_DELAY_MS);
-        out.put("readyAt", mineCallReadyAt(mineItems(userName), map.id)); // [2026-11-24] 다람쥐 굴은 0(쿨타임 없음)
+        out.put("readyAt", isMineAdmin(userName) ? 0 : mineCallReadyAt(mineItems(userName), map.id)); // [2026-11-24] 다람쥐 굴은 0(쿨타임 없음)
         out.put("message", awkCall ? "⚡ 각성한 " + bt.name + "(Lv." + mineAwkLv(boss.type) + ")을(를) 불러냈어요! 새로운 기술을 써요 -- 함께 싸워요!" : "👑 " + bt.name + "을(를) 불러냈어요!" + (boss.type == S5MineMobs.KRAKEN_TYPE ? " 바다로 나가면 솟아올라요." : "")); // [2026-11-25]
         if (awkCall) out.put("awk", true);
         return out;
@@ -9879,7 +9879,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             b.put("name", S5MineMobs.TYPES.get(bmob.type).name);
             b.put("mapName", S5MineMap.nameOf(bm));
             b.put("alive", !mineBossDead(bmob.type));
-            b.put("callAt", Math.max(0, mineCallReadyAt(callItems, bm)));
+            b.put("callAt", isMineAdmin(userName) ? 0 : Math.max(0, mineCallReadyAt(callItems, bm)));
             bosses.add(b);
         }
         if (mineWbOk(userName)) { // [2026-11-15] 월드보스 -- 매일 21시(일반 공개 전엔 관리자에게만, 시험 회차 버튼)
