@@ -891,6 +891,20 @@
     .minv-card .dyn{ margin-top:6px; padding:5px 7px; border-radius:5px; background:rgba(120,255,160,.08); border:1px solid rgba(120,255,160,.35); }
     .minv-card .dyn.no{ background:rgba(255,120,90,.08); border-color:rgba(255,140,110,.35); } .minv-card .ok{ color:#8affb0; font-weight:800; white-space:nowrap; } .minv-card .ng{ color:#ffb0a0; font-weight:800; white-space:nowrap; }
     .minv-item .wnm{ white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; font-size:10px; line-height:1.15; word-break:keep-all; } /* [2026-12-11] 장비 파편처럼 긴 이름은 두 줄로 */
+    .mine-overlay.npc-open .mine-note-btn{ display:none; } /* [2026-12-16] 고침: 알림 종 버튼(z-index 6)이 인벤토리 · NPC 창(2) 위에 떠 있었다 */
+    .ts-badges{ display:flex; flex-wrap:wrap; gap:3px; margin-top:4px; }
+    /* [2026-12-16] 장비창 B안 -- 위: 캐릭터 + 켜진 세트, 가운데: 세트 장비 넷(무기 · 갑옷 · 장갑 · 반지) 한 줄, 아래: 장신구 · 생활 */
+    .dollb-top{ display:flex; gap:8px; margin:4px 0 4px; align-items:stretch; }
+    .dollb-top .doll-char{ flex:0 0 auto; justify-content:center; }
+    .doll-sets{ flex:1; min-width:0; background:rgba(0,0,0,.22); border:1px solid rgba(255,216,138,.5); padding:6px 8px; font-size:12px; display:flex; flex-direction:column; gap:3px; }
+    .doll-sets > b{ color:#ffd86a; }
+    .doll-sets span{ white-space:nowrap; font-weight:700; }
+    .dollb-lab{ font-size:12px; font-weight:800; color:#ffd86a; margin:8px 0 4px; }
+    .dollb-row4{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+    .dollb-row4 .doll-slot{ min-height:64px; padding:5px 6px; }
+    .dollb-row4 .doll-slot .dt{ font-size:10px; color:#a8a0c0; font-weight:700; }
+    .dollb-row4 .doll-slot b{ font-size:12px; line-height:1.25; word-break:keep-all; overflow-wrap:anywhere; }
+    .ts-badges em{ font-style:normal; font-size:11px; font-weight:800; line-height:1; padding:2px 4px; border-radius:7px; white-space:nowrap; }
     .mine-note-btn.quiet, .mine-note-btn.quiet::after{ animation:none; } /* [2026-11-20] 새 알림 없으면 반짝이지 않게(거룡 띠 열기 버튼으로 남을 때) */
     .eq-tabs button{ flex:1; min-width:0; white-space:nowrap; letter-spacing:-.5px; padding:7px 0; font-size:12px; font-weight:800; /* [2026-11-06] 탭 5개(강화) -- 한 줄로 */ background:#2a2340; color:#fff; border:2px solid rgba(244,240,230,.4); cursor:pointer; }
     .eq-tabs button.on{ background:#ffcf4a; color:#2a1d10; border-color:#ffcf4a; }
