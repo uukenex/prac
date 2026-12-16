@@ -16461,7 +16461,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int landDmg = mineDkLandDmg(userName, now); // [2026-12-02] 할버드 후려치기 -- 날아가 떨어진 뒤의 피해
         int deepFl = S5MineMap.sunkenFloor(map.id); // [2026-12-07] 가라앉은 왕국 -- 숨
         if (deepFl <= 0) MINE_BREATH.remove(userName);
-        if (map.cold() <= 0 && !raid && !hot && !thunderMap && !harpyMap && !undead && landDmg <= 0 && deepFl <= 0) { MINE_COLD.remove(userName); return out; }
+        if (map.cold() <= 0 && !raid && !hot && !thunderMap && !harpyMap && !undead && landDmg <= 0 && deepFl <= 0 && !S5MineMap.WESTROAD.equals(map.baseId()) /* [2026-12-16] 각성 천둥 지역 -- 빠져 있어서 초당 전기 피해가 안 들어갔다 */) { MINE_COLD.remove(userName); return out; }
         if (map.cold() > 0) out.put("nextBlizzardAt", S5MineMap.nextBlizzard(map.id, now));
         ColdState cs = MINE_COLD.computeIfAbsent(userName, u -> new ColdState());
         long from = map.version().equals(cs.mapVer) ? Math.max(cs.at, now - MINE_COLD_MAX_GAP_MS) : now;
