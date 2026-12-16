@@ -4334,8 +4334,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  보상 = 해적의 금화 MINE_PIRATE_COINS개(함께 싸운 사람도, 하루 5회). 쓰러지면 1시간 뒤 다시(Type.respawn).
     static final int MINE_ZK_PK_SHOT = 50, MINE_ZK_PK_VOLLEY = 51, MINE_ZK_PK_HOOK = 52, MINE_PIRATE_COINS = 20;
     static final long MINE_PIRATE_GUN_MS = 3_000L, MINE_PIRATE_STEP_MS = 1_400L, MINE_PIRATE_FIGHT_MS = 20_000L;
-    static final String MINE_PIRATE_NOHIT = "🏴‍☠️ 해적선은 화포가 아니면 흠집도 안 나요! 화포선을 타고 물 위에서 쏘세요.";
-    static final String MINE_FIREBIRD_NOHIT = "🔥🐦 불새는 화포가 아니면 맞지 않아요! 배 위에서 화포로 쏘세요."; // [2026-12-11] 불새에 해적선 말이 뜨던 것
+    static final String MINE_PIRATE_NOHIT = "🏴‍☠️ 해적선은 화포나 화살이 아니면 흠집도 안 나요! 배를 타고 물 위에서 쏘세요.";
+    static final String MINE_FIREBIRD_NOHIT = "🔥🐦 불새는 화포나 화살이 아니면 맞지 않아요! 배 위에서 쏘세요."; // [2026-12-11] 불새에 해적선 말이 뜨던 것
     static final String[] MINE_PIRATE_LINES = { "🏴‍☠️ 이 바다는 내 것이다! 쏴라!!", "🏴‍☠️ 대포를 장전해라!", "🏴‍☠️ 갈고리를 던져라, 끌어당겨!", "🏴‍☠️ 겨우 그 정도 배로 나를 막겠다고?", "🏴‍☠️ 금화는 한 닢도 못 준다!" };
     static boolean mineCannonOnly(S5MineMobs.Type t) { if (t == null) return false; for (int k : new int[] { S5MineMobs.PIRATE_TYPE, S5MineMobs.PIRATE_SKIFF, S5MineMobs.PIRATE_GUNBOAT, S5MineMobs.FIREBIRD_TYPE /* [2026-12-10] 불새 */ }) if (k >= 0 && t == S5MineMobs.TYPES.get(k)) return true; return false; } // [2026-12-08] + 해적 배
     static volatile double minePirateProg = 0;
@@ -17528,6 +17528,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // [2026-12-16] "화포선이 아닌 일반 배도 화살을 쏘도록 -- 화포의 1/20 피해, 화포선처럼 강화도" -- 1인용 배를 타고 물 위면 화포처럼 저절로 쏜다(같은 장전 · 사거리 · 화포 단계, 피해만 1/MINE_BOW_DIV).
     static final int MINE_BOW_DIV = 20;
     static boolean mineBowOn(S5MineMap map, Map<String, Integer> items, int x, int y) {
+        if (mineAwkSea(map.id, x, y, System.currentTimeMillis())) return !mineShipUse(items) && items.getOrDefault(S5MineMap.BOAT_ITEM, 0) > 0; // [2026-12-16] 각성 불바다도 화살
         return !mineShipUse(items) && items.getOrDefault(S5MineMap.BOAT_ITEM, 0) > 0 && (map.boat() || map.sail()) && map.inside(x, y) && map.terrainAt(x, y) == '~';
     }
     // [2026-12-16] "일반배랑 화포선 선택" -- 화포선이 있어도 SHIP_OFF(1)면 1인용 배(화살 · 체력 1배)로 나간다. 강화 단계는 함께 쓴다. 바꿀 땐 배 체력 %를 그대로 옮긴다.
@@ -17540,9 +17541,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (items.getOrDefault(MINE_ITEM_SHIP, 0) <= 0) return mineGearResult(userName, false, "⚓ 화포선이 있어야 고를 수 있어요. (윤슬항 조선공)");
         boolean want = "ship".equals(mode);
         if (want == mineShipUse(items)) return mineGearResult(userName, true, want ? "⚓ 이미 화포선으로 나가요." : "⛵ 이미 1인용 배로 나가요.");
-        S5MineMap map = mineMapOf(row);
-        int px = intVal(row.get("POS_X"), -1), py = intVal(row.get("POS_Y"), -1);
-        if (map != null && map.inside(px, py) && (((map.boat() || map.sail()) && map.terrainAt(px, py) == '~') || mineAwkSea(map.id, px, py, System.currentTimeMillis()))) return mineGearResult(userName, false, "🌊 물 위에선 배를 바꿀 수 없어요. 뭍에 내린 뒤에 바꿔 주세요.");
+        // [2026-12-16] "물 위에서도 바꿀 수 있게" -- 체력 %를 옮기니 그대로 바꾼다
         mineBoatFlush(userName);
         items = mineItems(userName);
         long[] h0 = mineBoatHp(items);
@@ -17678,7 +17677,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return S5MineMap.inGunZone(map.id, mx, my);
     }
     static final int MINE_PK_EL_TAKEN = 1; // [2026-12-09] "해적왕에게 속성 데미지 90% 면역" -> 같은 날 99% -- 검기 · 수정구슬 물대포 · 진 장비 포격은 1%만
-    static final String MINE_GUN_ZONE_MSG = "💣 북쪽 바다에선 화포선의 화포만 쏠 수 있어요.";
+    static final String MINE_GUN_ZONE_MSG = "💣 북쪽 바다에선 배의 화포 · 화살만 쏠 수 있어요.";
     /** 몬스터 처치 재료 -- 북쪽 바다(해적의 화약) / 가라앉은 왕국 1~3층(용궁 산호 판자). */
     void mineShipPartDrop(String userName, S5MineMap map, S5MineMobs.Type t, StringBuilder msg, List<HashMap<String, Object>> drops) {
         if (t == null || map == null) return;
@@ -18135,6 +18134,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             gear.add(m);
         }
         out.put("gear", gear);
+        { int pm = 0; for (int pn = 1; pn <= MINE_PRS_N; pn++) if (items.getOrDefault("PRS" + pn, 0) > 0) pm |= 1 << pn; HashMap<String, Object> pr = new HashMap<>(); pr.put("on", minePrsOn(items)); pr.put("saved", pm); out.put("preset", pr); } // [2026-12-16] 장비 프리셋
         out.put("equip", mineEquipList(items)); // [2026-10-28] 🎒 장비 창(반지 하나, 옷 하나, 장갑 하나)
         out.put("armorRegen", mineArmorRegen(items)); // [2026-11-06] 화면 체력도 같이 오르게
         HashMap<String, Object> wenh = new HashMap<>(); // [2026-11-06] "강화는 슬롯에" -- 무기 칸 강화(장비 칸 팝업)
@@ -18308,10 +18308,87 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
 
     /** 반지 바꿔 끼기(풍요/심연 중 하나만). */
+    // ---- [2026-12-16] 장비 프리셋 1~3 -- "지금 장비를 프리셋1로, PC는 숫자 1 · 2 · 3으로 바꿔 끼기. 모든 장비 + 곡괭이".
+    //  칸마다 낀 장비 코드의 hashCode를 아이템 PRS{n}_{칸}에(문자열 저장 칸이 없어서), 무기 · 갑옷은 등급도 PRS{n}_{칸}G(+1).
+    //  바꿀 땐 지금 장비를 먼저 지금 프리셋(PRS_ON)에 담고, 고른 프리셋이 비었으면 지금 장비를 그대로 담는다.
+    //  불러올 땐 지금 가진 장비 목록(mineEquipList)에서 같은 hash를 찾아 mineEquipRing으로 끼운다 -- 레벨 제한 · 없는 장비 검사는 그대로.
+    static final String[] MINE_PRS_SLOT = { "weapon", "armor", "gloves", "necklace", "ring", "boots", "tool" };
+    static final String[] MINE_PRS_K = { "W", "A", "G", "N", "R", "B", "T" };
+    static final String[] MINE_PRS_NM = { "무기", "갑옷", "장갑", "목걸이", "반지", "신발", "채집 도구" };
+    static final String MINE_ITEM_PRS_ON = "PRS_ON";
+    static final int MINE_PRS_N = 3;
+    static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_PRS_AT = new java.util.concurrent.ConcurrentHashMap<>();
+    static int minePrsHash(String code) { int h = code.hashCode(); return h == 0 ? 1 : h; }
+    static String minePrsWorn(List<HashMap<String, Object>> eq, String slot) {
+        for (HashMap<String, Object> r : eq) if (slot.equals(r.get("slot")) && Boolean.TRUE.equals(r.get("worn"))) return String.valueOf(r.get("code"));
+        return null;
+    }
+    /** 무기 · 갑옷 등급(고를 수 있는 것만), 아니면 -1. */
+    static int minePrsGrade(Map<String, Integer> items, int k, String code) {
+        if (code == null || k > 1 || mineGradeFixed(code)) return -1;
+        MineWeapon w = k == 0 ? mineWeaponOf(code) : mineArmorOf(code);
+        return w == null ? -1 : mineWeaponGrade(items, w);
+    }
+    static int minePrsOn(Map<String, Integer> items) { int n = items.getOrDefault(MINE_ITEM_PRS_ON, 0); return n >= 1 && n <= MINE_PRS_N ? n : 1; }
+    void minePrsSave(String userName, Map<String, Integer> items, int n) {
+        List<HashMap<String, Object>> eq = mineEquipList(items);
+        for (int k = 0; k < MINE_PRS_SLOT.length; k++) {
+            String c = minePrsWorn(eq, MINE_PRS_SLOT[k]);
+            dao.upsertMineItem(userName, "PRS" + n + "_" + MINE_PRS_K[k], c == null ? 0 : minePrsHash(c));
+            if (k <= 1) dao.upsertMineItem(userName, "PRS" + n + "_" + MINE_PRS_K[k] + "G", minePrsGrade(items, k, c) + 1);
+        }
+        dao.upsertMineItem(userName, "PRS" + n, 1);
+    }
+    HashMap<String, Object> minePreset(String userName, String arg) {
+        int n;
+        try { n = Integer.parseInt(arg.trim()); } catch (Exception e) { n = 0; }
+        if (n < 1 || n > MINE_PRS_N) return mineGearResult(userName, false, "프리셋은 1~" + MINE_PRS_N + "번이에요.");
+        long now = System.currentTimeMillis();
+        Long last = MINE_PRS_AT.get(userName);
+        if (last != null && now - last < 1_200L) return mineGearResult(userName, false, "🎒 장비를 바꾸는 중이에요. 잠깐만요!");
+        MINE_PRS_AT.put(userName, now);
+        Map<String, Integer> items = mineItems(userName);
+        int cur = minePrsOn(items);
+        if (n == cur && items.getOrDefault("PRS" + n, 0) > 0) { minePrsSave(userName, items, n); return mineGearResult(userName, true, "🎒 지금 프리셋 " + n + "번이에요. (지금 장비 그대로 " + n + "번에 저장)"); }
+        minePrsSave(userName, items, cur); // 지금 장비는 지금 프리셋에
+        if (items.getOrDefault("PRS" + n, 0) <= 0) {
+            minePrsSave(userName, items, n);
+            dao.upsertMineItem(userName, MINE_ITEM_PRS_ON, n);
+            return mineGearResult(userName, true, "🎒 프리셋 " + n + "번 -- 지금 장비를 담았어요. 이제 장비를 바꾸면 " + n + "번에 기억돼요.");
+        }
+        items = mineItems(userName);
+        List<String> miss = new ArrayList<>(), fail = new ArrayList<>();
+        for (int k = 0; k < MINE_PRS_SLOT.length; k++) {
+            int want = items.getOrDefault("PRS" + n + "_" + MINE_PRS_K[k], 0), wg = k <= 1 ? items.getOrDefault("PRS" + n + "_" + MINE_PRS_K[k] + "G", 0) - 1 : -1;
+            Map<String, Integer> it = mineItems(userName);
+            List<HashMap<String, Object>> eq = mineEquipList(it);
+            String wc = minePrsWorn(eq, MINE_PRS_SLOT[k]);
+            HashMap<String, Object> r = null;
+            if (want == 0) {
+                if (wc != null && k != 0 && k != 6) r = mineEquipRing(userName, wc); // 빈 칸이면 벗는다(무기 · 곡괭이는 늘 하나)
+            } else {
+                String c = null;
+                for (HashMap<String, Object> e : eq) if (MINE_PRS_SLOT[k].equals(e.get("slot")) && minePrsHash(String.valueOf(e.get("code"))) == want) { c = String.valueOf(e.get("code")); break; }
+                if (c == null) { miss.add(MINE_PRS_NM[k]); continue; }
+                boolean worn = c.equals(wc), gOk = wg < 0 || mineGradeFixed(c) || minePrsGrade(it, k, c) == wg;
+                if (worn && gOk) continue;
+                r = mineEquipRing(userName, gOk ? c : c + "#" + wg);
+            }
+            if (r != null && !Boolean.TRUE.equals(r.get("ok")) && r.get("message") != null) fail.add(String.valueOf(r.get("message")));
+        }
+        dao.upsertMineItem(userName, MINE_ITEM_PRS_ON, n);
+        String m = "🎒 프리셋 " + n + "번으로 바꿨어요!";
+        if (!miss.isEmpty()) m += " (없어진 장비: " + String.join(", ", miss) + ")";
+        if (!fail.isEmpty()) m += " " + String.join(" / ", fail);
+        HashMap<String, Object> out = mineGearResult(userName, true, m);
+        out.put("presetSwap", n);
+        return out;
+    }
     @Override
     @Transactional
     public HashMap<String, Object> mineEquipRing(String userName, String code) {
         if (!mineAccess(userName)) return mineClosed();
+        if (code != null && code.startsWith("preset:")) return minePreset(userName, code.substring(7));
         if (code != null && code.startsWith("tsset:")) return mineTsSetWear(userName, code.substring(6)); // [2026-12-09] 세트 장비 일괄 착용
         if (code != null && code.startsWith("hwb:")) return mineHarmonyWbFuse(userName, code.substring(4)); // [2026-12-10] 조화 장비에 진 월드보스 장비 각인
         if (code != null && code.startsWith("hfuse:")) return mineHarmonyFuse(userName, code.substring(6)); // [2026-12-09] 조화의 장갑에 진 장갑 넣기

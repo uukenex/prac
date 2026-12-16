@@ -900,6 +900,12 @@
     .doll-sets > b{ color:#ffd86a; }
     .doll-sets span{ white-space:nowrap; font-weight:700; }
     .dollb-lab{ font-size:12px; font-weight:800; color:#ffd86a; margin:8px 0 4px; }
+    .eq-preset{ display:flex; align-items:center; gap:6px; margin:8px 0 2px; }
+    .eq-preset-l{ font-size:12px; font-weight:800; color:#ffd86a; white-space:nowrap; }
+    .eq-preset button{ flex:1; min-width:0; padding:6px 0; font-size:14px; font-weight:800; border-radius:6px; background:#2a2540; color:#e8e4ff; border:1px solid #4a4268; }
+    .eq-preset button.on{ background:#7a5a18; border-color:#ffd27a; color:#fff; }
+    .eq-preset button small{ font-size:9px; font-weight:400; opacity:.7; }
+    .eq-preset-k{ font-size:9px; line-height:1.25; color:#8a84a0; white-space:nowrap; }
     .dollb-row4{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
     .dollb-row4 .doll-slot{ min-height:64px; padding:5px 6px; }
     .dollb-row4 .doll-slot .dt{ font-size:10px; color:#a8a0c0; font-weight:700; }
