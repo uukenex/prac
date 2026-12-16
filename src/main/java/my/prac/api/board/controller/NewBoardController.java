@@ -278,6 +278,7 @@ public class NewBoardController {
 		int newShareNo = 0;
 		try {
 			newShareNo = shareService.insertShareTx(share);
+			my.prac.core.util.S55AdminPush.notify("📎 공유게시판 새 글", shareName + " (" + userId + ")"); // 관리자 폰 알림
 		} catch (Exception e) {
 			log.info("shareService.insertShareTx DB none Connect");
 		}
@@ -319,6 +320,7 @@ public class NewBoardController {
 
 		try {
 			shareService.updateShareTx(share);
+			my.prac.core.util.S55AdminPush.notify("📎 공유게시판 수정", shareName + " (" + userId + ")"); // 관리자 폰 알림
 		} catch (Exception e) {
 			log.info("shareService.updateShareTx DB none Connect");
 		}
