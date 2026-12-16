@@ -1767,7 +1767,8 @@ public final class S5MineMap {
         // [2026-12-07] "진 보스 전투 복사 공간엔 잡몹 없게" -- 보스 + 대주교 수하/환영 자리만 남긴다(용암섬 화산 몬스터 등 일반 몬스터 제외). 순번은 다시 매긴다(보스는 그대로 맨 끝).
         List<Mob> keep = new ArrayList<>();
         for (Mob m : mobs) {
-            if (!S5MineMobs.TYPES.get(m.type).boss && m.type != S5MineMobs.MINION_TYPE && m.type != S5MineMobs.AWK_CLONE_TYPE) continue;
+            if (!S5MineMobs.TYPES.get(m.type).boss && m.type != S5MineMobs.MINION_TYPE && m.type != S5MineMobs.AWK_CLONE_TYPE
+                    && m.type != S5MineMobs.MUMMY_SOLDIER_TYPE /* [2026-12-16] 고침: 미라 병사 자리가 복사본에서 빠져 있었다 */ && m.type != S5MineMobs.TREANT_TYPE && m.type != S5MineMobs.OSIRIS_TYPE && m.type != S5MineMobs.SET_TYPE) continue;
             keep.add(new Mob(keep.size(), m.type, m.x, m.y, m.cells, m.rank));
         }
         c.mobs = Collections.unmodifiableList(keep);
