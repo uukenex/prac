@@ -9756,7 +9756,7 @@ var TowerMine = (function () {
     var tasks = [], src0 = map || pmap, ty = (src0 && src0.mobTypes) || [];
     ty.forEach(function (tk, k) { if (tk) tasks.push(function () { preWithMap(pmap, function () { mobSprite(k, false, 0); mobSprite(k, false, 1); if (tk.boss || tk.kind === 'ninja') { mobSprite(k, true, 0); mobSprite(k, true, 1); } }); }); }); // [2026-11-25] 몬스터 그림 미리 -- 같은 날 "로딩이 너무 오래" -- 64x64/16x16 둘 다 그리던 것을 지금 고른 해상도만(다른 쪽은 옵션을 바꿀 때)
     tasks.push(function () { try { [6, 2, 3].forEach(function (el) { for (var q = 0; q < 4; q++) { if (q < 3) fxBallHD(el, q); fxHitHD(el, q); fxSlashHD(el, q); } fxArrowHD(el); fxSwordHD(el); }); } catch (e) { } }); // [2026-11-25] 64x64 스킬 이펙트도 미리
-    tasks.push(function () { ultImg('sword'); ultImg('zan'); if (st && st.adminMaps) whirlLoad(); });
+    tasks.push(function () { ultImg('sword'); ultImg('zan'); whirlLoad(); }); // [2026-12-16] 고침: "회오리 이펙트가 그림으로 안 보여" -- 회오리 그림(whirl.png)을 관리자만 미리 받아, 다른 사람은 첫 장비 회오리가 터질 때에야 받기 시작해 그동안(받는 사이) 그림 없이 지나갔다 -> 모두 게임 시작 때 미리
     tasks.push(function () { try { awkVxBuild(); } catch (e) { } }); // [2026-12-10] 각성 거룡 용암 소용돌이 그림(미리)
     tasks.push(function () { try { mtrArtBuild(); } catch (e) { } });
     tasks.push(function () { try { wizArtBuild(); awkSeaTiles(); } catch (e) { } });
@@ -10066,17 +10066,39 @@ var TowerMine = (function () {
         + (st.fishDur != null ? '<br><small>내구도 ' + st.fishDur + ' / ' + (st.fishDurMax || 100) + '</small>' : '') + '</span></div>';
   }
   /** [2026-12-09] "장비에 세트 장비 일괄 착용 버튼" -- 진 속성 장비(검 · 갑주 · 장갑 · 반지)를 2개 이상 가진 속성마다 한 줄: 가진 수 / 낀 수, 누르면 서버가 안 낀 것만 차례로 낀다. */
+  // [2026-12-16] "장비창에서 지금 몇 세트 적용인지 부위별로" -- 낀 진 장비(TS_검/갑주/장갑/반지) + 낀 조화 장비의 켜진 속성(서버 mineTsSetWorn과 같은 셈)
+  var TS_SET_PCT = [0, 0, 30, 100, 200];
+  function tsWornSets() {
+    var by = { weapon: [], armor: [], gloves: [], ring: [] }, L = { W: 'weapon', A: 'armor', G: 'gloves', R: 'ring' }, HL = { HARMONY_W: 'weapon', HARMONY_A: 'armor', HARMONY_GLV: 'gloves', HARMONY_RNG: 'ring' };
+    (st.equip || []).forEach(function (q) {
+      if (!q.worn) return;
+      var m = /^TS_([WAGR])([1-8])$/.exec(q.code || ''); if (m) { if (by[L[m[1]]].indexOf(+m[2]) < 0) by[L[m[1]]].push(+m[2]); return; }
+      var hs = HL[q.code]; if (hs) for (var e = 1; e <= 8; e++) if (((q.hm | 0) & (1 << e)) && by[hs].indexOf(e) < 0) by[hs].push(e);
+    });
+    var c = {}; Object.keys(by).forEach(function (k) { by[k].forEach(function (e) { c[e] = (c[e] | 0) + 1; }); });
+    return { s: by, c: c };
+  }
+  function tsSlotBadge(sid, ws) {
+    var l = ws.s[sid]; if (!l || !l.length) return '';
+    return '<i class="ts-badges" style="display:flex;flex-wrap:wrap;gap:3px;margin-top:3px;font-style:normal">' + l.map(function (e) {
+      var n = Math.min(4, ws.c[e] | 0), col = TS_CANNON_COL[e] || '#fff', on = n >= 2;
+      return '<em style="font-style:normal;font-size:10px;font-weight:800;padding:1px 5px;border-radius:8px;' + (on ? 'background:' + col + '33;border:1px solid ' + col + ';color:' + col : 'border:1px dashed rgba(244,240,230,.35);color:#a8a0c0') + '">' + ELEM_ICON[e] + ' ' + ELEM_NAME[e] + ' ' + n + (on ? '세트' : '/4') + '</em>';
+    }).join('') + '</i>';
+  }
   function tsSetHtml() {
-    var own = {}, worn = {};
+    var own = {}, worn = {}, ws = tsWornSets();
     (st.equip || []).forEach(function (q) { var m = /^TS_([WAGR])([1-8])$/.exec(q.code || ''); if (!m) return; var e = +m[2]; own[e] = (own[e] | 0) + 1; if (q.worn) worn[e] = (worn[e] | 0) + 1; });
     var h = '';
     for (var e = 1; e <= 8; e++) {
       if ((own[e] | 0) < 2) continue;
       var w = worn[e] | 0, all = w >= own[e];
-      h += '<div class="mine-smith-row"><span class="nm">' + ELEM_ICON[e] + ' 진 ' + ELEM_NAME[e] + ' 세트<small>가진 ' + own[e] + ' / 4부위 · 끼고 있는 ' + w + '개' + (own[e] >= 2 ? ' · 세트 ' + Math.min(4, own[e]) + '개 효과' : '') + '</small></span>'
+      var sn = Math.min(4, ws.c[e] | 0); // [2026-12-16] 세트 효과는 가진 수가 아니라 지금 낀 수(조화 장비 포함)
+      h += '<div class="mine-smith-row"><span class="nm">' + ELEM_ICON[e] + ' 진 ' + ELEM_NAME[e] + ' 세트<small>가진 ' + own[e] + ' / 4부위 · 끼고 있는 ' + w + '개' + (sn >= 2 ? ' · 지금 세트 ' + sn + '개 효과' : ' · 세트 효과 없음(2개부터)') + '</small></span>'
           + (all ? '<span class="mine-worn">모두 착용 중</span>' : '<button type="button" onclick="TowerMine.equipRing(\'tsset:' + e + '\')">일괄 착용</button>') + '</div>';
     }
-    return h ? '<div class="mine-smith-say" style="margin-top:8px">🧩 세트 장비 일괄 착용</div>' + h : '';
+    var on = []; for (var e2 = 1; e2 <= 8; e2++) if ((ws.c[e2] | 0) >= 2) { var n2 = Math.min(4, ws.c[e2]); on.push('<b style="color:' + (TS_CANNON_COL[e2] || '#fff') + '">' + ELEM_ICON[e2] + ' ' + ELEM_NAME[e2] + ' ' + n2 + '세트</b> (' + ELEM_NAME[e2] + ' 피해 +' + TS_SET_PCT[n2] + '%)'); }
+    var now = '<div class="mine-smith-say" style="margin-top:8px">⚜️ <b>지금 켜진 세트</b> ' + (on.length ? on.join(' · ') : '<small>없음 -- 같은 속성 진 장비(조화 장비의 켜진 속성 포함)를 2부위 이상 끼면 켜져요</small>') + '</div>';
+    return now + (h ? '<div class="mine-smith-say" style="margin-top:8px">🧩 세트 장비 일괄 착용</div>' + h : '');
   }
   // [2026-12-09] 반지 세공사 -- 풍요의 반지 + 심연의 반지 -> 농부의 반지(두 효과 절반씩)
   var farmInfo = null;
@@ -10302,10 +10324,11 @@ var TowerMine = (function () {
   function eqHide(code) { var r = eqHidRaw(), cur = r[code] === undefined ? 1 : r[code] ? 1 : 0; r[code] = cur ? 0 : 1; try { localStorage.setItem('mineEqHide', JSON.stringify(r)); } catch (e) { } if (smithOpen) renderSmith(smithNpc); }
   function eqShowHidT() { eqShowHid = !eqShowHid; if (smithOpen) renderSmith(smithNpc); }
   function dollHtml() {
+    var dws = tsWornSets();
     var slot = function (sl) {
       var rows = (st.equip || []).filter(function (e) { return e.slot === sl.id; }), w = rows.filter(function (e) { return e.worn; })[0];
       var en = sl.id === 'weapon' && st.wenh && st.wenh.lv ? ' <b style="color:#ffd27a">+' + st.wenh.lv + '</b>' : sl.id === 'armor' && st.aenh && st.aenh.lv ? ' <b style="color:#ffd27a">+' + st.aenh.lv + '</b>' : ''; // [2026-11-06] 무기 칸 강화, [2026-11-18] 갑옷 칸 강화
-      return '<button type="button" class="doll-slot' + (w ? ' on' : '') + '" onclick="TowerMine.eqPop(\'' + sl.id + '\')"><b>' + sl.name + en + '</b><span>' + (w ? gradeName(w.name, w.grade) : '없음') + '</span></button>';
+      return '<button type="button" class="doll-slot' + (w ? ' on' : '') + '" onclick="TowerMine.eqPop(\'' + sl.id + '\')"><b>' + sl.name + en + '</b><span>' + (w ? gradeName(w.name, w.grade) : '없음') + '</span>' + tsSlotBadge(sl.id, dws) + '</button>';
     };
     var by = {}; EQ_SLOTS.forEach(function (sl) { by[sl.id] = sl; });
     var h = '<div class="doll"><div class="doll-col">' + ['weapon', 'armor', 'ring', 'gloves'].map(function (k) { return slot(by[k]); }).join('') + '</div>' // [2026-11-06] 갑옷 칸 -- 좌우 4칸씩
