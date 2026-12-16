@@ -38,6 +38,21 @@
   .mh .slot.on span{ color:var(--cream); font-weight:700; }
   .mh .tool{ grid-column:1 / -1; flex-direction:row; align-items:center; gap:6px; }
   .mh .tool span{ flex:1; }
+  /* [2026-12-16] "게임 접속 화면에도 바뀐 장비창" -- 게임 인벤토리 장비 탭(위: 캐릭터 + 켜진 세트, 세트 장비 넷, 장신구 · 생활 넷)과 같은 배치 */
+  .mh .eqb{ display:flex; flex-direction:column; gap:4px; min-width:0; grid-column:1 / -1; }
+  .mh .eqb .doll-char img{ height:72px; width:72px; }
+  .mh .eqb + .stats{ grid-column:1 / -1; }
+  .mh .eqb-top{ display:flex; gap:6px; align-items:stretch; }
+  .mh .eqb-sets{ flex:1; min-width:0; background:rgba(0,0,0,.22); border:1px solid rgba(255,216,138,.5); padding:4px 7px; font-size:11px; display:flex; flex-direction:column; gap:1px; }
+  .mh .eqb-sets > b{ color:#ffd86a; font-size:11.5px; }
+  .mh .eqb-sets span{ white-space:nowrap; font-weight:700; }
+  .mh .eqb-lab{ font-size:11px; font-weight:800; color:#ffd86a; margin-top:2px; }
+  .mh .eqb-row4{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
+  .mh .eqb-row4 .slot{ justify-content:flex-start; gap:2px; min-height:46px; box-sizing:border-box; }
+  .mh .eqb-row4 .slot span{ display:block; -webkit-line-clamp:unset; overflow:visible; }
+  .mh .tsb{ display:flex; flex-wrap:wrap; gap:2px; margin-top:2px; }
+  .mh .tsb em{ font-style:normal; font-size:10px; font-weight:800; line-height:1; padding:2px 3px; border-radius:6px; white-space:nowrap; }
+  .mh .inv-h{ font-size:11.5px; font-weight:800; color:#ffd86a; margin-top:2px; }
   .mh .stats{ display:flex; flex-direction:column; gap:5px; min-width:0; }
   .mh .bar-row{ font-size:11px; }
   .mh .bar-row .k{ display:flex; justify-content:space-between; gap:4px; color:var(--ink-soft); }
@@ -100,17 +115,63 @@ window.MineHome = (function () {
     if (o.w && o.w.grade != null) nm = '<span style="color:' + GRADE_COL[o.w.grade] + '">' + nm + '</span>';
     return '<div class="slot' + (o.w ? ' on' : '') + (cls ? ' ' + cls : '') + '" title="' + esc(o.w ? o.w.effect : '') + '"><b>' + SLOTS[sl] + '</b><span>' + nm + '</span></div>';
   }
+  // [2026-12-16] 게임 장비 탭과 같은 세트 셈(_tower_mine.jsp tsWornSets -- 낀 진 장비 + 조화 장비의 켜진 속성)
+  var ELEM_ICON = ['', '🪨', '⚡', '💧', '❄️', '🌪️', '🔥', '🌑', '☀️'], ELEM_NAME = ['무', '땅', '번개', '물', '얼음', '바람', '불', '어둠', '빛'];
+  var TS_COL = { 1: '#c8a070', 2: '#ffe84a', 3: '#5ac8ff', 4: '#c8f0ff', 5: '#7ae8a8', 6: '#ff7a3a', 7: '#c88aff', 8: '#fff4b0' }, TS_SET_PCT = [0, 0, 30, 100, 200];
+  function wornSets(u) {
+    var by = { weapon: [], armor: [], gloves: [], ring: [] }, L = { W: 'weapon', A: 'armor', G: 'gloves', R: 'ring' }, HL = { HARMONY_W: 'weapon', HARMONY_A: 'armor', HARMONY_GLV: 'gloves', HARMONY_RNG: 'ring' };
+    (u.equip || []).forEach(function (q) {
+      if (!q.worn) return;
+      var m = /^TS_([WAGR])([1-8])$/.exec(q.code || ''); if (m) { if (by[L[m[1]]].indexOf(+m[2]) < 0) by[L[m[1]]].push(+m[2]); return; }
+      var hs = HL[q.code]; if (hs) for (var e = 1; e <= 8; e++) if (((q.hm | 0) & (1 << e)) && by[hs].indexOf(e) < 0) by[hs].push(e);
+    });
+    var c = {}; Object.keys(by).forEach(function (k) { by[k].forEach(function (e) { c[e] = (c[e] | 0) + 1; }); });
+    return { s: by, c: c };
+  }
+  var EQ_NAME = { weapon: '⚔️ 무기', armor: '🛡️ 갑옷·옷', gloves: '🧤 장갑', ring: '💍 반지', necklace: '📿 목걸이', boots: '👢 신발', tool: '⛏️ 채집 도구' };
+  function eqSlot(u, sl, ws) {
+    var o = wornOf(u, sl), w = o.w, en = sl === 'weapon' && u.wenhLv ? ' <b style="color:#ffd27a">+' + u.wenhLv + '</b>' : sl === 'armor' && u.aenhLv ? ' <b style="color:#ffd27a">+' + u.aenhLv + '</b>' : '';
+    var nm = w ? (w.grade != null && w.grade >= 0 ? '<span style="color:' + (GRADE_COL[w.grade] || '#fff') + '">' + esc(w.name) + '</span>' : esc(w.name)) + en : '없음';
+    var l = ws.s[sl] || [], bd = l.length ? '<i class="tsb">' + l.map(function (e) { var k = Math.min(4, ws.c[e] | 0), col = TS_COL[e] || '#fff'; return '<em title="' + ELEM_NAME[e] + ' ' + k + '세트" style="' + (k >= 2 ? 'background:' + col + '33;border:1px solid ' + col + ';color:' + col : 'border:1px dashed rgba(244,240,230,.35);color:#a8a0c0') + '">' + ELEM_ICON[e] + k + '</em>'; }).join('') + '</i>' : '';
+    return '<div class="slot' + (w ? ' on' : '') + '" title="' + esc(w ? w.effect : '') + '"><b>' + EQ_NAME[sl] + '</b><span>' + nm + '</span>' + bd + '</div>';
+  }
+  function eqHtml(u, img) {
+    var ws = wornSets(u), on = [];
+    for (var e = 1; e <= 8; e++) if ((ws.c[e] | 0) >= 2) { var k = Math.min(4, ws.c[e]); on.push('<span style="color:' + (TS_COL[e] || '#fff') + '">' + ELEM_ICON[e] + ' ' + ELEM_NAME[e] + ' ' + k + '세트 <small>+' + TS_SET_PCT[k] + '%</small></span>'); }
+    var fish = u.fishGear ? '<div class="slot on"><b>🎣 낚시</b><span>' + esc(u.fishGear.rod) + ' · ' + esc(u.fishGear.bob) + '</span></div>' : '<div class="slot"><b>🎣 낚시</b><span>없음</span></div>';
+    return '<div class="eqb"><div class="eqb-top"><div class="doll-char">' + img + '<small>' + (u.gender === 1 ? '♀' : '♂') + ' Lv.' + u.lv + '</small></div>'
+      + '<div class="eqb-sets"><b>⚜️ 켜진 세트</b>' + (on.length ? on.join('') : '<small style="color:#a8a0c0">없음</small>') + '</div></div>'
+      + '<div class="eqb-lab">⚔️ 세트 장비</div><div class="eqb-row4">' + ['weapon', 'armor', 'gloves', 'ring'].map(function (k) { return eqSlot(u, k, ws); }).join('') + '</div>'
+      + '<div class="eqb-lab">✨ 장신구 · 🧰 생활</div><div class="eqb-row4">' + ['necklace', 'boots', 'tool'].map(function (k) { return eqSlot(u, k, ws); }).join('') + fish + '</div></div>';
+  }
   function meter(label, a, b, color) {
     return '<div class="bar-row"><div class="k"><span>' + label + '</span><span class="num">' + n(a) + ' / ' + n(b) + '</span></div><div class="meter"><i style="width:' + pct(a, b) + '%;background:' + color + '"></i></div></div>';
   }
+  // [2026-12-16] "아래도 바뀐 인벤토리로" -- 게임 인벤토리 ⛏️ 광석 · 🧰 재료 탭과 같은 묶음(_tower_mine.jsp INV_ORE_CATS / INV_MAT_CATS -- 바꾸면 여기도 같이)
+  var INV_ORE_CATS = [
+    ['⛏️ 광석 I', [1, 2, 3, 4, 5, 75]], // 구리 · 철 · 은 · 금 · 미스릴 · 악마의 광석 조각
+    ['✨ 특수 광석', [6, 20, 85, 88, 70, 19, 80, 76]], // 별빛석 · 달빛석 · 햇빛석 / 초신성 · 은하수 / 빙석 / 정제된 마석 · 종말의 파편
+    ['📅 요일석', [11, 12, 13, 14, 15, 16, 17, 18]],
+    ['🔥 괴', [40, 41, 42, 43, 44]],
+    ['💎 보석', [21, 22, 23, 24, 25, 26, 27, 28, 29, 34, 35, 36, 37, 38]],
+    ['✂️ 세공', [45, 46, 47, 48, 49, 50, 51, 52, 53, 55, 56, 57, 58, 59, 54]]
+  ];
+  var INV_MAT_CATS = [ // [2026-12-11] "보스 심장 -> 보스 성장 / 보스 기타, 유물 묶음 새로" -- 말한 순서 그대로
+    ['💪 보스 성장', [95, 90, 91, 89, 118, 119, 121, 33, 64, 65, 71, 77, 78, 81, 39, 82, 92, 87, 93]], // 해적의 금화 / 진 심장 / 심장 / 거룡의 심장 조각 / 하늘고래의 비늘 조각 / 진짜다람쥐메달 / 여의주 조각
+    ['🎫 보스 기타', [31, 72, 79, 73, 74, 32, 86]], // 한 번 쓰는 증표 · 인장 · 비급서 · 다람쥐메달 (+ 신궁 열쇠 · 1인용 배)
+    ['⛵ 선박', [83, 96, 97, 98]],
+    ['🗿 유물', [94, 84, 112]], // 고대 유물 · 태초의 보석 I · II
+    ['🧩 장비 파편', [113, 114, 115, 116, 117, 120, 108, 109, 110, 111, 106, 107, 102, 103, 104, 105, 100, 101, 63, 69, 62, 68, 61, 67, 60, 66]] // 강한 장비부터 (+ 용병 장비 파편)
+  ];
   function invHtml(u) {
-    var by = {};
-    (u.ores || []).forEach(function (o) { var k = MineOre.cat(o.grade); (by[k] = by[k] || []).push(o); });
-    var rows = MineOre.cats.map(function (c, k) { return [c[0], by[k]]; }).concat([['📦 그 밖', by[MineOre.cats.length]]]).filter(function (r) { return r[1] && r[1].length; });
-    if (!rows.length) return '<div class="none">가진 게 없어요</div>';
-    return rows.map(function (r) {
-      return '<div class="inv-row"><b>' + r[0] + '</b><div class="inv-items">' + r[1].map(function (o) { return '<span class="it">' + MineOre.swatch(o.grade) + esc(o.name) + ' <b>' + n(o.qty) + '</b></span>'; }).join('') + '</div></div>';
-    }).join('');
+    var by = {}, used = {};
+    (u.ores || []).forEach(function (o) { if (o.qty > 0) by[o.grade] = o; });
+    INV_ORE_CATS.concat(INV_MAT_CATS).forEach(function (c) { c[1].forEach(function (g) { used[g] = 1; }); });
+    var row = function (title, list) { return list.length ? '<div class="inv-row"><b>' + title + '</b><div class="inv-items">' + list.map(function (o) { return '<span class="it">' + MineOre.swatch(o.grade) + esc(o.name) + ' <b>' + n(o.qty) + '</b></span>'; }).join('') + '</div></div>' : ''; };
+    var grp = function (cats) { return cats.map(function (c) { return row(c[0], c[1].map(function (g) { return by[g]; }).filter(function (o) { return !!o; })); }).join(''); };
+    var ore = grp(INV_ORE_CATS), mat = grp(INV_MAT_CATS) + row('📦 그 밖', (u.ores || []).filter(function (o) { return o.qty > 0 && !used[o.grade]; }));
+    if (!ore && !mat) return '<div class="none">가진 게 없어요</div>';
+    return (ore ? '<div class="inv-h">⛏️ 광석</div>' + ore : '') + (mat ? '<div class="inv-h">🧰 재료</div>' + mat : '');
   }
   function card(u) {
     var look = Object.keys(LOOK).filter(function (k) { return u.look && u.look[k]; }).map(function (k) { return LOOK[k] + ' <span>' + esc(u.look[k]) + '</span>'; }).join(' · ');
@@ -118,10 +179,7 @@ window.MineHome = (function () {
     return '<div class="ch' + (u.online ? ' on' : '') + '">'
       + '<div class="ch-head"><span class="dot"></span><span class="ch-name">' + esc(u.userName) + '</span><span class="lv' + (u.rebirth > 0 ? ' rb' : '') + '">Lv.' + u.lv + (u.rebirth > 5 ? ' ✦진' : u.rebirth > 0 ? ' ✦' + (u.rebirth >= 5 ? 2 : 1) : '') + '</span>'
       +   '<span class="where">📍 <b>' + esc(u.mapName) + '</b> <span class="num">' + u.x + ',' + u.y + '</span>' + (u.online ? ' · <span style="color:var(--on)">접속 중</span>' : '') + '</span></div>'
-      + '<div class="body"><div class="doll"><div class="doll-col">' + slot(u, 'weapon') + slot(u, 'ring') + slot(u, 'gloves') + '</div>'
-      +   '<div class="doll-char">' + img + '<small>' + (u.gender === 1 ? '♀' : '♂') + ' Lv.' + u.lv + '</small></div>'
-      +   '<div class="doll-col">' + slot(u, 'armor') /* [2026-11-20] 옷 -> 갑옷(갑옷/외투는 armor 칸) */ + slot(u, 'necklace') + slot(u, 'boots') + '</div>' + slot(u, 'tool', 'tool')
-      +   (u.fishGear ? '<div class="slot tool on"><b>🎣 낚시</b><span>' + esc(u.fishGear.rod) + ' · ' + esc(u.fishGear.bob) + '</span></div>' : '') /* [2026-11-20] 낚시용품 */ + '</div>'
+      + '<div class="body">' + eqHtml(u, img) /* [2026-12-16] 게임 장비 탭과 같은 배치 */
       + '<div class="stats">' + meter('❤️ 체력', u.hp, u.hpMax, 'var(--hp)') + meter('✨ 경험치', u.exp, u.expNeed, 'var(--exp)') + meter('⛏️ 곡괭이', u.pickDur, u.pickMax, 'var(--dur)')
       +   '<div class="kv"><div><small>공격력</small><b class="num">' + n(u.atk) + '</b></div><div><small>한기 방어</small><b class="num">' + n(u.coldDef) + '</b></div>'
       +   '<div><small>⛑️ 투구</small><b class="num">' + (u.helmet || 0) + '/' + (u.helmetMax || 0) + '</b></div><div><small>채광</small><b class="num">' + n(u.totalDig) + '</b></div>'

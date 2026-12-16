@@ -1073,8 +1073,27 @@ public class Season5ViewController {
     public ResponseEntity<?> apiTowerMineUlt(@RequestParam(value = "userName", defaultValue = "") String userName,
             @RequestParam(value = "mapId", defaultValue = "") String mapId, @RequestParam("x") int x, @RequestParam("y") int y,
             @RequestParam(value = "k", defaultValue = "0") int k, @RequestParam(value = "t", defaultValue = "0") int t,
-            @RequestParam(value = "v", defaultValue = "") String ver) {
+            @RequestParam(value = "v", defaultValue = "") String ver, @RequestParam(value = "ks", defaultValue = "") String ks) {
         if (userName.trim().isEmpty()) return ResponseEntity.ok(new HashMap<String, Object>());
+        if (!ks.isEmpty()) { // [2026-12-16] "필살 3종 동시에 쓰면 렉" -- 태초의 보석 II 연속 발동을 한 번에(예전: 하나 보내고 답을 기다려 다음 -- 왕복 세 번). 일섬참으로 옮긴 자리에서 다음 것을 쓴다.
+            java.util.List<HashMap<String, Object>> list = new java.util.ArrayList<>();
+            int cx = x, cy = y;
+            for (String p : ks.split(",")) {
+                int kk; try { kk = Integer.parseInt(p.trim()); } catch (NumberFormatException e) { continue; }
+                if (kk < 0 || kk > 2 || list.size() >= 3) continue;
+                HashMap<String, Object> o = s5Service.mineUlt(userName, mapId, ver, cx, cy, kk, 0);
+                o.put("k", kk);
+                list.add(o);
+                if (Boolean.TRUE.equals(o.get("ok"))) mineLog(userName, "[웹] 광산 필살기 " + (kk == 0 ? "만검진" : kk == 1 ? "일섬참" : "각성"), String.valueOf(o.get("message")));
+                if (Boolean.TRUE.equals(o.get("bossKilled")) && !s5Service.s55IsAdmin(userName)) { HashMap<String, Object> bo = new HashMap<>(); bo.put("bossName", o.get("bossName")); bo.put("drops", o.get("ultDrops")); mineBossAlert(userName, bo, "(필살기)"); }
+                if (o.get("reload") != null || o.get("resyncX") != null) break;
+                if (o.get("dashX") instanceof Number && o.get("dashY") instanceof Number) { cx = ((Number) o.get("dashX")).intValue(); cy = ((Number) o.get("dashY")).intValue(); }
+            }
+            HashMap<String, Object> co = new HashMap<>();
+            co.put("ok", true);
+            co.put("combo", list);
+            return ResponseEntity.ok(co);
+        }
         HashMap<String, Object> out = s5Service.mineUlt(userName, mapId, ver, x, y, k, t);
         if (t == 0 && Boolean.TRUE.equals(out.get("ok"))) mineLog(userName, "[웹] 광산 필살기 " + (k == 0 ? "만검진" : "일섬참"), String.valueOf(out.get("message")));
         if (Boolean.TRUE.equals(out.get("bossKilled")) && !s5Service.s55IsAdmin(userName)) { // [2026-11-07] 필살기로 쓰러뜨린 보스도 관리자 알림

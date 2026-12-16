@@ -4576,6 +4576,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         long lfAt, lfHit; boolean lfMoved; String lfWho; double lfX0, lfY0, lfX1, lfY1; // [2026-12-16] 전광석화
         final java.util.Set<String> lfSeen = new java.util.HashSet<>();
         final java.util.HashMap<String, int[]> thLast = new java.util.HashMap<>(); final java.util.HashMap<String, Long> elHit = new java.util.HashMap<>(); // [2026-12-16] 미로 전기 장판
+        final java.util.HashMap<String, Long> gateHit = new java.util.HashMap<>(), thLastAt = new java.util.HashMap<>(); // [2026-12-16] 번개 관문(같은 켜짐에 한 번) · 지난 환경 턴 시각
         long thStormAt, thStormNext; final java.util.HashMap<String, Long> thStormSeen = new java.util.HashMap<>(); // [2026-12-16] 전체 낙뢰
         String stWho; // [2026-12-16] 천둥 질주가 노린 사람(피하면 기믹 성공)
         final java.util.Set<String> thHeal = new java.util.HashSet<>(); // [2026-12-16] 기믹 성공 -- 다음 환경 턴에 최대 체력까지
@@ -4630,6 +4631,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_TH_LT_PCT = 75, MINE_TH_ROD_PCT = 200, MINE_TH_CH_PCT = 100, MINE_TH_ST_PCT = 175, MINE_TH_CH_R = 4, MINE_TH_ST_LEN = 16;
     // [2026-12-16] 같은 날 다시 "먹구름 너무 별로 -- 없애고, 필드 전기 피해는 일반 천둥 황소 나올 때처럼(피해는 더 세게), 진 천둥 필드는 항상 밤" --
     //  먹구름 0개(번개 수정만 남김), 전체 낙뢰 MINE_TH_STORM_GAP마다(1.5초 기절 + 최대 체력 MINE_TH_STORM_PCT), 늘 밤(맵 alwaysNight).
+    // [2026-12-16] "미로 뒤에도 기다리는 기믹" -- 번개 관문: 관문마다 MINE_TH_GATE_PERIOD 주기로 ON ms 켜짐(그 앞 WARN ms 예고), 관문 k는 k * SHIFT ms 어긋남(차례로 기다려 건넌다)
+    static final long MINE_TH_GATE_PERIOD = 5_000L, MINE_TH_GATE_ON = 2_200L, MINE_TH_GATE_WARN = 1_000L, MINE_TH_GATE_SHIFT = 1_600L;
+    static final int MINE_TH_GATE_PCT = 200, MINE_ZK_TH_GATE = 67;
+    static boolean mineThGateOn(int k, long t) { return (t + k * MINE_TH_GATE_SHIFT) % MINE_TH_GATE_PERIOD < MINE_TH_GATE_ON; }
     static final int MINE_TH_STORM_PCT = 120, MINE_TH_EL_PCT = 150, MINE_ZK_TH_ELEC = 66; // [2026-12-16] 미로 전기 장판(지나가면 15% + 1초 기절)
     static final java.util.concurrent.ConcurrentHashMap<String, java.util.Set<Integer>> MINE_TH_ELEC = new java.util.concurrent.ConcurrentHashMap<>();
     static java.util.Set<Integer> mineThElecSet(S5MineMap map) { return MINE_TH_ELEC.computeIfAbsent(map.version(), k -> { java.util.Set<Integer> o = new java.util.HashSet<>(); for (int v : map.thElec()) o.add(v); return o; }); }
@@ -4722,8 +4727,20 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             final int nCry = cb.length - MINE_TH_CL_N;
             long[] cr = a.cryAt.computeIfAbsent(userName, u -> new long[nCry]);
             if (cr.length != nCry) { cr = new long[nCry]; a.cryAt.put(userName, cr); }
+            final int[] thLp = a.thLast.put(userName, new int[] { x, y }); final Long thPrevT = a.thLastAt.put(userName, now);
+            { // [2026-12-16] 번개 관문 -- 켜져 있을 때 그 줄을 밟고 있거나(지금), 켜진 채로 지나갔으면(지난 턴 ~ 지금 내내 켜짐) 최대 체력 MINE_TH_GATE_PCT + 1초 기절, 한 번 켜질 때 한 번
+                int[][] gt = map.thGate(); int gx0 = thLp == null ? x : thLp[0];
+                for (int k = 0; k < gt.length; k++) {
+                    int[] g = gt[k];
+                    if (!mineThGateOn(k, now) || y < g[1] - 1 || y > g[2] + 1) continue;
+                    boolean onIt = x == g[0], crossed = Math.min(gx0, x) <= g[0] && g[0] <= Math.max(gx0, x) && thPrevT != null && now - thPrevT < 2_500L && mineThGateOn(k, thPrevT);
+                    if (!onIt && !crossed) continue;
+                    long cyc = (now + k * MINE_TH_GATE_SHIFT) / MINE_TH_GATE_PERIOD; Long hk = a.gateHit.put(userName + "#" + k, cyc); if (hk != null && hk == cyc) continue;
+                    int d = Math.max(1, cap * MINE_TH_GATE_PCT / 1000); dmg += d; hl.add(new long[] { MINE_ZK_TH_GATE, d }); stun = Math.max(stun, 1_000L);
+                }
+            }
             { // [2026-12-16] 미로 전기 장판 -- 지난 자리에서 지금 자리까지 지나간 칸 중 장판이 있으면(1.2초에 한 번) 최대 체력 MINE_TH_EL_PCT + 1초 기절
-                java.util.Set<Integer> es = mineThElecSet(map); int[] lp = a.thLast.put(userName, new int[] { x, y });
+                java.util.Set<Integer> es = mineThElecSet(map); int[] lp = thLp;
                 if (!es.isEmpty() && now - a.elHit.getOrDefault(userName, 0L) >= 1_200L) {
                     int x0 = lp == null ? x : lp[0], y0 = lp == null ? y : lp[1], st = Math.max(Math.abs(x - x0), Math.abs(y - y0));
                     boolean on = false;
@@ -5488,7 +5505,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (a.wallR >= 0) o.put("wall", new long[] { a.wx0, a.wy0, a.wx1, a.wy1, a.wallR, a.wallNext, a.wallHits, MINE_AWK_WALL_HITS, a.gapX, a.gapY, MINE_AWK_WALL_GAP, a.wallAt }); // [2026-12-07] + 틈(x, y, 반폭), 새 감옥 시각 // [2026-12-07] 얼음 장막
             if (a.boomAt > 0 && now - a.boomAt < 2_000L) o.put("boom", a.boomAt);
             if (bm.type == S5MineMobs.THUNDER_BOSS_TYPE) { // [2026-12-16] 각성 천둥 황소
-                if (map.thElec().length > 0) o.put("elec", map.thElec()); // [2026-12-16] 미로 전기 장판 칸
+                if (map.thGate().length > 0) { o.put("gate", map.thGate()); o.put("gateT", new long[] { MINE_TH_GATE_PERIOD, MINE_TH_GATE_ON, MINE_TH_GATE_WARN, MINE_TH_GATE_SHIFT }); } // [2026-12-16] 번개 관문
+                if (map.thBand() != null) o.put("elecBand", map.thBand()); // [2026-12-16] 전기 미로 -- 이 띠 안의 ':' 칸이 장판(칸 목록은 너무 커서 범위만)
                 o.put("cloud", java.util.Arrays.asList(mineThClBase(map))); o.put("cloudN", MINE_TH_CL_N); o.put("cloudR", MINE_TH_CL_R); // [2026-12-16] 먹구름 · 번개 수정
                 o.put("cloudT", new long[] { MINE_TH_CL_PERIOD, MINE_TH_CL_CHARGE, MINE_TH_CL_STORM, MINE_TH_CL_PHASE, MINE_TH_CL_SWAY, MINE_TH_CL_AMP, MINE_TH_CL_SPH, MINE_TH_CRY_CD });
                 if (a.lfHit > 0 && now < a.lfHit + 900L) o.put("flash", new double[] { a.lfX0, a.lfY0, a.lfX1, a.lfY1, a.lfHit, MINE_TH_LF_WARN }); // [2026-12-16] 전광석화
@@ -7070,7 +7088,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 if (harpyBoss) { int[] hz = mineHarpyNow(map, now); s.fx = hz[0]; s.fy = hz[1]; harpyMoving = hz[2] == 1 || hz[4] == 1; } // [2026-11-08] 하피 -- 나무 사이를 옮겨 다닌다
                 int dist = Math.abs(s.fx - x) + Math.abs(s.fy - y);
                 if (type.boss) dist = mineFootDist(type, s, x, y); // [2026-10-29] 보스 2x2칸까지의 거리
-                if (map.mobs().get(id).type != S5MineMobs.CAT_TYPE && !(type.nb == 2 && mineNpcEvac(map.id)) /* [2026-12-06] 언데드 용병은 멀어져도 안 풀린다 */ && (type.boss || type.minion ? dist >= MINE_BOSS_LEASH || mineBossFarHome(map.mobs().get(id), x, y) : dist >= (mineMobPreempts(type, lv) ? minePreemptRange(type) + 1 : MINE_AGGRO_RANGE)) && !(!type.boss && !type.minion && mercPreTick && mineMercInView(userName, s.fx - x, s.fy - y))) { // [2026-11-07] 용병 선공으로 끌어들인 몬스터는 화면 안이면 안 풀린다 // [2026-10-29] 보스 = 50칸 // 선공 몬스터는 인식 범위(6칸) 밖에서 풀린다. [2026-10-28] 보스는 거리로는 안 풀린다(맵을 벗어나거나 쓰러져야)
+                if (map.mobs().get(id).type != S5MineMobs.CAT_TYPE && !(map.isAwkCopy() && map.mobs().get(id).type == S5MineMobs.THUNDER_BOSS_TYPE) /* [2026-12-16] "진천둥은 만난 뒤엔 어딜 가도 끝까지 쫓아오게" -- 거리로는 안 풀린다 */ && !(type.nb == 2 && mineNpcEvac(map.id)) /* [2026-12-06] 언데드 용병은 멀어져도 안 풀린다 */ && (type.boss || type.minion ? dist >= MINE_BOSS_LEASH || mineBossFarHome(map.mobs().get(id), x, y) : dist >= (mineMobPreempts(type, lv) ? minePreemptRange(type) + 1 : MINE_AGGRO_RANGE)) && !(!type.boss && !type.minion && mercPreTick && mineMercInView(userName, s.fx - x, s.fy - y))) { // [2026-11-07] 용병 선공으로 끌어들인 몬스터는 화면 안이면 안 풀린다 // [2026-10-29] 보스 = 50칸 // 선공 몬스터는 인식 범위(6칸) 밖에서 풀린다. [2026-10-28] 보스는 거리로는 안 풀린다(맵을 벗어나거나 쓰러져야)
                     e.mobs.remove(id);
                     released++;
                     if (userName.equals(s.target)) { s.target = null; s.frozenUntil = Math.max(now, s.splitUntil); } // 다시 제자리로 걸어간다([2026-10-28] 분신술 중엔 그 자리에)
@@ -19543,6 +19561,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         m.put("gear", gear);
         // [2026-10-28] "광산 캐릭터 현황을 인게임과 비슷하게" -- 인벤토리 장비 칸(무기/반지/장갑/옷/목걸이/신발/채집 도구)과 같은 목록, 전투 수치
         m.put("equip", mineEquipList(items));
+        m.put("wenhLv", mineWeaponEnh(items)); m.put("aenhLv", mineArmorEnh(items)); // [2026-12-16] 광산 접속 화면 장비 칸(+강화)
         m.put("helmet", helmet);
         m.put("helmetMax", MINE_HELMET_OPEN_MAX);
         int lock = items.getOrDefault(MINE_ITEM_HP_LOCK, 0);

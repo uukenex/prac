@@ -1733,7 +1733,7 @@ public final class S5MineMap {
         // [2026-10-24] 몬스터 배치(맵마다 시드로) -- 위치는 시각으로 정해지므로 여기서는 집 칸과 돌아다닐 칸만 정한다.
         int k = 0;
         for (S5MineMap m : out.values()) m.mobs = Collections.unmodifiableList(S5MineMobs.spawn(m, seed * 13 + 101 + k++));
-        for (String b : AWK_BASES) { S5MineMap bm = out.get(b); if (bm != null) { S5MineMap ac = bm.awkCopy(); if (WESTROAD.equals(b)) ac.thunderMaze(seed); out.put(awkId(b), ac); } } // [2026-12-07] 각성 보스 전용 전투 장소(맨 뒤 -- 앞 맵 시드와 무관)
+        for (String b : AWK_BASES) { S5MineMap bm = out.get(b); if (bm != null) { S5MineMap ac = bm.awkCopy(); if (WESTROAD.equals(b)) { ac.thunderMaze(seed); ac.npcs = Collections.emptyList(); for (char[] row : ac.terrain) for (int x = 0; x < row.length; x++) if (row[x] == 'N') row[x] = ','; /* [2026-12-16] "시작 지점 이상한 문구" -- 복사된 파수꾼이 소문 말풍선을 띄웠다 */ } out.put(awkId(b), ac); } } // [2026-12-07] 각성 보스 전용 전투 장소(맨 뒤 -- 앞 맵 시드와 무관)
         return Collections.unmodifiableMap(out);
     }
 
@@ -1774,25 +1774,36 @@ public final class S5MineMap {
         return c;
     }
 
-    // [2026-12-16] "진 천둥 황소 가는 길을 미로처럼 -- 잘못 들어도 전기 장판을 밟아 건널 수 있게, 중간중간 회복 자리" -- 각성 지역 복사본에만.
-    //  입구(동쪽) ~ 싸움터 사이 띠를 울창한 숲(F)으로 막고, 칸 5(통로 3 + 벽 2) 격자에 Prim 미로 + 고리 몇 개를 흙길(,)로 깎는다.
-    //  막다른 길이 정답 길과 벽 하나 사이면 그 벽을 전기 장판(:)으로 뚫는다(thElec -- 밟고 건너면 피해 + 기절). 번개 수정(thCry): 정답 길 1/4 · 2/4 · 3/4 + 막다른 길 둘.
-    //  다 깎은 뒤 입구 -> 보스 자리가 이어지는지 확인하고, 안 이어지면 원래 지형으로 되돌린다.
+    // [2026-12-16] "진 천둥 황소 가는 길을 미로처럼" -> 같은 날 "지나다닐 수 있는 전기 미로, 촘촘하지 않게, 길 폭 3칸" -- 각성 지역 복사본에만.
+    //  입구(동쪽) ~ 싸움터 사이 띠를 전부 전기 장판(:)으로 깔고, 칸 TH_MAZE_C(통로 3 + 벽 3) 격자에 Prim 미로 + 고리를 흙길(,)로 깎는다.
+    //  벽(장판)은 밟고 건널 수 있다 -- 밟으면 피해 + 기절(서버 mineThEnv, thElec). 화면은 띠 범위(thBand) 안의 ':' 칸을 장판으로 그린다.
+    //  번개 수정(thCry): 정답 길 1/4 · 2/4 · 3/4 + 막다른 길 둘. 입구 -> 보스 자리가 안 이어지면 원래 지형으로 되돌린다.
     int[] thElec = new int[0];
     int[][] thCry = new int[0][];
+    int[] thBand = null;
+    int[][] thGate = new int[0][];
+    public int[][] thGate() { return thGate; }
     public int[] thElec() { return thElec; }
     public int[][] thCry() { return thCry; }
-    static final int TH_MAZE_C = 5, TH_MAZE_ELEC_MAX = 14;
+    public int[] thBand() { return thBand; }
+    int[][] thGateTmp = new int[0][]; int thGateCy = 0;
+    /** [2026-12-16] 미로를 깔 때 건드리지 않는 칸 -- 포탈 · 워프 포인트(X, 3x3이 깨지면 조각마다 이름이 떴다) · NPC 자리 · 산. */
+    static boolean thKeep(char c) { return "GMUSBXZowN".indexOf(c) >= 0; }
+    static final int TH_GATE_GAP = 8;
+    static final int TH_MAZE_P = 3, TH_MAZE_WALL = 3, TH_MAZE_C = TH_MAZE_P + TH_MAZE_WALL, TH_MAZE_LOOP_PCT = 10;
     void thunderMaze(long seed) {
         Random r = new Random(seed * 77 + 9);
-        final int C = TH_MAZE_C, X0 = bossX + 16, X1 = w - 8, Y0 = 6, Y1 = h - 7;
-        final int cols = (X1 - X0 - 2) / C, rows = (Y1 - Y0 - 2) / C;
-        if (bossX < 0 || cols < 4 || rows < 4) return;
+        // [2026-12-16] "미로 길이를 반으로, 미로 뒤에도 기다리는 기믹" -- 미로는 동쪽 절반(X0~X1), 서쪽 절반(GX0~X0)은 숲으로 막고 3칸 길 하나 + 번개 관문(thGate)
+        final int P = TH_MAZE_P, C = TH_MAZE_C, GX0 = bossX + 16, X1 = w - 12 /* [2026-12-16] 입구 워프 포인트(3x3)와 안 겹치게 */, X0 = (GX0 + X1) / 2, Y0 = 4, Y1 = h - 5;
+        final int cols = (X1 - X0 - TH_MAZE_WALL) / C, rows = (Y1 - Y0 - TH_MAZE_WALL) / C;
+        if (bossX < 0 || cols < 3 || rows < 3) return;
         char[][] t = terrain, bak = new char[h][];
         for (int y = 0; y < h; y++) bak[y] = t[y].clone();
-        for (int y = 1; y < h - 1; y++) for (int x = X0; x <= X1; x++) if (t[y][x] != 'M') t[y][x] = 'F';
+        for (int y = 1; y < h - 1; y++) for (int x = X0; x <= X1; x++) if (!thKeep(t[y][x])) t[y][x] = ':';
+        for (int y = 1; y < h - 1; y++) for (int x = GX0; x < X0; x++) if (!thKeep(t[y][x])) t[y][x] = 'F';
         boolean[][] in = new boolean[cols][rows], openE = new boolean[cols][rows], openS = new boolean[cols][rows];
-        int sj = Math.max(0, Math.min(rows - 1, (spawnY - Y0 - 2) / C)), ej = Math.max(0, Math.min(rows - 1, (bossY - Y0 - 2) / C));
+        final int OX = X0 + TH_MAZE_WALL, OY = Y0 + TH_MAZE_WALL;
+        int sj = Math.max(0, Math.min(rows - 1, (spawnY - OY) / C)), ej = Math.max(0, Math.min(rows - 1, (bossY - OY) / C));
         List<int[]> walls = new ArrayList<>();
         java.util.function.BiConsumer<Integer, Integer> addW = (i, j) -> { int[][] nb = { { i + 1, j }, { i - 1, j }, { i, j + 1 }, { i, j - 1 } }; for (int[] q : nb) if (q[0] >= 0 && q[1] >= 0 && q[0] < cols && q[1] < rows && !in[q[0]][q[1]]) walls.add(new int[] { i, j, q[0], q[1] }); };
         in[cols - 1][sj] = true; addW.accept(cols - 1, sj);
@@ -1804,22 +1815,24 @@ public final class S5MineMap {
             if (wv[0] != wv[2]) openE[ai][wv[1]] = true; else openS[wv[0]][aj] = true;
             addW.accept(wv[2], wv[3]);
         }
-        for (int i = 0; i < cols; i++) for (int j = 0; j < rows; j++) { // 고리 몇 개(막다른 길만 있으면 너무 길다)
-            if (i < cols - 1 && !openE[i][j] && r.nextInt(100) < 7) openE[i][j] = true;
-            if (j < rows - 1 && !openS[i][j] && r.nextInt(100) < 7) openS[i][j] = true;
+        for (int i = 0; i < cols; i++) for (int j = 0; j < rows; j++) { // 고리(막다른 길만 있으면 너무 길다)
+            if (i < cols - 1 && !openE[i][j] && r.nextInt(100) < TH_MAZE_LOOP_PCT) openE[i][j] = true;
+            if (j < rows - 1 && !openS[i][j] && r.nextInt(100) < TH_MAZE_LOOP_PCT) openS[i][j] = true;
         }
-        java.util.function.BiFunction<Integer, Integer, Integer> cxF = (i, q) -> X0 + 2 + i * C, cyF = (j, q) -> Y0 + 2 + j * C;
         for (int i = 0; i < cols; i++) for (int j = 0; j < rows; j++) {
-            int cx = cxF.apply(i, 0), cy = cyF.apply(j, 0);
-            for (int y = cy; y < cy + 3; y++) for (int x = cx; x < cx + 3; x++) t[y][x] = ',';
-            if (openE[i][j]) for (int y = cy; y < cy + 3; y++) for (int x = cx + 3; x < cx + C; x++) t[y][x] = ',';
-            if (openS[i][j]) for (int y = cy + 3; y < cy + C; y++) for (int x = cx; x < cx + 3; x++) t[y][x] = ',';
+            int cx = OX + i * C, cy = OY + j * C;
+            for (int y = cy; y < cy + P; y++) for (int x = cx; x < cx + P; x++) if (!thKeep(t[y][x])) t[y][x] = ',';
+            if (openE[i][j]) for (int y = cy; y < cy + P; y++) for (int x = cx + P; x < cx + C; x++) if (!thKeep(t[y][x])) t[y][x] = ',';
+            if (openS[i][j]) for (int y = cy + P; y < cy + C; y++) for (int x = cx; x < cx + P; x++) if (!thKeep(t[y][x])) t[y][x] = ',';
         }
-        { int cy = cyF.apply(sj, 0), y0 = Math.min(spawnY - 1, cy), y1 = Math.max(spawnY + 1, cy + 2); // 입구(동쪽 끝 칸 -> 맵 입구)
-          for (int y = y0; y <= y1; y++) for (int x = cxF.apply(cols - 1, 0) + 3; x <= w - 2; x++) if (t[y][x] != 'G' && t[y][x] != 'N') t[y][x] = ','; }
-        { int cy = cyF.apply(ej, 0); // 출구(서쪽 끝 칸 -> 싸움터)
-          for (int y = cy; y < cy + 3; y++) for (int x = bossX + 6; x < cxF.apply(0, 0); x++) if (t[y][x] != 'M') t[y][x] = ','; }
-        // 칸 그래프 BFS -- 정답 길
+        { int cy = OY + sj * C, y0 = Math.min(spawnY - 1, cy), y1 = Math.max(spawnY + 1, cy + P - 1); // 입구(동쪽 끝 칸 -> 맵 입구)
+          for (int y = y0; y <= y1; y++) for (int x = OX + (cols - 1) * C + P; x <= w - 2; x++) if (!thKeep(t[y][x])) t[y][x] = ','; }
+        { int cy = OY + ej * C; // 출구(서쪽 끝 칸 -> 관문 길 -> 싸움터)
+          for (int y = cy; y < cy + P; y++) for (int x = bossX + 6; x < OX; x++) if (!thKeep(t[y][x])) t[y][x] = ',';
+          List<int[]> gl = new ArrayList<>();
+          for (int gx = GX0 + 8; gx <= X0 - 8; gx += TH_GATE_GAP) gl.add(new int[] { gx, cy, cy + P - 1 });
+          thGateTmp = gl.toArray(new int[0][]); thGateCy = cy; }
+        // 칸 그래프 BFS -- 정답 길(번개 수정 자리)
         int[][] prv = new int[cols * rows][]; boolean[] seen = new boolean[cols * rows];
         java.util.ArrayDeque<int[]> q = new java.util.ArrayDeque<>(); q.add(new int[] { cols - 1, sj }); seen[(cols - 1) * rows + sj] = true;
         while (!q.isEmpty()) {
@@ -1829,34 +1842,23 @@ public final class S5MineMap {
         }
         List<int[]> sol = new ArrayList<>(); for (int[] c = new int[] { 0, ej }; c != null; c = prv[c[0] * rows + c[1]]) sol.add(0, c);
         boolean[] onSol = new boolean[cols * rows]; for (int[] c : sol) onSol[c[0] * rows + c[1]] = true;
-        List<Integer> elec = new ArrayList<>(); List<int[]> dead = new ArrayList<>();
+        List<int[]> dead = new ArrayList<>();
         for (int i = 0; i < cols; i++) for (int j = 0; j < rows; j++) {
             if (onSol[i * rows + j]) continue;
             int deg = (i < cols - 1 && openE[i][j] ? 1 : 0) + (i > 0 && openE[i - 1][j] ? 1 : 0) + (j < rows - 1 && openS[i][j] ? 1 : 0) + (j > 0 && openS[i][j - 1] ? 1 : 0);
             if (deg == 1) dead.add(new int[] { i, j });
         }
         java.util.Collections.shuffle(dead, r);
-        for (int[] d : dead) { // 막다른 길 -> 벽 하나 너머 정답 길이면 그 벽을 전기 장판으로
-            if (elec.size() >= TH_MAZE_ELEC_MAX * 6) break;
-            int i = d[0], j = d[1], cx = cxF.apply(i, 0), cy = cyF.apply(j, 0);
-            int[][] nb = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
-            for (int[] v : nb) {
-                int ni = i + v[0], nj = j + v[1];
-                if (ni < 0 || nj < 0 || ni >= cols || nj >= rows || !onSol[ni * rows + nj]) continue;
-                boolean open = v[0] == 1 ? openE[i][j] : v[0] == -1 ? openE[ni][nj] : v[1] == 1 ? openS[i][j] : openS[ni][nj];
-                if (open) continue;
-                int x0 = v[0] == 1 ? cx + 3 : v[0] == -1 ? cx - 2 : cx, y0 = v[1] == 1 ? cy + 3 : v[1] == -1 ? cy - 2 : cy, ww = v[0] != 0 ? 2 : 3, hh = v[0] != 0 ? 3 : 2;
-                for (int y = y0; y < y0 + hh; y++) for (int x = x0; x < x0 + ww; x++) { t[y][x] = ':'; elec.add(y * w + x); }
-                break;
-            }
-        }
         List<int[]> cry = new ArrayList<>();
-        for (int k = 1; k <= 3; k++) { int[] c = sol.get(Math.min(sol.size() - 1, sol.size() * k / 4)); cry.add(new int[] { cxF.apply(c[0], 0) + 1, cyF.apply(c[1], 0) + 1 }); }
-        for (int k = 0, n = 0; k < dead.size() && n < 2; k++) { int[] c = dead.get(dead.size() - 1 - k); cry.add(new int[] { cxF.apply(c[0], 0) + 1, cyF.apply(c[1], 0) + 1 }); n++; }
+        for (int k = 1; k <= 3; k++) { int[] c = sol.get(Math.min(sol.size() - 1, sol.size() * k / 4)); cry.add(new int[] { OX + c[0] * C + 1, OY + c[1] * C + 1 }); }
+        for (int k = 0; k < dead.size() && k < 2; k++) { int[] c = dead.get(k); cry.add(new int[] { OX + c[0] * C + 1, OY + c[1] * C + 1 }); }
+        cry.add(new int[] { X0 - 3, thGateCy + 1 }); // 관문 앞 쉼터(미로를 나와 바로)
         boolean[][] rch = reachable(t, spawnX, spawnY);
         if (!rch[bossY][bossX] && !rch[bossY][bossX + 2]) { for (int y = 0; y < h; y++) t[y] = bak[y]; return; } // 안 이어지면 원래대로
+        List<Integer> elec = new ArrayList<>();
+        for (int y = 1; y < h - 1; y++) for (int x = X0; x <= X1; x++) if (t[y][x] == ':') elec.add(y * w + x);
         int[] ea = new int[elec.size()]; for (int k = 0; k < ea.length; k++) ea[k] = elec.get(k);
-        thElec = ea; thCry = cry.toArray(new int[0][]);
+        thElec = ea; thCry = cry.toArray(new int[0][]); thBand = new int[] { X0, 1, X1, h - 2 }; thGate = thGateTmp;
     }
 
     private static S5MineMap relink(S5MineMap m, List<Portal> portals, List<Npc> npcs) {
