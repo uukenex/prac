@@ -4495,7 +4495,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_AWK_BOSS_LV = 150;
     // [2026-12-06] "보스 레벨이 어둠 속성 보스는 150, 얼음은 155, 화산은 160, 그만큼 더 강해지고" -- Lv.150(6억 · 42만)에서 마계 규칙(10레벨 = 체력 x2.5 · 공격 x2):
     //  얼음 여왕 Lv.155 = 약 9.5억 · 59만, 용암 거신 Lv.160 = 15억 · 84만. 레벨 차이 받는 피해 감소도 이 레벨로(mineFoeLv).
-    static int mineAwkLv(S5MineMobs.Type t) { return t == S5MineMobs.TYPES.get(S5MineMobs.PHARAOH_BOSS_TYPE) ? 170 /* [2026-12-16] */ : t == S5MineMobs.TYPES.get(S5MineMobs.HARPY_BOSS_TYPE) || t == S5MineMobs.TYPES.get(S5MineMobs.THUNDER_BOSS_TYPE) ? 160 /* [2026-12-16] "레벨은 160" -- 하피 · 천둥 황소 */ : t == S5MineMobs.TYPES.get(S5MineMobs.LAVA_BOSS_TYPE) ? 160 : t == S5MineMobs.TYPES.get(S5MineMobs.ICE_BOSS_TYPE) ? 155 : MINE_AWK_BOSS_LV; }
+    static int mineAwkLv(S5MineMobs.Type t) { return t == S5MineMobs.TYPES.get(S5MineMobs.PHARAOH_BOSS_TYPE) ? 160 /* [2026-12-16] 170 -> 같은 날 "진하피 · 미라 160레벨로" */ : t == S5MineMobs.TYPES.get(S5MineMobs.HARPY_BOSS_TYPE) || t == S5MineMobs.TYPES.get(S5MineMobs.THUNDER_BOSS_TYPE) ? 160 /* [2026-12-16] "레벨은 160" -- 하피 · 천둥 황소 */ : t == S5MineMobs.TYPES.get(S5MineMobs.LAVA_BOSS_TYPE) ? 160 : t == S5MineMobs.TYPES.get(S5MineMobs.ICE_BOSS_TYPE) ? 155 : MINE_AWK_BOSS_LV; }
     static int mineAwkLv(int type) { return mineAwkLv(S5MineMobs.TYPES.get(type)); }
     // [2026-12-16] "진 보스 중 160 이상은 160레벨 기준으로 공격력 · 체력 보정" -- 능력치(체력 · 공격 · 레벨 차이 받는 피해)는 160까지만(표시 레벨은 그대로)
     static final int MINE_AWK_STAT_LV_MAX = 160;
@@ -4590,7 +4590,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // [2026-12-16] "진 미라도 이미지를 활용해 모래가 파도친다거나 하는 기믹" -- 모래 해일: 방 한쪽 끝에서 2초 동안 모래 벽이 솟고(틈 4칸 표시) 한 칸 0.1초로 반대쪽까지 휩쓴다.
     //  틈 안이거나 해일이 오는 쪽 바로 앞 칸이 막혀 있으면(기둥 뒤) 안전, 아니면 최대 체력 25% + 해일 쪽으로 3칸 밀림 + 1초 기절. 처음 20초, 24초마다(광폭 18초).
     static final long MINE_PH_SW_WARN = 2_000L, MINE_PH_SW_TILE = 100L;
-    static final int MINE_PH_SW_GAP = 4, MINE_PH_SW_PCT = 250, MINE_PH_SW_PUSH = 3;
+    static final int MINE_PH_SW_GAP = 6, MINE_PH_SW_PCT = 250, MINE_PH_SW_PUSH = 3;
     /** 모래 해일 앞머리 자리(축 좌표, 실수) -- 떠나기 전이면 시작 자리. */
     static double minePhSwFront(S5MineMap map, int dir, long go, long t) {
         double lo = 2, hi = (dir < 2 ? map.w : map.h) - 2, k = Math.max(0, t - go) / (double) MINE_PH_SW_TILE;
@@ -5115,7 +5115,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     a.swAt = now + (rage ? 18_000L : 24_000L);
                     a.swDir = RND.nextInt(4);
                     int span = (a.swDir < 2 ? map.h : map.w) - 4;
-                    a.swGap = 2 + RND.nextInt(Math.max(1, span - MINE_PH_SW_GAP));
+                    // [2026-12-16] "모래 파도 피할 곳이 없어" -- 틈을 맵 전체(대부분 벽 속)에서 고르던 것 -> 미라 둘레(±5칸)에서, 틈도 4 -> 6칸
+                    int bp = a.swDir < 2 ? s.fy : s.fx;
+                    a.swGap = Math.max(2, Math.min(2 + span - MINE_PH_SW_GAP, bp - MINE_PH_SW_GAP / 2 + RND.nextInt(11) - 5));
                     a.swGo = now + MINE_PH_SW_WARN; a.swHit.clear(); a.swChk.clear();
                     mineAwkSay(a, "🌊 모래 해일! " + (a.swDir == 0 ? "왼쪽" : a.swDir == 1 ? "오른쪽" : a.swDir == 2 ? "위쪽" : "아래쪽") + "에서 모래가 밀려와요 -- 틈으로 가거나 기둥 뒤에 숨어요!", now);
                 }
@@ -7181,7 +7183,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                             h.put("venom", true);
                             out.put("slowUntil", db.slowUntil);
                             out.put("poisonUntil", db.poisonUntil);
-                        } else if (pharaoh && now - MINE_PHARAOH_STUN_AT.getOrDefault(userName, 0L) < MINE_PHARAOH_STUN_GAP_MS) { // [2026-11-11] 붕대 사이엔 어둠 화살(스턴 없음)
+                        } else if (pharaoh && now - MINE_PHARAOH_STUN_AT.getOrDefault(userName, 0L) < (map.isAwkCopy() ? MINE_PHARAOH_AWK_STUN_GAP_MS : MINE_PHARAOH_STUN_GAP_MS)) { // [2026-11-11] 붕대 사이엔 어둠 화살(스턴 없음)
                             h.put("dark", true);
                         } else if (pharaoh) { // [2026-11-04] 붕대 감기 -- 스턴
                             MINE_PHARAOH_STUN_AT.put(userName, now);
@@ -13687,6 +13689,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_TREE_CHOP_NEED = 10; // [2026-11-11] "곡괭이로 채광할 수도 -- 10회 정도면 쓰러져 밑동만" -- 여럿이 함께 찍은 횟수
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_CHOP_AT = new java.util.concurrent.ConcurrentHashMap<>();
     static final long MINE_TREE_BURN_MS = 8_000L, MINE_TREE_REGROW_MS = 2 * 3_600_000L, MINE_HARPY_PERCH_MS = 6_000L, MINE_HARPY_MOVE_MS = 4_000L, MINE_HARPY_SHOT_MS = 1_500L;
+    static final long MINE_PHARAOH_AWK_STUN_GAP_MS = 20_000L; // [2026-12-16] "진미라 붕대 감기 스턴 쿨타임 20초"
     static final long MINE_PHARAOH_SHOT_MS = 3_000L, MINE_PHARAOH_STUN_GAP_MS = 9_000L; // [2026-11-11] 파라오 미라 원거리 3초마다, 붕대(스턴)는 9초에 한 번
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_PHARAOH_STUN_AT = new java.util.concurrent.ConcurrentHashMap<>();
     static final long MINE_HARPY_HIDE_SHOT_MS = 2_500L; // 체력 절반 전(둥지 가운데)에도 같은 간격 // [2026-11-11] "하피가 나무에 숨어서도 공격" -- 숨어 있는 동안(6초)에도 깃털 2.5초마다(예전엔 6~10초라 거의 못 쏨)
@@ -13753,6 +13756,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         S5MineMap map = mineMapOf(row);
         if ((mapId != null && !mapId.isEmpty() && !map.id.equals(mapId)) || mineStaleVersion(map, ver)) { out.put("reload", true); return out; }
         if (map.trees().isEmpty()) { out.put("message", "여기서는 캘 수 없어요."); return out; }
+        if (map.isAwkCopy()) { out.put("message", "🌳 마력이 깃든 나무라 캘 수 없어요."); return out; } // [2026-12-16] "진하피 나무 못 캐게"
         Map<String, Integer> items = mineItems(userName);
         if (!mineMoveOk(minePos(row, map, mineWalkMode(items)), longOf(row.get("POS_AT_MS"), 0L), x, y, now, mineStepMs(items))) return out;
         if (Math.max(Math.abs(tx - x), Math.abs(ty - y)) > 1) { out.put("message", "나무 바로 옆에서 나무 쪽을 바라보고 캐세요."); return out; }
@@ -13793,6 +13797,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return false;
     }
     static int[] mineHarpyNow(S5MineMap map, long now) {
+        if (map.isAwkCopy()) return new int[] { map.bossX(), map.bossY(), 0, 0, 0 }; // [2026-12-16] "진하피 나무에 숨는 패턴 없애" -- 각성 둥지에선 나무 사이를 옮겨 다니거나 숨지 않는다
         HarpyPos hp = MINE_HARPY_POS.computeIfAbsent(map.id, k -> new HarpyPos());
         synchronized (hp) {
             if (!mineHarpyLow(map, now)) { hp.tree = -1; hp.at = 0; hp.moving = false; return new int[] { map.bossX(), map.bossY(), 0, 0, 0 }; }
