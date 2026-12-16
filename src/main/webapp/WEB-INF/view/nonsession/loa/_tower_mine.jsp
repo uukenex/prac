@@ -4581,7 +4581,8 @@ var TowerMine = (function () {
       for (var i = -2; i <= 2; i++) { var hx = bx + i * TS * 0.45, hh = TS * (1.1 + 0.5 * (2 - Math.abs(i)) * 0.5) * up; ctx.fillStyle = '#3a2410'; ctx.beginPath(); ctx.moveTo(hx - TS * 0.18, by); ctx.lineTo(hx + i * 2 * dpr, by - hh); ctx.lineTo(hx + TS * 0.18, by); ctx.fill(); ctx.fillStyle = '#7a5230'; ctx.beginPath(); ctx.moveTo(hx - TS * 0.07, by); ctx.lineTo(hx + i * 2 * dpr, by - hh * 0.92); ctx.lineTo(hx + TS * 0.05, by); ctx.fill(); }
     });
     var os = awkMobAt('오시리스'), st2 = awkMobAt('세트');
-    if (A.ol && os && st2 && tn - A.ol < 1200) { // 생명의 빛 -- 오시리스 -> 세트 초록 빛줄기
+    if (A.tm && A.tm[3] > tn) { var gl = '💫 하피 여왕 그로기 -- 받는 피해 2배 (' + Math.ceil((A.tm[3] - tn) / 1000) + '초)'; ctx.save(); ctx.font = 'bold ' + Math.round(14 * dpr) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4 * dpr; ctx.strokeStyle = 'rgba(20,10,0,.85)'; ctx.strokeText(gl, W / 2, H * 0.22); ctx.fillStyle = '#ffe46a'; ctx.fillText(gl, W / 2, H * 0.22); ctx.restore(); } // [2026-12-16]
+    if (false && A.ol && os && st2 && tn - A.ol < 1200) { // 생명의 빛(없앰 -- [2026-12-16] "세트에게 체력 회복은 없애줘")
       var k = (tn - A.ol) / 1200; ctx.save(); ctx.globalAlpha = 1 - k; ctx.shadowColor = '#8affa0'; ctx.shadowBlur = 14 * dpr;
       ctx.strokeStyle = '#9affb0'; ctx.lineWidth = (6 - 3 * k) * dpr; ctx.beginPath(); ctx.moveTo(sx(os.x), sy(os.y - 0.6)); ctx.lineTo(sx(st2.x), sy(st2.y - 0.6)); ctx.stroke();
       ctx.strokeStyle = '#f0fff4'; ctx.lineWidth = 2 * dpr; ctx.stroke();
