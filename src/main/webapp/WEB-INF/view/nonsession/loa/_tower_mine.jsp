@@ -3959,7 +3959,7 @@ var TowerMine = (function () {
   /** [2026-12-01] 줄다리기 빨간 줄 -- 지금 당기기(yk) 또는 서버가 미리 알려 준 다음 당기기(yn) 안이면. */
   function lakeYank(L, t) { return !!((L.yk && t >= L.yk[0] && t < L.yk[1]) || (L.yn && t >= L.yn[0] && t < L.yn[1])); }
   var NB_ZC = { 28: [255, 120, 40], 29: [255, 120, 40], 30: [255, 120, 40], 31: [255, 120, 40], /* [2026-12-02] 어두운 불꽃 */ 32: [200, 140, 80], 33: [70, 160, 255], 34: [120, 200, 255], 35: [255, 230, 90], 36: [255, 120, 150], 37: [170, 220, 90], 38: [255, 120, 40], /* [2026-12-06] 각성 보스 */ 39: [200, 120, 255], 40: [255, 110, 30], 41: [170, 230, 255], 45: [190, 235, 255], /* [2026-12-07] 이무기 */ 46: [255, 230, 140], 47: [90, 210, 150], 48: [80, 170, 255], 49: [40, 110, 230], 50: [255, 140, 60], 51: [255, 70, 50], 52: [190, 190, 200] };
-  var NB_ZN_PH = { 53: '⏳ 유사에 묶임 💫', 54: '🩹 붕대 조임 💫', 55: '☀️ 태양 광선', 56: '🪶 폭풍 깃털비', 57: '🌪️ 회오리 💫', 58: '🦅 하늘 낚아채기', 59: '⚡ 추적 낙뢰 💫', 60: '☁️ 먹구름 번개 💫', 64: '⚡ 전광석화', 65: '🌊 모래 해일 💫', 61: '🌩️ 대방전 💫', 62: '⛓️ 번개 사슬', 63: '🐂 천둥 질주' }; // [2026-12-16] 각성 파라오 미라 · 각성 하피 여왕(46~48은 이무기와 겹쳐 53~)
+  var NB_ZN_PH = { 53: '⏳ 유사에 묶임 💫', 54: '🩹 붕대 조임 💫', 55: '☀️ 태양 광선', 56: '🪶 폭풍 깃털비', 57: '🌪️ 회오리 💫', 58: '🦅 하늘 낚아채기', 59: '⚡ 추적 낙뢰 💫', 60: '☁️ 먹구름 번개 💫', 64: '⚡ 전광석화', 65: '🌊 모래 해일 💫', 66: '⚡ 전기 장판 💫', 61: '🌩️ 대방전 💫', 62: '⛓️ 번개 사슬', 63: '🐂 천둥 질주' }; // [2026-12-16] 각성 파라오 미라 · 각성 하피 여왕(46~48은 이무기와 겹쳐 53~)
   var NB_ZN = { 28: '🔱 할버드 내려찍기', 29: '🌙 반달 베기', 30: '🐎 돌진 찌르기', 31: '💀 죽음의 휩쓸기', 32: '🌋 지진 💫', 33: '💦 물대포', 34: '🌊 꼬리 물벼락', 35: '〰️ 수염 휘두르기', 36: '👄 통째로 삼키기', 37: '🫧 소화액', 38: '🔱 할버드 후려치기', /* [2026-12-06] 각성 보스 */ 39: '⚡ 각성 파동', 40: '☄️ 화산탄', 41: '🪞 거울 서리 💫', 42: '🧊 절대영도 💫', 43: '🌋 용암 해일', 44: '🛡️ 반사', 45: '💥 얼음 장막 대폭발', /* [2026-12-07] 이무기 */ 46: '🔮 여의주 광선', 47: '🐍 똬리 조이기 💫', 48: '💧 물기둥', 49: '🌊 이무기의 대해일', /* [2026-12-08] 해적왕 */ 50: '💣 해적선 포격', 51: '🏴‍☠️ 일제 사격', 52: '⛓️ 갈고리 사슬 💫' };
   // ---- [2026-12-06] 각성 보스 -- 위치 알림 awk(서버 mineAwkState): 광폭화(rage), 어둠의 기둥(pil), 얼음 거울(mir), 눈보라(bliz/fires), 절대영도(zero), 용암 해일(surge), 분노의 갑주(armor), 소식(msg)
   var awkSt = null, awkMsgSeen = 0, awkPilFx = [], awkZeroFlash = 0, AWK_MAPS = { ruins: 1, snowpeak: 1, isle7: 1, pyramidb: 1 /* [2026-12-16] 각성 파라오 미라 */, harpynest: 1 /* [2026-12-16] 각성 하피 여왕 */, westroad: 1 /* [2026-12-16] 각성 천둥 황소 */ };
@@ -4417,6 +4417,20 @@ var TowerMine = (function () {
   function thBullImg(f) { var k = null; (map.mobs || []).forEach(function (m) { if ((map.mobTypes[m.k] || {}).name === '천둥 황소') k = m.k; }); return k == null ? null : mobSprite(k, true, f | 0); }
   function thFloorDraw(A, tn, now, TS, camX, camY) {
     if (mapBase() !== 'westroad') return;
+    if (A.elec && A.elec.length) { // [2026-12-16] 미로 전기 장판 -- 지나가면 15% + 1초 기절(서버 mineThElecSet)
+      var W0 = el.cv.width, H0 = el.cv.height, mw = map.w;
+      for (var ei = 0; ei < A.elec.length; ei++) {
+        var ex = (A.elec[ei] % mw) * TS - camX, ey = Math.floor(A.elec[ei] / mw) * TS - camY;
+        if (ex < -TS || ey < -TS || ex > W0 || ey > H0) continue;
+        var pu = 0.5 + 0.5 * Math.sin(now / 90 + ei * 1.7);
+        ctx.fillStyle = 'rgba(40,110,200,.55)'; ctx.fillRect(ex, ey, TS, TS);
+        ctx.fillStyle = 'rgba(120,220,255,' + (0.25 + 0.35 * pu) + ')'; ctx.fillRect(ex + TS * 0.08, ey + TS * 0.08, TS * 0.84, TS * 0.84);
+        ctx.strokeStyle = 'rgba(220,250,255,' + (0.5 + 0.5 * pu) + ')'; ctx.lineWidth = Math.max(1, dpr); ctx.beginPath();
+        var sd = Math.floor(now / 70) + ei * 13; ctx.moveTo(ex + TS * 0.1, ey + TS * (0.3 + (sd % 5) * 0.08));
+        for (var sg = 1; sg <= 4; sg++) { var hj = Math.sin((sd + sg) * 12.9898) * 43758.5453; hj -= Math.floor(hj); ctx.lineTo(ex + TS * (0.1 + sg * 0.2), ey + TS * (0.2 + hj * 0.6)); }
+        ctx.stroke();
+      }
+    }
     if (A.cloud && A.cloudT) {
       for (var j = (A.cloudN | 0); j < A.cloud.length; j++) { // 번개 수정(바닥에 박힌 그림)
         var cb = A.cloud[j], ci = j - (A.cloudN | 0), on = !(thCryMine && thCryMine[ci] > tn), qx = (cb[0] + 0.5) * TS - camX, qy = (cb[1] + 0.5) * TS - camY;

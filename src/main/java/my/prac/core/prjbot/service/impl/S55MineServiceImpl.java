@@ -4575,6 +4575,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         final java.util.HashMap<String, long[]> cryAt = new java.util.HashMap<>(); // [2026-12-16] 번개 수정 -- 사람마다 다시 쓸 수 있는 시각
         long lfAt, lfHit; boolean lfMoved; String lfWho; double lfX0, lfY0, lfX1, lfY1; // [2026-12-16] 전광석화
         final java.util.Set<String> lfSeen = new java.util.HashSet<>();
+        final java.util.HashMap<String, int[]> thLast = new java.util.HashMap<>(); final java.util.HashMap<String, Long> elHit = new java.util.HashMap<>(); // [2026-12-16] 미로 전기 장판
         long thStormAt, thStormNext; final java.util.HashMap<String, Long> thStormSeen = new java.util.HashMap<>(); // [2026-12-16] 전체 낙뢰
         String stWho; // [2026-12-16] 천둥 질주가 노린 사람(피하면 기믹 성공)
         final java.util.Set<String> thHeal = new java.util.HashSet<>(); // [2026-12-16] 기믹 성공 -- 다음 환경 턴에 최대 체력까지
@@ -4629,7 +4630,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_TH_LT_PCT = 75, MINE_TH_ROD_PCT = 200, MINE_TH_CH_PCT = 100, MINE_TH_ST_PCT = 175, MINE_TH_CH_R = 4, MINE_TH_ST_LEN = 16;
     // [2026-12-16] 같은 날 다시 "먹구름 너무 별로 -- 없애고, 필드 전기 피해는 일반 천둥 황소 나올 때처럼(피해는 더 세게), 진 천둥 필드는 항상 밤" --
     //  먹구름 0개(번개 수정만 남김), 전체 낙뢰 MINE_TH_STORM_GAP마다(1.5초 기절 + 최대 체력 MINE_TH_STORM_PCT), 늘 밤(맵 alwaysNight).
-    static final int MINE_TH_STORM_PCT = 120;
+    static final int MINE_TH_STORM_PCT = 120, MINE_TH_EL_PCT = 150, MINE_ZK_TH_ELEC = 66; // [2026-12-16] 미로 전기 장판(지나가면 15% + 1초 기절)
+    static final java.util.concurrent.ConcurrentHashMap<String, java.util.Set<Integer>> MINE_TH_ELEC = new java.util.concurrent.ConcurrentHashMap<>();
+    static java.util.Set<Integer> mineThElecSet(S5MineMap map) { return MINE_TH_ELEC.computeIfAbsent(map.version(), k -> { java.util.Set<Integer> o = new java.util.HashSet<>(); for (int v : map.thElec()) o.add(v); return o; }); }
     static final long MINE_TH_STORM_FIRST = 12_000L, MINE_TH_STORM_GAP = 15_000L, MINE_TH_STORM_RND = 5_000L;
     static final int MINE_TH_CL_N = 0, MINE_TH_CL_FROM = 22, MINE_TH_CL_GAP = 16, MINE_TH_CL_AMP = 5, MINE_TH_CL_PCT = 100;
     static final double MINE_TH_CL_R = 2.2;
@@ -4643,6 +4646,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** 먹구름(앞 MINE_TH_CL_N개) · 번개 수정(뒤) 바탕 자리 {x, 길 가운데 y} -- 맵마다 한 번. 화면도 이 값을 받아 같은 식(cloudAt)으로 그린다. */
     static int[][] mineThClBase(S5MineMap map) {
         return MINE_TH_CL_BASE.computeIfAbsent(map.version(), k -> {
+            if (map.thCry().length > 0) { int[][] b = new int[MINE_TH_CL_N + map.thCry().length][]; for (int i = 0; i < map.thCry().length; i++) b[MINE_TH_CL_N + i] = map.thCry()[i].clone(); return b; } // [2026-12-16] 미로 -- 회복 자리는 미로가 정한 곳
             int n = MINE_TH_CL_N + MINE_TH_CRY_DX.length; int[][] b = new int[n][];
             for (int i = 0; i < n; i++) { int x = Math.min(map.w - 6, map.bossX() + (i < MINE_TH_CL_N ? MINE_TH_CL_FROM + i * MINE_TH_CL_GAP : MINE_TH_CRY_DX[i - MINE_TH_CL_N])); b[i] = new int[] { x, mineThPathY(map, x) }; }
             return b;
@@ -4715,8 +4719,19 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 int d = Math.max(1, cap * MINE_TH_CL_PCT / 1000); dmg += d; hl.add(new long[] { MINE_ZK_TH_CLOUD, d }); stun = Math.max(stun, 1_000L);
                 break;
             }
-            long[] cr = a.cryAt.computeIfAbsent(userName, u -> new long[MINE_TH_CRY_DX.length]);
-            for (int j = 0; j < MINE_TH_CRY_DX.length; j++) { // [2026-12-16] 번개 수정 -- 만지면 기믹 성공(풀체)
+            final int nCry = cb.length - MINE_TH_CL_N;
+            long[] cr = a.cryAt.computeIfAbsent(userName, u -> new long[nCry]);
+            if (cr.length != nCry) { cr = new long[nCry]; a.cryAt.put(userName, cr); }
+            { // [2026-12-16] 미로 전기 장판 -- 지난 자리에서 지금 자리까지 지나간 칸 중 장판이 있으면(1.2초에 한 번) 최대 체력 MINE_TH_EL_PCT + 1초 기절
+                java.util.Set<Integer> es = mineThElecSet(map); int[] lp = a.thLast.put(userName, new int[] { x, y });
+                if (!es.isEmpty() && now - a.elHit.getOrDefault(userName, 0L) >= 1_200L) {
+                    int x0 = lp == null ? x : lp[0], y0 = lp == null ? y : lp[1], st = Math.max(Math.abs(x - x0), Math.abs(y - y0));
+                    boolean on = false;
+                    for (int k2 = 0; k2 <= st && !on; k2++) { int qx = st == 0 ? x : x0 + Math.round((x - x0) * (float) k2 / st), qy = st == 0 ? y : y0 + Math.round((y - y0) * (float) k2 / st); if (es.contains(qy * map.w + qx)) on = true; }
+                    if (on) { a.elHit.put(userName, now); int d = Math.max(1, cap * MINE_TH_EL_PCT / 1000); dmg += d; hl.add(new long[] { MINE_ZK_TH_ELEC, d }); stun = Math.max(stun, 1_000L); }
+                }
+            }
+            for (int j = 0; j < nCry; j++) { // [2026-12-16] 번개 수정 -- 만지면 기믹 성공(풀체)
                 int[] cp = cb[MINE_TH_CL_N + j];
                 if (now >= cr[j] && Math.max(Math.abs(x - cp[0]), Math.abs(y - cp[1])) <= 1) { cr[j] = now + MINE_TH_CRY_CD; heal = true; out.put("thCryHit", j); }
             }
@@ -5473,6 +5488,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (a.wallR >= 0) o.put("wall", new long[] { a.wx0, a.wy0, a.wx1, a.wy1, a.wallR, a.wallNext, a.wallHits, MINE_AWK_WALL_HITS, a.gapX, a.gapY, MINE_AWK_WALL_GAP, a.wallAt }); // [2026-12-07] + 틈(x, y, 반폭), 새 감옥 시각 // [2026-12-07] 얼음 장막
             if (a.boomAt > 0 && now - a.boomAt < 2_000L) o.put("boom", a.boomAt);
             if (bm.type == S5MineMobs.THUNDER_BOSS_TYPE) { // [2026-12-16] 각성 천둥 황소
+                if (map.thElec().length > 0) o.put("elec", map.thElec()); // [2026-12-16] 미로 전기 장판 칸
                 o.put("cloud", java.util.Arrays.asList(mineThClBase(map))); o.put("cloudN", MINE_TH_CL_N); o.put("cloudR", MINE_TH_CL_R); // [2026-12-16] 먹구름 · 번개 수정
                 o.put("cloudT", new long[] { MINE_TH_CL_PERIOD, MINE_TH_CL_CHARGE, MINE_TH_CL_STORM, MINE_TH_CL_PHASE, MINE_TH_CL_SWAY, MINE_TH_CL_AMP, MINE_TH_CL_SPH, MINE_TH_CRY_CD });
                 if (a.lfHit > 0 && now < a.lfHit + 900L) o.put("flash", new double[] { a.lfX0, a.lfY0, a.lfX1, a.lfY1, a.lfHit, MINE_TH_LF_WARN }); // [2026-12-16] 전광석화
