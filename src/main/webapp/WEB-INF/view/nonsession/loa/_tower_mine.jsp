@@ -3959,7 +3959,7 @@ var TowerMine = (function () {
   /** [2026-12-01] 줄다리기 빨간 줄 -- 지금 당기기(yk) 또는 서버가 미리 알려 준 다음 당기기(yn) 안이면. */
   function lakeYank(L, t) { return !!((L.yk && t >= L.yk[0] && t < L.yk[1]) || (L.yn && t >= L.yn[0] && t < L.yn[1])); }
   var NB_ZC = { 28: [255, 120, 40], 29: [255, 120, 40], 30: [255, 120, 40], 31: [255, 120, 40], /* [2026-12-02] 어두운 불꽃 */ 32: [200, 140, 80], 33: [70, 160, 255], 34: [120, 200, 255], 35: [255, 230, 90], 36: [255, 120, 150], 37: [170, 220, 90], 38: [255, 120, 40], /* [2026-12-06] 각성 보스 */ 39: [200, 120, 255], 40: [255, 110, 30], 41: [170, 230, 255], 45: [190, 235, 255], /* [2026-12-07] 이무기 */ 46: [255, 230, 140], 47: [90, 210, 150], 48: [80, 170, 255], 49: [40, 110, 230], 50: [255, 140, 60], 51: [255, 70, 50], 52: [190, 190, 200] };
-  var NB_ZN_PH = { 53: '⏳ 유사에 묶임 💫', 54: '🩹 붕대 조임 💫', 55: '☀️ 태양 광선', 56: '🪶 폭풍 깃털비', 57: '🌪️ 회오리 💫', 58: '🦅 하늘 낚아채기', 59: '⚡ 추적 낙뢰 💫', 60: '⚡ 전류 울타리 💫', 61: '🌩️ 대방전 💫', 62: '⛓️ 번개 사슬', 63: '🐂 천둥 질주' }; // [2026-12-16] 각성 파라오 미라 · 각성 하피 여왕(46~48은 이무기와 겹쳐 53~)
+  var NB_ZN_PH = { 53: '⏳ 유사에 묶임 💫', 54: '🩹 붕대 조임 💫', 55: '☀️ 태양 광선', 56: '🪶 폭풍 깃털비', 57: '🌪️ 회오리 💫', 58: '🦅 하늘 낚아채기', 59: '⚡ 추적 낙뢰 💫', 60: '☁️ 먹구름 번개 💫', 64: '⚡ 전광석화', 65: '🌊 모래 해일 💫', 61: '🌩️ 대방전 💫', 62: '⛓️ 번개 사슬', 63: '🐂 천둥 질주' }; // [2026-12-16] 각성 파라오 미라 · 각성 하피 여왕(46~48은 이무기와 겹쳐 53~)
   var NB_ZN = { 28: '🔱 할버드 내려찍기', 29: '🌙 반달 베기', 30: '🐎 돌진 찌르기', 31: '💀 죽음의 휩쓸기', 32: '🌋 지진 💫', 33: '💦 물대포', 34: '🌊 꼬리 물벼락', 35: '〰️ 수염 휘두르기', 36: '👄 통째로 삼키기', 37: '🫧 소화액', 38: '🔱 할버드 후려치기', /* [2026-12-06] 각성 보스 */ 39: '⚡ 각성 파동', 40: '☄️ 화산탄', 41: '🪞 거울 서리 💫', 42: '🧊 절대영도 💫', 43: '🌋 용암 해일', 44: '🛡️ 반사', 45: '💥 얼음 장막 대폭발', /* [2026-12-07] 이무기 */ 46: '🔮 여의주 광선', 47: '🐍 똬리 조이기 💫', 48: '💧 물기둥', 49: '🌊 이무기의 대해일', /* [2026-12-08] 해적왕 */ 50: '💣 해적선 포격', 51: '🏴‍☠️ 일제 사격', 52: '⛓️ 갈고리 사슬 💫' };
   // ---- [2026-12-06] 각성 보스 -- 위치 알림 awk(서버 mineAwkState): 광폭화(rage), 어둠의 기둥(pil), 얼음 거울(mir), 눈보라(bliz/fires), 절대영도(zero), 용암 해일(surge), 분노의 갑주(armor), 소식(msg)
   var awkSt = null, awkMsgSeen = 0, awkPilFx = [], awkZeroFlash = 0, AWK_MAPS = { ruins: 1, snowpeak: 1, isle7: 1, pyramidb: 1 /* [2026-12-16] 각성 파라오 미라 */, harpynest: 1 /* [2026-12-16] 각성 하피 여왕 */, westroad: 1 /* [2026-12-16] 각성 천둥 황소 */ };
@@ -4345,6 +4345,25 @@ var TowerMine = (function () {
       for (var s = 0; s < 7; s++) { var wob = Math.sin(now / 90 + s) * TS * 0.12; ctx.strokeStyle = 'rgba(225,255,242,' + (0.9 - s * 0.1) + ')'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.ellipse(bx + wob, by - s * TS * 0.32, TS * (0.28 + s * 0.13), TS * (0.1 + s * 0.04), 0, now / 120 + s, now / 120 + s + 5.2); ctx.stroke(); }
       ctx.fillStyle = 'rgba(190,240,220,.7)'; for (var d = 0; d < 6; d++) { var da = now / 150 + d; ctx.fillRect(bx + Math.cos(da) * TS * 0.9, by - TS * 0.8 + Math.sin(da * 1.3) * TS * 0.6, 2 * dpr, 2 * dpr); }
     }
+    if (A.snatch) { // [2026-12-16] "물어서 이동하는 것도 하피가 무는 형태를 그림으로" -- 그림자 위를 맴돌다 내리꽂아 물고 여왕 앞으로 날아간다
+      var sn = A.snatch, sleft = sn.at - tn, scx = (sn.x + 0.5) * TS - c.camX, scy = (sn.y + 0.5) * TS - c.camY, hw = TS * 2.1, himg = awkArtImg('harpy', Math.floor(now / 120) % 2);
+      var dest = sn.fx != null ? [(sn.fx + 0.5) * TS - c.camX, (sn.fy + 0.5) * TS - c.camY] : [scx, scy];
+      if (sleft > 0) {
+        var sk = 1 - sleft / (sn.warn || 2000), sa = now / 240, hx0 = scx + Math.cos(sa) * TS * 1.8 * (1 - sk), hy0 = scy - TS * (6 - 3 * sk) + Math.sin(sa) * TS * 0.6;
+        ctx.save(); ctx.globalAlpha = 0.9; ctx.translate(hx0, hy0); if (Math.sin(sa) < 0) ctx.scale(-1, 1); ctx.drawImage(himg, -hw / 2, -hw / 2, hw, hw); ctx.restore();
+      } else if (-sleft < 1400) {
+        var sq = -sleft, hx, hy, carry = sq >= 260;
+        if (!carry) { hx = scx; hy = scy - TS * 3.2 + (sq / 260) * TS * 2.4; }
+        else { var u = Math.min(1, (sq - 260) / 1140), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; hx = scx + (dest[0] - scx) * e; hy = (scy - TS * 0.8) + (dest[1] - scy) * e - Math.sin(u * Math.PI) * TS * 2.4; }
+        if (carry) { // 물려 가는 사람(작은 그림자 사람) -- 흔들리며 매달려 간다
+          var sw = Math.sin(sq / 80) * 0.35; ctx.save(); ctx.translate(hx, hy + TS * 0.55); ctx.rotate(sw);
+          ctx.fillStyle = '#3a2f55'; ctx.fillRect(-TS * 0.16, TS * 0.1, TS * 0.32, TS * 0.5); ctx.fillStyle = '#f0c89a'; ctx.beginPath(); ctx.arc(0, 0, TS * 0.17, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#3a2f55'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.moveTo(-TS * 0.14, TS * 0.6); ctx.lineTo(-TS * 0.22 - sw * TS * 0.3, TS * 0.9); ctx.moveTo(TS * 0.14, TS * 0.6); ctx.lineTo(TS * 0.22 - sw * TS * 0.3, TS * 0.9); ctx.stroke(); ctx.restore();
+        }
+        ctx.save(); ctx.translate(hx, hy); if (carry && dest[0] < scx) ctx.scale(-1, 1); ctx.drawImage(awkArtImg('harpy', carry ? Math.floor(now / 80) % 2 : 1, !carry), -hw / 2, -hw / 2, hw, hw); ctx.restore();
+        if (sq >= 200 && sq < 420) { var bk = (sq - 200) / 220; ctx.save(); ctx.globalAlpha = 1 - bk; ctx.strokeStyle = '#fff4d8'; ctx.lineWidth = 3 * dpr; for (var bg = 0; bg < 8; bg++) { var bga = bg * Math.PI / 4; ctx.beginPath(); ctx.moveTo(scx + Math.cos(bga) * TS * (0.3 + bk * 0.4), scy - TS * 0.3 + Math.sin(bga) * TS * (0.3 + bk * 0.4)); ctx.lineTo(scx + Math.cos(bga) * TS * (0.6 + bk * 0.9), scy - TS * 0.3 + Math.sin(bga) * TS * (0.6 + bk * 0.9)); ctx.stroke(); } ctx.restore(); drawTextImg(textImg('콱!', 'bold ' + Math.round(16 * dpr) + 'px sans-serif', '#fff0d0', 3 * dpr, true), scx + TS * 0.9, scy - TS * 1.4); }
+      }
+    }
     var lab = A.hStun > tn ? '💫 하피 여왕 기절 ' + Math.ceil((A.hStun - tn) / 1000) : A.hShield ? '🪶 깃털 보호막 -- 빛나는 나무 둘을 쓰러뜨려요' : null;
     if (lab) drawTextImg(textImg(lab, 'bold ' + Math.round(12 * dpr) + 'px sans-serif', A.hStun > tn ? '#fff0a0' : '#c8ffe8', 3 * dpr, true), W / 2, 40 * dpr);
   }
@@ -4354,8 +4373,65 @@ var TowerMine = (function () {
     for (var i = 1; i <= n; i++) { var q = i / n, j = i === n ? 0 : (Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453 % 1) * 14 * dpr; var nx = x0 + (x1 - x0) * q + (y1 - y0 === 0 ? 0 : j * (y0 - y1) / Math.hypot(x1 - x0, y1 - y0)), ny = y0 + (y1 - y0) * q + (x1 - x0 === 0 ? 0 : j * (x1 - x0) / Math.hypot(x1 - x0, y1 - y0)); ctx.lineTo(nx, ny); }
     ctx.stroke();
   }
+  // [2026-12-16] 같은 날 다시 -- 먹구름(그림) · 번개 수정(그림) · 전광석화(예고 줄 + 잔상) · 맵 전체 번개
+  var thImgC = {}, thCryMine = null, thAmb = { next: 0, bolts: [], flash: 0 }, awkArtC = {};
+  function awkArtImg(n, f, pose) { var k = n + (f | 0) + (pose ? 'p' : ''); return awkArtC[k] || (awkArtC[k] = bossArt(n, f | 0, pose)); }
+  function thClAt(A, i, tn) { var T = A.cloudT, b = A.cloud[i], ph = (tn + i * T[6]) / T[4] * Math.PI * 2; return [b[0] + 0.5 + 2.5 * Math.cos(ph * 0.5), b[1] + 0.5 + T[5] * Math.sin(ph)]; }
+  function thClPh(A, i, tn) { var T = A.cloudT, q = ((tn + i * T[3]) % T[0] + T[0]) % T[0]; return q >= T[0] - T[2] ? 2 : q >= T[0] - T[2] - T[1] ? 1 : 0; } // 0 떠다님 · 1 번쩍임(예고) · 2 번개비
+  function thCloudImg(lit) {
+    var k = 'cl' + (lit ? 1 : 0); if (thImgC[k]) return thImgC[k];
+    var c = document.createElement('canvas'); c.width = 120; c.height = 64; var g = c.getContext('2d');
+    [[30, 38, 20], [52, 27, 24], [78, 31, 22], [97, 40, 16], [62, 44, 22], [40, 46, 16], [86, 48, 14], [20, 48, 11]].forEach(function (b) {
+      var gr = g.createRadialGradient(b[0] - b[2] * 0.3, b[1] - b[2] * 0.45, 2, b[0], b[1], b[2]);
+      gr.addColorStop(0, lit ? '#9a9fc4' : '#727892'); gr.addColorStop(0.65, lit ? '#4c5178' : '#3c4156'); gr.addColorStop(1, lit ? '#30345a' : '#272b3a');
+      g.fillStyle = gr; g.beginPath(); g.arc(b[0], b[1], b[2], 0, Math.PI * 2); g.fill();
+    });
+    g.globalCompositeOperation = 'source-atop';
+    if (lit) { var gl = g.createRadialGradient(60, 46, 2, 60, 46, 44); gl.addColorStop(0, 'rgba(255,240,120,.8)'); gl.addColorStop(1, 'rgba(255,240,120,0)'); g.fillStyle = gl; g.fillRect(0, 0, 120, 64); }
+    g.fillStyle = 'rgba(10,12,24,.35)'; g.fillRect(0, 50, 120, 14); // 아랫면 그늘
+    return (thImgC[k] = c);
+  }
+  function thCryImg(on) {
+    var k = 'cr' + (on ? 1 : 0); if (thImgC[k]) return thImgC[k];
+    var c = document.createElement('canvas'); c.width = 40; c.height = 56; var g = c.getContext('2d');
+    function shard(x, y, w, h, a, c1, c2) { g.save(); g.translate(x, y); g.rotate(a); var gr = g.createLinearGradient(-w / 2, 0, w / 2, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.beginPath(); g.moveTo(0, -h); g.lineTo(w / 2, -h * 0.78); g.lineTo(w / 2, 0); g.lineTo(-w / 2, 0); g.lineTo(-w / 2, -h * 0.78); g.closePath(); g.fill(); g.strokeStyle = on ? 'rgba(255,255,255,.85)' : 'rgba(190,200,220,.45)'; g.lineWidth = 1; g.stroke(); g.fillStyle = on ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.15)'; g.fillRect(-w / 2 + 1, -h * 0.7, 2, h * 0.6); g.restore(); }
+    g.fillStyle = 'rgba(30,30,50,.5)'; g.beginPath(); g.ellipse(20, 52, 16, 4, 0, 0, Math.PI * 2); g.fill();
+    shard(10, 51, 9, 22, -0.38, on ? '#fff8c0' : '#7a8496', on ? '#62d6ff' : '#3e4658'); shard(30, 51, 9, 25, 0.32, on ? '#fff8c0' : '#7a8496', on ? '#62d6ff' : '#3e4658');
+    shard(20, 52, 13, 46, 0, on ? '#effcff' : '#8a96aa', on ? '#2ea8ff' : '#4a5468');
+    return (thImgC[k] = c);
+  }
+  function thBullImg(f) { var k = null; (map.mobs || []).forEach(function (m) { if ((map.mobTypes[m.k] || {}).name === '천둥 황소') k = m.k; }); return k == null ? null : mobSprite(k, true, f | 0); }
   function thFloorDraw(A, tn, now, TS, camX, camY) {
     if (mapBase() !== 'westroad') return;
+    if (A.cloud && A.cloudT) {
+      for (var j = (A.cloudN | 0); j < A.cloud.length; j++) { // 번개 수정(바닥에 박힌 그림)
+        var cb = A.cloud[j], ci = j - (A.cloudN | 0), on = !(thCryMine && thCryMine[ci] > tn), qx = (cb[0] + 0.5) * TS - camX, qy = (cb[1] + 0.5) * TS - camY;
+        if (qx < -2 * TS || qy < -3 * TS || qx > el.cv.width + 2 * TS || qy > el.cv.height + 2 * TS) continue;
+        if (on) { var gg = ctx.createRadialGradient(qx, qy, 2, qx, qy, TS * 1.8); gg.addColorStop(0, 'rgba(150,230,255,' + (0.45 + 0.2 * Math.sin(now / 200 + j)) + ')'); gg.addColorStop(1, 'rgba(150,230,255,0)'); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(qx, qy, TS * 1.8, 0, Math.PI * 2); ctx.fill(); }
+        var cw = TS * 1.2, chh = cw * 1.4; ctx.drawImage(thCryImg(on), Math.round(qx - cw / 2), Math.round(qy + TS * 0.45 - chh), cw, chh);
+        if (on) { ctx.fillStyle = '#fffbe0'; for (var g = 0; g < 4; g++) { var ga = now / 300 + g * 1.57 + j; ctx.fillRect(qx + Math.cos(ga) * TS * 0.7, qy - TS * 0.5 + Math.sin(ga) * TS * 0.35, 2 * dpr, 2 * dpr); } }
+        else drawTextImg(textImg('💎 ' + Math.ceil((thCryMine[ci] - tn) / 1000), 'bold ' + Math.round(11 * dpr) + 'px sans-serif', '#b8c8e0', 3 * dpr, true), qx, qy - TS * 1.5);
+      }
+      for (var i = 0; i < (A.cloudN | 0); i++) { // 먹구름 그림자
+        var p = thClAt(A, i, tn), ph = thClPh(A, i, tn), sx = p[0] * TS - camX, sy = p[1] * TS - camY, R = (A.cloudR || 2.2) * TS;
+        if (sx < -R * 2 || sy < -R * 2 || sx > el.cv.width + R * 2 || sy > el.cv.height + R * 2) continue;
+        ctx.fillStyle = ph === 2 ? 'rgba(255,240,150,' + (0.3 + 0.15 * Math.sin(now / 40)) + ')' : ph === 1 ? 'rgba(40,30,10,' + (0.32 + 0.12 * Math.sin(now / 70)) + ')' : 'rgba(8,10,28,.26)';
+        ctx.beginPath(); ctx.ellipse(sx, sy, R, R * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+        if (ph >= 1) { ctx.strokeStyle = ph === 2 ? 'rgba(255,250,200,.9)' : 'rgba(255,220,90,' + (0.5 + 0.4 * Math.sin(now / 60)) + ')'; ctx.lineWidth = 2 * dpr; ctx.setLineDash(ph === 2 ? [] : [7 * dpr, 5 * dpr]); ctx.beginPath(); ctx.ellipse(sx, sy, R, R * 0.8, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
+      }
+    }
+    if (A.flash) { // 전광석화 예고 줄
+      var fl = A.flash, fleft = fl[4] - tn, fx0 = fl[0] * TS - camX, fy0 = fl[1] * TS - camY, fx1 = fl[2] * TS - camX, fy1 = fl[3] * TS - camY, fL = Math.hypot(fx1 - fx0, fy1 - fy0) || 1;
+      if (fleft > 0) {
+        var fq = 1 - fleft / (fl[5] || 600);
+        ctx.save(); ctx.translate(fx0, fy0); ctx.rotate(Math.atan2(fy1 - fy0, fx1 - fx0));
+        ctx.fillStyle = 'rgba(255,228,70,' + (0.16 + 0.26 * fq) + ')'; ctx.fillRect(0, -1.3 * TS, fL, 2.6 * TS);
+        ctx.fillStyle = 'rgba(255,250,200,' + (0.5 + 0.4 * fq) + ')'; ctx.fillRect(0, -1.3 * TS, fL * fq, 2.6 * TS * 0.12); ctx.fillRect(0, 1.3 * TS - 2.6 * TS * 0.12, fL * fq, 2.6 * TS * 0.12);
+        for (var a = 0; a < Math.floor(fL / TS); a++) { var ax0 = (a + ((now / 60) % 1)) * TS; if (ax0 > fL - TS * 0.6) break; ctx.fillStyle = 'rgba(255,245,170,.85)'; ctx.beginPath(); ctx.moveTo(ax0, -0.45 * TS); ctx.lineTo(ax0 + 0.5 * TS, 0); ctx.lineTo(ax0, 0.45 * TS); ctx.lineTo(ax0 + 0.18 * TS, 0); ctx.fill(); }
+        ctx.restore();
+        drawTextImg(textImg('⚡ 전광석화!', 'bold ' + Math.round(12 * dpr) + 'px sans-serif', '#fff3a0', 3 * dpr, true), fx1, fy1 - TS * 1.3);
+      }
+    }
     if (A.arena) { var ax = A.arena[0] * TS - camX, ay = A.arena[1] * TS - camY; ctx.strokeStyle = 'rgba(140,170,255,.35)'; ctx.lineWidth = 2 * dpr; ctx.setLineDash([10 * dpr, 8 * dpr]); ctx.beginPath(); ctx.arc(ax, ay, A.arena[2] * TS, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
     (A.lt || []).forEach(function (m) {
       var left = m[0] - tn;
@@ -4384,13 +4460,30 @@ var TowerMine = (function () {
   function thTopDraw(now, W, H) {
     if (!awkOn() || mapBase() !== 'westroad' || !phCam) return;
     var A = awkSt, tn = nowSrv(), c = phCam, TS = c.TS;
-    if (A.fence && A.fenceT) A.fence.forEach(function (fx, i) { // 전류 울타리 -- 세로로 맵 끝까지
-      var x = (fx + 0.5) * TS - c.camX; if (x < -TS || x > W + TS) return;
-      var ph = ((tn + i * A.fenceT[2]) % A.fenceT[0] + A.fenceT[0]) % A.fenceT[0], on = ph < A.fenceT[1], soon = !on && A.fenceT[0] - ph < 700;
-      for (var y = -((c.camY % TS) + TS); y < H + TS; y += TS * 2) { ctx.fillStyle = '#4a4f5a'; ctx.fillRect(x - 3 * dpr, y, 6 * dpr, TS * 0.5); ctx.fillStyle = on ? '#fff6a0' : soon ? '#ffb070' : '#8a90a0'; ctx.fillRect(x - 4 * dpr, y - 3 * dpr, 8 * dpr, 4 * dpr); }
-      if (on) { ctx.save(); ctx.shadowColor = '#9ad8ff'; ctx.shadowBlur = 10 * dpr; for (var k = 0; k < 2; k++) thBolt(x, -10, x, H + 10, Math.floor(now / 60) + k * 7 + i, (k ? 1.5 : 3) * dpr, k ? 'rgba(255,255,255,.95)' : 'rgba(140,210,255,.85)'); ctx.restore(); }
-      else { ctx.strokeStyle = soon ? 'rgba(255,170,110,.7)' : 'rgba(150,160,180,.45)'; ctx.lineWidth = 1.5 * dpr; ctx.setLineDash([4 * dpr, 8 * dpr]); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); ctx.setLineDash([]); }
-    });
+    if (/_awk$/.test(map.id)) { // [2026-12-16] "진 천둥 보스 맵 전체에 번개" -- 어두운 하늘 · 곳곳에 내리꽂는 번개 · 가끔 번쩍
+      ctx.fillStyle = 'rgba(16,20,56,.24)'; ctx.fillRect(0, 0, W, H);
+      if (now >= thAmb.next) { thAmb.next = now + 150 + Math.random() * 300; thAmb.bolts.push({ x: Math.random() * W, y: H * (0.2 + Math.random() * 0.75), t: now, s: Math.random() * 1000 }); if (Math.random() < 0.1) thAmb.flash = now; }
+      thAmb.bolts = thAmb.bolts.filter(function (b) { return now - b.t < 280; });
+      thAmb.bolts.forEach(function (b) {
+        var ba = 1 - (now - b.t) / 280; ctx.save(); ctx.globalAlpha = ba; ctx.shadowColor = '#bfe0ff'; ctx.shadowBlur = 12 * dpr;
+        thBolt(b.x + ((b.s % 60) - 30) * dpr, -10, b.x, b.y, b.s, 2.5 * dpr, '#eef6ff'); thBolt(b.x + ((b.s % 60) - 30) * dpr, -10, b.x, b.y, b.s + 3, 1 * dpr, '#ffffff'); ctx.restore();
+        ctx.fillStyle = 'rgba(255,250,200,' + (0.55 * ba) + ')'; ctx.beginPath(); ctx.ellipse(b.x, b.y, (4 + 14 * ba) * dpr, 5 * dpr, 0, 0, Math.PI * 2); ctx.fill();
+      });
+      if (now - thAmb.flash < 170) { ctx.fillStyle = 'rgba(220,235,255,' + (0.3 * (1 - (now - thAmb.flash) / 170)) + ')'; ctx.fillRect(0, 0, W, H); }
+    }
+    if (A.cloud && A.cloudT) for (var ci = 0; ci < (A.cloudN | 0); ci++) { // [2026-12-16] 먹구름(그림) -- 번쩍이다 번개비
+      var cp = thClAt(A, ci, tn), cph = thClPh(A, ci, tn), ccx = cp[0] * TS - c.camX, ccy = cp[1] * TS - c.camY, CR = (A.cloudR || 2.2) * TS;
+      if (ccx < -CR * 3 || ccx > W + CR * 3 || ccy < -CR * 4 || ccy > H + CR * 3) continue;
+      var cw = CR * 2.7, chh = cw * 64 / 120, ctop = ccy - TS * 3.4;
+      if (cph === 2) { ctx.save(); ctx.shadowColor = '#fff6a0'; ctx.shadowBlur = 10 * dpr; for (var k = 0; k < 3; k++) { var sd = Math.floor(now / 90) * 3 + k + ci * 7, hx = Math.sin(sd * 12.9898) * 43758.5453, hy = Math.sin(sd * 78.233) * 12345.678; hx -= Math.floor(hx); hy -= Math.floor(hy); var bx2 = ccx + (hx - 0.5) * CR * 1.6, by2 = ccy + (hy - 0.5) * CR * 1.2; thBolt(ccx + (hx - 0.5) * cw * 0.5, ctop + chh * 0.35, bx2, by2, sd, 2.5 * dpr, '#fffbe0'); } ctx.restore(); }
+      ctx.save(); ctx.globalAlpha = 0.93; ctx.drawImage(thCloudImg(cph === 2 || (cph === 1 && Math.floor(now / 110) % 2 === 0)), Math.round(ccx - cw / 2), Math.round(ctop - chh / 2), cw, chh); ctx.restore();
+    }
+    if (A.flash && tn >= A.flash[4] && tn < A.flash[4] + 520) { // 전광석화 잔상 -- 황소 그림이 줄을 따라 번쩍
+      var fl = A.flash, fk = (tn - fl[4]) / 520, bimg = thBullImg(0), bw = TS * 2.2;
+      var lx0 = fl[0] * TS - c.camX, ly0 = fl[1] * TS - c.camY, lx1 = fl[2] * TS - c.camX, ly1 = fl[3] * TS - c.camY;
+      ctx.save(); ctx.globalAlpha = 1 - fk; ctx.shadowColor = '#fff3a0'; ctx.shadowBlur = 14 * dpr; thBolt(lx0, ly0, lx1, ly1, Math.floor(now / 50), 4 * dpr, '#fffbe0'); ctx.restore();
+      if (bimg) for (var g2 = 0; g2 < 5; g2++) { var gq = g2 / 4; ctx.save(); ctx.globalAlpha = (0.15 + 0.5 * gq) * (1 - fk); ctx.drawImage(bimg, Math.round(lx0 + (lx1 - lx0) * gq * 0.9 - bw / 2), Math.round(ly0 + (ly1 - ly0) * gq * 0.9 - bw * 0.75), bw, bw); ctx.restore(); }
+    }
     (A.lt || []).forEach(function (m) { // 낙뢰 번쩍
       var since = tn - m[0]; if (since < 0 || since > 400) return;
       for (var k = 0; k < 3; k++) { var cx = (m[1 + k * 2] + 0.5) * TS - c.camX, cy = (m[2 + k * 2] + 0.5) * TS - c.camY; ctx.save(); ctx.globalAlpha = 1 - since / 400; ctx.shadowColor = '#fff6a0'; ctx.shadowBlur = 12 * dpr; thBolt(cx, cy - TS * 6, cx, cy, m[0] / 7 + k, 3 * dpr, '#fffbe0'); ctx.restore(); }
@@ -4401,6 +4494,37 @@ var TowerMine = (function () {
       if (me && left > 0) { var mx = (me.x + 0.5) * TS - c.camX, my = (me.y + 0.5) * TS - c.camY; ctx.strokeStyle = 'rgba(255,230,90,' + (0.6 + 0.4 * Math.sin(now / 80)) + ')'; ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.arc(mx, my, TS * 0.7, 0, Math.PI * 2); ctx.stroke(); ctx.strokeStyle = 'rgba(255,230,90,.35)'; ctx.setLineDash([6 * dpr, 6 * dpr]); ctx.beginPath(); ctx.arc(mx, my, (ch.r || 4) * TS, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); drawTextImg(textImg('⛓️ ' + Math.ceil(left / 1000), 'bold ' + Math.round(12 * dpr) + 'px sans-serif', '#fff0a0', 3 * dpr, true), mx, my - TS * 1.3); }
       if (left <= 0 && ch.links) { ctx.save(); ctx.globalAlpha = Math.max(0, 1 + left / 1500); ctx.shadowColor = '#bfe8ff'; ctx.shadowBlur = 10 * dpr; ch.links.forEach(function (l, i) { thBolt((l[0] + 0.5) * TS - c.camX, (l[1] + 0.5) * TS - c.camY, (l[2] + 0.5) * TS - c.camX, (l[3] + 0.5) * TS - c.camY, i + Math.floor(now / 80), 3 * dpr, '#e8f6ff'); }); ctx.restore(); }
     }
+  }
+  // [2026-12-16] 모래 해일 -- 예고: 해일이 오는 끝에서 모래 벽이 솟고 틈(초록 길)이 보인다. 그다음 모래 파도가 방을 휩쓴다(틈만 비우고).
+  function phWaveDraw(now, W, H) {
+    if (!awkOn() || mapBase() !== 'pyramidb' || !phCam || !awkSt.sw) return;
+    var s = awkSt.sw, tn = nowSrv(), c = phCam, TS = c.TS, dir = s[1] | 0, go = s[0], g0 = s[2], gN = s[3], tile = s[4] || 100, warn = s[5] || 2000;
+    var hz = dir < 2, lo = 2, hi = (hz ? map.w : map.h) - 2, k = Math.max(0, tn - go) / tile, sg = dir % 2 === 0 ? 1 : -1, f = sg > 0 ? Math.min(hi, lo + k) : Math.max(lo, hi - k), span = hz ? map.h : map.w;
+    var done = tn - go > (hi - lo) * tile; if (done && tn - go > (hi - lo) * tile + 700) return;
+    function R(a0, a1, p0, p1) { var ax = Math.min(a0, a1), aw = Math.abs(a1 - a0); return hz ? [ax * TS - c.camX, p0 * TS - c.camY, aw * TS, (p1 - p0) * TS] : [p0 * TS - c.camX, ax * TS - c.camY, (p1 - p0) * TS, aw * TS]; }
+    var lane = R(lo, hi, g0, g0 + gN); ctx.fillStyle = 'rgba(120,255,160,' + (tn < go ? 0.16 + 0.1 * Math.sin(now / 90) : 0.1) + ')'; ctx.fillRect(lane[0], lane[1], lane[2], lane[3]);
+    ctx.strokeStyle = 'rgba(150,255,180,.7)'; ctx.lineWidth = 2 * dpr; ctx.setLineDash([8 * dpr, 6 * dpr]); ctx.strokeRect(lane[0], lane[1], lane[2], lane[3]); ctx.setLineDash([]);
+    var parts = [[2, g0], [g0 + gN, span - 2]];
+    if (tn < go) { // 솟는 모래 벽
+      var q = 1 - (go - tn) / warn, th = 0.4 + 1.4 * q, a0 = sg > 0 ? lo : hi, a1 = a0 + sg * th;
+      parts.forEach(function (pp) { if (pp[1] <= pp[0]) return; var r = R(a0, a1, pp[0], pp[1]); var gr = hz ? ctx.createLinearGradient(r[0] + (sg > 0 ? 0 : r[2]), 0, r[0] + (sg > 0 ? r[2] : 0), 0) : ctx.createLinearGradient(0, r[1] + (sg > 0 ? 0 : r[3]), 0, r[1] + (sg > 0 ? r[3] : 0)); gr.addColorStop(0, 'rgba(150,108,52,.95)'); gr.addColorStop(1, 'rgba(232,196,128,.9)'); ctx.fillStyle = gr; ctx.fillRect(r[0], r[1], r[2], r[3]); });
+      drawTextImg(textImg('🌊 모래 해일 ' + Math.ceil((go - tn) / 1000) + ' -- 초록 틈이나 기둥 뒤로!', 'bold ' + Math.round(13 * dpr) + 'px sans-serif', '#fff0c8', 3 * dpr, true), W / 2, 40 * dpr);
+      return;
+    }
+    ctx.save(); if (done) ctx.globalAlpha = Math.max(0, 1 - (tn - go - (hi - lo) * tile) / 700);
+    parts.forEach(function (pp) {
+      if (pp[1] <= pp[0]) return;
+      var tr = R(f - sg * 5, f - sg * 2, pp[0], pp[1]); var gt = hz ? ctx.createLinearGradient(tr[0] + (sg > 0 ? 0 : tr[2]), 0, tr[0] + (sg > 0 ? tr[2] : 0), 0) : ctx.createLinearGradient(0, tr[1] + (sg > 0 ? 0 : tr[3]), 0, tr[1] + (sg > 0 ? tr[3] : 0));
+      gt.addColorStop(0, 'rgba(200,160,96,0)'); gt.addColorStop(1, 'rgba(200,160,96,.45)'); ctx.fillStyle = gt; ctx.fillRect(tr[0], tr[1], tr[2], tr[3]); // 뒤에 남는 흙먼지
+      var br = R(f - sg * 2.2, f, pp[0], pp[1]); var gb = hz ? ctx.createLinearGradient(br[0] + (sg > 0 ? 0 : br[2]), 0, br[0] + (sg > 0 ? br[2] : 0), 0) : ctx.createLinearGradient(0, br[1] + (sg > 0 ? 0 : br[3]), 0, br[1] + (sg > 0 ? br[3] : 0));
+      gb.addColorStop(0, 'rgba(140,98,46,.92)'); gb.addColorStop(0.6, 'rgba(206,164,98,.96)'); gb.addColorStop(1, 'rgba(240,212,150,.98)'); ctx.fillStyle = gb; ctx.fillRect(br[0], br[1], br[2], br[3]); // 파도 몸통
+      for (var pc = pp[0]; pc < pp[1]; pc += 0.5) { // 말려 오는 물마루(앞쪽) + 튀는 모래
+        var wob = Math.sin(pc * 1.7 + now / 120) * 0.22, cr = R(f - sg * (0.55 + wob), f + sg * 0.25, pc, pc + 0.5); ctx.fillStyle = 'rgba(255,240,200,.95)'; ctx.fillRect(cr[0], cr[1], cr[2], cr[3]);
+        var cr2 = R(f - sg * (0.15 + wob), f + sg * 0.35, pc + 0.12, pc + 0.38); ctx.fillStyle = 'rgba(120,84,40,.8)'; ctx.fillRect(cr2[0], cr2[1], cr2[2], cr2[3]);
+        var h1 = Math.sin(pc * 91.7 + Math.floor(now / 70)) * 43758.5; h1 -= Math.floor(h1); var sp = R(f + sg * (0.3 + h1 * 0.9), f + sg * (0.42 + h1 * 0.9), pc + h1 * 0.4, pc + h1 * 0.4 + 0.12); ctx.fillStyle = 'rgba(244,222,170,.85)'; ctx.fillRect(sp[0], sp[1], sp[2], sp[3]);
+      }
+    });
+    ctx.restore();
   }
   function phTopDraw(now, W, H) {
     if (!awkOn() || mapBase() !== 'pyramidb' || !(awkSt.sand > nowSrv()) || !phCam) return;
@@ -6774,7 +6898,6 @@ var TowerMine = (function () {
   function bossNpcOn() { return !!(bossNpc && map && bossNpc.m === map.id && !(bossNpc.at && bossNpc.at <= nowSrv())); }
   function bossNpcObj() {
     if (map && /^sqden/.test(map.id)) return { x: bossNpc.x, y: bossNpc.y, kind: 'squirrel', name: '최강다람쥐', line: '도토리 줄래? 한판 붙을래?' }; // [2026-11-23] // [2026-11-25] 짧게
-    if (map && mapBase() === 'westroad') return { x: bossNpc.x, y: bossNpc.y, kind: 'bosscall', name: '숲 입구 안내인', line: '천둥 황소를 불러낼 수도, 번개가 들끓는 각성 지역으로 들어갈 수도 있지.' }; // [2026-12-16]
     return { x: bossNpc.x, y: bossNpc.y, kind: 'bosscall', name: '보스 소환사', line: '이곳의 주인을 불러내 드리지요. 쓰러뜨리면 언제든 다시 부를 수 있소.' }; // [2026-12-16] 쿨타임 없음
   }
   function squirrelHtml(n) { // [2026-11-23] 최강다람쥐 -- 선택지(도토리를 바친다 / 한판 붙자 / 그냥 간다)
@@ -8606,6 +8729,7 @@ var TowerMine = (function () {
   function npcGone(n) { return !!(n && n.kind === 'awkfix' && !wbAwk()); } // [2026-12-10] "불바다 수리공은 평소엔 안 보이다가 불바다일 때만" -- 대피한 NPC처럼 빈 자리(그림 · 이름 · 미니맵 · 말 걸기 없음)
   function talk(n, now) {
     if (!n || npcGone(n)) return; // [2026-12-10] 불바다가 아닐 때 수리공
+    if (n.kind === 'forestguard' && map && map.id === 'westroad') n = { x: n.x, y: n.y, kind: 'bosscall', name: n.name, line: '천둥 황소를 불러내 주겠네. 번개가 들끓는 각성 지역으로 들여보내 줄 수도 있지.' }; // [2026-12-16] "안내인 NPC는 지우고 숲 입구 파수꾼이 이 역할을"
     if (nbEvac()) { if (lastBump !== 'evac' || now - lastBumpT > 2500) msg('🏃 몰락한 용병왕이 나타나 사람들이 모두 대피했어요! 보스가 떠나면 돌아와요.', 2600); lastBump = 'evac'; lastBumpT = now; return; }
     var key = 'npc' + n.x + ',' + n.y;
     if (lastBump === key && now - lastBumpT < 1200) return;
@@ -11799,7 +11923,8 @@ var TowerMine = (function () {
       if (d.thHits) d.thHits.forEach(function (q, k) { flashT0 = t; floats.push({ x: P.x, y: P.y - 0.5 - 0.35 * k, text: (NB_ZN_PH[q[0]] || '⚡') + ' -' + q[1], color: '#fff08a', big: true, t0: t + k * 120 }); });
       if (d.thStun) { stunUntil = d.thStun; zapStunUntil = d.thStun; }
       if (d.awkPush) { setPos(d.awkPush[0], d.awkPush[1]); try { savePos(); } catch (e) { } msg(d.awkPushMsg || '밀려났어요!', 1600); }
-      if (d.thHealed) { floats.push({ x: P.x, y: P.y - 1.1, text: '💚 기믹 성공! 체력 가득', color: '#8affb0', big: true, t0: t + 200 }); }
+      if (d.thCry) thCryMine = d.thCry; // [2026-12-16] 번개 수정 -- 내가 다시 쓸 수 있는 시각
+      if (d.thHealed) { floats.push({ x: P.x, y: P.y - 1.1, text: d.thCryHit != null ? '💎 번개 수정! 체력 가득' : '💚 기믹 성공! 체력 가득', color: '#8affb0', big: true, t0: t + 200 }); }
       if (d.undeadDmg) floats.push({ x: P.x + 0.3, y: P.y - 0.2, text: '-' + d.undeadDmg + '💀', color: '#b8ffe8', t0: t }); // [2026-12-01] 언데드 땅
       if (d.combat) setCombat(d.combat);
       renderCold();
@@ -15284,7 +15409,7 @@ var TowerMine = (function () {
       if (cdn > 0 && !sqN) ctx.restore();
       if (!(cdn > 0) && Math.abs(bossNpc.x - P.x) + Math.abs(bossNpc.y - P.y) <= 10) {
         ctx.font = 'bold ' + Math.round(12 * dpr) + 'px sans-serif'; ctx.textAlign = 'center';
-        ctx.lineWidth = 4 * dpr; ctx.strokeStyle = '#000'; var bnl = sqN ? '🐿️ 최강다람쥐' : mapBase() === 'westroad' ? '⚡ 숲 입구 안내인' : '🔮 보스 소환사'; // [2026-12-16]
+        ctx.lineWidth = 4 * dpr; ctx.strokeStyle = '#000'; var bnl = sqN ? '🐿️ 최강다람쥐' : '🔮 보스 소환사';
         ctx.strokeText(bnl, bxp + TS / 2, byp - (sqN ? TS * 0.6 : 6 * dpr));
         ctx.fillStyle = sqN ? '#ffd24a' : '#e0b0ff'; ctx.fillText(bnl, bxp + TS / 2, byp - (sqN ? TS * 0.6 : 6 * dpr));
       }
@@ -15386,6 +15511,7 @@ var TowerMine = (function () {
     }
     try { awkTopDraw(now, W, H); } catch (e) { } // [2026-12-06] 눈보라 / 절대영도
     try { phTopDraw(now, W, H); } catch (e) { } // [2026-12-16] 모래 폭풍
+    try { phWaveDraw(now, W, H); } catch (e) { } // [2026-12-16] 모래 해일
     try { thTopDraw(now, W, H); } catch (e) { } // [2026-12-16] 각성 천둥 황소 -- 울타리 · 번개
     try { hpTopDraw(now, W, H); } catch (e) { } // [2026-12-16] 각성 하피 여왕 -- 회오리 · 떨어지는 깃털 · 빛나는 나무
     if (redEyes && redEyes.length) { // [2026-11-05] 마물의 숲 밤 -- 어둠 속에서 빛나는 붉은 눈
