@@ -20,6 +20,8 @@
   <button type="button" class="mine-btn mine-menu-btn mpx" id="mineMenuBtn" onclick="TowerMine.toggleMenu()" aria-expanded="false" aria-controls="mineMenu">☰ 메뉴</button>
   <div class="mine-menu mpx" id="mineMenu">
     <button type="button" class="mine-menu-item mpx" onclick="TowerMine.menuGo('equip')">🎒 인벤토리</button>
+    <%-- [2026-12-16] 장비 프리셋(누르면 그 세트로 갈아입기, 메뉴는 안 닫힌다 -- PC 숫자키 1 · 2 · 3) --%>
+    <div class="mine-menu-item mpx mine-ps" style="display:flex;align-items:center;gap:6px;cursor:default">🎽 프리셋 <button type="button" class="mpx" id="minePs1" onclick="TowerMine.preset(1)">1</button><button type="button" class="mpx" id="minePs2" onclick="TowerMine.preset(2)">2</button><button type="button" class="mpx" id="minePs3" onclick="TowerMine.preset(3)">3</button></div>
     <button type="button" class="mine-menu-item mpx" id="mineMercMenu" style="display:none" onclick="TowerMine.menuGo('merc')">🛡️ 용병 관리</button>
     <button type="button" class="mine-menu-item mpx" onclick="TowerMine.menuGo('home')">🏠 마을로</button>
     <button type="button" class="mine-menu-item mpx" onclick="TowerMine.menuGo('log')">📜 최근 기록</button>

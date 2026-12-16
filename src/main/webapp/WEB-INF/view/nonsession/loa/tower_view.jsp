@@ -900,6 +900,23 @@
     .doll-sets > b{ color:#ffd86a; }
     .doll-sets span{ white-space:nowrap; font-weight:700; }
     .dollb-lab{ font-size:12px; font-weight:800; color:#ffd86a; margin:8px 0 4px; }
+    .mine-ps button{ min-width:30px; padding:3px 0; font-weight:800; cursor:pointer; }
+    .mine-ps button.on{ background:#7a5a18; border-color:#ffd27a; color:#fff; }
+    .ia-top{ display:flex; gap:8px; align-items:center; background:rgba(0,0,0,.22); border:1px solid rgba(255,216,138,.5); border-radius:6px; padding:6px 8px; margin:4px 0 6px; }
+    .ia-top img{ width:44px; height:44px; image-rendering:pixelated; flex:0 0 auto; }
+    .ia-top-h{ font-size:12px; font-weight:800; color:#ffd86a; margin-bottom:3px; }
+    .ia-top-h small{ color:#a8a0c0; font-weight:400; }
+    .ia-sets{ display:flex; flex-wrap:wrap; gap:3px; }
+    .ia-sets em{ font-style:normal; font-size:11px; font-weight:800; padding:2px 5px; border-radius:7px; white-space:nowrap; }
+    .ia-list{ display:flex; flex-direction:column; gap:4px; margin-top:6px; }
+    .ia-row{ display:grid; grid-template-columns:64px minmax(0,1fr) auto; align-items:center; gap:6px; width:100%; box-sizing:border-box; padding:6px 8px; background:#2a2340; border:2px solid rgba(244,240,230,.35); text-align:left; color:#fff; font:inherit; cursor:pointer; }
+    .ia-row.on{ border-color:#ffcf4a; }
+    .ia-row .dt{ font-size:11px; color:#a8a0c0; font-weight:700; white-space:nowrap; overflow:hidden; }
+    .ia-row b{ font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ia-row .chs{ display:flex; gap:2px; }
+    .ia-row .ch{ font-size:11px; font-weight:800; padding:2px 5px; border-radius:8px; white-space:nowrap; }
+    .ia-row .ch-rb{ background:linear-gradient(90deg,#ff6b5a55,#ffd86a55,#4fc3f755,#b98cff55); border:1px solid #ffd86a; color:#fff; }
+    .ia-more{ font-size:12px; color:#9fe0ff; text-align:center; padding:6px; border:1px dashed #4a4268; margin-top:6px; cursor:pointer; }
     .eq-preset{ display:flex; align-items:center; gap:6px; margin:8px 0 2px; }
     .eq-preset-l{ font-size:12px; font-weight:800; color:#ffd86a; white-space:nowrap; }
     .eq-preset button{ flex:1; min-width:0; padding:6px 0; font-size:14px; font-weight:800; border-radius:6px; background:#2a2540; color:#e8e4ff; border:1px solid #4a4268; }
