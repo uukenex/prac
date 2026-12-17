@@ -4609,7 +4609,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_ZK_HP_FEATHER = 56, MINE_ZK_HP_TWISTER = 57, MINE_ZK_HP_SNATCH = 58; // [2026-12-16] 각성 하피 여왕
     // [2026-12-16] "각성 하피 여왕(시안 승인)" -- 폭풍 깃털비(세 줄 · 예고 1.5초, 맞으면 25% + 2칸 밀림, 가로/세로 번갈아) / 회오리 둘(양쪽에서 지그재그 8초, 닿으면 3초 빙글 + 20% 뒤 4칸 날려감) /
     //  하늘 낚아채기(가장 먼 사람 머리 위 그림자 2초, 그림자 안 사람이 30%를 나눠 받고 여왕 앞으로) / 깃털 보호막(체력 50% 아래, 받는 피해 x0.1 -- 빛나는 나무 둘을 쓰러뜨리면 깨지고 5초 기절).
-    static final long MINE_HP_FW_WARN = 1_500L, MINE_HP_FW_FALL = 1_000L, MINE_HP_TW_MS = 8_000L, MINE_HP_TW_HOLD = 3_000L, MINE_HP_SN_WARN = 2_000L, MINE_HP_SH_STUN = 5_000L, MINE_HP_SH_AGAIN = 40_000L;
+    // [2026-12-17] "진하피 공격 피할 시간이 너무 없어 -- 미리 보여주는 시간을 늘려줘": 깃털비 1.5 -> 2.5초, 낚아채기 2 -> 3초, 회오리 출발 1 -> 2초, 깃털 탄 0 -> 0.9초(MINE_FE_LEAD), 뿌리 1.3 -> 2초, 나무 팔 0.9 -> 1.5초
+    static final long MINE_HP_FW_WARN = 2_500L, MINE_HP_FW_FALL = 1_000L, MINE_HP_TW_MS = 8_000L, MINE_HP_TW_HOLD = 3_000L, MINE_HP_SN_WARN = 3_000L, MINE_HP_TW_LEAD = 2_000L, MINE_FE_LEAD = 900L, MINE_HP_SH_STUN = 5_000L, MINE_HP_SH_AGAIN = 40_000L;
     static final int MINE_HP_FW_PCT = 250, MINE_HP_FW_PUSH = 2, MINE_HP_TW_PCT = 200, MINE_HP_TW_THROW = 4, MINE_HP_TW_AMP = 3, MINE_HP_SN_PCT = 300;
     static final double MINE_HP_SH_TAKEN = 0.1;
     // ---- [2026-12-16] 진하피 · 진미라 2페이즈(시안 승인) ----
@@ -4636,10 +4637,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final double MINE_FE_SPD = 9.0; // 깃털 칸/초
     static final int MINE_FE_FAN_N = 7, MINE_FE_FAN_R = 12, MINE_FE_BOOM_N = 3, MINE_FE_BOOM_R = 7, MINE_FE_FAN_PCT = 100, MINE_FE_BOOM_PCT = 120;
     static final long MINE_FE_GAP = 3_850L, MINE_FE_GAP_RAGE = 2_800L; /* [2026-12-17] "하피 패턴 더 자주 -- 쿨타임 30% 감소" */
-    static final long MINE_TM_ROOT_GAP = 7_000L, MINE_TM_ROOT_WARN = 1_300L;
+    static final long MINE_TM_ROOT_GAP = 7_000L, MINE_TM_ROOT_WARN = 2_000L;
     static final int MINE_TM_ROOT_PCT = 150;
     // [2026-12-17] "나무가 팔 휘둘러 공격도" -- 가까운 사람 쪽 팔을 치켜들었다가(예고) 그쪽 반(나무 몸 옆 5칸 x 위아래 8칸)을 쓸어 친다: 18% + 2칸 밀림.
-    static final long MINE_TM_SW_GAP = 5_500L, MINE_TM_SW_WARN = 900L, MINE_TM_SW_HIT_MS = 1_000L; // 맞는 판정은 1초 턴에 맞춰 1초 동안
+    static final long MINE_TM_SW_GAP = 5_500L, MINE_TM_SW_WARN = 1_500L, MINE_TM_SW_HIT_MS = 1_000L; // 맞는 판정은 1초 턴에 맞춰 1초 동안
     static final int MINE_TM_SW_PCT = 180, MINE_TM_SW_NEAR = 4, MINE_ZK_TM_SW = 75;
     static boolean mineTmSwIn(AwkState a, int x, int y) { int x0 = a.tswSide == 0 ? a.tswX - 3 : a.tswX + 2, x1 = a.tswSide == 0 ? a.tswX + 1 : a.tswX + 6; return x >= x0 && x <= x1 && y >= a.tswY - 2 && y <= a.tswY + 5; }
     static final long MINE_P2_REV_MS = 30_000L;
@@ -4732,7 +4733,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     } else {
                         if (now >= a.hpOutNext) {
                             a.hpOutUntil = now + MINE_HP_OUT_MS; a.hpOutNext = now + (rage ? MINE_HP_OUT_GAP_RAGE : MINE_HP_OUT_GAP);
-                            mineFeFire(a, map, bs, foot, userName, x, y, now + 300L, true); mineFeFire(a, map, bs, foot, userName, x, y, now + 1_300L, false);
+                            mineFeFire(a, map, bs, foot, userName, x, y, now + MINE_FE_LEAD, true); mineFeFire(a, map, bs, foot, userName, x, y, now + MINE_FE_LEAD + 1_000L, false);
                             mineAwkSay(a, "🪶 하피 여왕이 나무 괴물 뒤에서 나왔어요 -- 지금 공격!", now);
                         }
                         MobState tmS = mineLive(map, S5MineMobs.TREANT_TYPE, now);
@@ -4750,7 +4751,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 }
                 if (!a.tmOn || a.tmDead) { // 깃털 탄 -- 부채와 부메랑을 번갈아(숨는 동안엔 나올 때 둘 다)
                     if (a.feAt == 0) a.feAt = now + 3_000L;
-                    else if (now >= a.feAt && bs.stunUntil <= now) { a.feAt = now + (rage ? MINE_FE_GAP_RAGE : MINE_FE_GAP); mineFeFire(a, map, bs, foot, userName, x, y, now, (a.feKind++ & 1) == 0); }
+                    else if (now >= a.feAt && bs.stunUntil <= now) { a.feAt = now + (rage ? MINE_FE_GAP_RAGE : MINE_FE_GAP); mineFeFire(a, map, bs, foot, userName, x, y, now + MINE_FE_LEAD, (a.feKind++ & 1) == 0); }
                 }
                 a.fe.removeIf(f -> now - f[0] > 4_000L);
                 if (a.fe.isEmpty()) a.feHit.clear();
@@ -5306,7 +5307,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     a.twAt = now + (rage ? 14_000L : 18_200L); /* [2026-12-17] "하피 패턴 더 자주 -- 쿨타임 30% 감소" */
                     int ya = Math.max(4, Math.min(map.h - 5, y - 3 + RND.nextInt(7))), yb = Math.max(4, Math.min(map.h - 5, y - 6 + RND.nextInt(13)));
                     a.tw = new int[] { 2, ya, map.w - 3, map.w - 3, yb, 2 };
-                    a.twStart = now + 1_000L; a.twHitSet.clear();
+                    a.twStart = now + MINE_HP_TW_LEAD; a.twHitSet.clear();
                     mineAwkSay(a, "🌪️ 회오리 둘! 양쪽에서 지그재그로 몰려와요 -- 닿으면 빨려 들어가요!", now);
                 }
                 if (now >= a.snAt && (a.snX < 0 || a.snDone)) { // 하늘 낚아채기 -- 가장 멀리 있는 사람
