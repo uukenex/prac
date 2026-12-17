@@ -1110,7 +1110,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  80~99 = 5, 100~110 이전 + 3, 111~120 + 6, 121~130 + 9, 131~140 + 12, 141~150 + 15, 151~ + 30(100 = 8 · 120 = 98 · 130 = 188 · 140 = 308 · 149 = 443 · 150 = 458).
     //  [2026-12-18] "150레벨 이후 임시로 늘렸던 필요 경험치 없애자" -- 150 이상 x10(MINE_LV150_HARD, 150->151 = 4580) 뺌. 값은 '그 레벨에서 다음 레벨까지' 구간. 예전 곡선: 5 x 1.12^(레벨-99)(129 = 150 · 149 = 1445).
     static final int MINE_LV_HARD_FROM = 155, MINE_LV_HARD_MUL = 10; // [2026-12-18] 155~160 임시(155->156 = 4,730 x 10)
-    static final int[][] MINE_TRB_DIV_STEPS = { { 110, 3 }, { 120, 6 }, { 130, 9 }, { 140, 12 }, { 150, 15 }, { MINE_LV_TRUE_MAX, 30 } }; // {이 레벨까지, 레벨마다 +}
+    static final int[][] MINE_TRB_DIV_STEPS = { { 110, 3 }, { 120, 6 }, { 130, 9 }, { 140, 12 }, { 150, 15 }, { 154, 50 }, { MINE_LV_TRUE_MAX, 100 } }; // {이 레벨까지, 레벨마다 +} -- [2026-12-18] "150~160 30씩 -> 50씩, 155부터는 100씩"(예전 151~ + 30)
     static double mineTrueRbDiv(int lv, int rb) {
         if (rb <= MINE_REBIRTH_BASE) return 1;
         if (lv < 80) return 1;
