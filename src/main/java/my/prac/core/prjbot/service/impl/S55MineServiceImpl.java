@@ -7134,8 +7134,25 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             return df <= 0 ? "거대한 탑 입구에서" : "탑 " + df + "층 " + (S5MineMap.towerBossFloor(df) ? "수문장의 방 입구" : S5MineMap.towerTownFloor(df) ? "마을" : "입구") + "에서";
         }
         if (drow != null && (items == null || items.getOrDefault(MINE_ITEM_HP_LOCK, 0) < MINE_HP_LOCK_MAX)) { MINE_WB_DOWN.put(userName, now + MINE_WB_DOWN_MS); return "10초 뒤 그 자리에서 다시"; }
-        if (drow != null) return "🔒 최대 체력이 50%까지 잠긴 채 또 쓰러져 " + mineGoHome(userName, items, now); // [2026-11-19] "체력 50% 잠금 상태에서 또 죽으면 부활 대기 없이 마을로" (items = 이번에 쓰러지기 전 잠금)
+        if (drow != null) { mineAwkWipeReset(userName, dmap, now); return "🔒 최대 체력이 50%까지 잠긴 채 또 쓰러져 " + mineGoHome(userName, items, now); } // [2026-12-17] 진 보스 -- 마지막 사람이 마을로 가면 처음부터 // [2026-11-19] "체력 50% 잠금 상태에서 또 죽으면 부활 대기 없이 마을로" (items = 이번에 쓰러지기 전 잠금)
         return mineGoHome(userName, items, now);
+    }
+    /** [2026-12-17] "5데스해서 마을 갔다 왔는데도 (진 보스) 체력이 그대로" -- 보스는 20초 넘게 아무도 없어야 다 찼는데(mineBossRegen), 마을로 갔다 곧바로 들어가면
+     *  그 전에 돌아와 깎인 체력이 이어졌다. 진 보스 전투 장소에서 잠금 50% 상태로 또 쓰러져 마을로 가는 사람이 마지막 남은 사람이면(다른 사람 위치 알림이 없으면)
+     *  보스 · 수하(나무 괴물 · 오시리스 · 세트 · 미라 병사 등) · 패턴 상태를 처음으로. 다른 사람이 아직 싸우고 있으면 그대로. */
+    void mineAwkWipeReset(String userName, String mapId, long now) {
+        if (!S5MineMap.isAwkCopy(mapId) || !MINE_AWK.contains(mapId)) return;
+        S5MineMap m = S5MineMap.get(mapId);
+        if (m == null) return;
+        for (java.util.Map.Entry<String, MinePresence> en : MINE_PRESENCE.entrySet()) {
+            MinePresence p = en.getValue();
+            if (p != null && !en.getKey().equals(userName) && mapId.equals(p.mapId) && now - p.at <= MINE_PRESENCE_TTL_MS) return;
+        }
+        S5MineMap.Mob bm = mineBossOf(m);
+        MobState bs = bm == null ? null : MINE_MOB_STATE.get(mineMobKey(m, bm.id));
+        if (bs != null && bs.deadUntil > now) return; // 이미 쓰러뜨렸다
+        mineCallReset(m, now);
+        mineAwkSet(mapId, true);
     }
     /** [2026-11-17] 마을(부활 거점)로 옮기기만 -- "마을로 가기" 버튼(언제나), 쓰러짐 처리가 위치를 못 읽었을 때. */
     String mineGoHome(String userName, Map<String, Integer> items, long now) {
