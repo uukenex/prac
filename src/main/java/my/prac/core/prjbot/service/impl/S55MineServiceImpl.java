@@ -4614,7 +4614,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //   나무 괴물이 쓰러지면 여왕은 MINE_HP_TM_STUN 기절, 다시는 숨지 못한다. 나무 괴물은 MINE_TM_ROOT_GAP마다 사람 발밑에 뿌리(예고 뒤 솟음 -- 15% + 1.5초 묶임).
     //   깃털 탄: 부채(7개, 12칸 곧게) / 부메랑(3개, 7칸 갔다가 되돌아옴 -- 가는 길 · 오는 길 따로 맞음). 숨는 동안엔 나올 때 둘 다, 그 밖엔 번갈아.
     //  진미라: 체력 50%에 모래 속으로 숨고(모든 공격 무효) 오시리스 · 세트가 나온다. 한쪽이 쓰러지고 MINE_P2_REV_MS 안에 다른 쪽을 못 잡으면 쓰러진 쪽이 체력 가득 되살아난다.
-    //   둘 다 쓰러지면 미라가 체력 1%로 기절한 채 모래 위로 나온다(마지막 일격 = 처치 · 보상 -- 보상 처리는 원래 보스 처치 그대로).
+    //   둘 다 쓰러지면 미라가 체력 10%로 기절한 채 모래 위로 나온다(마지막 일격 = 처치 · 보상 -- 보상 처리는 원래 보스 처치 그대로).
     //   오시리스: 생명의 빛(세트 체력 +5%) · 초록 사슬(가장 먼 사람을 곁으로 끌어옴 10%). 세트: 붉은 모래 돌진(예고 줄 -- 25%, 지나간 자리 모래 장판 초당 5%) · 혼돈의 문양(사람 발밑 넷, 1.5초 뒤 폭발 25%).
     static final long MINE_HP_OUT_MS = 3_500L, MINE_HP_OUT_GAP = 5_600L, MINE_HP_OUT_GAP_RAGE = 4_550L, /* [2026-12-17] "하피 패턴 더 자주 -- 쿨타임 30% 감소" */ MINE_HP_TM_STUN = 15_000L; // [2026-12-16] "나무 괴물 처치 시 그로기 15초, 받는 피해 100% 추가"
     static final double MINE_HP_GROGGY_MUL = 2.0;
@@ -4767,9 +4767,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     for (int k = 0; k < 2; k++) if (ls[k] == null && a.p2Dead[k] == 0) { a.p2Dead[k] = now; if (ls[1 - k] != null) mineAwkSay(a, "⚱️ " + nm[k] + "이(가) 쓰러졌어요! " + MINE_P2_REV_MS / 1000 + "초 안에 " + nm[1 - k] + "도 쓰러뜨려야 해요!", now); }
                     if (ls[0] == null && ls[1] == null) {
                         a.p2Done = true; a.trail.clear(); a.runes.clear(); a.sdHit = 0; a.ocHit = 0;
-                        bs.hp = Math.max(1, bmax / 100); bs.stunUntil = Math.max(bs.stunUntil, now + 6_000L); bs.frozenUntil = Math.max(bs.frozenUntil, now + 6_000L);
+                        bs.hp = Math.max(1, bmax / 10); /* [2026-12-17] "둘 다 처치 시 미라 체력 10%에서" (1% -> 10%) */ bs.stunUntil = Math.max(bs.stunUntil, now + 6_000L); bs.frozenUntil = Math.max(bs.frozenUntil, now + 6_000L);
                         if (rows != null) rows.add(mineMobRow(bm.id, bs));
-                        mineAwkSay(a, "🏺 오시리스와 세트를 함께 쓰러뜨렸어요! 파라오 미라가 기진맥진해 모래 위로 나왔어요 -- 마지막 일격!", now);
+                        mineAwkSay(a, "🏺 오시리스와 세트를 함께 쓰러뜨렸어요! 파라오 미라가 기진맥진해 체력 10%로 모래 위로 나왔어요 -- 지금 몰아쳐요!", now);
                     } else for (int k = 0; k < 2; k++) {
                         if (ls[k] != null || a.p2Dead[k] == 0 || now - a.p2Dead[k] < MINE_P2_REV_MS) continue;
                         MobState o = ls[1 - k];
