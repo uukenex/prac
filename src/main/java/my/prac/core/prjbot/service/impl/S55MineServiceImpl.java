@@ -1107,15 +1107,14 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static long mineExpNeed(int lv, int rb) { return Math.round(15 * Math.pow(1.12, (rb > MINE_REBIRTH_BASE ? Math.min(MINE_LV_MAX, lv) : lv) - 1) * MINE_RB_EXP_X[mineRbStage(rb)]); } // [2026-11-27] 1환생 x10, 2환생 x30, 진환생 x64(예전 2^6)
     // [2026-12-09] 진환생이 받는 경험치를 나누는 값(비공개) -- "120~130이 너무 빡세다, 규칙적으로" -> 늘어나는 폭이 10레벨마다 +3씩 커진다:
     //  80~99 = 5, 100~110 이전 + 3, 111~120 + 6, 121~130 + 9, 131~140 + 12, 141~150 + 15, 151~ + 30(100 = 8 · 120 = 98 · 130 = 188 · 140 = 308 · 149 = 443 · 150 = 458).
-    //  150 이상은 임시로 x MINE_LV150_HARD(150->151 = 4580). 값은 '그 레벨에서 다음 레벨까지' 구간. 예전 곡선: 5 x 1.12^(레벨-99)(129 = 150 · 149 = 1445).
-    static final int MINE_LV150_HARD = 10;
+    //  [2026-12-18] "150레벨 이후 임시로 늘렸던 필요 경험치 없애자" -- 150 이상 x10(MINE_LV150_HARD, 150->151 = 4580) 뺌. 값은 '그 레벨에서 다음 레벨까지' 구간. 예전 곡선: 5 x 1.12^(레벨-99)(129 = 150 · 149 = 1445).
     static final int[][] MINE_TRB_DIV_STEPS = { { 110, 3 }, { 120, 6 }, { 130, 9 }, { 140, 12 }, { 150, 15 }, { MINE_LV_TRUE_MAX, 30 } }; // {이 레벨까지, 레벨마다 +}
     static double mineTrueRbDiv(int lv, int rb) {
         if (rb <= MINE_REBIRTH_BASE) return 1;
         if (lv < 80) return 1;
         double d = MINE_TRUE_RB_EXP80;
         for (int l = MINE_LV_MAX + 1; l <= lv; l++) for (int[] s : MINE_TRB_DIV_STEPS) if (l <= s[0]) { d += s[1]; break; }
-        return lv >= MINE_LV_OLD_MAX ? d * MINE_LV150_HARD : d;
+        return d;
     }
     /** 경험치 더하기 + 레벨 업 -- {레벨, 레벨 안 경험치, 오른 레벨 수, 화면에 알릴 오른 경험치}. 5환생까지는 99레벨에서 가득 찬 채로 멈춘다(넘친 건 안 오름). */
     // [2026-11-18] "플레이어 레벨 80부터 너무 안 오른다 -- 지금 대비 경험치 3배쯤" -- 80레벨부터 얻는 경험치 x MINE_EXP80_MUL(처치/검기/필살기/용병 처치 모두 여기로 들어온다).
