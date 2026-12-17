@@ -5013,7 +5013,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     int x0 = lp == null ? x : lp[0], y0 = lp == null ? y : lp[1], st = Math.max(Math.abs(x - x0), Math.abs(y - y0));
                     boolean on = false;
                     for (int k2 = 0; k2 <= st && !on; k2++) { int qx = st == 0 ? x : x0 + Math.round((x - x0) * (float) k2 / st), qy = st == 0 ? y : y0 + Math.round((y - y0) * (float) k2 / st); if (es.contains(qy * map.w + qx)) on = true; }
-                    if (on) { a.elHit.put(userName, now); int d = Math.max(1, cap * MINE_TH_EL_PCT / 1000); dmg += d; hl.add(new long[] { MINE_ZK_TH_ELEC, d }); stun = Math.max(stun, 1_000L); }
+                    if (on) { a.elHit.put(userName, now); int d = Math.max(1, cap * MINE_TH_EL_PCT / 1000); dmg += d; hl.add(new long[] { MINE_ZK_TH_ELEC, d }); } // [2026-12-17] "전기 장판 밟으면 스턴은 없도록" -- 피해만
                 }
             }
             for (int j = 0; j < nCry; j++) { // [2026-12-16] 번개 수정 -- 만지면 기믹 성공(풀체)
@@ -13163,10 +13163,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  상성 · 각성 받는 피해 배율은 안 곱한다(각성 보스는 막대가 각성 체력이라 1% 그대로), 어둠의 기둥이 서 있으면 대주교에게는 1/10. 월드보스(거룡 · 베히모스)는 예전 고정 피해.
     static final double MINE_PROC_PCT = 1.0; // [2026-12-09] 피해는 1% 그대로("포격이 터지는 확률을 5%로") -- 같은 날 "보스류는 80% 덜(설명에 '보스에게는 피해 20%')" MINE_PROC_BOSS_TAKEN
     static final double MINE_PROC_BOSS_TAKEN = 0.2;
+    /** [2026-12-17] "오시리스 · 세트 · 하피의 나무 괴물은 보스급 -- 속성 데미지가 과도하게 들어간다": 진 보스 2페이즈 소환체(체력 4.4억 ~ 8.25억)도 보스처럼 % 피해를 덜 받는다. */
+    static boolean mineBossLike(S5MineMobs.Type t) { if (t == null) return false; if (t.boss) return true; return t == S5MineMobs.TYPES.get(S5MineMobs.TREANT_TYPE) || t == S5MineMobs.TYPES.get(S5MineMobs.OSIRIS_TYPE) || t == S5MineMobs.TYPES.get(S5MineMobs.SET_TYPE); }
     static int mineProcDmg(S5MineMobs.Type t, int mobMax, double mul) {
         double pil = 1;
         if (t == S5MineMobs.TYPES.get(S5MineMobs.RAID_BOSS_TYPE) && mineAwkT(t)) { AwkState a = MINE_AWK_ST.get(MINE_AWK_RUINS); if (a != null) synchronized (a) { if (!a.pillars.isEmpty()) pil = MINE_AWK_PIL_TAKEN; } }
-        double bt = t != null && t.boss && t != S5MineMobs.TYPES.get(S5MineMobs.PIRATE_TYPE) /* 해적왕은 제 속성 면역(90%)이 더 세다 */ ? MINE_PROC_BOSS_TAKEN : 1.0; // [2026-12-09] 보스류 80% 덜
+        double bt = mineBossLike(t) && t != S5MineMobs.TYPES.get(S5MineMobs.PIRATE_TYPE) /* 해적왕은 제 속성 면역(90%)이 더 세다 */ ? MINE_PROC_BOSS_TAKEN : 1.0; // [2026-12-09] 보스류 80% 덜
         return Math.max(1, (int) Math.min(Integer.MAX_VALUE / 4, Math.round(Math.max(1, mobMax) * MINE_PROC_PCT / 100.0 * mul * pil * bt)));
     }
     static final ThreadLocal<double[]> MINE_SWEEP_PCT = new ThreadLocal<>();
@@ -13929,7 +13931,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 double vul = mineVulnMul(s, now) * mineArmorFor(ot, userName); // [2026-11-08] 만검진 받는 피해 증가(이번 타격부터 쌓인 만큼), [2026-11-23] 탑 수문장 갑피
                 if (vul != 1) { mineVulnApply(hs, vul); sum = 0; for (int[] h : hs) sum += h[1]; }
                 if (pctM != null) { sum = 0; for (int[] h : hs) { h[1] = mineProcDmg(ot, omMax, pctM[h[0]]); sum += h[1]; } } // [2026-12-07]
-                if (ot.boss && pctM == null && Boolean.TRUE.equals(MINE_SWEEP_PEARL.get())) { sum = 0; for (int[] h : hs) { h[1] = Math.max(1, h[1] * MINE_PEARL_BOSS_PCT / 100); sum += h[1]; } } // [2026-12-09] 장비 회오리(진주목걸이 · 진 갑주 · 반지)는 보스류에 20% -- 최대 체력 % 쪽은 mineProcDmg가
+                if (mineBossLike(ot) && pctM == null && Boolean.TRUE.equals(MINE_SWEEP_PEARL.get())) { sum = 0; for (int[] h : hs) { h[1] = Math.max(1, h[1] * MINE_PEARL_BOSS_PCT / 100); sum += h[1]; } } // [2026-12-09] 장비 회오리(진주목걸이 · 진 갑주 · 반지)는 보스류에 20% -- 최대 체력 % 쪽은 mineProcDmg가
                 if (vulnAdd > 0) mineVulnAdd(s, vulnAdd, now);
                 if (mineGunOnlyMob(map, ot, s, om)) continue; // [2026-12-08] 해적 · 화포 존 -- 화포로만
                 if (ot.ninja && s.stealth) continue; // 은신한 닌자는 안 맞는다
