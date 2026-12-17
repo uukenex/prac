@@ -4869,8 +4869,10 @@ var TowerMine = (function () {
   }
   function phTopDraw(now, W, H) {
     if (!awkOn() || mapBase() !== 'pyramidb' || !(awkSt.sand > nowSrv()) || !phCam) return;
-    var c = phCam, px = (P.x + 0.5) * c.TS - c.camX, py = (P.y + 0.5) * c.TS - c.camY, r0 = c.TS * 3.2, r1 = c.TS * 4.6;
-    var gr = ctx.createRadialGradient(px, py, r0, px, py, r1); gr.addColorStop(0, 'rgba(196,160,96,0)'); gr.addColorStop(1, 'rgba(196,160,96,.96)');
+    // [2026-12-17] "모래바람 가시성이 너무 안 좋아 -- 전체적으로 보이게 하되 흐리게": 내 둘레 4칸만 보이던 짙은 장막 -> 화면 전체에 옅은 모래 안개(멀수록 조금 더 짙게)
+    //  -> 같은 날 "본인 주변은 잘 보이고 전체 맵은 더 흐리게": 내 둘레 3칸은 맑고, 7칸까지 짙어져 그 밖은 흐리게(가려지진 않게 .78)
+    var c = phCam, px = (P.x + 0.5) * c.TS - c.camX, py = (P.y + 0.5) * c.TS - c.camY, r0 = c.TS * 3, r1 = c.TS * 7;
+    var gr = ctx.createRadialGradient(px, py, r0, px, py, r1); gr.addColorStop(0, 'rgba(206,170,108,0)'); gr.addColorStop(0.35, 'rgba(200,164,100,.45)'); gr.addColorStop(1, 'rgba(196,160,96,.78)');
     ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = 'rgba(255,238,190,.55)';
     for (var i = 0; i < 70; i++) { var sx = ((i * 97.3 + now * 0.9) % (W + 200)) - 100, sy = ((i * 53.7 + now * 0.12) % (H + 60)) - 30; ctx.fillRect(Math.round(sx), Math.round(sy), Math.max(6, 14 * dpr), Math.max(1, dpr)); }

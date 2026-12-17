@@ -5061,7 +5061,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static boolean mineAwkType(int t) { return t == S5MineMobs.RAID_BOSS_TYPE || t == S5MineMobs.ICE_BOSS_TYPE || t == S5MineMobs.LAVA_BOSS_TYPE || t == S5MineMobs.PHARAOH_BOSS_TYPE || t == S5MineMobs.HARPY_BOSS_TYPE || t == S5MineMobs.THUNDER_BOSS_TYPE /* [2026-12-16] */; }
     /** [2026-12-16] 처음 연 진 보스 3종인지(새 진 보스는 MINE_AWK2_OPEN 전까지 관리자만). */
     static boolean mineAwkOld(int t) { return t == S5MineMobs.RAID_BOSS_TYPE || t == S5MineMobs.ICE_BOSS_TYPE || t == S5MineMobs.LAVA_BOSS_TYPE; }
-    static final boolean MINE_AWK2_OPEN = false; // [2026-12-16] 각성 파라오 미라 · 각성 하피 여왕 -- 관리자 시험이 끝날 때까지 관리자만
+    static final boolean MINE_AWK2_OPEN = true; // [2026-12-16] 각성 파라오 미라 · 각성 하피 여왕 -- 관리자 시험이 끝날 때까지 관리자만 -> [2026-12-17] "진 보스 3종(미라 · 하피 · 천둥) 일반 유저에게 오픈"
     /** [2026-12-16] 진 보스 순번(심장 · 진 장비 파편 · 속성): 0 대주교 1 얼음 여왕 2 용암 거신 3 파라오 미라. */
     static int mineAwkIdx(int t) { return t == S5MineMobs.RAID_BOSS_TYPE ? 0 : t == S5MineMobs.ICE_BOSS_TYPE ? 1 : t == S5MineMobs.LAVA_BOSS_TYPE ? 2 : t == S5MineMobs.PHARAOH_BOSS_TYPE ? 3 : t == S5MineMobs.HARPY_BOSS_TYPE ? 4 : t == S5MineMobs.THUNDER_BOSS_TYPE ? 5 : -1; }
     static final String[] MINE_AWK_HEART_CODE = { S5MineMap.TRUE_DARK_HEART_CODE, S5MineMap.TRUE_ICE_HEART_CODE, S5MineMap.TRUE_VOLCANO_HEART_CODE, S5MineMap.TRUE_DESERT_HEART_CODE, S5MineMap.TRUE_WIND_HEART_CODE, S5MineMap.TRUE_THUNDER_HEART_CODE };
