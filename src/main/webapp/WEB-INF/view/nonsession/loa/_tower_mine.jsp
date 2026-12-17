@@ -4421,6 +4421,33 @@ var TowerMine = (function () {
         ctx.fillStyle = fall ? 'rgba(200,255,232,.38)' : 'rgba(255,110,80,' + (0.26 + 0.12 * Math.sin(now / 90)) + ')'; ctx.fillRect(x, y, w, hh);
         ctx.strokeStyle = fall ? 'rgba(230,255,245,.8)' : 'rgba(255,150,110,.85)'; ctx.lineWidth = 2 * dpr; ctx.setLineDash(fall ? [] : [8 * dpr, 6 * dpr]); ctx.strokeRect(x, y, w, hh); ctx.setLineDash([]);
       }
+      if (!fall) { // [2026-12-17] "하피 공격 때 안전지대 · 피격지대 표시" -- 깃털 줄(2칸) 사이 빈 줄(3칸)은 초록 '안전', 깃털 줄엔 '피격'(서버 mineAwkHit: 띠 15줄 중 r % 5 < 2만 맞는다)
+        var cvW = ctx.canvas.width, cvH = ctx.canvas.height;
+        for (var k3 = 0; k3 < 3; k3++) {
+          var g0 = f[1] + k3 * 5 + 2, gx = dir === 1 ? g0 * TS - camX : -camX, gy = dir === 0 ? g0 * TS - camY : -camY, gw = dir === 1 ? 3 * TS : map.w * TS, gh = dir === 0 ? 3 * TS : map.h * TS;
+          ctx.fillStyle = 'rgba(110,255,150,.16)'; ctx.fillRect(gx, gy, gw, gh);
+          ctx.strokeStyle = 'rgba(140,255,170,.7)'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(gx + 2, gy + 2, gw - 4, gh - 4);
+          var hx = dir === 1 ? (f[1] + k3 * 5 + 1) * TS - camX : cvW * 0.5, hy = dir === 0 ? (f[1] + k3 * 5 + 1) * TS - camY : cvH * 0.5;
+          var sx2 = dir === 1 ? (g0 + 1.5) * TS - camX : cvW * 0.5, sy2 = dir === 0 ? (g0 + 1.5) * TS - camY : cvH * 0.5;
+          drawTextImg(textImg('⚠ 피격', 'bold ' + Math.round(12 * dpr) + 'px sans-serif', '#ffb090', 3 * dpr, true), hx, hy);
+          drawTextImg(textImg('✔ 안전', 'bold ' + Math.round(12 * dpr) + 'px sans-serif', '#b8ffc8', 3 * dpr, true), sx2, sy2);
+        }
+      }
+    }
+    (A.fe || []).forEach(function (fq) { // [2026-12-17] 깃털 탄이 지나갈 길(맞는 폭 = 가운데에서 0.8칸)
+      var spd = A.feSpd || 9, life = (fq[4] === 1 ? 2 : 1) * fq[6] / spd * 1000; if (tn > fq[0] + life) return;
+      var ox = fq[1] / 100 * TS - camX, oy = fq[2] / 100 * TS - camY, an = fq[3] / 1000, ex = ox + Math.cos(an) * fq[6] * TS, ey = oy + Math.sin(an) * fq[6] * TS;
+      ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,90,60,' + (fq[4] === 1 ? 0.22 : 0.16) + ')'; ctx.lineWidth = TS * 1.6; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,170,130,.7)'; ctx.lineWidth = 1.5 * dpr; ctx.setLineDash([5 * dpr, 5 * dpr]); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+    });
+    if (A.tw) for (var tq2 = 0; tq2 < 2; tq2++) { // [2026-12-17] "회오리도 경로 나타내줘" -- 남은 길(지그재그, 맞는 폭 = 가운데에서 1칸) + 가는 방향 화살표. 서버 mineHpTwAt과 같은 식
+      var tx0 = A.tw[3 + tq2 * 3], ty0 = A.tw[4 + tq2 * 3], tx1 = A.tw[5 + tq2 * 3], tam = A.tw[2], tq0 = Math.max(0, Math.min(1, (tn - A.tw[0]) / A.tw[1]));
+      var twP = function (q) { return [(tx0 + 0.5 + (tx1 - tx0) * q) * TS - camX, (ty0 + 0.5 + tam * Math.sin(q * Math.PI * 4 + tq2 * Math.PI)) * TS - camY]; };
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); var p0 = twP(tq0); ctx.moveTo(p0[0], p0[1]); for (var qq = tq0; qq <= 1.0001; qq += 0.01) { var pp = twP(Math.min(1, qq)); ctx.lineTo(pp[0], pp[1]); }
+      ctx.strokeStyle = 'rgba(160,255,220,.16)'; ctx.lineWidth = TS * 2; ctx.stroke();
+      ctx.strokeStyle = 'rgba(200,255,235,.85)'; ctx.lineWidth = 2 * dpr; ctx.setLineDash([7 * dpr, 6 * dpr]); ctx.lineDashOffset = -now / 40; ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(220,255,240,.9)'; for (var qa = Math.ceil(tq0 * 16) / 16; qa < 1; qa += 1 / 16) { var a1 = twP(qa), a2 = twP(Math.min(1, qa + 0.01)), aa = Math.atan2(a2[1] - a1[1], a2[0] - a1[0]); ctx.save(); ctx.translate(a1[0], a1[1]); ctx.rotate(aa); ctx.beginPath(); ctx.moveTo(TS * 0.3, 0); ctx.lineTo(-TS * 0.15, -TS * 0.2); ctx.lineTo(-TS * 0.15, TS * 0.2); ctx.closePath(); ctx.fill(); ctx.restore(); }
+      ctx.restore();
     }
     if (A.snatch) {
       var s = A.snatch, left = s.at - tn, cx = (s.x + 0.5) * TS - camX, cy = (s.y + 0.5) * TS - camY;
