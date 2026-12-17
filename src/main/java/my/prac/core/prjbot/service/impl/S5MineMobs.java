@@ -582,9 +582,9 @@ public final class S5MineMobs {
         // [2026-12-16] "각성 파라오 미라 -- 모래 폭풍 때 미라 병사 넷" -- 평소엔 없고 각성 미라가 부른다(때릴 수 있음, 처치 보상 없음 -- minion)
         l.add(new Type("미라 병사", 26, "human", "#d8c8a0").fix(30_000_000, 150_000).expx(5).showLv(165).el(7).asMinion().asFirstStrike());
         // [2026-12-16] "진하피 체력 50% -- 나무 괴물(불 · 번개만 맞음)", "진미라 체력 50% -- 땅으로 숨고 오시리스 · 세트로 분할(둘을 함께 잡아야)" (시안 승인, 64x64) -- 각성 보스가 부르는 2x2 졸개(평소엔 없음, 처치 보상 없음)
-        l.add(new Type("나무 괴물", 26, "human", "#5a3a1a").fix(200_000_000, 300_000).expx(5).showLv(160).el(1).minionOnly().asStay().foot(4)); // [2026-12-16] 같은 날 "4x4로 크게"
-        l.add(new Type("오시리스", 26, "human", "#3a8a4a").fix(375_000_000, 350_000).expx(5).showLv(160).el(8).minionOnly().foot(2));
-        l.add(new Type("세트", 26, "human", "#9a2a1a").fix(375_000_000, 400_000).expx(5).showLv(160).el(7).minionOnly().foot(2));
+        l.add(new Type("나무 괴물", 26, "human", "#5a3a1a").fix(440_000_000 /* [2026-12-17] 체력 2.2배 */, 300_000).expx(5).showLv(160).el(1).minionOnly().asStay().foot(4)); // [2026-12-16] 같은 날 "4x4로 크게"
+        l.add(new Type("오시리스", 26, "human", "#3a8a4a").fix(825_000_000 /* [2026-12-17] 체력 2.2배 */, 350_000).expx(5).showLv(160).el(8).minionOnly().foot(2));
+        l.add(new Type("세트", 26, "human", "#9a2a1a").fix(825_000_000 /* [2026-12-17] 체력 2.2배 */, 400_000).expx(5).showLv(160).el(7).minionOnly().foot(2));
         return l;
     }
     private static List<Type> withTowerFloors(List<Type> base) {
