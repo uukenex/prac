@@ -4575,6 +4575,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         final java.util.Set<String> fwHitSet = new java.util.HashSet<>(), twHitSet = new java.util.HashSet<>();
         final java.util.HashMap<String, long[]> twThrow = new java.util.HashMap<>();
         final java.util.HashMap<String, Integer> snVict = new java.util.HashMap<>();
+        final java.util.HashSet<String> snHold = new java.util.HashSet<>(); // [2026-12-17] 둘 이상일 때 붙잡힌 사람(4초 묶임)
         // [2026-12-16] 각성 천둥 황소 -- 피뢰침 대방전(피뢰침 자리 · 터지는 시각) · 번개 사슬(표식 사람 · 터지는 시각 · 이어진 선) · 천둥 질주(길 · 달리는 시각) / 가는 길: 추적 낙뢰(사람마다 표식), 전류 울타리(지난 x)
         long rodAt, rodHit, chAt, chHit, stAt, stHit; boolean chDone, stMoved; String chWho; double stX0, stY0, stX1, stY1;
         final List<int[]> rods = new ArrayList<>();
@@ -4612,6 +4613,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // [2026-12-17] "진하피 공격 피할 시간이 너무 없어 -- 미리 보여주는 시간을 늘려줘": 깃털비 1.5 -> 2.5초, 낚아채기 2 -> 3초, 회오리 출발 1 -> 2초, 깃털 탄 0 -> 0.9초(MINE_FE_LEAD), 뿌리 1.3 -> 2초, 나무 팔 0.9 -> 1.5초
     static final long MINE_HP_FW_WARN = 2_500L, MINE_HP_FW_FALL = 1_000L, MINE_HP_TW_MS = 8_000L, MINE_HP_TW_HOLD = 3_000L, MINE_HP_SN_WARN = 3_000L, MINE_HP_TW_LEAD = 2_000L, MINE_FE_LEAD = 900L, MINE_HP_SH_STUN = 5_000L, MINE_HP_SH_AGAIN = 40_000L;
     static final int MINE_HP_FW_PCT = 250, MINE_HP_FW_PUSH = 2, MINE_HP_TW_PCT = 200, MINE_HP_TW_THROW = 4, MINE_HP_TW_AMP = 3, MINE_HP_SN_PCT = 300;
+    static final long MINE_HP_SN_HOLD = 4_000L; // [2026-12-17] "낚아채기는 두 명 이상일 때 한 명을 노려 조작 불가로 -- 4초 묶이고 풀리게(구출 없음)"
     static final double MINE_HP_SH_TAKEN = 0.1;
     // ---- [2026-12-16] 진하피 · 진미라 2페이즈(시안 승인) ----
     //  진하피: 체력 50%에 나무 괴물(불 · 번개 공격만 맞음)이 여왕 앞에 솟고, 여왕은 그 뒤에 숨어(모든 공격 무효) MINE_HP_OUT_GAP마다 MINE_HP_OUT_MS 동안 나와 깃털을 날린다(그때만 맞음).
@@ -5321,7 +5323,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     }
                     if (far == null) { far = userName; fx = x; fy = y; }
                     a.snX = fx; a.snY = fy; a.snHit = now + MINE_HP_SN_WARN; a.snDone = false; a.snWho = far; a.snVict.clear();
-                    mineAwkSay(a, "🦅 하늘 낚아채기! " + mineNick(far) + " 머리 위에 큰 그림자 -- 피하거나, 같이 서서 나눠 받아요!", now);
+                    mineAwkSay(a, "🦅 하늘 낚아채기! " + mineNick(far) + " 머리 위에 큰 그림자 -- 피하세요! (여럿이면 붙잡혀 4초 묶여요)", now);
                 }
                 if (a.shOn) { // 깃털 보호막 -- 빛나는 나무 둘이 모두 쓰러지면(타도) 깨진다
                     if (mineTreeState(map, a.shT0, now) != 0 && mineTreeState(map, a.shT1, now) != 0) {
@@ -5614,11 +5616,28 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                         if (Math.max(Math.abs(px - a.snX), Math.abs(py - a.snY)) <= 1) vs.add(u);
                     }
                     if (!vs.contains(userName) && Math.max(Math.abs(x - a.snX), Math.abs(y - a.snY)) <= 1) vs.add(userName);
-                    for (String v : vs) a.snVict.put(v, MINE_HP_SN_PCT / vs.size());
-                    mineAwkSay(a, vs.isEmpty() ? "🦅 하피 여왕이 허공을 낚아챘어요!" : vs.size() >= 2 ? "🦅 " + vs.size() + "명이 함께 버텨 낚아채기 피해를 나눴어요!" : "🦅 " + mineNick(vs.get(0)) + " -- 하늘로 채여 여왕 앞에 떨어졌어요!", now);
+                    int here = 0; // [2026-12-17] 이 싸움터에 있는 사람 수
+                    for (java.util.Map.Entry<String, MinePresence> en : MINE_PRESENCE.entrySet()) { MinePresence p = en.getValue(); if (p != null && map.id.equals(p.mapId) && now - p.at <= MINE_PRESENCE_TTL_MS) here++; }
+                    if (!MINE_PRESENCE.containsKey(userName)) here++;
+                    a.snHold.clear();
+                    if (here >= 2) { // 둘 이상 -- 노린 한 사람만 붙잡혀 4초 묶인다(그림자 안 다른 사람은 무사)
+                        String who = a.snWho != null && vs.contains(a.snWho) ? a.snWho : null;
+                        if (who != null) { a.snVict.put(who, MINE_HP_SN_PCT); a.snHold.add(who); }
+                        mineAwkSay(a, who == null ? "🦅 하피 여왕이 허공을 낚아챘어요!" : "🦅 " + mineNick(who) + " -- 여왕 발톱에 붙잡혔어요! " + MINE_HP_SN_HOLD / 1000 + "초 동안 꼼짝 못 해요!", now);
+                    } else {
+                        for (String v : vs) a.snVict.put(v, MINE_HP_SN_PCT / vs.size());
+                        mineAwkSay(a, vs.isEmpty() ? "🦅 하피 여왕이 허공을 낚아챘어요!" : vs.size() >= 2 ? "🦅 " + vs.size() + "명이 함께 버텨 낚아채기 피해를 나눴어요!" : "🦅 " + mineNick(vs.get(0)) + " -- 하늘로 채여 여왕 앞에 떨어졌어요!", now);
+                    }
                 }
                 Integer sh = a.snVict.remove(userName);
-                if (sh != null) { pz[2] = sh; int[] fr = mineHpFront(map); if (fr != null) { mv = fr; mvMsg = "🦅 하늘로 채여 여왕 앞에 떨어졌어요!"; } }
+                if (sh != null) {
+                    pz[2] = sh; int[] fr = mineHpFront(map);
+                    if (a.snHold.remove(userName)) { // [2026-12-17] 붙잡힘 -- 여왕 앞에 내려진 채 4초 묶임(움직임 · 공격 · 필살기 막힘)
+                        MINE_STUN.put(userName, Math.max(MINE_STUN.getOrDefault(userName, 0L), now + MINE_HP_SN_HOLD)); out.put("stunUntil", MINE_STUN.get(userName)); out.put("snHeld", now + MINE_HP_SN_HOLD);
+                        if (fr != null) mv = fr;
+                        mvMsg = "🦅 여왕 발톱에 붙잡혔어요! " + MINE_HP_SN_HOLD / 1000 + "초 동안 움직일 수 없어요!";
+                    } else if (fr != null) { mv = fr; mvMsg = "🦅 하늘로 채여 여왕 앞에 떨어졌어요!"; }
+                }
                 if (!a.fe.isEmpty()) { // [2026-12-16] 깃털 탄 -- 최근 0.5초(지난 확인 뒤) 0.1초마다 깃털 자리와 지금 내 자리를 비교(가는 길 · 오는 길 따로 한 번씩)
                     long prev = Math.max(now - 500L, a.feChk.getOrDefault(userName, now - 500L)); a.feChk.put(userName, now);
                     double pcx = x + 0.5, pcy = y + 0.5;
