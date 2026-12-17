@@ -7605,7 +7605,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             for (HashMap<String, Object> mr : dao.selectMineMercRows(userName)) items.put(strVal(mr.get("ITEM_CODE"), ""), intVal(mr.get("ITEM_LEVEL"), 0));
         }
         long[] mercR = mineMercTurn(userName, map, items, x, y, now, e, out); // [2026-11-05] 용병 -- {처치 수, 경험치}
-        { Object msh = out.remove("mercShield"); if (msh instanceof Integer) { int sa = (int) Math.min(Integer.MAX_VALUE / 2, (long) mineHpCapN(lv, lock, rb) * (Integer) msh / 1000); mineShieldGive(userName, sa, now); out.put("shieldNew", sa); } } // [2026-12-17] 전사 방어막
+        { Object msh = out.remove("mercShield"); if (msh instanceof Integer) { int sa = (int) Math.min(Integer.MAX_VALUE / 2, (long) mineHpCapN(lv, lock, rb) * (Integer) msh / 10000); mineShieldGive(userName, sa, now); out.put("shieldNew", sa); } } // [2026-12-17] 전사 방어막
         { Object mh = out.remove("mercHeal"); if (mh instanceof Integer && (Integer) mh > 0) { healed += (int) Math.min(Integer.MAX_VALUE / 2, (long) mineHpCapN(lv, lock, rb) * (Integer) mh / 1000); out.put("mercHealed", true); } } // [2026-11-27] 물 마법사 용병 -- 내 체력 회복(1000분율)
         long mercExp = mercR[1];
         Debuff pdb = MINE_DEBUFF.get(userName); // [2026-10-28] 여왕개미 독 -- 전투 턴마다 지난 시간만큼
@@ -15127,9 +15127,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // [2026-12-17] "전사 용병에 방어막 -- 물 마법사 용병처럼 일정 주기마다, 양과 쿨타임은 속성별로": 물 마법사 토네이도 회복(내 최대 체력 5%)이 기준.
     //  불 전사 = 1.5배(7.5%) 30초 / 물 전사 = 1배(5%) 20초 / 번개 전사 = 0.2배(1%) 5초. 싸우는 동안(용병 차례) 쿨타임마다 내게 방어막 -- 남은 양보다 크면 그 양으로 채운다(겹쳐 쌓이지 않음).
     //  방어막은 받는 피해(전투 턴 · 반격 · 환경 턴)를 먼저 막고, 마지막으로 채운 뒤 MINE_PSH_MS가 지나면 사라진다.
-    static int mineMercShPm(int el) { return el == S5MineMobs.EL_FIRE ? 75 : el == S5MineMobs.EL_WATER ? 50 : el == S5MineMobs.EL_THUNDER ? 10 : 0; } // 천분율
+    // [2026-12-17] 같은 날 "지속 시간은 5초, 방어막 양은 전체 속성 1.75배" -- 불 13.125% / 물 8.75% / 번개 1.75%(만분율)
+    static int mineMercShPm(int el) { return el == S5MineMobs.EL_FIRE ? 1313 : el == S5MineMobs.EL_WATER ? 875 : el == S5MineMobs.EL_THUNDER ? 175 : 0; } // 만분율
     static long mineMercShGap(int el) { return el == S5MineMobs.EL_FIRE ? 30_000L : el == S5MineMobs.EL_WATER ? 20_000L : 5_000L; }
-    static final long MINE_PSH_MS = 60_000L;
+    static final long MINE_PSH_MS = 5_000L; // [2026-12-17] 60초 -> 5초
     static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_PSH = new java.util.concurrent.ConcurrentHashMap<>(); // 이름 -> {남은 양, 사라지는 시각}
     static int mineShieldNow(String u, long now) { long[] v = u == null ? null : MINE_PSH.get(u); return v == null || v[1] <= now ? 0 : (int) v[0]; }
     static void mineShieldGive(String u, int amt, long now) { if (u == null || amt <= 0) return; MINE_PSH.compute(u, (k, o) -> new long[] { Math.max(o == null || o[1] <= now ? 0 : o[0], amt), now + MINE_PSH_MS }); }

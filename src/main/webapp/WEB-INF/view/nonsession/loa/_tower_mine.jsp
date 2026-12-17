@@ -9058,27 +9058,43 @@ var TowerMine = (function () {
   }
   // [2026-11-20] "광전사 불굴 무적 이펙트 -- 캐릭터 주변 흰색 보호막 + 시간 초가 줄어드는 것" -- 무적이 끝나는 시각(서버 berserkSave)까지
   //  흰 비눗방울 같은 보호막(가장자리가 숨 쉬듯 빛나고 반짝이가 돈다) + 바깥 고리가 남은 시간만큼 줄어든다 + 머리 위 남은 초. 마지막 1.5초는 깜빡인다.
-  // [2026-12-17] 전사 용병 방어막 -- 남아 있는 동안 캐릭터 둘레 하늘색 육각 보호막(양이 많을수록 진하게, 사라지기 3초 전부터 깜빡)
+  // [2026-12-17] 전사 용병 방어막 -- 남아 있는 동안 캐릭터 둘레 하늘색 육각 보호막(양이 많을수록 진하게, 사라지기 1.5초 전부터 깜빡)
+  //  같은 날 "가시성 좋게" -- 더 크고 밝게: 빛나는 두 겹 테두리 + 안쪽 벌집 무늬 + 숨 쉬듯 커졌다 작아짐 + 머리 위 🛡 남은 양
   function mercShieldDraw(cx, cy, now) {
     var c = st && st.combat, sn = nowSrv();
     if (!c || !(c.shield > 0) || !(c.shieldUntil > sn)) return;
-    var TS = T * scale, u = TS / 16, mx = cx + TS / 2, my = cy + TS * 0.55, R = TS * 0.82, k = Math.min(1, 0.45 + c.shield / Math.max(1, (c.hpBase || c.hpMax) * 0.075) * 0.55);
+    var TS = T * scale, u = TS / 16, mx = cx + TS / 2, my = cy + TS * 0.55, br = 1 + 0.04 * Math.sin(now / 260), R = TS * 0.95 * br, k = Math.min(1, 0.75 + c.shield / Math.max(1, (c.hpBase || c.hpMax) * 0.13) * 0.25); // [2026-12-17] 가장 큰 방어막(불 13%) 기준
+    function hx(r, i) { var a = Math.PI / 6 + i * Math.PI / 3; return [mx + Math.cos(a) * r, my + Math.sin(a) * r * 1.08]; }
+    function hexPath(r) { ctx.beginPath(); for (var i = 0; i < 6; i++) { var p = hx(r, i); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); } ctx.closePath(); }
     ctx.save();
-    ctx.globalAlpha = k * (c.shieldUntil - sn < 3000 && Math.floor(now / 140) % 2 ? 0.45 : 1);
-    var g = ctx.createRadialGradient(mx, my, R * 0.2, mx, my, R);
-    g.addColorStop(0, 'rgba(160,225,255,0)'); g.addColorStop(0.75, 'rgba(140,215,255,0.10)'); g.addColorStop(1, 'rgba(170,230,255,0.32)');
-    ctx.fillStyle = g; ctx.beginPath();
-    for (var i = 0; i < 6; i++) { var a = Math.PI / 6 + i * Math.PI / 3, px = mx + Math.cos(a) * R, py = my + Math.sin(a) * R * 1.08; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
-    ctx.closePath(); ctx.fill();
-    ctx.lineWidth = 1.4 * u; ctx.strokeStyle = 'rgba(150,220,255,' + (0.55 + 0.3 * Math.sin(now / 220)).toFixed(2) + ')'; ctx.stroke();
-    var sp = (now / 900) % 6; // 테두리를 도는 빛
-    for (var j = 0; j < 2; j++) {
-      var e = Math.floor(sp + j * 3) % 6, f = (sp + j * 3) % 1, a0 = Math.PI / 6 + e * Math.PI / 3, a1 = a0 + Math.PI / 3;
-      var x0 = mx + Math.cos(a0) * R, y0 = my + Math.sin(a0) * R * 1.08, x1 = mx + Math.cos(a1) * R, y1 = my + Math.sin(a1) * R * 1.08;
-      ctx.fillStyle = '#f2fbff'; ctx.beginPath(); ctx.arc(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, 1.6 * u, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = k * (c.shieldUntil - sn < 1500 && Math.floor(now / 120) % 2 ? 0.4 : 1); // [2026-12-17] 5초 지속 -- 마지막 1.5초 깜빡
+    var g = ctx.createRadialGradient(mx, my, R * 0.15, mx, my, R);
+    g.addColorStop(0, 'rgba(120,210,255,0.10)'); g.addColorStop(0.7, 'rgba(110,200,255,0.22)'); g.addColorStop(1, 'rgba(150,225,255,0.55)');
+    hexPath(R); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); hexPath(R); ctx.clip(); // 안쪽 벌집 무늬
+    ctx.strokeStyle = 'rgba(190,240,255,.28)'; ctx.lineWidth = Math.max(1, 0.7 * u);
+    var hs = TS * 0.22, off = (now / 60) % (hs * 1.732);
+    for (var gy = -3; gy <= 3; gy++) for (var gx = -3; gx <= 3; gx++) {
+      var px = mx + gx * hs * 1.732 + (gy & 1 ? hs * 0.866 : 0), py = my + gy * hs * 1.5 - off * 0.3;
+      ctx.beginPath(); for (var q = 0; q < 6; q++) { var aa = Math.PI / 6 + q * Math.PI / 3, qx = px + Math.cos(aa) * hs, qy = py + Math.sin(aa) * hs; if (q) ctx.lineTo(qx, qy); else ctx.moveTo(qx, qy); } ctx.closePath(); ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(235,250,255,.75)'; ctx.lineWidth = 1 * u; ctx.beginPath(); ctx.moveTo(mx - R * 0.55, my - R * 0.62); ctx.lineTo(mx - R * 0.2, my - R * 0.82); ctx.stroke(); // 반사광
     ctx.restore();
+    ctx.shadowColor = '#5cc8ff'; ctx.shadowBlur = 8 * u; // 빛나는 테두리 두 겹
+    hexPath(R); ctx.lineWidth = 2.6 * u; ctx.strokeStyle = 'rgba(120,210,255,.95)'; ctx.stroke();
+    ctx.shadowBlur = 0;
+    hexPath(R); ctx.lineWidth = 1.1 * u; ctx.strokeStyle = '#f4fcff'; ctx.stroke();
+    hexPath(R * 1.12); ctx.lineWidth = 0.8 * u; ctx.strokeStyle = 'rgba(150,220,255,' + (0.35 + 0.25 * Math.sin(now / 200)).toFixed(2) + ')'; ctx.stroke();
+    var sp = (now / 700) % 6; // 테두리를 도는 빛
+    for (var j = 0; j < 3; j++) {
+      var e = Math.floor(sp + j * 2) % 6, f = (sp + j * 2) % 1, p0 = hx(R, e), p1 = hx(R, e + 1);
+      ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 6 * u; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f, 2 * u, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.3 * u; ctx.beginPath(); ctx.moveTo(mx - R * 0.58, my - R * 0.5); ctx.lineTo(mx - R * 0.22, my - R * 0.78); ctx.stroke(); // 반사광
+    ctx.restore();
+    var txt = '🛡 ' + (c.shield >= 10000 ? (c.shield / 1000).toFixed(c.shield < 100000 ? 1 : 0) + 'k' : c.shield), fy = my - R * 1.08 - 7 * u; // 머리 위 남은 양
+    ctx.save(); ctx.font = 'bold ' + Math.round(11 * dpr) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3 * dpr; ctx.strokeStyle = '#0a2238'; ctx.strokeText(txt, mx, fy); ctx.fillStyle = '#bfeaff'; ctx.fillText(txt, mx, fy); ctx.restore();
   }
   function berserkShieldDraw(cx, cy, now) { // (cx, cy) = 캐릭터 그림 왼쪽 위
     var left = berserkInvUntil - nowSrv();
