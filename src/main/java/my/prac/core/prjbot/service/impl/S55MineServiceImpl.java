@@ -1338,7 +1338,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         c.put("hpLock", Math.min(MINE_HP_LOCK_MAX, lock) * 10);
         long ku = mineKakUntil(MINE_CTX.get()); // [2026-11-21] 각성 -- 끝나는 시각과 원래 최대 체력(화면: 넘친 몫을 금색 줄로)
         if (ku > now) c.put("hpMaxN", mineHpCapN(lv, lock, rb));
-        String shu = MINE_CTX.get(); long[] shA = shu == null ? null : MINE_PSH.get(shu); if (shA != null && shA[1] > now && shA[0] > 0) { c.put("shield", (int) shA[0]); c.put("shieldUntil", shA[1]); } // [2026-12-17] 전사 방어막(사라지는 시각까지)
+        long[] shA = mineShieldSum(MINE_CTX.get(), now); if (shA[0] > 0) { c.put("shield", (int) shA[0]); c.put("shieldUntil", shA[1]); } // [2026-12-17] 전사 방어막(사라지는 시각까지)
         return c;
     }
 
@@ -7605,7 +7605,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             for (HashMap<String, Object> mr : dao.selectMineMercRows(userName)) items.put(strVal(mr.get("ITEM_CODE"), ""), intVal(mr.get("ITEM_LEVEL"), 0));
         }
         long[] mercR = mineMercTurn(userName, map, items, x, y, now, e, out); // [2026-11-05] 용병 -- {처치 수, 경험치}
-        { Object msh = out.remove("mercShield"); if (msh instanceof Integer) { int sa = (int) Math.min(Integer.MAX_VALUE / 2, (long) mineHpCapN(lv, lock, rb) * (Integer) msh / 10000); mineShieldGive(userName, sa, now); out.put("shieldNew", sa); } } // [2026-12-17] 전사 방어막
+        { Object msh = out.remove("mercShield"); if (msh instanceof Map) { int sg = 0; for (Map.Entry<?, ?> me : ((Map<?, ?>) msh).entrySet()) { int sa = (int) Math.min(Integer.MAX_VALUE / 2, (long) mineHpCapN(lv, lock, rb) * (Integer) me.getValue() / 10000); mineShieldGive(userName, (Integer) me.getKey(), sa, now); sg += sa; } if (sg > 0) out.put("shieldNew", sg); } } // [2026-12-17] 전사 방어막(전사마다 따로)
         { Object mh = out.remove("mercHeal"); if (mh instanceof Integer && (Integer) mh > 0) { healed += (int) Math.min(Integer.MAX_VALUE / 2, (long) mineHpCapN(lv, lock, rb) * (Integer) mh / 1000); out.put("mercHealed", true); } } // [2026-11-27] 물 마법사 용병 -- 내 체력 회복(1000분율)
         long mercExp = mercR[1];
         Debuff pdb = MINE_DEBUFF.get(userName); // [2026-10-28] 여왕개미 독 -- 전투 턴마다 지난 시간만큼
@@ -15126,20 +15126,40 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     // [2026-12-17] "전사 용병에 방어막 -- 물 마법사 용병처럼 일정 주기마다, 양과 쿨타임은 속성별로": 물 마법사 토네이도 회복(내 최대 체력 5%)이 기준.
     //  불 전사 = 1.5배(7.5%) 30초 / 물 전사 = 1배(5%) 20초 / 번개 전사 = 0.2배(1%) 5초. 싸우는 동안(용병 차례) 쿨타임마다 내게 방어막 -- 남은 양보다 크면 그 양으로 채운다(겹쳐 쌓이지 않음).
-    //  방어막은 받는 피해(전투 턴 · 반격 · 환경 턴)를 먼저 막고, 마지막으로 채운 뒤 MINE_PSH_MS가 지나면 사라진다.
+    //  방어막은 받는 피해(전투 턴 · 반격 · 환경 턴)를 먼저 막고, 채운 뒤 MINE_PSH_MS가 지나면 사라진다(전사마다 따로).
     // [2026-12-17] 같은 날 "지속 시간은 5초, 방어막 양은 전체 속성 1.75배" -- 불 13.125% / 물 8.75% / 번개 1.75%(만분율)
     static int mineMercShPm(int el) { return el == S5MineMobs.EL_FIRE ? 1313 : el == S5MineMobs.EL_WATER ? 875 : el == S5MineMobs.EL_THUNDER ? 175 : 0; } // 만분율
     static long mineMercShGap(int el) { return el == S5MineMobs.EL_FIRE ? 30_000L : el == S5MineMobs.EL_WATER ? 20_000L : 5_000L; }
     static final long MINE_PSH_MS = 5_000L; // [2026-12-17] 60초 -> 5초
-    static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_PSH = new java.util.concurrent.ConcurrentHashMap<>(); // 이름 -> {남은 양, 사라지는 시각}
-    static int mineShieldNow(String u, long now) { long[] v = u == null ? null : MINE_PSH.get(u); return v == null || v[1] <= now ? 0 : (int) v[0]; }
-    static void mineShieldGive(String u, int amt, long now) { if (u == null || amt <= 0) return; MINE_PSH.compute(u, (k, o) -> new long[] { Math.max(o == null || o[1] <= now ? 0 : o[0], amt), now + MINE_PSH_MS }); }
+    // [2026-12-17] 같은 날 "전사가 여럿이면 합쳐지게(지속 시간이 꼬이지 않게)" -- 전사(용병 기록 번호)마다 방어막을 따로 둔다: {남은 양, 사라지는 시각}.
+    //  같은 전사가 다시 걸면 자기 몫만 새로 채우고(쌓이지 않음) 그 몫만 5초 다시. 맞으면 곧 끝날 몫부터 깎는다. 화면엔 합(과 가장 늦게 끝나는 시각).
+    static final java.util.concurrent.ConcurrentHashMap<String, java.util.TreeMap<Integer, long[]>> MINE_PSH = new java.util.concurrent.ConcurrentHashMap<>(); // 이름 -> 용병 번호 -> {남은 양, 사라지는 시각}
+    static long[] mineShieldSum(String u, long now) { // {합, 가장 늦게 끝나는 시각}
+        java.util.TreeMap<Integer, long[]> m = u == null ? null : MINE_PSH.get(u);
+        if (m == null) return new long[] { 0, 0 };
+        long sum = 0, until = 0;
+        synchronized (m) { for (long[] v : m.values()) if (v[1] > now && v[0] > 0) { sum += v[0]; until = Math.max(until, v[1]); } }
+        return new long[] { Math.min(Integer.MAX_VALUE / 2, sum), until };
+    }
+    static int mineShieldNow(String u, long now) { return (int) mineShieldSum(u, now)[0]; }
+    static void mineShieldGive(String u, int k, int amt, long now) {
+        if (u == null || amt <= 0) return;
+        java.util.TreeMap<Integer, long[]> m = MINE_PSH.computeIfAbsent(u, q -> new java.util.TreeMap<>());
+        synchronized (m) { m.values().removeIf(v -> v[1] <= now || v[0] <= 0); m.put(k, new long[] { amt, now + MINE_PSH_MS }); }
+    }
     static int mineShieldAbsorb(String u, int dmg, long now, HashMap<String, Object> out) {
-        if (dmg <= 0 || u == null || !MINE_PSH.containsKey(u)) return dmg;
-        int[] ab = { 0 };
-        MINE_PSH.computeIfPresent(u, (k, o) -> { if (o[1] <= now) return null; long a = Math.min(o[0], dmg); ab[0] = (int) a; return o[0] - a <= 0 ? null : new long[] { o[0] - a, o[1] }; });
-        if (ab[0] > 0) out.merge("shieldAbs", ab[0], (a, b) -> (Integer) a + (Integer) b);
-        return dmg - ab[0];
+        java.util.TreeMap<Integer, long[]> m = dmg <= 0 || u == null ? null : MINE_PSH.get(u);
+        if (m == null) return dmg;
+        int left = dmg;
+        synchronized (m) {
+            m.values().removeIf(v -> v[1] <= now || v[0] <= 0);
+            List<long[]> ord = new ArrayList<>(m.values());
+            ord.sort((p, q) -> Long.compare(p[1], q[1])); // 곧 끝날 몫부터
+            for (long[] v : ord) { if (left <= 0) break; long t = Math.min(v[0], left); v[0] -= t; left -= (int) t; }
+            m.values().removeIf(v -> v[0] <= 0);
+        }
+        if (dmg - left > 0) out.merge("shieldAbs", dmg - left, (x, y) -> (Integer) x + (Integer) y);
+        return left;
     }
     static final class MercSt {
         int cls = -1, max, hp, target = -1, tx, ty;
@@ -15698,7 +15718,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (shPm > 0) {
                 boolean go;
                 synchronized (ms) { go = now - ms.shAt >= mineMercShGap(shEl); if (go) ms.shAt = now; }
-                if (go) { out.merge("mercShield", shPm, (a, b) -> Math.max((Integer) a, (Integer) b)); mo.put("shield", shPm); }
+                if (go) { @SuppressWarnings("unchecked") Map<Integer, Integer> shm = (Map<Integer, Integer>) out.computeIfAbsent("mercShield", q -> new HashMap<Integer, Integer>()); shm.put(k, shPm); mo.put("shield", shPm); } // 용병 번호 -> 만분율
             }
         }
         long dkCdMul = 1; // [2026-12-02] 언데드 땅 위 용병 -- 처음엔 스킬 쿨 2배 + 2초에 한 번이었다가 같은 날 "용병 쿨타임 패널티 없도록, 일반 공격 속도는 느리게": 평타만 2초에 한 번(스킬은 제 쿨대로)
