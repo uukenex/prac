@@ -14797,6 +14797,10 @@ var TowerMine = (function () {
   function ultChain(seq) {
     if (!seq.length || !opened || !map) return;
     if (seq.length === 1) { ultSend(seq[0]); return; }
+    if (seq[0] === 2) { // [2026-12-17] "진천둥 맵에서만 각성기가 안 되는 것 같아" -- 세 개를 한 요청으로 보내면 각성 결과도 마지막 필살기까지 기다렸다 함께 왔다(진천둥에서 일섬참이 4초씩 걸려 각성이 4초 늦게 켜짐).
+      //  각성은 따로 바로 보내 곧장 켜고, 나머지는 동시에 한 요청으로(서버는 어느 쪽이 먼저 와도 함께 쓰기로 받는다)
+      var rest = seq.slice(1); ultSend(2); ultBusy = false; if (rest.length === 1) { ultSend(rest[0]); return; } seq = rest;
+    }
     // [2026-12-16] "필살 3종 동시에 쓰면 렉" -- 예전엔 하나 보내고 답을 받은 뒤 0.15초 쉬고 다음(왕복 세 번이라 툭툭 끊겼다). 이제 한 번에 보내고(서버가 차례로, ks=)
     //  돌아온 결과를 0.12초 간격으로 차례로 보여 준다(네트워크 기다림 없이).
     ultBusy = true; P.digT0 = performance.now(); P.swing = true; ultImg('sword'); ultImg('zan');

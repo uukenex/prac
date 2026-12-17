@@ -948,8 +948,10 @@ public class Season5ViewController {
         out.put("p", s5Service.minePresence(userName, mapId, x, y, dir));
         { Object po = out.get("p"); java.util.HashMap<String, Object> ang = po instanceof java.util.Map ? s5Service.mineAngelPoll(userName) : null; if (ang != null) { @SuppressWarnings("unchecked") java.util.Map<String, Object> pm0 = (java.util.Map<String, Object>) po; pm0.put("angel", ang); } } // [2026-12-11] 진 속성 장비 천사 강림
         { Object po = out.get("p"); Object vo = po instanceof java.util.Map ? ((java.util.Map<?, ?>) po).get("villageOut") : null; if (vo != null && String.valueOf(vo).contains("각성 전투")) mineLog(userName, "[웹] 광산 보스 각성 나옴", mapId + " -- " + vo); } // [2026-12-08] 각성 전투 장소에서 원래 맵으로
+        long tP = System.nanoTime(), tC = tP, tE = tP; // [2026-12-17] 느린 턴 기록(아래)
         if ("1".equals(c)) {
             HashMap<String, Object> co = s5Service.mineCombatTick(userName, mapId, ver, x, y);
+            tC = System.nanoTime();
             if (Boolean.TRUE.equals(co.get("died"))) mineLog(userName, "[웹] 광산 몬스터에게 쓰러짐", String.valueOf(co.get("message")));
             for (String mk : new String[] { "merc", "merc2" }) { // [2026-11-07] 용병이 쓰러뜨린 보스도 관리자 알림, [2026-11-18] 두 번째 용병도
                 Object cm = co.get(mk);
@@ -962,6 +964,7 @@ public class Season5ViewController {
         }
         if ("1".equals(e)) {
             HashMap<String, Object> eo = s5Service.mineColdTick(userName, mapId, ver, x, y);
+            tE = System.nanoTime();
             if (Boolean.TRUE.equals(eo.get("died"))) mineLog(userName, "[웹] 광산 추위에 쓰러짐", String.valueOf(eo.get("message")));
             out.put("e", eo);
         }
@@ -973,6 +976,7 @@ public class Season5ViewController {
         if ("1".equals(m)) { s5Service.mineCtx(userName); out.put("m", s5Service.mineMobs(mapId, x, y)); } // [2026-11-15] 탑 1인 층은 내 몬스터만 // [2026-11-06] 마물의 숲 렉 -- 맵 공유 스냅샷 + 내 둘레만
         long srvMs = (System.nanoTime() - t0) / 1_000_000L;
         out.put("ms", srvMs);
+        if (srvMs >= 2_000L) mineLog(userName, "[웹] 광산 느린 턴 " + srvMs + "ms", mapId + " (" + x + ", " + y + ") 위치 " + (tP - t0) / 1_000_000L + " · 전투 " + ("1".equals(c) ? (tC - tP) / 1_000_000L : -1) + " · 환경 " + ("1".equals(e) ? (tE - Math.max(tP, tC)) / 1_000_000L : -1) + "ms"); // [2026-12-17] 진천둥에서 필살기가 4초씩 멈춘 원인 찾기 -- 2초 넘는 턴만 남긴다
         if (pg >= 0) my.prac.core.util.S55AdminPush.netSrv(userName, srvMs); // [2026-11-04] 관리자 통신 상태에 서버 처리 시간도
         return ResponseEntity.ok(out);
     }
@@ -1083,7 +1087,10 @@ public class Season5ViewController {
             for (String p : ks.split(",")) {
                 int kk; try { kk = Integer.parseInt(p.trim()); } catch (NumberFormatException e) { continue; }
                 if (kk < 0 || kk > 2 || list.size() >= 3) continue;
+                long uT = System.nanoTime();
                 HashMap<String, Object> o = s5Service.mineUlt(userName, mapId, ver, cx, cy, kk, 0);
+                long uMs = (System.nanoTime() - uT) / 1_000_000L;
+                if (uMs >= 1_000L) mineLog(userName, "[웹] 광산 느린 필살기 " + (kk == 0 ? "만검진" : kk == 1 ? "일섬참" : "각성") + " " + uMs + "ms", mapId + " (" + cx + ", " + cy + ")"); // [2026-12-17] 원인 찾기
                 o.put("k", kk);
                 list.add(o);
                 if (Boolean.TRUE.equals(o.get("ok"))) mineLog(userName, "[웹] 광산 필살기 " + (kk == 0 ? "만검진" : kk == 1 ? "일섬참" : "각성"), String.valueOf(o.get("message")));
