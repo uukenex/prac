@@ -2068,11 +2068,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             n = Math.max(1, Math.min(MINE_ELSWAP_MAX, n));
             if (i < 0 || to == null) { out.put("message", "그건 바꿀 수 없어요."); return mineElUpInfo(userName, items, out); }
             dao.selectMineUserForUpdate(userName);
-            if (dao.takeUserOre(userName, MINE_ELUP_HEART[i], n) == 0) { out.put("message", mineCodeName(MINE_ELUP_HEART[i]) + " " + n + "개가 있어야 해요."); return mineElUpInfo(userName, items, out); }
+            int cost = n * mineElSwapRate(to); // [2026-12-18] "종말의 파편은 진 심장 10개가 소모되도록" -- n = 받는 개수
+            if (dao.takeUserOre(userName, MINE_ELUP_HEART[i], cost) == 0) { out.put("message", mineCodeName(MINE_ELUP_HEART[i]) + " " + cost + "개가 있어야 해요."); return mineElUpInfo(userName, items, out); }
             dao.addUserOre(userName, to, n);
-            S5MineSessionLog.gear(userName, "속성 강화사", mineCodeName(to) + " x" + n, "🔁 " + mineCodeName(MINE_ELUP_HEART[i]) + " " + n + "개 -> " + mineCodeName(to) + " " + n + "개");
+            S5MineSessionLog.gear(userName, "속성 강화사", mineCodeName(to) + " x" + n, "🔁 " + mineCodeName(MINE_ELUP_HEART[i]) + " " + cost + "개 -> " + mineCodeName(to) + " " + n + "개");
             out.put("ok", true);
-            out.put("message", "🔁 속성 강화사: " + mineCodeName(MINE_ELUP_HEART[i]) + " " + n + "개를 " + mineCodeName(to) + " " + n + "개로 바꿨어요.");
+            out.put("message", "🔁 속성 강화사: " + mineCodeName(MINE_ELUP_HEART[i]) + " " + cost + "개를 " + mineCodeName(to) + " " + n + "개로 바꿨어요.");
             out.put("ores", mineOreList(userName));
             return mineElUpInfo(userName, items, out);
         }
@@ -13186,7 +13187,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  진 어둠의 심장 = 어둠, 진 얼음의 심장 = 얼음, 진 화산의 심장 = 불. 단계마다 그 속성 피해 +MINE_ELUP_PCT%(최대 MINE_ELUP_MAX단계), 늘 성공.
     //  n단계 비용 = 진 심장 (n+1)/2개(1,1,2,2,3,3,4,4,5,5 -- 끝까지 30개). 진 장비 세트 속성 피해와 같은 자리(mineTsElPct)에 더한다 -- 기본 공격 · 검기 · 회오리 · 포격 모두.
     static final int MINE_ELUP_PCT = 5, MINE_ELUP_MAX = 10;
-    static final int MINE_ELSWAP_MAX = 100; // [2026-12-18] 진 심장 교환 한 번에 최대
+    static final int MINE_ELSWAP_MAX = 100; // [2026-12-18] 진 심장 교환 한 번에 최대(받는 개수)
+    static final int MINE_ELSWAP_DOOM = 10; // [2026-12-18] 종말의 파편 1개 = 진 심장 10개(여의주 조각은 1:1)
+    static int mineElSwapRate(String to) { return S5MineMap.DOOM_SHARD_CODE.equals(to) ? MINE_ELSWAP_DOOM : 1; }
     static final int[] MINE_ELUP_EL = { S5MineMobs.EL_DARK, S5MineMobs.EL_ICE, S5MineMobs.EL_FIRE, S5MineMobs.EL_EARTH /* [2026-12-16] */, S5MineMobs.EL_WIND, S5MineMobs.EL_THUNDER };
     static final String[] MINE_ELUP_HEART = { S5MineMap.TRUE_DARK_HEART_CODE, S5MineMap.TRUE_ICE_HEART_CODE, S5MineMap.TRUE_VOLCANO_HEART_CODE, S5MineMap.TRUE_DESERT_HEART_CODE, S5MineMap.TRUE_WIND_HEART_CODE, S5MineMap.TRUE_THUNDER_HEART_CODE };
     static String mineElUpKey(int e) { return "ELUP_" + e; }
@@ -13206,7 +13209,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         out.put("elup", l); out.put("elupPct", MINE_ELUP_PCT); out.put("elupMax", MINE_ELUP_MAX);
         List<HashMap<String, Object>> sw = new ArrayList<>(); // [2026-12-18] 진 심장 1:1 교환 -- 재생(스킬) 재료
-        for (String[] c : new String[][] { { "P", S5MineMap.PEARL_SHARD_CODE }, { "D", S5MineMap.DOOM_SHARD_CODE } }) { HashMap<String, Object> m = new HashMap<>(); m.put("k", c[0]); m.put("name", mineCodeName(c[1])); m.put("grade", mineCodeGrade(c[1])); m.put("have", have.getOrDefault(c[1], 0)); sw.add(m); }
+        for (String[] c : new String[][] { { "P", S5MineMap.PEARL_SHARD_CODE }, { "D", S5MineMap.DOOM_SHARD_CODE } }) { HashMap<String, Object> m = new HashMap<>(); m.put("k", c[0]); m.put("name", mineCodeName(c[1])); m.put("grade", mineCodeGrade(c[1])); m.put("have", have.getOrDefault(c[1], 0)); m.put("rate", mineElSwapRate(c[1])); sw.add(m); }
         out.put("elswap", sw);
         return out;
     }

@@ -7892,14 +7892,15 @@ var TowerMine = (function () {
     h += '</div>';
     if (d.elswap) { // [2026-12-18] 진 심장 1:1 교환 -- 재생(스킬) 재료
       var tgt = d.elswap.filter(function (s) { return s.k === elswapTo; })[0] || d.elswap[0];
-      h += '<div class="mine-smith-say" style="border:1px solid #8ad8ff"><b>🔁 진 심장 교환</b> <small>남는 진 심장을 재생(스킬) 재료로 1:1로 바꿔요.</small><div style="display:flex;gap:6px;margin:6px 0">';
+      h += '<div class="mine-smith-say" style="border:1px solid #8ad8ff"><b>🔁 진 심장 교환</b> <small>남는 진 심장을 재생(스킬) 재료로 바꿔요. 여의주 조각은 진 심장 1개, 종말의 파편은 진 심장 ' + ((d.elswap.filter(function (s) { return s.k === 'D'; })[0] || {}).rate || 10) + '개예요.</small><div style="display:flex;gap:6px;margin:6px 0">';
       d.elswap.forEach(function (s) { h += '<button type="button" style="flex:1;' + (s.k === tgt.k ? 'outline:2px solid #8ad8ff' : 'opacity:.7') + '" onclick="TowerMine.elswapTo(\'' + s.k + '\')"><img src="' + oreIcon(s.grade) + '" alt="" style="width:16px;height:16px;vertical-align:-3px"> ' + escAttr(s.name) + ' <small>(' + s.have + ')</small></button>'; });
       h += '</div>';
       var any = false;
       d.elup.forEach(function (q) {
         if (!(q.have > 0)) return; any = true;
-        h += '<div class="mine-smith-row"><img src="' + oreIcon(q.grade) + '" alt=""><span class="nm">' + escAttr(q.heart) + '<small>보유 ' + q.have + '개 → ' + escAttr(tgt.name) + '</small></span>'
-          + '<button type="button" onclick="TowerMine.elswap(' + q.el + ',1)">1개</button>' + (q.have >= 2 ? '<button type="button" onclick="TowerMine.elswap(' + q.el + ',' + Math.min(q.have, 100) + ')">' + Math.min(q.have, 100) + '개</button>' : '') + '</div>';
+        var rt = tgt.rate || 1, mx = Math.min(Math.floor(q.have / rt), 100);
+        h += '<div class="mine-smith-row"><img src="' + oreIcon(q.grade) + '" alt=""><span class="nm">' + escAttr(q.heart) + '<small>보유 ' + q.have + '개 · ' + rt + '개 → ' + escAttr(tgt.name) + ' 1개</small></span>'
+          + '<button type="button" ' + (mx >= 1 ? '' : 'data-lack="1" ') + 'onclick="TowerMine.elswap(' + q.el + ',1)">1개</button>' + (mx >= 2 ? '<button type="button" onclick="TowerMine.elswap(' + q.el + ',' + mx + ')">' + mx + '개</button>' : '') + '</div>';
       });
       if (!any) h += '<div class="mine-smith-say"><small>바꿀 진 심장이 없어요.</small></div>';
       h += '</div>';
