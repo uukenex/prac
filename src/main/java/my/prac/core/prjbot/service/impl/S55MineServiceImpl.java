@@ -7663,6 +7663,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             boolean wyrm = mineWyrmSkinOn(items); int hp0 = hp; // [2026-11-23] 거룡의 피부조각 -- 받는 피해 -20%, 즉사 방지
             if (foeLv > 0) { dmgSum = mineLvTake(dmgSum, lv, foeLv); int lp = mineLvTakePct(lv, foeLv); if (lp > 0) out.put("lvCut", lp); } // [2026-11-24] 레벨 차이 받는 피해 감소
             if (wyrm) dmgSum = Math.max(1, (int) Math.round(dmgSum * mineWyrmTake(items))); // [2026-12-06] 재련
+            dmgSum = mineAwkHitCap(map.id, dmgSum, lv, lock, rb); // [2026-12-17] 진 보스 -- 한 턴에 최대 체력 20%까지
             if (mineRegenUse(items) > 0) mineHealAdd(userName, (int) Math.round(dmgSum * mineRegenPct(items)), now); // [2026-10-28] 재생의 장갑
             hp -= dmgSum;
             if (hp <= 0 && wyrm && hp0 > 1 && mineWyrmSave(userName, now, out)) hp = 1; // 광전사 불굴보다 먼저
@@ -7859,6 +7860,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final long MINE_ICE_FRESH_MS = 6_000L; // [2026-11-04] 3초 -> 6초(통신이 느린 사람도 빙결 대상)
     // [2026-11-18] "설산 보스 얼음 패턴 맞고 보스가 붙으면 50퍼센트 달게" -- 언 채로 맞으면 즉사 대신 최대 체력의 MINE_ICE_HIT_PCT%(맞은 피해가 더 크면 그만큼), 얼음은 그 일격에 깨진다.
     static final int MINE_ICE_HIT_PCT = 50;
+    // [2026-12-17] "진보스 전투 시 한 방에 죽지 않게 최대 체력의 20%까지만" -- 각성 복사본 맵에서 한 번에 받는 피해(전투 턴 합 / 반격 / 환경 턴)를 최대 체력 20%로 자른다
+    static final int MINE_AWK_HIT_CAP_PCT = 20;
+    static int mineAwkHitCap(String mapId, int dmg, int lv, int lock, int rb) {
+        if (dmg <= 0 || !S5MineMap.isAwkCopy(mapId)) return dmg;
+        return (int) Math.min(dmg, Math.max(1L, (long) mineHpCapN(lv, lock, rb) * MINE_AWK_HIT_CAP_PCT / 100));
+    }
     static final String MINE_FROZEN_BLOCK = "🧊 얼어붙어서 꼼짝할 수 없어요! 동료가 곁(2칸)에 와야만 풀려요.";
     static final Object MINE_ICE_LOCK = new Object();
 
@@ -10089,6 +10096,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             counter = mineCoatHit(items, counter); // [2026-10-26] 방한 외투 -- 받는 피해 2배([2026-10-28] 갑옷 1.5배)
             counter = mineLvTake(counter, lv, mineFoeLv(type, userName)); // [2026-11-24] 레벨 차이 받는 피해 감소
             if (counter > 0 && mineWyrmSkinOn(items)) counter = Math.max(1, (int) Math.round(counter * mineWyrmTake(items))); // [2026-12-06] 재련 // [2026-11-23] 거룡의 피부조각
+            counter = mineAwkHitCap(map.id, counter, lv, lock, rb); // [2026-12-17] 진 보스 -- 최대 체력 20%까지
             if (counter > 0 && mineInvul(userName, now)) { counter = 0; out.put("berserkInv", true); } // [2026-12-09] + 부활 1초 무적 // [2026-11-20] 광전사 불굴 -- 무적 중
             if (counter > 0 && mineOnBoat(map, x, y, items)) { // [2026-12-09] 배 위에서 반격을 맞으면 -- 나는 절반, 배는 한 대만큼(1%)
                 counter = (counter + 1) / 2;
@@ -16942,7 +16950,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         if (gustDmg > 0) out.put("gustDmg", gustDmg);
         if (coldDmg + bzDmg + fireDmg + gasDmg + heatDmg + lavaDmg + shockDmg + stormDmg + gustDmg + undeadDmg + landDmg + breathDmg + thDmg <= 0 && !thHeal) return out;
-        int envDmg = coldDmg + bzDmg + fireDmg + gasDmg + heatDmg + lavaDmg + shockDmg + stormDmg + gustDmg + undeadDmg + landDmg + breathDmg + thDmg;
+        int envDmg = mineAwkHitCap(map.id, coldDmg + bzDmg + fireDmg + gasDmg + heatDmg + lavaDmg + shockDmg + stormDmg + gustDmg + undeadDmg + landDmg + breathDmg + thDmg, lv, lock, rb); // [2026-12-17] 진 보스 -- 최대 체력 20%까지
         if (mineInvul(userName, now)) { out.put("berserkInv", true); return out; } // [2026-12-09] + 부활 1초 무적 // [2026-11-20] "광전사 불굴을 모든 피해에" -- 무적 중엔 환경 피해(한기/눈보라/더위/용암/전기/불벼락/가스/돌풍)도 없음
         if (shockDmg > 0) out.put("shockDmg", shockDmg);
         if (stormDmg > 0) out.put("stormDmg", stormDmg);
