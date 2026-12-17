@@ -1754,7 +1754,11 @@ public final class S5MineMap {
     private S5MineMap awkCopy() {
         char[][] t = new char[h][]; for (int y = 0; y < h; y++) t[y] = terrain[y].clone();
         byte[][] o = new byte[h][]; for (int y = 0; y < h; y++) o[y] = ore[y].clone();
-        S5MineMap c = new S5MineMap(id + AWK_SUFFIX, name + " (각성)", dark, w, h, spawnX, spawnY, t, o, new ArrayList<>(portals));
+        List<Portal> pl = new ArrayList<>(portals);
+        if (WESTROAD.equals(id)) { // [2026-12-17] "진천둥 보스 맵에선 마물의 숲으로 안 가지게" -- 숲 던전 입구(마물의 숲 미궁) 포탈을 빼고 그 칸은 나무로
+            for (java.util.Iterator<Portal> it = pl.iterator(); it.hasNext();) { Portal p = it.next(); if (FOREST.equals(p.target)) { t[p.y][p.x] = 'F'; it.remove(); } }
+        }
+        S5MineMap c = new S5MineMap(id + AWK_SUFFIX, name + " (각성)", dark, w, h, spawnX, spawnY, t, o, pl);
         for (java.lang.reflect.Field f : S5MineMap.class.getDeclaredFields()) {
             int md = f.getModifiers();
             if (java.lang.reflect.Modifier.isStatic(md) || java.lang.reflect.Modifier.isFinal(md)) continue;
