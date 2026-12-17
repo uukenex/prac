@@ -5434,7 +5434,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (bm == null || mineBossDead(bm.type)) return 0;
         int sum = 0, el = S5MineMobs.TYPES.get(bm.type).elem();
         int zk = -1, permil = 0; long stun = 0;
+        int[] posSave = null; // [2026-12-17] "다른 맵도 딜레이 안 생기지?" -- 밀린 자리 저장(내 행 잠금)은 각성 상태(a) 잠금을 푼 뒤에(공격은 내 행 -> a 순서로 잡는다)
         synchronized (a) {
+
             if (bm.type == S5MineMobs.ICE_BOSS_TYPE && a.wallR >= 0 && a.gapX < 0) { // [2026-12-07] 틈이 열리면 안 민다 // 얼음 장막 -- 펼칠 때 안에 있던 사람은 못 나간다(좁혀지며 걸리면 안쪽으로)
                 int wd = mineAwkWallD(a, x, y);
                 if (a.wallSeen.add(userName) && wd < a.wallR) a.wallIn.add(userName);
@@ -5446,7 +5448,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                         int dd = Math.abs(xx - x) + Math.abs(yy - y);
                         if (dd < best) { best = dd; qx = xx; qy = yy; }
                     }
-                    if (qx >= 0) { try { dao.updateMinePos(userName, map.id, qx, qy, now); } catch (Exception ignore) { } out.put("awkPush", new int[] { qx, qy }); x = qx; y = qy; }
+                    if (qx >= 0) { posSave = new int[] { qx, qy }; out.put("awkPush", new int[] { qx, qy }); x = qx; y = qy; }
                 }
             }
             if (bm.type == S5MineMobs.ICE_BOSS_TYPE && a.boomAt > 0 && now - a.boomAt < 6_000L && a.boomHit.add(userName)) { // 대폭발 -- 맵 전체 500만
@@ -5517,13 +5519,14 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                         else { // [2026-12-07] 피해 대신 밀림
                             int sx = dir == 0 ? 1 : dir == 1 ? -1 : 0, sy = dir == 2 ? 1 : dir == 3 ? -1 : 0, qx = x, qy = y;
                             for (int k = 0; k < MINE_AWK_SURGE_PUSH; k++) { int nx = qx + sx, ny = qy + sy; if (!map.inside(nx, ny) || !map.walkable(nx, ny)) break; qx = nx; qy = ny; }
-                            if (qx != x || qy != y) { try { dao.updateMinePos(userName, map.id, qx, qy, now); } catch (Exception ignore) { } out.put("awkSurgePush", new int[] { qx, qy }); x = qx; y = qy; }
+                            if (qx != x || qy != y) { posSave = new int[] { qx, qy }; out.put("awkSurgePush", new int[] { qx, qy }); x = qx; y = qy; }
                             zk = MINE_ZK_AWK_SURGE; permil = 350; // [2026-12-07] 같은 날 "불 피해도 같이" -- 예전 피해(최대 체력 35%) + 밀림
                         }
                     }
                 }
             }
         }
+        if (posSave != null) { try { dao.updateMinePos(userName, map.id, posSave[0], posSave[1], now); } catch (Exception ignore) { } }
         if (bm.type == S5MineMobs.THUNDER_BOSS_TYPE) { // [2026-12-16] 각성 천둥 황소 -- 가는 길(추적 낙뢰 · 전류 울타리) + 싸움터(대방전 · 번개 사슬 · 천둥 질주)
             int[] pz = new int[6]; long[] pst = new long[1]; int[] mv = null; String mvMsg = null; // pz[0], pz[1](낙뢰 · 먹구름)는 환경 턴(mineThEnv)
             MobState bs = MINE_MOB_STATE.get(mineMobKey(map, bm.id));
