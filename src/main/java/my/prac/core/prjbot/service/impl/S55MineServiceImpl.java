@@ -4732,6 +4732,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 if (a.tmOn && !a.tmDead) {
                     if (mineLive(map, S5MineMobs.TREANT_TYPE, now) == null) {
                         a.tmDead = true; a.hpOutUntil = 0; a.roots.clear(); a.hpGroggyUntil = now + MINE_HP_TM_STUN;
+                        for (Object[] p : mineAwkPeople(map, userName, x, y, now)) a.thHeal.add((String) p[0]); // [2026-12-18] "나무 괴물 처치 시 기믹 성공 체력 회복" -- 둥지에 있는 모두 풀체
                         bs.stunUntil = Math.max(bs.stunUntil, now + MINE_HP_TM_STUN); bs.frozenUntil = Math.max(bs.frozenUntil, now + MINE_HP_TM_STUN);
                         mineAwkSay(a, "🌳 나무 괴물이 쓰러졌어요! 하피 여왕 " + MINE_HP_TM_STUN / 1000 + "초 그로기 -- 받는 피해 2배, 이제 숨지 못해요!", now);
                     } else {
@@ -4900,7 +4901,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  추적 낙뢰는 피해만(피했다고 풀체가 되면 3.5초마다 체력이 차서 초당 피해가 안 보였다). 싸움터: 전광석화(6초마다 한 사람 쪽 0.6초 예고 줄 -> 순식간에 달려와 들이받음).
     //  모든 기술 피해 1/2(낙뢰 7.5% · 먹구름 10% · 대방전 20% · 사슬 10% · 질주 17.5% · 전광석화 12.5%), 황소 공격력도 1/2(mineAwkAtkOf).
     static final int MINE_TH_ARENA = 14;
-    static final long MINE_TH_LT_GAP = 3_500L, MINE_TH_LT_WARN = 1_200L, MINE_TH_ROD_WARN = 5_000L, MINE_TH_CH_WARN = 3_000L, MINE_TH_ST_WARN = 1_200L;
+    static final long MINE_TH_LT_GAP = 3_500L, MINE_TH_LT_WARN = 1_200L, MINE_TH_ROD_WARN = 4_000L, MINE_TH_CH_WARN = 2_500L, MINE_TH_ST_WARN = 1_000L; // [2026-12-18] "진천둥 기믹 수행 시간 소폭 적게(성공률 낮추게)" -- 대방전 5 -> 4초, 사슬 3 -> 2.5초, 질주 1.2 -> 1초
+    static final long MINE_TH_ST_GAP = 30_000L, MINE_TH_ST_GAP_RAGE = 24_000L; // [2026-12-18] "밀쳐서 위치를 바꾸는 패턴 너무 자주 쓰지 않게" -- 천둥 질주 15 / 12초 -> 30 / 24초
     static final int MINE_TH_LT_PCT = 75, MINE_TH_ROD_PCT = 200, MINE_TH_CH_PCT = 100, MINE_TH_ST_PCT = 175, MINE_TH_CH_R = 4, MINE_TH_ST_LEN = 16;
     // [2026-12-16] 같은 날 다시 "먹구름 너무 별로 -- 없애고, 필드 전기 피해는 일반 천둥 황소 나올 때처럼(피해는 더 세게), 진 천둥 필드는 항상 밤" --
     //  먹구름 0개(번개 수정만 남김), 전체 낙뢰 MINE_TH_STORM_GAP마다(1.5초 기절 + 최대 체력 MINE_TH_STORM_PCT), 늘 밤(맵 alwaysNight).
@@ -5291,7 +5293,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     }
                 }
                 if ((long) s.hp * 10 < (long) bmax * 3 && now >= a.stAt && (a.stHit == 0 || now > a.stHit + 1_500L)) { // 천둥 질주 -- 체력 30% 아래
-                    a.stAt = now + (rage ? 12_000L : 15_000L);
+                    a.stAt = now + (rage ? MINE_TH_ST_GAP_RAGE : MINE_TH_ST_GAP);
                     Object[] far = null; double fd = -1;
                     for (Object[] p : mineAwkPeople(map, userName, x, y, now)) { double d = Math.hypot((Integer) p[1] + 0.5 - ccx, (Integer) p[2] + 0.5 - ccy); if (d <= MINE_TH_ARENA + 4 && d > fd) { fd = d; far = p; } }
                     if (far != null && fd > 0.5) {
@@ -14133,7 +14135,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 if (fire > 0) t[2] = now;
                 if (thunder > 0) t[3] = now;
                 t[0] += add;
-                if (t[0] >= MINE_TREE_FIRE_NEED && t[1] == 0) { t[1] = now; out.put("treeFire", i); }
+                if (t[0] >= MINE_TREE_FIRE_NEED && t[1] == 0) {
+                    t[1] = now; out.put("treeFire", i);
+                    String bu = MINE_CTX.get(); AwkState aw = map.isAwkCopy() && bu != null ? MINE_AWK_ST.get(map.id) : null; // [2026-12-18] "진하피에서 나무를 불태우면 기믹 성공 체력 회복" -- 불붙인 사람 풀체
+                    if (aw != null) synchronized (aw) { aw.thHeal.add(bu); }
+                }
             }
         }
     }
@@ -14203,9 +14209,27 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
         }
         if (hs != null && hs.stunUntil > now && hs.fx > 0) return new int[] { hs.fx, hs.fy, 0, 0, 0 };
-        int[] w = MINE_HP_ROAM[(int) ((now / MINE_HP_ROAM_MS) % MINE_HP_ROAM.length)];
+        long slot = now / MINE_HP_ROAM_MS;
+        int[][] tr = mineHpRoamTrees(map);
+        if (tr.length > 0 && slot % 3 != 0) { // [2026-12-18] "중앙에서만 전투하지 말고 나무 근처로 왔다 갔다" -- 세 번 중 두 번은 둥지 둘레 나무 곁(나무마다 두 자리), 한 번은 가운데
+            int[] t = tr[(int) ((slot / 3) % tr.length)];
+            int[] p = mineFreeN(map, t[0] + (slot % 3 == 1 ? -1 : 3), t[1] + 1, 2);
+            return new int[] { p[0], p[1], 0, 0, 0 };
+        }
+        int[] w = MINE_HP_ROAM[(int) ((slot / 3) % MINE_HP_ROAM.length)];
         int[] p = mineFreeN(map, map.bossX() + w[0], map.bossY() + w[1], 2);
         return new int[] { p[0], p[1], 0, 0, 0 };
+    }
+    static final int MINE_HP_ROAM_TREE_R = 13;
+    static final java.util.concurrent.ConcurrentHashMap<String, int[][]> MINE_HP_ROAM_T = new java.util.concurrent.ConcurrentHashMap<>();
+    /** [2026-12-18] 진하피가 돌아다닐 나무들 -- 둥지 가운데에서 MINE_HP_ROAM_TREE_R칸 안, 가운데 둘레를 도는 차례(각도)로. */
+    static int[][] mineHpRoamTrees(S5MineMap map) {
+        return MINE_HP_ROAM_T.computeIfAbsent(map.version(), k -> {
+            List<int[]> l = new ArrayList<>(); int cx = map.bossX(), cy = map.bossY();
+            for (int[] t : map.trees()) if (Math.max(Math.abs(t[0] + 1 - cx), Math.abs(t[1] - cy)) <= MINE_HP_ROAM_TREE_R) l.add(t);
+            l.sort((p, q) -> Double.compare(Math.atan2(p[1] - cy, p[0] + 1 - cx), Math.atan2(q[1] - cy, q[0] + 1 - cx)));
+            return l.toArray(new int[0][]);
+        });
     }
     static boolean mineHarpyLow(S5MineMap map, long now) {
         for (S5MineMap.Mob mb : map.mobs()) if (mb.type == S5MineMobs.HARPY_BOSS_TYPE) {
@@ -17013,6 +17037,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (shock.contains(y * map.w + x)) shockDmg += (int) Math.max(1, cap * 8 / 100.0);
             int[] th = mineThEnv(userName, map, x, y, cap, now, out); thDmg = th[0]; thHeal = th[1] == 1; // [2026-12-16] 번개 초당 3% + 1만 · 가는 길 기믹 · 기믹 성공 풀체
         }
+        if (harpyMap && map.isAwkCopy()) { AwkState aw = MINE_AWK_ST.get(map.id); if (aw != null) synchronized (aw) { if (aw.thHeal.remove(userName)) thHeal = true; } } // [2026-12-18] 진하피 기믹 성공(나무 불태움 · 나무 괴물 처치) -- 풀체
         int lavaDmg = 0;
         if (S5MineMap.ISLE7.equals(map.baseId())) { // [2026-10-28] 용암 거신 -- 용암 칸 위면 초당 최대 체력 MINE_LAVA_PCT% // [2026-12-07] 복사본도
             List<Integer> lava = mineLavaCells(map, now);
