@@ -4284,10 +4284,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (!fight || n < 2) { MINE_UNITY.remove(userName); return null; }
         int lv = 99;
         try { HashMap<String, Object> r = dao.selectMineUser(userName); if (r != null) lv = mineLv(r); } catch (Exception ignore) { }
-        double atk = mineWbPartyMul(n), hpB = Math.min(0.8, 0.2 * (n - 1)) * (lv <= 50 ? 2.0 : lv <= 80 ? 1.5 : 1.0), hp = 1 + hpB;
+        double atk = 1.0 /* [2026-12-18] "우리는 하나 버프 공격력 증가를 없애자" -- 예전 mineWbPartyMul(n)(월드보스 인원 버프는 그대로) */, hpB = Math.min(0.8, 0.2 * (n - 1)) * (lv <= 50 ? 2.0 : lv <= 80 ? 1.5 : 1.0), hp = 1 + hpB;
         MINE_UNITY.put(userName, new double[] { atk, hp, now + MINE_UNITY_MS, n });
         HashMap<String, Object> u = new HashMap<>();
         u.put("n", n); u.put("atk", (int) Math.round((atk - 1) * 100)); u.put("hp", Math.round(hp * 10) / 10.0); u.put("boss", S5MineMobs.TYPES.get(bm.type).name);
+        if (S5MineMap.isAwkCopy(mapId)) u.put("bossHp", Math.round(mineAwkPartyMul(mapId) * 10) / 10.0); // [2026-12-18] 진 보스 체력 배수
         return u;
     }
     // ---- [2026-11-17] 심판자 보로네오 -- 검과 망치를 MINE_BORO_SWAP_MS마다 번갈아 든다(서버 시각으로 정해져 화면과 같다).
@@ -5104,7 +5105,32 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static boolean mineAwkMin(S5MineMobs.Type t) { return t != null && !MINE_AWK.isEmpty() && MINE_AWK.contains(MINE_AWK_RUINS) && MINE_AWK_RUINS.equals(MINE_REQ_MAP.get()) && t == S5MineMobs.TYPES.get(S5MineMobs.MINION_TYPE); } // [2026-12-07] 복사본에서만
     static boolean mineAwkRage(S5MineMobs.Type t, MobState s) { return s != null && mineAwkT(t) && (long) s.hp * 2 < t.hp(); }
     /** 받는 피해 배율(각성 1/3, 어둠의 기둥이 서 있으면 x0.1 더). */
-    static double mineAwkTaken(S5MineMobs.Type t) {
+    // [2026-12-18] "진보스 참여 인원에 따라 보스 체력 증가(현재 체력과 최대 체력 모두, 퍼센트는 그대로), 보스 소환 몹도, 5명 300% · 2명 150%, 공격력은 그대로" --
+    //  진 보스 전투 장소(복사본)에 있는 사람 수 n(최대 5)으로 체력 x(1 + 0.5 x (n - 1)). 체력 막대는 그대로 두고 받는 피해를 그만큼 나눈다(각성 체력과 같은 방식) --
+    //  사람이 들어오고 나가도 남은 체력 %는 그대로. 진 보스 · 각성 수하 · 대주교의 환영 · 나무 괴물 · 오시리스 · 세트. 최대 체력 % 피해(속성 발동, mineProcDmg)도 같이 나눈다.
+    static final int MINE_AWK_PARTY_MAX = 5;
+    static final double MINE_AWK_PARTY_STEP = 0.5;
+    static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_AWK_PARTY_C = new java.util.concurrent.ConcurrentHashMap<>(); // 맵 -> {잰 시각, 인원}
+    /** 이 맵에 있는 사람 수(위치 알림 기준). */
+    static int mineMapPresN(String mapId, long now) { int n = 0; for (MinePresence p : MINE_PRESENCE.values()) if (mapId.equals(p.mapId) && now - p.at <= MINE_PRESENCE_TTL_MS) n++; return n; }
+    static double mineAwkPartyMul(String mapId) {
+        if (mapId == null || !S5MineMap.isAwkCopy(mapId)) return 1;
+        long now = System.currentTimeMillis();
+        long[] c = MINE_AWK_PARTY_C.get(mapId);
+        if (c == null || now - c[0] >= 1_000L) { c = new long[] { now, mineMapPresN(mapId, now) }; MINE_AWK_PARTY_C.put(mapId, c); }
+        int n = (int) Math.max(1, Math.min(MINE_AWK_PARTY_MAX, c[1]));
+        return 1 + MINE_AWK_PARTY_STEP * (n - 1);
+    }
+    /** 인원 체력이 붙는 몬스터인지 -- 진 보스 전투 장소의 진 보스와 소환 몹. */
+    static boolean mineAwkPartyT(S5MineMobs.Type t) {
+        if (t == null) return false;
+        String rq = MINE_REQ_MAP.get();
+        if (rq == null || !S5MineMap.isAwkCopy(rq)) return false;
+        return mineAwkT(t) || mineAwkMin(t) || mineAwkCloneT(t) || t == S5MineMobs.TYPES.get(S5MineMobs.TREANT_TYPE) || t == S5MineMobs.TYPES.get(S5MineMobs.OSIRIS_TYPE) || t == S5MineMobs.TYPES.get(S5MineMobs.SET_TYPE);
+    }
+    static double mineAwkPartyTaken(S5MineMobs.Type t) { return mineAwkPartyT(t) ? 1 / mineAwkPartyMul(MINE_REQ_MAP.get()) : 1; }
+    static double mineAwkTaken(S5MineMobs.Type t) { return mineAwkTaken0(t) * mineAwkPartyTaken(t); }
+    static double mineAwkTaken0(S5MineMobs.Type t) {
         if (mineAwkMin(t)) return Math.min(1, t.hp() / MINE_AWK_MIN_HP); // [2026-12-07] 각성 수하
         if (mineAwkCloneT(t)) return Math.min(1, t.hp() / (mineAwkHpOf(S5MineMobs.TYPES.get(S5MineMobs.RAID_BOSS_TYPE)) * MINE_AWK_CLONE_HP)); // [2026-12-07] 대주교의 환영 -- 체력 50%
         if (!mineAwkT(t)) return 1;
@@ -6653,10 +6679,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         boolean live = mineAwkLive(awkId, now);
         if (call) {
             if (live) { out.put("message", "⚡ 각성 전투가 이미 열려 있어요. ⚡ 들어가기로 함께하세요!"); return out; }
+            if (mineMapPresN(awkId, now) > 0) { out.put("message", "⚡ 진 보스 전투 지역에 아직 사람이 있어요. 모두 나온 뒤에 다시 불러 주세요."); return out; } // [2026-12-18] "진 보스 전투 지역이 이미 있다면 소환이 막혀야 해, 진 보스 유무로만 체크하지 않도록" -- 보스가 쓰러진 뒤 잠깐(보상 보기)이나 아직 안에 남은 사람이 있으면
             long ready = isMineAdmin(userName) ? 0 : mineCallReadyAt(items, awkId); // [2026-12-16] 관리자는 각성 소환 대기 없음 // [2026-12-13] "일반 보스와 진 보스 소환 대기 시간은 따로" -- 각성 소환은 각성 전투 장소 id로 센다
             if (ready > now) { out.put("message", "아직 다시 각성 소환을 할 수 없어요. " + mineCallLeft(ready - now) + " 뒤에 다시 와 주세요."); return out; }
             synchronized (MINE_CALL_AT) {
-                if (mineAwkLive(awkId, now)) { out.put("message", "⚡ 각성 전투가 이미 열려 있어요."); return out; }
+                if (mineAwkLive(awkId, now) || mineMapPresN(awkId, now) > 0) { out.put("message", "⚡ 각성 전투가 이미 열려 있어요."); return out; }
                 dao.upsertMineItem(userName, MINE_ITEM_CALL + awkId, (int) (now / 60_000L)); // [2026-12-13] 일반 소환과 따로(예전: 원래 맵 것을 같이)
                 String prev = MINE_REQ_MAP.get();
                 if (S5MineMap.WESTROAD.equals(map.id)) { S5MineMap nm = S5MineMap.rebuildThunderAwk(now ^ RND.nextLong()); if (nm != null) cm = nm; } // [2026-12-17] "진천둥 보스 맵 생성 시마다 미로가 바뀌게" -- 부를 때마다 새 미로(복사본을 새로 만들어 바꿔 끼움)
@@ -13190,7 +13217,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         double pil = 1;
         if (t == S5MineMobs.TYPES.get(S5MineMobs.RAID_BOSS_TYPE) && mineAwkT(t)) { AwkState a = MINE_AWK_ST.get(MINE_AWK_RUINS); if (a != null) synchronized (a) { if (!a.pillars.isEmpty()) pil = MINE_AWK_PIL_TAKEN; } }
         double bt = mineBossLike(t) && t != S5MineMobs.TYPES.get(S5MineMobs.PIRATE_TYPE) /* 해적왕은 제 속성 면역(90%)이 더 세다 */ ? MINE_PROC_BOSS_TAKEN : 1.0; // [2026-12-09] 보스류 80% 덜
-        return Math.max(1, (int) Math.min(Integer.MAX_VALUE / 4, Math.round(Math.max(1, mobMax) * MINE_PROC_PCT / 100.0 * mul * pil * bt)));
+        return Math.max(1, (int) Math.min(Integer.MAX_VALUE / 4, Math.round(Math.max(1, mobMax) * MINE_PROC_PCT / 100.0 * mul * pil * bt * mineAwkPartyTaken(t)))); // [2026-12-18] 진 보스 인원 체력
     }
     static final ThreadLocal<double[]> MINE_SWEEP_PCT = new ThreadLocal<>();
     static final ThreadLocal<Boolean> MINE_SWEEP_PEARL = new ThreadLocal<>(); // [2026-12-09] 진주목걸이 장비 회오리 중 -- 보스급에 물 피해 MINE_PEARL_BOSS_PCT%

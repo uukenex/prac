@@ -8134,10 +8134,10 @@ var TowerMine = (function () {
     unity = u || null;
     if (!unityBar) { unityBar = document.createElement('div'); unityBar.className = 'mine-wb-bar'; unityBar.style.top = 'calc(max(var(--patch-h, 0px), var(--sat, 0px)) + 46px)'; unityBar.style.background = 'rgba(40,30,10,.88)'; unityBar.style.borderColor = '#ffd27a'; el.ov.appendChild(unityBar); }
     if (!unity) { unityBar.style.display = 'none'; return; }
-    unityBar.innerHTML = '🤝 <b style="color:#ffd27a">우리는 하나</b> ' + unity.n + '명 · ⚔️ <b>+' + unity.atk + '%</b> · ❤️ <b>x' + unity.hp + '</b>';
+    unityBar.innerHTML = '🤝 <b style="color:#ffd27a">우리는 하나</b> ' + unity.n + '명' + (unity.atk > 0 ? ' · ⚔️ <b>+' + unity.atk + '%</b>' : '') + ' · ❤️ <b>x' + unity.hp + '</b>' + (unity.bossHp > 1 ? ' · 👑 보스 체력 <b>x' + unity.bossHp + '</b>' : ''); // [2026-12-18] 공격력 증가 없앰 · 진 보스 인원 체력
     unityBar.style.display = '';
     unityPlace();
-    if (!was || was.n !== unity.n) { flashT0 = performance.now(); banner = { text: '🤝 우리는 하나! ' + unity.n + '명이 함께 -- 공격력 +' + unity.atk + '% · 체력 x' + unity.hp, t0: performance.now() }; }
+    if (!was || was.n !== unity.n) { flashT0 = performance.now(); banner = { text: '🤝 우리는 하나! ' + unity.n + '명이 함께 -- ' + (unity.atk > 0 ? '공격력 +' + unity.atk + '% · ' : '') + '체력 x' + unity.hp + (unity.bossHp > 1 ? ' · 보스 체력 x' + unity.bossHp : ''), t0: performance.now() }; }
   }
   // [2026-12-07] "우리는 하나 띠를 체력바 위로 -- 보스 패턴 설명 문구가 가려진다" -- 화면 아래 체력바(#mineHp)와 같은 폭으로 바로 위에(체력바가 숨으면 예전처럼 위 가운데)
   function unityPlace() {
