@@ -1781,7 +1781,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             hits.add(h);
             dmg += d;
         }
-        if (out.containsKey("knockX")) dao.updateMinePos(userName, map.id, (Integer) out.get("knockX"), (Integer) out.get("knockY"), now);
+        if (out.containsKey("knockX")) out.put("thKnockSave", true); // [2026-12-17] 저장은 전투 턴이 황소 잠금(synchronized(s))을 푼 뒤에 -- 아래 mineCombatTick
+        //  (고침: "진 천둥 황소 두세 명이 싸우면 다른 사람 위치가 안 오고 렉 · 핑" -- 황소를 잠근 채 내 행을 쓰려다, 내 행을 먼저 잠그고 황소를 기다리는 공격 · 필살기와
+        //   서로 기다렸다. 관리자 기록: 1초 턴 11.8초(위치 3.7초 · 전투 4~8초), 일섬참 4.2초)
         if (!mineShock(map).isEmpty()) out.put("shock", mineShockCells(map, now));
         return dmg;
     }
@@ -7544,6 +7546,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 mobs.add(mineMobRow(id, s));
             }
         }
+        if (out.remove("thKnockSave") != null && out.get("knockX") instanceof Integer) dao.updateMinePos(userName, map.id, (Integer) out.get("knockX"), (Integer) out.get("knockY"), now); // [2026-12-17] 천둥 황소 밀침 -- 황소 잠금 밖에서 저장
         if (hp - dmgSum > 0) mineBossReach(userName, map, e, x, y, now, out);
         if (hp - dmgSum > 0) mineSqTurn(userName, map, e, x, y, now, out); // [2026-11-23] 최강다람쥐 -- 전광석화 / 벼락 몰아치기 / 전기충격 // [2026-11-23] 물·빛 보스 체력 50% 이하 -- 끌어당기기 / 원거리 일격(베히모스는 원거리 일격 늘)
         if (S5MineMap.CASTLE.equals(map.id) && mineWbOn(now) && hp - dmgSum > 0) { // [2026-11-15] 거룡 화염 장판 / 포효
