@@ -1733,7 +1733,7 @@ public final class S5MineMap {
         // [2026-10-24] 몬스터 배치(맵마다 시드로) -- 위치는 시각으로 정해지므로 여기서는 집 칸과 돌아다닐 칸만 정한다.
         int k = 0;
         for (S5MineMap m : out.values()) m.mobs = Collections.unmodifiableList(S5MineMobs.spawn(m, seed * 13 + 101 + k++));
-        for (String b : AWK_BASES) { S5MineMap bm = out.get(b); if (bm != null) { S5MineMap ac = bm.awkCopy(); if (WESTROAD.equals(b)) { ac.thunderMaze(seed); ac.npcs = Collections.emptyList(); for (char[] row : ac.terrain) for (int x = 0; x < row.length; x++) if (row[x] == 'N') row[x] = ','; /* [2026-12-16] "시작 지점 이상한 문구" -- 복사된 파수꾼이 소문 말풍선을 띄웠다 */ } out.put(awkId(b), ac); } } // [2026-12-07] 각성 보스 전용 전투 장소(맨 뒤 -- 앞 맵 시드와 무관)
+        for (String b : AWK_BASES) { S5MineMap bm = out.get(b); if (bm != null) { S5MineMap ac = bm.awkCopy(); if (WESTROAD.equals(b)) ac.thunderAwkSetup(seed); out.put(awkId(b), ac); } } // [2026-12-07] 각성 보스 전용 전투 장소(맨 뒤 -- 앞 맵 시드와 무관)
         return Collections.unmodifiableMap(out);
     }
 
@@ -1796,6 +1796,26 @@ public final class S5MineMap {
     static boolean thKeep(char c) { return "GMUSBXZowN".indexOf(c) >= 0; }
     static final int TH_GATE_GAP = 8;
     static final int TH_MAZE_P = 3, TH_MAZE_WALL = 3, TH_MAZE_C = TH_MAZE_P + TH_MAZE_WALL, TH_MAZE_LOOP_PCT = 10;
+    /** [2026-12-16] 진 천둥 황소 복사본 -- 미로 + 복사된 파수꾼 지우기("시작 지점 이상한 문구" -- 복사된 파수꾼이 소문 말풍선을 띄웠다). */
+    void thunderAwkSetup(long seed) {
+        thunderMaze(seed);
+        npcs = Collections.emptyList();
+        for (char[] row : terrain) for (int x = 0; x < row.length; x++) if (row[x] == 'N') row[x] = ',';
+    }
+    /** [2026-12-17] "진천둥 보스 맵 생성 시마다 미로가 바뀌면" -- 각성 소환 때마다 복사본을 새 시드로 다시 만들어 world에서 바꿔 끼운다(버전이 바뀌어 화면도 새 지형을 받는다). */
+    public static synchronized S5MineMap rebuildThunderAwk(long seed) {
+        Map<String, S5MineMap> wv = world;
+        String aid = awkId(WESTROAD);
+        if (wv == null || aid == null) return null;
+        S5MineMap bm = wv.get(WESTROAD);
+        if (bm == null || !wv.containsKey(aid)) return wv.get(aid);
+        S5MineMap ac = bm.awkCopy();
+        ac.thunderAwkSetup(seed);
+        Map<String, S5MineMap> nw = new LinkedHashMap<>(wv);
+        nw.put(aid, ac);
+        world = Collections.unmodifiableMap(nw);
+        return ac;
+    }
     void thunderMaze(long seed) {
         Random r = new Random(seed * 77 + 9);
         // [2026-12-16] "미로 길이를 반으로, 미로 뒤에도 기다리는 기믹" -- 미로는 동쪽 절반(X0~X1), 서쪽 절반(GX0~X0)은 숲으로 막고 3칸 길 하나 + 번개 관문(thGate)

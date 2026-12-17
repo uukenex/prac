@@ -987,6 +987,7 @@
     .mine-hp:empty{ display:none; }
     .mine-hp.kak{ box-shadow:0 0 0 2px #ffb01a, 0 0 10px 3px rgba(255,190,40,.75); } .mine-hp .kk-n{ color:#ffd23a; text-shadow:0 0 4px #ff9a1a; } /* [2026-11-21] 각성 -- 금빛 테두리 + 넘친 체력 숫자 */
     .mine-bar.kk{ height:3px; background:rgba(255,210,60,.18); border-color:#5a3a08; } .mine-bar.kk i{ background:linear-gradient(90deg,#ffe46a,#ffb01a); box-shadow:0 0 5px #ffcc33; } /* 넘친 체력(시안 C) */
+    .mine-bar.sh{ height:3px; background:rgba(150,220,255,.15); border-color:#123048; } .mine-bar.sh i{ background:linear-gradient(90deg,#f2fbff,#7fd0ff); box-shadow:0 0 5px #9adfff; } .mine-hp .sh-n{ color:#bfeaff; text-shadow:0 0 4px #3aa8ff; } /* [2026-12-17] 전사 용병 방어막 */
     .mine-bar{ display:block; height:5px; margin-top:3px; background:#2a1d1d; border:1px solid #140d0a; }
     .mine-bar i{ display:block; height:100%; transition:width .25s ease-out; } /* [2026-11-03] 체력/경험치 막대가 부드럽게 */
     .mine-bar.hp i{ background:#e8433a; }

@@ -1338,6 +1338,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         c.put("hpLock", Math.min(MINE_HP_LOCK_MAX, lock) * 10);
         long ku = mineKakUntil(MINE_CTX.get()); // [2026-11-21] 각성 -- 끝나는 시각과 원래 최대 체력(화면: 넘친 몫을 금색 줄로)
         if (ku > now) c.put("hpMaxN", mineHpCapN(lv, lock, rb));
+        String shu = MINE_CTX.get(); long[] shA = shu == null ? null : MINE_PSH.get(shu); if (shA != null && shA[1] > now && shA[0] > 0) { c.put("shield", (int) shA[0]); c.put("shieldUntil", shA[1]); } // [2026-12-17] 전사 방어막(사라지는 시각까지)
         return c;
     }
 
@@ -6637,6 +6638,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 if (mineAwkLive(awkId, now)) { out.put("message", "⚡ 각성 전투가 이미 열려 있어요."); return out; }
                 dao.upsertMineItem(userName, MINE_ITEM_CALL + awkId, (int) (now / 60_000L)); // [2026-12-13] 일반 소환과 따로(예전: 원래 맵 것을 같이)
                 String prev = MINE_REQ_MAP.get();
+                if (S5MineMap.WESTROAD.equals(map.id)) { S5MineMap nm = S5MineMap.rebuildThunderAwk(now ^ RND.nextLong()); if (nm != null) cm = nm; } // [2026-12-17] "진천둥 보스 맵 생성 시마다 미로가 바뀌게" -- 부를 때마다 새 미로(복사본을 새로 만들어 바꿔 끼움)
                 MINE_REQ_MAP.set(awkId);
                 try { mineCallReset(cm, now); } finally { MINE_REQ_MAP.set(prev); }
                 MINE_CALL_AT.put(awkId, now + MINE_CALL_DELAY_MS);
@@ -7603,6 +7605,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             for (HashMap<String, Object> mr : dao.selectMineMercRows(userName)) items.put(strVal(mr.get("ITEM_CODE"), ""), intVal(mr.get("ITEM_LEVEL"), 0));
         }
         long[] mercR = mineMercTurn(userName, map, items, x, y, now, e, out); // [2026-11-05] 용병 -- {처치 수, 경험치}
+        { Object msh = out.remove("mercShield"); if (msh instanceof Integer) { int sa = (int) Math.min(Integer.MAX_VALUE / 2, (long) mineHpCapN(lv, lock, rb) * (Integer) msh / 1000); mineShieldGive(userName, sa, now); out.put("shieldNew", sa); } } // [2026-12-17] 전사 방어막
         { Object mh = out.remove("mercHeal"); if (mh instanceof Integer && (Integer) mh > 0) { healed += (int) Math.min(Integer.MAX_VALUE / 2, (long) mineHpCapN(lv, lock, rb) * (Integer) mh / 1000); out.put("mercHealed", true); } } // [2026-11-27] 물 마법사 용병 -- 내 체력 회복(1000분율)
         long mercExp = mercR[1];
         Debuff pdb = MINE_DEBUFF.get(userName); // [2026-10-28] 여왕개미 독 -- 전투 턴마다 지난 시간만큼
@@ -7667,6 +7670,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (foeLv > 0) { dmgSum = mineLvTake(dmgSum, lv, foeLv); int lp = mineLvTakePct(lv, foeLv); if (lp > 0) out.put("lvCut", lp); } // [2026-11-24] 레벨 차이 받는 피해 감소
             if (wyrm) dmgSum = Math.max(1, (int) Math.round(dmgSum * mineWyrmTake(items))); // [2026-12-06] 재련
             dmgSum = mineAwkHitCap(map.id, dmgSum, lv, lock, rb); // [2026-12-17] 진 보스 -- 한 턴에 최대 체력 20%까지
+            dmgSum = mineShieldAbsorb(userName, dmgSum, now, out); // [2026-12-17] 전사 방어막이 먼저
             if (mineRegenUse(items) > 0) mineHealAdd(userName, (int) Math.round(dmgSum * mineRegenPct(items)), now); // [2026-10-28] 재생의 장갑
             hp -= dmgSum;
             if (hp <= 0 && wyrm && hp0 > 1 && mineWyrmSave(userName, now, out)) hp = 1; // 광전사 불굴보다 먼저
@@ -10100,7 +10104,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             counter = mineLvTake(counter, lv, mineFoeLv(type, userName)); // [2026-11-24] 레벨 차이 받는 피해 감소
             if (counter > 0 && mineWyrmSkinOn(items)) counter = Math.max(1, (int) Math.round(counter * mineWyrmTake(items))); // [2026-12-06] 재련 // [2026-11-23] 거룡의 피부조각
             counter = mineAwkHitCap(map.id, counter, lv, lock, rb); // [2026-12-17] 진 보스 -- 최대 체력 20%까지
-            if (counter > 0 && mineInvul(userName, now)) { counter = 0; out.put("berserkInv", true); } // [2026-12-09] + 부활 1초 무적 // [2026-11-20] 광전사 불굴 -- 무적 중
+            if (counter > 0 && mineInvul(userName, now)) { counter = 0; out.put("berserkInv", true); }
+            counter = mineShieldAbsorb(userName, counter, now, out); // [2026-12-17] 전사 방어막 // [2026-12-09] + 부활 1초 무적 // [2026-11-20] 광전사 불굴 -- 무적 중
             if (counter > 0 && mineOnBoat(map, x, y, items)) { // [2026-12-09] 배 위에서 반격을 맞으면 -- 나는 절반, 배는 한 대만큼(1%)
                 counter = (counter + 1) / 2;
                 long bl = mineBoatHit(userName, items, MINE_BOAT_HIT_PCT * MINE_BOAT_UNIT, out);
@@ -15113,8 +15118,25 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (el == S5MineMobs.EL_WATER) return "토네이도 " + s2 + "단계 · 지나가는 길 + 둘레 " + (1 + s2) + "칸(공격력 x" + mineFmtPct(1.5 + 0.5 * s2) + ") · 쓰면 내 체력 5% 회복"; // [2026-11-27]
         return "메테오 " + s2 + "단계 · 둘레 " + (2 + s2) + "칸 폭발(공격력 x" + mineFmtPct(2.0 + 0.5 * s2) + ")";
     }
+    // [2026-12-17] "전사 용병에 방어막 -- 물 마법사 용병처럼 일정 주기마다, 양과 쿨타임은 속성별로": 물 마법사 토네이도 회복(내 최대 체력 5%)이 기준.
+    //  불 전사 = 1.5배(7.5%) 30초 / 물 전사 = 1배(5%) 20초 / 번개 전사 = 0.2배(1%) 5초. 싸우는 동안(용병 차례) 쿨타임마다 내게 방어막 -- 남은 양보다 크면 그 양으로 채운다(겹쳐 쌓이지 않음).
+    //  방어막은 받는 피해(전투 턴 · 반격 · 환경 턴)를 먼저 막고, 마지막으로 채운 뒤 MINE_PSH_MS가 지나면 사라진다.
+    static int mineMercShPm(int el) { return el == S5MineMobs.EL_FIRE ? 75 : el == S5MineMobs.EL_WATER ? 50 : el == S5MineMobs.EL_THUNDER ? 10 : 0; } // 천분율
+    static long mineMercShGap(int el) { return el == S5MineMobs.EL_FIRE ? 30_000L : el == S5MineMobs.EL_WATER ? 20_000L : 5_000L; }
+    static final long MINE_PSH_MS = 60_000L;
+    static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_PSH = new java.util.concurrent.ConcurrentHashMap<>(); // 이름 -> {남은 양, 사라지는 시각}
+    static int mineShieldNow(String u, long now) { long[] v = u == null ? null : MINE_PSH.get(u); return v == null || v[1] <= now ? 0 : (int) v[0]; }
+    static void mineShieldGive(String u, int amt, long now) { if (u == null || amt <= 0) return; MINE_PSH.compute(u, (k, o) -> new long[] { Math.max(o == null || o[1] <= now ? 0 : o[0], amt), now + MINE_PSH_MS }); }
+    static int mineShieldAbsorb(String u, int dmg, long now, HashMap<String, Object> out) {
+        if (dmg <= 0 || u == null || !MINE_PSH.containsKey(u)) return dmg;
+        int[] ab = { 0 };
+        MINE_PSH.computeIfPresent(u, (k, o) -> { if (o[1] <= now) return null; long a = Math.min(o[0], dmg); ab[0] = (int) a; return o[0] - a <= 0 ? null : new long[] { o[0] - a, o[1] }; });
+        if (ab[0] > 0) out.merge("shieldAbs", ab[0], (a, b) -> (Integer) a + (Integer) b);
+        return dmg - ab[0];
+    }
     static final class MercSt {
         int cls = -1, max, hp, target = -1, tx, ty;
+        long shAt; // [2026-12-17] 전사 방어막을 마지막으로 건 시각
         long restUntil, at, fightAt, atkAt, struckAt, skillAt, rainUntil, slowAt; // [2026-11-06] 2차 스킬 쿨타임, 화살비 // [2026-12-02] slowAt = 언데드 땅에서 마지막으로 움직인 시각
         long u3At = -MINE_MERC_U3_MS, u3ZoneUntil, kakUntil; // [2026-11-24] 3차 스킬 -- 쓴 시각, 만검진 장판 끝, 각성 끝
         int u3X, u3Y;
@@ -15664,6 +15686,14 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             ms.target = pick;
         }
         if (pick < 0) return new long[] { 0, 0 };
+        if (cls == 0) { // [2026-12-17] 전사 방어막(속성별 양 · 쿨타임)
+            int shEl = mineMercEl(items, k), shPm = mineMercShPm(shEl);
+            if (shPm > 0) {
+                boolean go;
+                synchronized (ms) { go = now - ms.shAt >= mineMercShGap(shEl); if (go) ms.shAt = now; }
+                if (go) { out.merge("mercShield", shPm, (a, b) -> Math.max((Integer) a, (Integer) b)); mo.put("shield", shPm); }
+            }
+        }
         long dkCdMul = 1; // [2026-12-02] 언데드 땅 위 용병 -- 처음엔 스킬 쿨 2배 + 2초에 한 번이었다가 같은 날 "용병 쿨타임 패널티 없도록, 일반 공격 속도는 느리게": 평타만 2초에 한 번(스킬은 제 쿨대로)
         boolean dkSlowSkip = false;
         if (mineDkUndeadAt(map, x, y, now)) { mo.put("undeadSlow", true); synchronized (ms) { if (now - ms.slowAt < MINE_DK_MERC_SLOW_MS) dkSlowSkip = true; else ms.slowAt = now; } }
@@ -16955,6 +16985,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (coldDmg + bzDmg + fireDmg + gasDmg + heatDmg + lavaDmg + shockDmg + stormDmg + gustDmg + undeadDmg + landDmg + breathDmg + thDmg <= 0 && !thHeal) return out;
         int envDmg = mineAwkHitCap(map.id, coldDmg + bzDmg + fireDmg + gasDmg + heatDmg + lavaDmg + shockDmg + stormDmg + gustDmg + undeadDmg + landDmg + breathDmg + thDmg, lv, lock, rb); // [2026-12-17] 진 보스 -- 최대 체력 20%까지
         if (mineInvul(userName, now)) { out.put("berserkInv", true); return out; } // [2026-12-09] + 부활 1초 무적 // [2026-11-20] "광전사 불굴을 모든 피해에" -- 무적 중엔 환경 피해(한기/눈보라/더위/용암/전기/불벼락/가스/돌풍)도 없음
+        envDmg = mineShieldAbsorb(userName, envDmg, now, out); // [2026-12-17] 전사 방어막
         if (shockDmg > 0) out.put("shockDmg", shockDmg);
         if (stormDmg > 0) out.put("stormDmg", stormDmg);
         boolean save = mineHpFlushDue(row, now) || mineHpNow(row, now, lock, rb) - envDmg <= 0; // [2026-11-03] 체력만 바뀌면 메모리에, 쓰러지거나 15초마다 DB

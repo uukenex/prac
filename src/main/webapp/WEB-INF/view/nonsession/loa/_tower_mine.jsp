@@ -4738,26 +4738,88 @@ var TowerMine = (function () {
       if (lines.length) { ctx.save(); ctx.font = 'bold ' + Math.round(14 * dpr) + 'px sans-serif'; ctx.textAlign = 'center'; lines.forEach(function (t, i) { var ty = H * 0.22 + i * 20 * dpr; ctx.lineWidth = 4 * dpr; ctx.strokeStyle = 'rgba(20,10,0,.85)'; ctx.strokeText(t, W / 2, ty); ctx.fillStyle = '#ffd27a'; ctx.fillText(t, W / 2, ty); }); ctx.restore(); }
     }
   }
+  // [2026-12-17] "천둥보스 전기 미로 디자인이 너무 구려 -- 번개 모양으로" + 같은 날 "칸 구분 없이 자연스럽게 전기가 흐르는 느낌" --
+  //  벽 바닥은 한 덩어리 경로로 한 번에 칠하고(칸 이음매 없음), 벽 가장자리 = 전기 울타리 선, 벽 안쪽 둘째 줄(가장자리에서 2칸) = 길게 이어진 번개 줄기.
+  //  줄(가로 · 세로로 이어진 구간)은 맵마다 한 번만 뽑아 두고(thMzCells), 매 프레임 지그재그만 새로 흔들고 빛 덩어리가 줄을 따라 흘러간다.
+  var thMz = null;
+  function thMzCells(bd) {
+    if (thMz && thMz.m === map && thMz.b === bd.join()) return thMz;
+    var W = bd[2] - bd[0] + 1, Hh = bd[3] - bd[1] + 1, e = new Uint8Array(W * Hh), d1 = new Uint8Array(W * Hh), cr = new Uint8Array(W * Hh);
+    for (var y = 0; y < Hh; y++) for (var x = 0; x < W; x++) e[y * W + x] = cellAt(bd[0] + x, bd[1] + y) === ':' ? 1 : 0;
+    function E(x, y) { return x >= 0 && y >= 0 && x < W && y < Hh && e[y * W + x] === 1; }
+    function D1(x, y) { return x >= 0 && y >= 0 && x < W && y < Hh && d1[y * W + x] === 1; }
+    for (var y1 = 0; y1 < Hh; y1++) for (var x1 = 0; x1 < W; x1++) { if (!E(x1, y1)) continue; var edge = false; for (var dy = -1; dy <= 1 && !edge; dy++) for (var dx = -1; dx <= 1; dx++) if (!E(x1 + dx, y1 + dy)) { edge = true; break; } d1[y1 * W + x1] = edge ? 1 : 0; }
+    for (var y2 = 0; y2 < Hh; y2++) for (var x2 = 0; x2 < W; x2++) { if (!E(x2, y2) || D1(x2, y2)) continue; var nr = false; for (var ey = -1; ey <= 1 && !nr; ey++) for (var ex = -1; ex <= 1; ex++) if (D1(x2 + ex, y2 + ey)) { nr = true; break; } cr[y2 * W + x2] = nr ? 1 : 0; }
+    function C(x, y) { return x >= 0 && y >= 0 && x < W && y < Hh && cr[y * W + x] === 1; }
+    var bolts = [], fence = [], ox = bd[0], oy = bd[1];
+    for (var y3 = 0; y3 < Hh; y3++) for (var x3 = 0; x3 < W; x3++) { // 가로 줄기
+      if (!C(x3, y3) || C(x3 - 1, y3) || !C(x3 + 1, y3)) continue;
+      var x4 = x3; while (C(x4 + 1, y3)) x4++;
+      bolts.push([ox + x3 + 0.5, oy + y3 + 0.5, ox + x4 + 0.5, oy + y3 + 0.5]);
+    }
+    for (var x5 = 0; x5 < W; x5++) for (var y5 = 0; y5 < Hh; y5++) { // 세로 줄기
+      if (!C(x5, y5) || C(x5, y5 - 1) || !C(x5, y5 + 1)) continue;
+      var y6 = y5; while (C(x5, y6 + 1)) y6++;
+      bolts.push([ox + x5 + 0.5, oy + y5 + 0.5, ox + x5 + 0.5, oy + y6 + 0.5]);
+    }
+    for (var y7 = 0; y7 <= Hh; y7++) for (var x7 = 0; x7 < W; x7++) { // 가로 울타리(위 · 아래가 다른 변)
+      if (E(x7, y7 - 1) === E(x7, y7) || (x7 > 0 && E(x7 - 1, y7 - 1) !== E(x7 - 1, y7) && E(x7 - 1, y7) === E(x7, y7))) continue;
+      var x8 = x7; while (x8 + 1 < W && E(x8 + 1, y7 - 1) !== E(x8 + 1, y7) && E(x8 + 1, y7) === E(x7, y7)) x8++;
+      fence.push([ox + x7, oy + y7, ox + x8 + 1, oy + y7]);
+    }
+    for (var x9 = 0; x9 <= W; x9++) for (var y9 = 0; y9 < Hh; y9++) { // 세로 울타리
+      if (E(x9 - 1, y9) === E(x9, y9) || (y9 > 0 && E(x9 - 1, y9 - 1) !== E(x9, y9 - 1) && E(x9, y9 - 1) === E(x9, y9))) continue;
+      var y10 = y9; while (y10 + 1 < Hh && E(x9 - 1, y10 + 1) !== E(x9, y10 + 1) && E(x9, y10 + 1) === E(x9, y9)) y10++;
+      fence.push([ox + x9, oy + y9, ox + x9, oy + y10 + 1]);
+    }
+    thMz = { m: map, b: bd.join(), W: W, e: e, bolts: bolts, fence: fence };
+    return thMz;
+  }
+  function thMzJ(i, sl) { var h = Math.sin(i * 12.9898 + sl * 78.233) * 43758.5453; return (h - Math.floor(h)) * 2 - 1; }
+  function thMzPath(L, step, amp, sl, TS, camX, camY, vx0, vy0, vx1, vy1) { // 보이는 줄만 -- 끝점은 고정(만나는 곳이 이어진다)
+    ctx.beginPath();
+    for (var q = 0; q < L.length; q++) {
+      var s = L[q], x0 = s[0], y0 = s[1], x1 = s[2], y1 = s[3];
+      if (Math.max(x0, x1) < vx0 || Math.min(x0, x1) > vx1 || Math.max(y0, y1) < vy0 || Math.min(y0, y1) > vy1) continue;
+      var len = Math.abs(x1 - x0) + Math.abs(y1 - y0), n = Math.max(1, Math.round(len / step)), hz = y0 === y1, sd = (x0 * 131 + y0 * 977 + (hz ? 7 : 3)) | 0;
+      ctx.moveTo(x0 * TS - camX, y0 * TS - camY);
+      for (var i = 1; i <= n; i++) {
+        var t = i / n, px = x0 + (x1 - x0) * t, py = y0 + (y1 - y0) * t, o = i === n ? 0 : thMzJ(sd + i, sl) * amp;
+        if (hz) py += o; else px += o;
+        ctx.lineTo(px * TS - camX, py * TS - camY);
+      }
+    }
+  }
+  function thMazeDraw(bd, now, TS, camX, camY) {
+    var mz = thMzCells(bd), W0 = el.cv.width, H0 = el.cv.height;
+    var gx0 = Math.max(bd[0], Math.floor(camX / TS) - 1), gx1 = Math.min(bd[2], Math.ceil((camX + W0) / TS) + 1), gy0 = Math.max(bd[1], Math.floor(camY / TS) - 1), gy1 = Math.min(bd[3], Math.ceil((camY + H0) / TS) + 1);
+    if (gx0 > gx1 || gy0 > gy1) return;
+    var pu = 0.5 + 0.5 * Math.sin(now / 170), sl = Math.floor(now / 85), sl2 = Math.floor(now / 140);
+    ctx.save();
+    ctx.beginPath(); // 바닥 -- 보이는 벽 칸을 한 경로로(칸 이음매 없이)
+    for (var gy = gy0; gy <= gy1; gy++) { var gx = gx0; while (gx <= gx1) { if (mz.e[(gy - bd[1]) * mz.W + (gx - bd[0])] !== 1) { gx++; continue; } var g2 = gx; while (g2 + 1 <= gx1 && mz.e[(gy - bd[1]) * mz.W + (g2 + 1 - bd[0])] === 1) g2++; ctx.rect(gx * TS - camX, gy * TS - camY, (g2 - gx + 1) * TS, TS); gx = g2 + 1; } }
+    ctx.fillStyle = 'rgba(10,18,58,.82)'; ctx.fill();
+    ctx.clip();
+    var vx0 = gx0 - 1, vy0 = gy0 - 1, vx1 = gx1 + 1, vy1 = gy1 + 1;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    thMzPath(mz.fence, 0.5, 0.05, sl2, TS, camX, camY, vx0, vy0, vx1, vy1); // 가장자리 안쪽으로 번지는 빛
+    ctx.strokeStyle = 'rgba(70,150,255,' + (0.20 + 0.10 * pu) + ')'; ctx.lineWidth = TS * 0.9; ctx.stroke();
+    thMzPath(mz.bolts, 0.55, 0.2, sl, TS, camX, camY, vx0, vy0, vx1, vy1); // 번개 줄기
+    ctx.strokeStyle = 'rgba(60,140,255,.22)'; ctx.lineWidth = TS * 0.55; ctx.stroke();
+    ctx.strokeStyle = 'rgba(110,190,255,.45)'; ctx.lineWidth = TS * 0.22; ctx.stroke();
+    ctx.strokeStyle = 'rgba(175,230,255,' + (0.8 + 0.2 * pu) + ')'; ctx.lineWidth = Math.max(1.5, TS * 0.08); ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, TS * 0.035); ctx.stroke();
+    ctx.setLineDash([TS * 0.7, TS * 3.3]); ctx.lineDashOffset = -(now / 1000) * TS * 5; // 줄기를 따라 흘러가는 빛 덩어리
+    ctx.strokeStyle = 'rgba(235,250,255,.9)'; ctx.lineWidth = TS * 0.16; ctx.stroke();
+    ctx.setLineDash([]);
+    thMzPath(mz.fence, 0.5, 0.07, sl, TS, camX, camY, vx0, vy0, vx1, vy1); // 울타리(가장자리 전기선)
+    ctx.strokeStyle = 'rgba(120,200,255,.75)'; ctx.lineWidth = Math.max(1.5, TS * 0.07); ctx.stroke();
+    ctx.strokeStyle = 'rgba(240,252,255,' + (0.6 + 0.3 * pu) + ')'; ctx.lineWidth = Math.max(1, TS * 0.03); ctx.stroke();
+    ctx.restore();
+  }
   function thFloorDraw(A, tn, now, TS, camX, camY) {
     if (mapBase() !== 'westroad') return;
-    if (A.elecBand) { // [2026-12-16] 전기 미로 -- 띠(서버 thBand) 안의 ':' 칸이 장판(밟으면 피해 + 기절, 서버 mineThElecSet)
-      var bd = A.elecBand, W0 = el.cv.width, H0 = el.cv.height;
-      var gx0 = Math.max(bd[0], Math.floor(camX / TS)), gx1 = Math.min(bd[2], Math.ceil((camX + W0) / TS)), gy0 = Math.max(bd[1], Math.floor(camY / TS)), gy1 = Math.min(bd[3], Math.ceil((camY + H0) / TS));
-      var pu0 = 0.5 + 0.5 * Math.sin(now / 160);
-      ctx.fillStyle = 'rgba(30,90,190,.5)';
-      for (var gy = gy0; gy <= gy1; gy++) for (var gx = gx0; gx <= gx1; gx++) if (cellAt(gx, gy) === ':') ctx.fillRect(gx * TS - camX, gy * TS - camY, TS, TS);
-      ctx.fillStyle = 'rgba(120,220,255,' + (0.18 + 0.22 * pu0) + ')';
-      for (var gy2 = gy0; gy2 <= gy1; gy2++) for (var gx2 = gx0; gx2 <= gx1; gx2++) if (cellAt(gx2, gy2) === ':') ctx.fillRect(gx2 * TS - camX + TS * 0.1, gy2 * TS - camY + TS * 0.1, TS * 0.8, TS * 0.8);
-      ctx.lineWidth = Math.max(1, dpr); ctx.beginPath(); // 지지직 -- 칸마다 한 줄은 무거워서 몇 칸 걸러(자리는 시간에 따라 바뀜)
-      var sd0 = Math.floor(now / 90);
-      for (var gy3 = gy0; gy3 <= gy1; gy3++) for (var gx3 = gx0; gx3 <= gx1; gx3++) {
-        if (cellAt(gx3, gy3) !== ':' || ((gx3 * 7 + gy3 * 13 + sd0) % 5)) continue;
-        var ex = gx3 * TS - camX, ey = gy3 * TS - camY, sd = sd0 + gx3 * 31 + gy3 * 17;
-        ctx.moveTo(ex + TS * 0.1, ey + TS * (0.3 + (sd % 5) * 0.08));
-        for (var sg = 1; sg <= 4; sg++) { var hj = Math.sin((sd + sg) * 12.9898) * 43758.5453; hj -= Math.floor(hj); ctx.lineTo(ex + TS * (0.1 + sg * 0.2), ey + TS * (0.2 + hj * 0.6)); }
-      }
-      ctx.strokeStyle = 'rgba(220,250,255,' + (0.55 + 0.45 * pu0) + ')'; ctx.stroke();
-    }
+    if (A.elecBand) thMazeDraw(A.elecBand, now, TS, camX, camY); // [2026-12-16] 전기 미로 -- 띠(서버 thBand) 안의 ':' 칸이 장판(밟으면 피해 + 기절, 서버 mineThElecSet) // [2026-12-17] 번개 그림으로
     if (A.cloud && A.cloudT) {
       for (var j = (A.cloudN | 0); j < A.cloud.length; j++) { // 번개 수정(바닥에 박힌 그림)
         var cb = A.cloud[j], ci = j - (A.cloudN | 0), on = !(thCryMine && thCryMine[ci] > tn), qx = (cb[0] + 0.5) * TS - camX, qy = (cb[1] + 0.5) * TS - camY;
@@ -6893,7 +6955,8 @@ var TowerMine = (function () {
     var pct = Math.min(100, Math.round(hb * 100 / base));
     var rb = c.rebirth | 0, ready = !!c.rebirthReady;
     var ae = st.ench && st.ench.aleft > 0 && st.ench.ael ? st.ench.ael : 0; // [2026-11-22] 갑옷 속성 -- ❤ 자리에 속성 아이콘
-    var key = c.lv + ':' + h + ':' + ep + ':' + lk + ':' + rb + ':' + ready + ':' + (kk ? 1 : 0) + ':' + ae + ':' + (ae ? st.ench.aleft : 0);
+    var sh = c.shield > 0 && c.shieldUntil > nowSrv() ? c.shield : 0; // [2026-12-17] 전사 용병 방어막
+    var key = c.lv + ':' + h + ':' + ep + ':' + lk + ':' + rb + ':' + ready + ':' + (kk ? 1 : 0) + ':' + ae + ':' + (ae ? st.ench.aleft : 0) + ':' + sh;
     el.hp.classList.toggle('kak', kk);
     if (el.hp._k === key) return;
     el.hp._k = key;
@@ -6903,9 +6966,10 @@ var TowerMine = (function () {
     // [2026-11-05] "체력바 옆 숫자가 UI를 넘어온다" -- 환생 안 한 사람도 넘치면 줄이고(예전엔 환생한 사람만), 1.2만 -> "12.3k", 그래도 넘치면 "1.4M"
     for (var fit = 0; fit < 4; fit++) {
       var hfm = function (v) { return fit === 3 && v >= 1000000 ? (v / 1000000).toFixed(v < 10000000 ? 1 : 0) + 'M' : fit >= 2 && v >= 10000 ? (v / 1000).toFixed(v < 100000 ? 1 : 0) + 'k' : String(v); };
-      var hs = hfm(hb) + (ov > 0 ? '<span class="kk-n"> +' + hfm(ov) + '</span>' : '');
+      var hs = hfm(hb) + (ov > 0 ? '<span class="kk-n"> +' + hfm(ov) + '</span>' : '') + (sh > 0 ? '<span class="sh-n"> 🛡' + hfm(sh) + '</span>' : '');
       el.hp.innerHTML = '<span class="hp-l"><span>' + lvLabel(c, fit > 0) + '</span><span class="hp-n">' + (lk ? '🔒' : ae ? ELEM_ICON[ae] : '❤') + hs + '</span></span>' // [2026-10-28] 짧게
           + (ov > 0 ? '<span class="mine-bar kk"><i style="width:' + Math.min(100, Math.round(ov * 100 / nm)) + '%"></i></span>' : '') // [2026-11-21] 각성 -- 넘친 체력(금색 줄)
+          + (sh > 0 ? '<span class="mine-bar sh"><i style="width:' + Math.max(4, Math.min(100, Math.round(sh * 100 / base))) + '%"></i></span>' : '') // [2026-12-17] 전사 방어막(하늘색 줄)
           + '<span class="mine-bar hp"><i style="width:' + pct + '%"></i>' + (lk ? '<b style="width:' + lk + '%"></b>' : '') + '</span><span class="mine-bar ex"><i style="width:' + ep + '%"></i></span>'
           ;
       var hl = el.hp.firstChild;
@@ -8987,11 +9051,35 @@ var TowerMine = (function () {
     if (!d) return;
     var t = performance.now();
     if (d.wyrmSave) { flashT0 = t; floats.push({ x: P.x, y: P.y - 1.2, text: '🐉 즉사 방지! 체력 1', color: '#c88aff', big: true, t0: t }); msg('🐉 거룡의 피부조각이 쓰러질 일격을 버텨 냈어요! (1분 뒤 다시)', 2000); } // [2026-11-23]
+    if (d.shieldNew) floats.push({ x: P.x, y: P.y - 1.1, text: '🛡️ 방어막 +' + fmtN(d.shieldNew), color: '#9adfff', t0: t }); // [2026-12-17] 전사 용병 방어막
+    if (d.shieldAbs) floats.push({ x: P.x + 0.35, y: P.y - 0.55, text: '🛡️ -' + fmtN(d.shieldAbs), color: '#d6f2ff', t0: t });
     if (d.berserkSave) { berserkInvUntil = d.berserkSave; flashT0 = t; floats.push({ x: P.x, y: P.y - 1.2, text: '🔥 불굴! 5초 무적', color: '#ff6a3a', big: true, t0: t }); msg('🔥 광전사의 불굴 -- 쓰러질 일격을 버텼어요! 5초 동안 무적이에요.', 2600); }
     else if (d.berserkInv && t - gloveFxT > 700) { gloveFxT = t; floats.push({ x: P.x, y: P.y - 0.8, text: '🛡️ 무적', color: '#ffb07a', t0: t }); }
   }
   // [2026-11-20] "광전사 불굴 무적 이펙트 -- 캐릭터 주변 흰색 보호막 + 시간 초가 줄어드는 것" -- 무적이 끝나는 시각(서버 berserkSave)까지
   //  흰 비눗방울 같은 보호막(가장자리가 숨 쉬듯 빛나고 반짝이가 돈다) + 바깥 고리가 남은 시간만큼 줄어든다 + 머리 위 남은 초. 마지막 1.5초는 깜빡인다.
+  // [2026-12-17] 전사 용병 방어막 -- 남아 있는 동안 캐릭터 둘레 하늘색 육각 보호막(양이 많을수록 진하게, 사라지기 3초 전부터 깜빡)
+  function mercShieldDraw(cx, cy, now) {
+    var c = st && st.combat, sn = nowSrv();
+    if (!c || !(c.shield > 0) || !(c.shieldUntil > sn)) return;
+    var TS = T * scale, u = TS / 16, mx = cx + TS / 2, my = cy + TS * 0.55, R = TS * 0.82, k = Math.min(1, 0.45 + c.shield / Math.max(1, (c.hpBase || c.hpMax) * 0.075) * 0.55);
+    ctx.save();
+    ctx.globalAlpha = k * (c.shieldUntil - sn < 3000 && Math.floor(now / 140) % 2 ? 0.45 : 1);
+    var g = ctx.createRadialGradient(mx, my, R * 0.2, mx, my, R);
+    g.addColorStop(0, 'rgba(160,225,255,0)'); g.addColorStop(0.75, 'rgba(140,215,255,0.10)'); g.addColorStop(1, 'rgba(170,230,255,0.32)');
+    ctx.fillStyle = g; ctx.beginPath();
+    for (var i = 0; i < 6; i++) { var a = Math.PI / 6 + i * Math.PI / 3, px = mx + Math.cos(a) * R, py = my + Math.sin(a) * R * 1.08; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+    ctx.closePath(); ctx.fill();
+    ctx.lineWidth = 1.4 * u; ctx.strokeStyle = 'rgba(150,220,255,' + (0.55 + 0.3 * Math.sin(now / 220)).toFixed(2) + ')'; ctx.stroke();
+    var sp = (now / 900) % 6; // 테두리를 도는 빛
+    for (var j = 0; j < 2; j++) {
+      var e = Math.floor(sp + j * 3) % 6, f = (sp + j * 3) % 1, a0 = Math.PI / 6 + e * Math.PI / 3, a1 = a0 + Math.PI / 3;
+      var x0 = mx + Math.cos(a0) * R, y0 = my + Math.sin(a0) * R * 1.08, x1 = mx + Math.cos(a1) * R, y1 = my + Math.sin(a1) * R * 1.08;
+      ctx.fillStyle = '#f2fbff'; ctx.beginPath(); ctx.arc(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, 1.6 * u, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(235,250,255,.75)'; ctx.lineWidth = 1 * u; ctx.beginPath(); ctx.moveTo(mx - R * 0.55, my - R * 0.62); ctx.lineTo(mx - R * 0.2, my - R * 0.82); ctx.stroke(); // 반사광
+    ctx.restore();
+  }
   function berserkShieldDraw(cx, cy, now) { // (cx, cy) = 캐릭터 그림 왼쪽 위
     var left = berserkInvUntil - nowSrv();
     if (left <= 0) return;
@@ -16016,6 +16104,7 @@ var TowerMine = (function () {
     if (meShip) { try { shipGunTick(performance.now()); } catch (e) { } /* [2026-11-24] 자동 포격 */ var shA = st && st.archi; drawShipFront(cx, cy - 3 * scale, now, P.dir === 'left', Math.max(0, 1 - (now - shipGunAt) / 300)); if (shA && shA.boatHpMax) drawShipHp(cx, cy - 3 * scale, Math.max(0, Math.min(1, (shA.boatHp || 0) / shA.boatHpMax))); try { shipShotsDraw(cx, cy - 3 * scale, P.dir === 'left', now, camX, camY); } catch (e) { } try { drawFishing(cx, cy - 3 * scale, now); } catch (e) { } } // [2026-11-24] 화포선
     else if (meBoat) { boatStern(cx, cy - 3 * scale, now, P.dir === 'left', myCrew.length, true); drawBoatFront(cx, cy - 3 * scale, now, P.dir === 'left'); drawBoatHp(cx, cy - 3 * scale); try { shipGunTick(performance.now()); shipShotsDraw(cx, cy - 3 * scale, P.dir === 'left', now, camX, camY, true); } catch (e) { } /* [2026-12-16] 1인용 배 화살 */ try { drawFishing(cx, cy - 3 * scale, now); } catch (e) { } } else if (fishFx) { try { drawFishing(cx, cy - 3 * scale, now); } catch (e) { } } // [2026-11-19] 물가 낚시
     if (map.deep) { try { breathDraw(cx, cy - 3 * scale, now); } catch (e) { } } // [2026-12-07] 숨 게이지
+    if (!(berserkInvUntil > nowSrv())) { try { mercShieldDraw(cx, cy - 3 * scale, now); } catch (e) { } } // [2026-12-17] 전사 용병 방어막(불굴 무적 중엔 그쪽만)
     if (berserkInvUntil) { try { berserkShieldDraw(cx, cy - 3 * scale, now); } catch (e) { } } // [2026-11-20] 광전사 불굴 보호막 // [2026-11-18] 뱃전이 다리를 가린다 + 배 체력
     if (auraFx.length) whirlDraw(1, cx, cy - 3 * scale, now); // [2026-11-07] 관리자 돌개바람(앞쪽 반)
     if (meGm) { try { gmSparkle(cx, cy - 3 * scale, now, 0); } catch (e) { } }
