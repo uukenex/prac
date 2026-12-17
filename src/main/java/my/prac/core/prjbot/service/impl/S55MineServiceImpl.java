@@ -4960,7 +4960,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         S5MineMap.Mob bm = mineBossOf(map);
         if (a == null || bm == null || !MINE_AWK.contains(map.id) || mineCallPending(map.id, now) > 0) return new int[] { 0, 0 };
         MobState bs = MINE_MOB_STATE.get(mineMobKey(map, bm.id));
-        if (bs == null || bs.deadUntil > now) return new int[] { 0, 0 };
+        if (bs != null && bs.deadUntil > now) return new int[] { 0, 0 }; // [2026-12-17] 고침: "보스와 만나기 전에도 번개 · 기믹 피해를 받아야 해" -- 아무도 안 싸우는 다 찬 보스는 상태가 지워져(null) 여기서 끝났다
         int dmg = 0; boolean heal = false; long stun = 0; int[] mv = null; String mvMsg = null;
         List<long[]> hl = new ArrayList<>();
         synchronized (a) {
@@ -13668,6 +13668,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         return mineOreHave(userName).getOrDefault(S5MineMap.PRIMAL_GEM2_CODE, 0) > 0;
     }
+    /** [2026-12-17] "필살 3종 같이 쓰기가 먹통" -- 한 요청(ks=)으로 함께 쓰는 동안 그 요청을 받은 시각. 중간 필살기가 행 잠금을 몇 초 기다려도(진천둥에서 일섬참이 4.2초 기다려
+     *  만검진이 콤보 시간 4초를 넘겨 쿨타임으로 막혔다) 콤보 시간은 요청 시각으로 잰다. 컨트롤러가 넣고 뺀다. */
+    public static final ThreadLocal<Long> MINE_ULT_COMBO_REQ = new ThreadLocal<>();
     static final long MINE_ULT_COMBO_MS = 4_000L; // 첫 필살기 뒤 이 안에 나머지 필살기(각각 한 번)는 쿨타임 없이
     static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_ULT_COMBO = new java.util.concurrent.ConcurrentHashMap<>(); // 이름 -> {시작 시각, 쓴 필살기 비트}
     static final double MINE_PRIMAL_COST_MUL = 0.7; // [2026-12-06] "태초의 보석 만드는 양 30% 줄여줘"
@@ -14554,7 +14557,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (ulv <= 0) { out.put("message", "⚔️ " + MINE_ULT_NAME[k] + "을(를) 꺼 두었어요. 인벤토리 🌀 스킬 탭에서 켜 주세요."); return out; }
             boolean combo = minePrimal2(userName, items); // [2026-12-06] 태초의 보석 II -- 첫 필살기 뒤 MINE_ULT_COMBO_MS 안의 다른 필살기(각각 한 번)는 쿨타임 없이
             long[] cb = combo ? MINE_ULT_COMBO.get(userName) : null;
-            boolean inCombo = cb != null && now - cb[0] < MINE_ULT_COMBO_MS && (cb[1] & (1L << k)) == 0;
+            Long cq = MINE_ULT_COMBO_REQ.get();
+            boolean inCombo = cb != null && (cq != null ? Math.min(now, cq) : now) - cb[0] < MINE_ULT_COMBO_MS && (cb[1] & (1L << k)) == 0; // [2026-12-17] 함께 쓰는 요청이면 요청 시각으로
             if (inCombo) { cb[1] |= 1L << k; prevAt = null; }
             else if (prevAt != null && now - prevAt < mineUltGap(items)) { out.put("message", "⏳ 필살기는 " + ((mineUltGap(items) - (now - prevAt)) / 1000 + 1) + "초 뒤에 다시 쓸 수 있어요."); /* [2026-11-20] 신속의 장갑 */ out.put("ult", mineUltInfo(userName, items)); return out; }
             if (!inCombo) { MINE_ULT_AT.put(userName, now); if (combo) MINE_ULT_COMBO.put(userName, new long[] { now, 1L << k }); }

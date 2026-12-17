@@ -1078,6 +1078,8 @@ public class Season5ViewController {
         if (!ks.isEmpty()) { // [2026-12-16] "필살 3종 동시에 쓰면 렉" -- 태초의 보석 II 연속 발동을 한 번에(예전: 하나 보내고 답을 기다려 다음 -- 왕복 세 번). 일섬참으로 옮긴 자리에서 다음 것을 쓴다.
             java.util.List<HashMap<String, Object>> list = new java.util.ArrayList<>();
             int cx = x, cy = y;
+            my.prac.core.prjbot.service.impl.S55MineServiceImpl.MINE_ULT_COMBO_REQ.set(System.currentTimeMillis()); // [2026-12-17] 콤보 시간은 이 요청 시각으로(중간에 잠금을 기다려도 끊기지 않게)
+            try {
             for (String p : ks.split(",")) {
                 int kk; try { kk = Integer.parseInt(p.trim()); } catch (NumberFormatException e) { continue; }
                 if (kk < 0 || kk > 2 || list.size() >= 3) continue;
@@ -1089,6 +1091,7 @@ public class Season5ViewController {
                 if (o.get("reload") != null || o.get("resyncX") != null) break;
                 if (o.get("dashX") instanceof Number && o.get("dashY") instanceof Number) { cx = ((Number) o.get("dashX")).intValue(); cy = ((Number) o.get("dashY")).intValue(); }
             }
+            } finally { my.prac.core.prjbot.service.impl.S55MineServiceImpl.MINE_ULT_COMBO_REQ.remove(); }
             HashMap<String, Object> co = new HashMap<>();
             co.put("ok", true);
             co.put("combo", list);

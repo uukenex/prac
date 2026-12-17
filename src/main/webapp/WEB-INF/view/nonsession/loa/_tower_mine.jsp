@@ -14801,7 +14801,8 @@ var TowerMine = (function () {
     //  돌아온 결과를 0.12초 간격으로 차례로 보여 준다(네트워크 기다림 없이).
     ultBusy = true; P.digT0 = performance.now(); P.swing = true; ultImg('sword'); ultImg('zan');
     var mid = map.id;
-    apiFast('/api/tower-mine-ult?ks=' + seq.join(',') + '&k=' + seq[0] + '&t=0&mapId=' + encodeURIComponent(mid) + '&x=' + P.x + '&y=' + P.y + verQ()).then(function (r) {
+    // [2026-12-17] "필살 3종 같이 쓰기 먹통" -- apiFast는 3초 안에 답이 없으면 실패로 끝내고 소켓까지 끊는다(서버에서 중간 필살기가 잠금을 기다리면 넘었다) -> 8초 기다리는 api로
+    api('/api/tower-mine-ult?ks=' + seq.join(',') + '&k=' + seq[0] + '&t=0&mapId=' + encodeURIComponent(mid) + '&x=' + P.x + '&y=' + P.y + verQ()).then(function (r) {
       ultBusy = false;
       var list = (r && r.combo) || [];
       list.forEach(function (d, i) { setTimeout(function () { if (opened && map && map.id === mid) ultHandle(d.k | 0, d, mid); }, i * 120); });
