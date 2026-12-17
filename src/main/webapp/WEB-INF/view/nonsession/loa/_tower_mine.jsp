@@ -14996,6 +14996,7 @@ var TowerMine = (function () {
   function kakStart(d, t) {
     kakFx = { t0: t };
     flashT0 = t;
+    if (d.kakHeal) floats.push({ x: P.x, y: P.y - 1.2, text: '💚 체력 가득!', color: '#7cf08a', big: true, t0: t }); // [2026-12-17] 각성 = 체력 100% 회복
     if (d.message) msg(d.message, 2600);
   }
   function kakAlpha(until) {

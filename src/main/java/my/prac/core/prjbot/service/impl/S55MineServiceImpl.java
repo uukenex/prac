@@ -14435,6 +14435,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (S5MineMap.NORTH_SEA.equals(strVal(row.get("MAP_ID"), ""))) { // [2026-12-09] "북쪽 바다에서는 필살 3종 중 강화 필살(각성)을 공속 2배로" -- 피해 · 체력 1.5배 대신 화포 장전 2배
             long su = now + MINE_KAK_MS + MINE_KAK_LV_MS * (Math.max(1, ulv) - 1);
             MINE_KAK_SPD.put(userName, su);
+            { int slv = mineLv(row), slk = items.getOrDefault(MINE_ITEM_HP_LOCK, 0), srb = mineRebirth(items); int shp = mineHpCapN(slv, slk, srb); dao.updateMineCombat(userName, slv, Math.max(0, longOf(row.get("M_EXP"), 0L)), shp, now, 0); MINE_HP_VIRT.remove(userName); out.put("combat", mineCombatInfo(slv, Math.max(0, longOf(row.get("M_EXP"), 0L)), shp, now, mineEngaged(userName, now), slk, srb)); out.put("kakHeal", true); } // [2026-12-17] "각성 필살 쓰면 체력도 100% 회복"
             out.put("ok", true);
             out.put("k", 2);
             out.put("kakSpdUntil", su);
@@ -14449,14 +14450,17 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int hp0 = mineHpNow(row, now, lock, rb);
         long until = now + MINE_KAK_MS + MINE_KAK_LV_MS * (Math.max(1, ulv) - 1);
         MINE_KAK.put(userName, until);
-        int hp1 = (int) Math.min((long) mineHpCap(lv, lock, rb), (long) hp0 * 3 / 2); // [2026-11-22] 지금 체력 2배 -> 1.5배
+        int hp1 = mineHpCap(lv, lock, rb); // [2026-12-17] "각성 필살 쓰면 체력도 100% 회복" -- 가득 채운 뒤 1.5배(= 각성 중 최대 체력) // [2026-11-22] 지금 체력 2배 -> 1.5배
+        if (hp1 < hp0) hp1 = hp0;
         dao.updateMineCombat(userName, lv, exp, hp1, now, 0);
+        MINE_HP_VIRT.remove(userName);
+        out.put("kakHeal", true);
         out.put("ok", true);
         out.put("k", 2);
         out.put("kakUntil", until);
         out.put("combat", mineCombatInfo(lv, exp, hp1, now, mineEngaged(userName, now), lock, rb));
         out.put("ult", mineUltInfo(userName, items));
-        out.put("message", "🔥 각성! " + ((until - now) / 1000) + "초 동안 주는 피해 1.5배 · 체력 1.5배");
+        out.put("message", "🔥 각성! " + ((until - now) / 1000) + "초 동안 주는 피해 1.5배 · 체력 가득 채우고 1.5배");
         minePresUlt(userName, 2, 0, out);
         return out;
     }
