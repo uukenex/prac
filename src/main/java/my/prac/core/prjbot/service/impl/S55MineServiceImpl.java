@@ -14428,8 +14428,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
 
     // [2026-11-08] "만검진에 4히트마다 방어 감소(받는 피해 증가) 10%씩" -- 만검진 한 번(1초, 4타)마다 맞은 몬스터의 받는 피해 +10%(최대 50%),
     //  마지막으로 쌓인 뒤 MINE_VULN_MS 동안. 내 공격/검기/돌개베기/필살기/용병 피해 모두에 곱한다(쌓이기 전 피해부터 -- 만검진 첫 타격엔 없음).
-    static final int MINE_ULT_VULN_PCT = 10, MINE_VULN_MAX = 50;
-    static final long MINE_VULN_MS = 5_000L;
+    // [2026-12-17] "만검진에 받는 피해 증가를 없애고, 일섬참 맞은 대상 방어 감소 25%" -- 같은 효과(받는 피해 +%)를 일섬참으로 옮겼다: 맞은 대상 +25%, 10초(함께 쓰는 각성 · 만검진까지 닿게).
+    //  "일섬참 쓰면 25% 확률로 쿨 초기화" -- MINE_ISS_RESET_PCT. 함께 쓰는 요청(ks=) 중이면 다 쓴 뒤에(mineUltResetFlush) 초기화한다(중간에 지우면 다음 필살기가 쿨타임을 새로 건다).
+    static final int MINE_ULT_VULN_PCT = 25, MINE_VULN_MAX = 50, MINE_ISS_RESET_PCT = 25;
+    static final long MINE_VULN_MS = 10_000L;
+    static final java.util.Set<String> MINE_ULT_RESET_PEND = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    public static boolean mineUltResetFlush(String u) { if (u == null || !MINE_ULT_RESET_PEND.remove(u)) return false; MINE_ULT_AT.remove(u); MINE_ULT_COMBO.remove(u); return true; }
     static double mineVulnMul(MobState s, long now) {
         double v = s != null && s.vulnUntil > now && s.vulnPct > 0 ? 1 + s.vulnPct / 100.0 : 1.0;
         if (s != null && s.nb == 2) v *= MINE_DK_MINION_TAKEN; // [2026-12-02] "언데드 용병은 받는 피해 3배"(검기 3배는 종류 auraTaken으로 따로)
@@ -14661,7 +14665,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 l.add(new int[] { 0, Math.max(1, (int) Math.round(atkBase * pct / nh * (0.9 + RND.nextDouble() * 0.2) * (crit ? 1.6 : 1.0) * mineElemMul(items, ot))), crit ? 1 : 0 });
             }
             return l;
-        }, "ultMobs", "ultDrops", k == 0 ? "⚔️ 만검진으로 " : "⚔️ 일섬참으로 ", true, k == 1 ? MINE_ULT_STUN_MS + MINE_ULT_STUN_LV_MS * (ulv - 1) : 0L, k == 0 ? MINE_ULT_VULN_PCT : 0);
+        }, "ultMobs", "ultDrops", k == 0 ? "⚔️ 만검진으로 " : "⚔️ 일섬참으로 ", true, k == 1 ? MINE_ULT_STUN_MS + MINE_ULT_STUN_LV_MS * (ulv - 1) : 0L, k == 1 ? MINE_ULT_VULN_PCT : 0); // [2026-12-17] 방어 감소는 일섬참으로(만검진 없음)
         if (k == 1) out.put("stunMs", MINE_ULT_STUN_MS + MINE_ULT_STUN_LV_MS * (ulv - 1));
         Object um = out.get("ultMobs");
         if (k == 1 && (!(um instanceof List) || ((List<?>) um).isEmpty())) { // 보이는 몬스터가 없다 -- 쿨타임을 돌려준다
@@ -14693,6 +14697,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         dao.updateMinePos(userName, map.id, px, py, now);
         dao.updateMineCombat(userName, (int) g[0], g[1], (int) g[2], now, (int) r[0]);
+        if (k == 1 && RND.nextInt(100) < MINE_ISS_RESET_PCT) { // [2026-12-17] 일섬참 -- 25% 확률로 필살기 쿨타임 초기화
+            if (MINE_ULT_COMBO_REQ.get() != null) MINE_ULT_RESET_PEND.add(userName); else { MINE_ULT_AT.remove(userName); MINE_ULT_COMBO.remove(userName); }
+            out.put("ultReset", true);
+        }
         out.put("ok", true);
         out.put("k", k);
         out.put("levelUp", (int) g[4]);

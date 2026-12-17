@@ -14943,6 +14943,7 @@ var TowerMine = (function () {
       ultBusy = false;
       var list = (r && r.combo) || [];
       list.forEach(function (d, i) { setTimeout(function () { if (opened && map && map.id === mid) ultHandle(d.k | 0, d, mid); }, i * 120); });
+      if (r && r.ultReset) setTimeout(function () { if (st && st.ult) st.ult = Object.assign({}, st.ult, { cd: 0 }); }, list.length * 120 + 10); // [2026-12-17] 일섬참 쿨 초기화(함께 쓰기)
     }).catch(function () { ultBusy = false; });
   }
   function ultSend(k, done) {
@@ -14956,6 +14957,7 @@ var TowerMine = (function () {
   function ultHandle(k, d, mid, done) {
       if (!d) { if (done) done(); return; }
       if (d.ult) st.ult = d.ult;
+      if (d.ultReset) { floats.push({ x: P.x, y: P.y - 1.4, text: '⚡ 쿨타임 초기화!', color: '#ffe46a', big: true, t0: performance.now() }); msg('⚡ 일섬참 -- 필살기 쿨타임이 초기화됐어요!', 1800); } // [2026-12-17]
       if (d.reload) { reload(); return; }
       if (d.resyncX != null) setPos(d.resyncX, d.resyncY);
       if (!d.ok) { if (d.message) msg(d.message, 2000); if (done) done(); return; }
@@ -15228,7 +15230,7 @@ var TowerMine = (function () {
           + (gb ? '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">' + gb + '</div>' : '<div style="margin-top:4px;color:#a89ec8">고를 수 있는 필살기가 없어요 (모두 이미 배움)</div>') + '</div>';
     } else if (u.gift === 2) h += '<div class="mine-smith-say" style="opacity:.6">🎁 환생 특전 -- 받았어요</div>';
     h += '<div class="mine-smith-say">세 필살기를 모두 쓸 수 있어요. ⚔️ 버튼 위 삼태극 버튼의 왼쪽 아래가 만검진(X), 오른쪽 아래가 일섬참(C), 위가 각성(V) -- 쿨타임 2분을 함께 써요. 레벨마다 은하수 조각 2 / 5 / 8 / 11 / 14개 · 보유 ' + gx + '</div>';
-    [['🌧️', '만검진', '쓴 자리 13x13에 5초 동안 검이 떨어지는 장판(1초마다 맞은 적의 받는 피해 +10%, 최대 50%) -- 1초마다 공격력의 ', function (lv) { return 125 + 20 * (lv - 1); }, '%'], ['💥', '일섬참', '화면에 보이는 가장 가까운 몬스터 하나를 공격력의 ', function (lv) { return (700 + 150 * (lv - 1)) + '%로 베고 ' + (lv + 1) + '초 기절'; }, ''], ['🔥', '각성', '노란 불꽃을 두르고 ', function (lv) { return (6 + lv) + '초 동안 주는 피해 1.5배 · 지금 체력 1.5배(최대 체력을 잠시 넘음) · 북쪽 바다에선 대신 화포 장전 2배'; }, '']].forEach(function (s, k) { // [2026-11-21] 각성
+    [['🌧️', '만검진', '쓴 자리 13x13에 5초 동안 검이 떨어지는 장판 -- 1초마다 공격력의 ', function (lv) { return 100 + 16 * (lv - 1); }, '%'], ['💥', '일섬참', '화면에 보이는 가장 가까운 몬스터 하나를 공격력의 ', function (lv) { return (700 + 150 * (lv - 1)) + '%로 베고 ' + (lv + 1) + '초 기절 · 10초 동안 받는 피해 +25% · 25% 확률로 필살기 쿨타임 초기화'; }, ''], ['🔥', '각성', '노란 불꽃을 두르고 ', function (lv) { return (6 + lv) + '초 동안 주는 피해 1.5배 · 체력을 가득 채우고 1.5배(최대 체력을 잠시 넘음) · 북쪽 바다에선 대신 화포 장전 2배'; }, '']].forEach(function (s, k) { // [2026-11-21] 각성
       var L = (u.l || [])[k] | 0, head = '<span class="nm">' + s[0] + ' ' + s[1] + ' ' + L + '/5';
       if (L >= 5) { h += '<div class="mine-smith-row"><img src="' + oreIcon(GALAXY_G) + '" alt="">' + head + '<small>' + s[2] + s[3](5) + s[4] + ' · 끝까지 익혔어요</small></span><button type="button" data-lack="1" disabled>완료</button></div>'; return; }
       var c = ULT_COST[L + 1];

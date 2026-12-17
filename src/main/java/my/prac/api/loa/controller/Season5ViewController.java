@@ -1101,6 +1101,7 @@ public class Season5ViewController {
             } finally { my.prac.core.prjbot.service.impl.S55MineServiceImpl.MINE_ULT_COMBO_REQ.remove(); }
             HashMap<String, Object> co = new HashMap<>();
             co.put("ok", true);
+            if (my.prac.core.prjbot.service.impl.S55MineServiceImpl.mineUltResetFlush(userName)) co.put("ultReset", true); // [2026-12-17] 일섬참 쿨 초기화 -- 다 쓴 뒤에
             co.put("combo", list);
             return ResponseEntity.ok(co);
         }
