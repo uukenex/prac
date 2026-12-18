@@ -4306,7 +4306,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         MINE_UNITY.put(userName, new double[] { atk, hp, now + MINE_UNITY_MS, n });
         HashMap<String, Object> u = new HashMap<>();
         u.put("n", n); u.put("atk", (int) Math.round((atk - 1) * 100)); u.put("hp", Math.round(hp * 10) / 10.0); u.put("boss", S5MineMobs.TYPES.get(bm.type).name);
-        if (S5MineMap.isAwkCopy(mapId)) u.put("bossHp", Math.round(mineAwkPartyMul(mapId) * 10) / 10.0); // [2026-12-18] 진 보스 체력 배수
+        if (S5MineMap.isAwkCopy(mapId)) u.put("bossHp", Math.round(mineAwkPartyMul(mapId) * MINE_AWK_BOSS_HP_SCALE * 100) / 100.0); // [2026-12-18] 진 보스 체력 배수
         return u;
     }
     // ---- [2026-11-17] 심판자 보로네오 -- 검과 망치를 MINE_BORO_SWAP_MS마다 번갈아 든다(서버 시각으로 정해져 화면과 같다).
@@ -5130,6 +5130,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  사람이 들어오고 나가도 남은 체력 %는 그대로. 진 보스 · 각성 수하 · 대주교의 환영 · 나무 괴물 · 오시리스 · 세트. 최대 체력 % 피해(속성 발동, mineProcDmg)도 같이 나눈다.
     static final int MINE_AWK_PARTY_MAX = 5;
     static final double MINE_AWK_PARTY_STEP = 0.5;
+    static final double MINE_AWK_BOSS_HP_SCALE = 0.75; // [2026-12-19] "진보스 체력 전체적으로 -- 1인 100% -> 75%, 5인 이상 300% -> 225%" -- 진 보스 본체만(소환 몹은 그대로), 인원 배수에 곱한다
     static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_AWK_PARTY_C = new java.util.concurrent.ConcurrentHashMap<>(); // 맵 -> {잰 시각, 인원}
     /** 이 맵에 있는 사람 수(위치 알림 기준). */
     static int mineMapPresN(String mapId, long now) { int n = 0; for (MinePresence p : MINE_PRESENCE.values()) if (mapId.equals(p.mapId) && now - p.at <= MINE_PRESENCE_TTL_MS) n++; return n; }
@@ -5148,7 +5149,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (rq == null || !S5MineMap.isAwkCopy(rq)) return false;
         return mineAwkT(t) || mineAwkMin(t) || mineAwkCloneT(t) || t == S5MineMobs.TYPES.get(S5MineMobs.TREANT_TYPE) || t == S5MineMobs.TYPES.get(S5MineMobs.OSIRIS_TYPE) || t == S5MineMobs.TYPES.get(S5MineMobs.SET_TYPE);
     }
-    static double mineAwkPartyTaken(S5MineMobs.Type t) { return mineAwkPartyT(t) ? 1 / mineAwkPartyMul(MINE_REQ_MAP.get()) : 1; }
+    static double mineAwkPartyTaken(S5MineMobs.Type t) { return mineAwkPartyT(t) ? 1 / (mineAwkPartyMul(MINE_REQ_MAP.get()) * (mineAwkT(t) ? MINE_AWK_BOSS_HP_SCALE : 1)) : 1; }
     static double mineAwkTaken(S5MineMobs.Type t) { return mineAwkTaken0(t) * mineAwkPartyTaken(t); }
     static double mineAwkTaken0(S5MineMobs.Type t) {
         if (mineAwkMin(t)) return Math.min(1, t.hp() / MINE_AWK_MIN_HP); // [2026-12-07] 각성 수하
