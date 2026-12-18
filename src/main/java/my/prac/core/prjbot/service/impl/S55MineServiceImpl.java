@@ -14109,7 +14109,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  나무: 불 검기/불 돌개베기가 닿으면 그 단계만큼 쌓여 MINE_TREE_FIRE_NEED에 닿으면 불붙고(맞은 나무만, 번지지 않음) MINE_TREE_BURN_MS 뒤 다 탄다.
     //  다 탄 나무는 MINE_TREE_REGROW_MS 뒤 다시 자란다. 나무가 모두 다 타 있으면 하피는 둥지 가운데 내려앉아 약해진다(숨지 못하고 일반 공격도 들어감).
     static final int MINE_TREE_FIRE_NEED = 90; // [2026-11-11] "불타는 나무 쉽게 안 부서지게" 60 -> 90(5단계 불 검기 18번, 불+번개 같이면 9번)
-    static final int MINE_TREE_CHOP_NEED = 10; // [2026-11-11] "곡괭이로 채광할 수도 -- 10회 정도면 쓰러져 밑동만" -- 여럿이 함께 찍은 횟수
+    static final int MINE_TREE_CHOP_NEED = 3; // [2026-11-11] "곡괭이로 채광할 수도 -- 10회 정도면 쓰러져 밑동만" -- 여럿이 함께 찍은 횟수, [2026-12-18] "10번 대신 3번에" 10 -> 3
+    static final int MINE_TREE_WOOD_X2_PCT = 20; // [2026-12-18] "나무가 가끔 2배로" -- 쓰러뜨릴 때 이 확률로 나무 2배
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_CHOP_AT = new java.util.concurrent.ConcurrentHashMap<>();
     static final long MINE_TREE_BURN_MS = 8_000L, MINE_TREE_REGROW_MS = 2 * 3_600_000L, MINE_HARPY_PERCH_MS = 6_000L, MINE_HARPY_MOVE_MS = 4_000L, MINE_HARPY_SHOT_MS = 1_500L;
     static final long MINE_PHARAOH_AWK_STUN_GAP_MS = 20_000L; // [2026-12-16] "진미라 붕대 감기 스턴 쿨타임 20초"
@@ -14206,9 +14207,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("need", MINE_TREE_CHOP_NEED);
         if (felled) { // [2026-11-19] "나무(하피 보스 곡괭이로)" -- 같은 날 "찍을 때마다 말고 쓰러뜨리면 1~2개" -- 마지막으로 찍어 쓰러뜨린 사람에게
             int wood = 1 + RND.nextInt(2);
+            boolean x2 = RND.nextInt(100) < MINE_TREE_WOOD_X2_PCT; // [2026-12-18]
+            if (x2) wood *= 2;
             dao.addUserOre(userName, S5MineMap.WOOD_CODE, wood);
             out.put("wood", wood);
-            out.put("felled", true); out.put("message", "🪓 나무가 쓰러졌어요! 🪵 나무 +" + wood + "개");
+            out.put("felled", true); out.put("message", "🪓 나무가 쓰러졌어요! 🪵 나무 +" + wood + "개" + (x2 ? " (✨ 두 배!)" : ""));
         }
         return out;
     }
@@ -15645,7 +15648,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static List<Object[]> mineRankByPower(List<Object[]> rows) { List<Object[]> l = new ArrayList<>(rows); l.sort((a, b) -> Long.compare(((Number) b[15]).longValue(), ((Number) a[15]).longValue())); return l; }
     /** [2026-12-18] 업적점수 -- 장비 · 스킬 칸 수. 같은 날 "갯수가 아니고": 무기 · 갑옷은 가진 등급마다(닌자의 검 신화 + 고대 = 2),
      *  조화 장비는 합친 속성 + 각인한 월드보스 장비 수(최소 1), 반지 · 목걸이 · 장갑 · 외투 등 단계 있는 장비는 단계만큼(최대 10), 스킬은 레벨마다
-     *  (검기 · 돌개베기 · 필살기 · 재생 · 다람쥐의 발걸음). 기본 칼 · 기본 곡괭이는 빼고. */
+     *  (검기 · 돌개베기 · 필살기 · 재생 · 다람쥐의 발걸음), 무기 · 갑옷 칸 강화 단계마다, 용병이 낀 장비 별마다. 기본 칼 · 기본 곡괭이는 빼고. */
     static int mineRankGearCount(Map<String, Integer> items) {
         int n = 0;
         try {
@@ -15663,6 +15666,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         for (int e = 1; e <= 8; e++) n += Math.max(0, Math.min(MINE_AURA_MAX, items.getOrDefault(mineAuraKey(false, e), 0))) + Math.max(0, Math.min(MINE_AURA_MAX, items.getOrDefault(mineWhirlKey(false, e), 0)));
         for (int k = 0; k < 3; k++) n += mineUltLv(items, k);
         n += mineRegenLearned(items) + Math.max(0, mineStepLearned(items));
+        // [2026-12-18] 같은 날 "부위별 강화 수치도, 용병 장비도(장착한 것만)" -- 무기 칸 · 갑옷 칸 강화 단계마다, 용병(계약한 칸)이 낀 장비 별마다 한 칸
+        n += mineWeaponEnh(items) + mineArmorEnh(items);
+        for (int k = 0; k <= MINE_MERC_K3; k++) if (mineMercLv(items, k) > 0) for (String p : MG_PARTS) n += Math.max(0, Math.min(7, items.getOrDefault(mineMercKey(k, "G" + p), 0)));
         return n;
     }
     String mineRankChat(String NL) {
