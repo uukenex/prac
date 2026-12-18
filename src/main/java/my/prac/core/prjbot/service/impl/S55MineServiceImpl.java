@@ -11189,6 +11189,17 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         MINE_RELIC_POOL.add(new String[] { S5MineMap.ICE_STONE_CODE, "2", "3" });
         MINE_RELIC_POOL.add(new String[] { S5MineMap.SHIP_PART_CODE, "1", "2" });
         MINE_RELIC_POOL.add(new String[] { S5MineMap.SHIP_PLANK_CODE, "1", "1" });
+        // [2026-12-18] "유물 교환 때 새로 나온 장비 · 심장도 나와야 해" -- 진 심장 6종 · 진 장비 파편 6종 · 월드보스 장비 조각 6종 · 진 월드보스 장비 파편(나온 것만) · 종말의 파편 · 초신성 조각
+        for (String hc : new String[] { S5MineMap.TRUE_DARK_HEART_CODE, S5MineMap.TRUE_ICE_HEART_CODE, S5MineMap.TRUE_VOLCANO_HEART_CODE, S5MineMap.TRUE_DESERT_HEART_CODE, S5MineMap.TRUE_WIND_HEART_CODE, S5MineMap.TRUE_THUNDER_HEART_CODE,
+                S5MineMap.DOOM_SHARD_CODE, S5MineMap.SUPERNOVA_CODE }) MINE_RELIC_POOL.add(new String[] { hc, "1", "0" });
+        for (String pc : S5MineMap.TS_PIECE_CODES) MINE_RELIC_POOL.add(new String[] { pc, "1", "0" });
+        for (String pc : S5MineMap.WB_PIECE_CODES) MINE_RELIC_POOL.add(new String[] { pc, "1", "2" });
+        for (int i = 0; i < S55MineServiceImpl.MINE_TWB_OPEN; i++) MINE_RELIC_POOL.add(new String[] { S5MineMap.TWB_PIECE_CODES[i], "1", "0" });
+    }
+    /** [2026-12-18] 유물 감정 일반 장비 목록 -- 무작위 드랍 장비 + 하피의 검 · 심판의 검/갑옷 · 바다의 검/갑옷(새로 나온 장비). 월드보스 · 진 · 조화 장비는 따로(위 확률). */
+    static boolean mineRelicGearOk(String code) {
+        if (!mineNoRandomDrop(code)) return true;
+        return MINE_ITEM_HARPY_SWORD.equals(code) || MINE_ITEM_IMMORTAL_SWORD.equals(code) || MINE_ITEM_IMMORTAL_ARMOR.equals(code) || MINE_ITEM_SEA_SWORD.equals(code) || MINE_ITEM_SEA_ARMOR.equals(code);
     }
     static boolean mineRuinDesert(String mapId) { return S5MineMap.DESERT.equals(mapId) || S5MineMap.GREAT_DESERT.equals(mapId); }
     static int mineRuinMapCode(String mapId) { return S5MineMap.GREAT_DESERT.equals(mapId) ? 1 : 0; }
@@ -11347,7 +11358,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             } else if (roll < MINE_RELIC_PRIMAL_P1M + MINE_RELIC_TOPGEAR_P1M + MINE_RELIC_GEAR_P1M) {
                 Map<String, Integer> gi = mineItems(userName);
                 List<MineWeapon> all = new ArrayList<>();
-                for (MineWeapon[] arr : new MineWeapon[][] { MINE_WEAPONS, MINE_ARMORS }) for (MineWeapon w : arr) if (!mineNoRandomDrop(w.code)) all.add(w);
+                for (MineWeapon[] arr : new MineWeapon[][] { MINE_WEAPONS, MINE_ARMORS }) for (MineWeapon w : arr) if (mineRelicGearOk(w.code)) all.add(w);
                 MineWeapon dw; int g;
                 if (roll < MINE_RELIC_PRIMAL_P1M + MINE_RELIC_TOPGEAR_P1M) { // 좋은 장비
                     int top = 0; for (MineWeapon w : all) top = Math.max(top, w.lv);
@@ -11370,8 +11381,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                         out.put("relicGear", mineTwbGrant(userName, c0, "엘프 고고학자의 감정", gi));
                         name = MINE_TWB_NAMES[mineTwbIdx(c0)]; gearHit = true; jack = true;
                         dw = null; g = 7;
-                    } else if (sub < MINE_RELIC_TS_P100K + MINE_RELIC_TWB_P100K + MINE_RELIC_BH_P100K) { // 베히모스 장비(신화 -- 이미 있으면 조각)
-                        String[] bc = { MINE_ITEM_BH_TREMOR, MINE_ITEM_BH_PEARL, MINE_ITEM_BH_ORB, MINE_ITEM_BH_ARMOR };
+                    } else if (sub < MINE_RELIC_TS_P100K + MINE_RELIC_TWB_P100K + MINE_RELIC_BH_P100K) { // 월드보스 장비(신화 -- 이미 있으면 조각) -- [2026-12-18] 거룡의 이빨 · 피부조각도(6종)
+                        String[] bc = MINE_WB_PIECE_GEAR;
                         String c0 = bc[RND.nextInt(bc.length)];
                         out.put("relicGear", mineWbGearGrant(userName, c0, "엘프 고고학자의 감정", gi));
                         name = mineMailItemName(c0); gearHit = true; jack = true;
@@ -15466,7 +15477,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 long kills = intVal(r.get("M_KILLS"), 0), mdig = intVal(r.get("TOTAL_DIG"), 0), ruin = items.getOrDefault(MINE_ITEM_RUIN_DIGS, 0), digs = mdig + ruin, fish = 0; // [2026-12-11] 채광 · 발굴 따로 셈
                 try { for (HashMap<String, Object> fr : dao.selectS55FishInvOf(u)) fish += intVal(fr.get("QTY"), 0); } catch (Exception ignore) { }
                 // [2026-12-09] "종합점수는 HP 빼고 레벨 · 처치 수 · 용병 레벨 합 · 기술 단계 합 · 광산 + 사막 발굴 + 낚시를 가중치로" (공격력 · 체력은 뺐다)
-                int sea = items.getOrDefault(MINE_ITEM_SHIP, 0) > 0 ? mineSeaLvOf(items, MINE_ITEM_GUN_LV) + mineSeaLvOf(items, MINE_ITEM_RANGE_LV) + mineSeaLvOf(items, MINE_ITEM_HULL_LV) : 0; // [2026-12-09] 화포선 강화 단계 합(화포선이 있어야)
+                int sea = items.getOrDefault(MINE_ITEM_SHIP, 0) > 0 ? mineSeaLvOf(items, MINE_ITEM_GUN_LV) + mineSeaLvOf(items, MINE_ITEM_RANGE_LV) + mineSeaLvOf(items, MINE_ITEM_HULL_LV) + mineSeaSpdLv(items) /* [2026-12-18] 궁극 강화(속도)도 */ : 0; // [2026-12-09] 화포선 강화 단계 합(화포선이 있어야)
                 // [2026-12-18] "랭킹을 전투점수와 업적점수로 -- 업적점수는 지금과 비슷하게, 장비 · 스킬 같은 전투 쪽은 모은 장비 수로" -- 기술 단계 합 대신 모은 장비 수
                 long score = Math.round(lv * MINE_RANK_W_LV + rb * MINE_RANK_W_RB + kills * MINE_RANK_W_KILL + ml * MINE_RANK_W_MERC + gear * MINE_RANK_W_GEAR + mdig * MINE_RANK_W_DIG + ruin * MINE_RANK_W_RUIN + fish * MINE_RANK_W_FISH + sea * MINE_RANK_W_SEA); // [2026-12-11] 가중치 바꿈(위 상수)
                 // [2026-12-18] 같은 날 "용병도 -- 말 안 해도 전투 요소는 다 넣어서, 최대 상태로 1분 동안 넣는 피해를 기준으로 다운스케일" -- mineRankDpm
@@ -15487,7 +15498,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static String mineRankWho(Object[] r) { int rb = (Integer) r[1]; return r[0] + " · " + (rb > 0 ? mineRbName(rb) + " " : "") + "Lv." + r[2]; }
     // [2026-12-09] 종합점수 가중치 -- 레벨 x1,000 + 환생 x10,000 + 처치 x0.5 + 용병 레벨 합 x200 + 기술 단계 합 x1,000 + (채광 + 사막 발굴) x2 + 낚시 x20 + 화포선 강화 단계 합 x300
     // [2026-12-11] 사용자 지정 -- 레벨 x100 · 환생 0 · 처치 x0.1 · 용병 레벨 합 x50 · 기술 단계 합 x50 · 채광 x1 · 낚시 x1 · 발굴 x0.5 · 화포선 강화 합 x10
-    static final double MINE_RANK_W_LV = 20 /* [2026-12-11] 100 -> 20 */, MINE_RANK_W_RB = 0, MINE_RANK_W_KILL = 0.05 /* 0.1 -> 0.05 */, MINE_RANK_W_MERC = 10 /* 50 -> 10 */, MINE_RANK_W_SKILL = 50, MINE_RANK_W_DIG = 0.1 /* [2026-12-16] "광물 채집 점수 1/2" 1 -> 0.5, [2026-12-18] "채광 점수 5분의 1" -> 0.1 */, MINE_RANK_W_RUIN = 0.5, MINE_RANK_W_FISH = 1, MINE_RANK_W_SEA = 10;
+    static final double MINE_RANK_W_LV = 20 /* [2026-12-11] 100 -> 20 */, MINE_RANK_W_RB = 0, MINE_RANK_W_KILL = 0.05 /* 0.1 -> 0.05 */, MINE_RANK_W_MERC = 10 /* 50 -> 10 */, MINE_RANK_W_SKILL = 50, MINE_RANK_W_DIG = 0.1 /* [2026-12-16] "광물 채집 점수 1/2" 1 -> 0.5, [2026-12-18] "채광 점수 5분의 1" -> 0.1 */, MINE_RANK_W_RUIN = 0.5, MINE_RANK_W_FISH = 1, MINE_RANK_W_SEA = 50 /* [2026-12-18] "화포선 강화만큼도 업적점수로" -- 단계마다 장비·스킬 한 칸과 같게 10 -> 50 */;
     // 예전: 레벨 x1,000 · 환생 x10,000 · 처치 x0.5 · 용병 x200 · 기술 x1,000 · 채광+발굴 x2 · 낚시 x20 · 화포선 x300(12-09 x2,000)
     static final int MINE_RANK_W_GEAR = 50; // [2026-12-18] 업적점수 -- 장비 · 스킬 한 칸에 50점(기술 단계 합 대신), 같은 날 "장비 점수 2분의 1" 100 -> 50
     // ---- [2026-12-18] 전투점수 = "최대 상태로 보스와 1분 싸울 때 넣는 피해" 어림 / MINE_RANK_DPM_DIV (보스전에 어느 정도면 되는지 비교용).
