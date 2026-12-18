@@ -15668,6 +15668,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         n += mineRegenLearned(items) + Math.max(0, mineStepLearned(items));
         // [2026-12-18] 같은 날 "부위별 강화 수치도, 용병 장비도(장착한 것만)" -- 무기 칸 · 갑옷 칸 강화 단계마다, 용병(계약한 칸)이 낀 장비 별마다 한 칸
         n += mineWeaponEnh(items) + mineArmorEnh(items);
+        for (int e : MINE_ELUP_EL) n += mineElUpLv(items, e); // [2026-12-18] 같은 날 "진 심장 속성 강화도 스킬 점수로" -- 단계마다 한 칸
         for (int k = 0; k <= MINE_MERC_K3; k++) if (mineMercLv(items, k) > 0) for (String p : MG_PARTS) n += Math.max(0, Math.min(7, items.getOrDefault(mineMercKey(k, "G" + p), 0)));
         return n;
     }
