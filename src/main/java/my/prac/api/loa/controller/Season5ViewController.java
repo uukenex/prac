@@ -973,7 +973,12 @@ public class Season5ViewController {
             @SuppressWarnings("unchecked") java.util.Map<String, Object> pm = (java.util.Map<String, Object>) out.get("p");
             if (zl != null) pm.put("zones", zl);
         }
-        if ("1".equals(m)) { s5Service.mineCtx(userName); out.put("m", s5Service.mineMobs(mapId, x, y)); } // [2026-11-15] 탑 1인 층은 내 몬스터만 // [2026-11-06] 마물의 숲 렉 -- 맵 공유 스냅샷 + 내 둘레만
+        if ("1".equals(m)) { s5Service.mineCtx(userName); out.put("m", s5Service.mineMobs(mapId, x, y)); }
+        if (("1".equals(c) || "1".equals(e) || "1".equals(m)) && out.get("p") instanceof java.util.Map && ((java.util.Map<?, ?>) out.get("p")).containsKey("awk")) { // [2026-12-19] 각성 보스 상태도 턴 뒤에 다시(피뢰침이 1초 늦게 보였다)
+            java.util.HashMap<String, Object> aw = s5Service.mineAwkStateNow(mapId);
+            @SuppressWarnings("unchecked") java.util.Map<String, Object> pm = (java.util.Map<String, Object>) out.get("p");
+            if (aw != null) pm.put("awk", aw);
+        } // [2026-11-15] 탑 1인 층은 내 몬스터만 // [2026-11-06] 마물의 숲 렉 -- 맵 공유 스냅샷 + 내 둘레만
         long srvMs = (System.nanoTime() - t0) / 1_000_000L;
         out.put("ms", srvMs);
         if (srvMs >= 2_000L) mineLog(userName, "[웹] 광산 느린 턴 " + srvMs + "ms", mapId + " (" + x + ", " + y + ") 위치 " + (tP - t0) / 1_000_000L + " · 전투 " + ("1".equals(c) ? (tC - tP) / 1_000_000L : -1) + " · 환경 " + ("1".equals(e) ? (tE - Math.max(tP, tC)) / 1_000_000L : -1) + "ms"); // [2026-12-17] 진천둥에서 필살기가 4초씩 멈춘 원인 찾기 -- 2초 넘는 턴만 남긴다

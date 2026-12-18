@@ -4857,7 +4857,7 @@ var TowerMine = (function () {
         if (left > 0) { var q = 1 - left / 1200; ctx.fillStyle = 'rgba(255,240,120,' + (0.15 + 0.3 * q) + ')'; ctx.fillRect(cx - TS / 2, cy - TS / 2, TS, TS); ctx.strokeStyle = 'rgba(255,230,90,.9)'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.arc(cx, cy, TS * (0.5 - 0.3 * q), 0, Math.PI * 2); ctx.stroke(); }
       }
     });
-    if (A.rods) A.rods.forEach(function (r, i) {
+    if (A.rods && !(A.rodHit && tn > A.rodHit + 2000)) A.rods.forEach(function (r, i) { // [2026-12-19] 대방전이 끝난 피뢰침은 그리지 않는다
       var cx = (r[0] + 0.5) * TS - camX, cy = (r[1] + 0.5) * TS - camY, left = (A.rodHit || 0) - tn;
       ctx.fillStyle = 'rgba(120,220,255,' + (0.18 + 0.1 * Math.sin(now / 120 + i)) + ')'; ctx.fillRect(cx - 1.5 * TS, cy - 1.5 * TS, 3 * TS, 3 * TS);
       ctx.strokeStyle = 'rgba(160,235,255,.9)'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(cx - 1.5 * TS, cy - 1.5 * TS, 3 * TS, 3 * TS);
@@ -9175,7 +9175,7 @@ var TowerMine = (function () {
     var rwAwk = ((st && st.bossRw) || []).filter(function (r) { return r.awk; }).map(rwChip).join(''); // [2026-12-12] 진 보스는 따로
     var rwAll = ((st && st.bossRw) || []).filter(function (r) { return !r.awk; }).map(function (r) { var left = Math.max(0, r.max - r.used); return '<span style="display:inline-block;margin:2px 8px 2px 0;' + (left ? '' : 'opacity:.55') + '">' + escAttr(r.name) + ' <b style="color:' + (left ? '#7cf08a' : '#ff8a8a') + '">' + left + '/' + r.max + '</b></span>'; }).join('');
     if (rwAll) rows += '<div class="mine-smith-say" style="font-size:12px">🎁 <b>오늘 남은 보스 보상</b> (보스마다 하루 ' + (((st.bossRw || [])[0] || {}).max || 5) + '번, 0시에 다시)<br>' + rwAll + '</div>';
-    if (rwAwk) rows += '<div class="mine-smith-say" style="font-size:12px;border:1px solid rgba(255,120,80,.45)">⚡ <b>오늘 남은 진 보스 보상</b> (일반 보스와 따로 하루 ' + (((st.bossRw || [])[0] || {}).max || 5) + '번)<br>' + rwAwk + '</div>';
+    if (rwAwk) rows += '<div class="mine-smith-say" style="font-size:12px;border:1px solid rgba(255,120,80,.45)">⚡ <b>오늘 남은 진 보스 보상</b> (일반 보스와 따로 하루 ' + ((((st.bossRw || []).filter(function (r) { return r.awk; })[0]) || {}).max || 2) + '번, 보상 두 배)<br>' + rwAwk + '</div>';
     var adm = st && st.adminMaps ? '<div class="mine-smith-menu"><button type="button" onclick="TowerMine.wbTest(\'start\')">🛠️ 월드보스 시험 회차 시작 (10분, 동쪽 성곽 내성)</button><button type="button" onclick="TowerMine.wbTest(\'stop\')">🛠️ 월드보스 회차 끝내기</button></div>' : ''; // [2026-11-15] 관리자 시험
     return '<div class="mine-smith-say" style="border:1px solid #ffd27a">👑 <b>보스</b> -- 보스룸 소환사에게 말을 걸어 불러내요. 소환은 보스마다, 사람마다 1시간에 한 번이에요(각성 소환은 따로).</div>'
         + (rows || '<div class="mine-smith-say">아직 갈 수 있는 보스룸이 없어요.</div>') + adm;

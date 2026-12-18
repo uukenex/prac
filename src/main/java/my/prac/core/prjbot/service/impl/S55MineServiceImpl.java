@@ -5873,6 +5873,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 o.put("cloudT", new long[] { MINE_TH_CL_PERIOD, MINE_TH_CL_CHARGE, MINE_TH_CL_STORM, MINE_TH_CL_PHASE, MINE_TH_CL_SWAY, MINE_TH_CL_AMP, MINE_TH_CL_SPH, MINE_TH_CRY_CD });
                 if (a.lfHit > 0 && now < a.lfHit + 900L) o.put("flash", new double[] { a.lfX0, a.lfY0, a.lfX1, a.lfY1, a.lfHit, MINE_TH_LF_WARN }); // [2026-12-16] 전광석화
                 List<long[]> lt = new ArrayList<>(); for (long[] m : a.ltMark.values()) if (m[0] > now - 400L) lt.add(m.clone()); if (!lt.isEmpty()) o.put("lt", lt);
+                if (!a.rods.isEmpty() && a.rodHit > 0 && now > a.rodHit + 2_000L) { a.rods.clear(); a.rodHit = 0; } // [2026-12-19] "피뢰침이 번개 떨어지고 생긴다" -- 황소가 기절(일섬참)했거나 쫓는 사람이 없어 기술 턴이 멈추면 대방전이 끝난 피뢰침이 그대로 남아 보였다
                 if (!a.rods.isEmpty()) { o.put("rods", new ArrayList<>(a.rods)); o.put("rodHit", a.rodHit); }
                 if (a.chWho != null && now < a.chHit + 1_500L) { HashMap<String, Object> ch = new HashMap<>(); ch.put("who", a.chWho); ch.put("nick", mineNick(a.chWho)); ch.put("at", a.chHit); ch.put("r", MINE_TH_CH_R); if (!a.chLinks.isEmpty()) ch.put("links", new ArrayList<>(a.chLinks)); o.put("chain", ch); }
                 if (a.stHit > 0 && now < a.stHit + 800L) o.put("stamp", new double[] { a.stX0, a.stY0, a.stX1, a.stY1, a.stHit, MINE_TH_ST_WARN });
@@ -5907,13 +5908,14 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int ai = Math.max(0, mineAwkIdx(type)); // [2026-12-16] 표로
         String code = MINE_AWK_HEART_CODE[ai], name = MINE_AWK_HEART_NAME[ai];
         int grade = MINE_AWK_HEART_GRADE[ai];
-        dao.addUserOre(userName, code, 1);
-        drops.add(mineDrop(grade, name, 1));
-        msg.append(" · 💠 ").append(name).append(" 1개!!!");
+        final int mul = MINE_AWK_RW_MUL; // [2026-12-19] 보상 두 배(횟수는 하루 2번)
+        dao.addUserOre(userName, code, mul);
+        drops.add(mineDrop(grade, name, mul));
+        msg.append(" · 💠 ").append(name).append(" ").append(mul).append("개!!!");
         { int pk = ai; // [2026-12-11] "진 보스 처치 시 진 속성 장비 파편 1개" (진 보스 순번 = 파편 순번)
-          dao.addUserOre(userName, S5MineMap.TS_PIECE_CODES[pk], 1); drops.add(mineDrop(S5MineMap.tsPieceGrade(pk), S5MineMap.TS_PIECE_NAMES[pk], 1));
-          msg.append(" · 🧩 ").append(S5MineMap.TS_PIECE_NAMES[pk]).append(" 1개 (").append(MINE_TS_PIECE_NEED).append("개 모으면 왕도 공방장이 진 장비를)"); }
-        mineTsDrop(userName, MINE_AWK_EL[ai], drops, msg); // [2026-12-06] 진 속성 장비 세트
+          dao.addUserOre(userName, S5MineMap.TS_PIECE_CODES[pk], mul); drops.add(mineDrop(S5MineMap.tsPieceGrade(pk), S5MineMap.TS_PIECE_NAMES[pk], mul));
+          msg.append(" · 🧩 ").append(S5MineMap.TS_PIECE_NAMES[pk]).append(" ").append(mul).append("개 (").append(MINE_TS_PIECE_NEED).append("개 모으면 왕도 공방장이 진 장비를)"); }
+        for (int k = 0; k < mul; k++) mineTsDrop(userName, MINE_AWK_EL[ai], drops, msg); // [2026-12-06] 진 속성 장비 세트 // [2026-12-19] 확률 굴림도 두 번
     }
     // ---- [2026-11-17] 로드맵 -- 인장(들판 처치), 방어선 통행(LL_PASS = 두 인장을 맞댐), 마계 입구(무작위 이동 / MINE_CHAOS_PCT% 혼돈스러운 마계), 혼돈 1인 전투 ----
     static final String MINE_ITEM_LL_PASS = "LL_PASS";
@@ -6145,6 +6147,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     /** 화면에 보낼 장판 {x, y, 터지는 시각, 반경, 종류, 예고 길이}(없으면 null). */
     @Override
+    /** [2026-12-19] "피뢰침이 번개 떨어지고 생긴다" -- 위치 알림(p)의 각성 보스 상태는 전투/몬스터 턴보다 먼저 만들어져, 그 턴에 새로 시작한 기술(피뢰침 등)이 다음 턴(1초 뒤)에야 보였다 -- 턴 뒤에 다시. */
+    public HashMap<String, Object> mineAwkStateNow(String mapId) { if (mapId == null || !MINE_AWK.contains(mapId)) return null; S5MineMap m = S5MineMap.get(mapId); return m == null ? null : mineAwkState(m, System.currentTimeMillis()); }
     public List<long[]> mineZonesNow(String mapId) { S5MineMap m = mapId == null || MINE_ZONES.isEmpty() ? null : S5MineMap.get(mapId); return m == null ? null : mineZoneList(m, System.currentTimeMillis()); }
     static List<long[]> mineZoneList(S5MineMap map, long now) {
         List<long[]> l = MINE_ZONES.get(mineMobPrefix(map));
@@ -10101,7 +10105,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (mob.type == S5MineMobs.PIRATE_TYPE) { msg.insert(0, "👑 해적왕을 쓰러뜨렸어요! "); out.put("bossKilled", true); } // [2026-12-08]
             boolean twNo = mineTwNoRw(userName, map, type); // [2026-11-23] 탑 수문장 하루 횟수를 다 썼으면 장비도 없다(안내는 mineTowerKill이)
             if (bossRw && !twNo) { if (mob.type != S5MineMobs.PIRATE_TYPE /* [2026-12-08] 해적왕은 금화만 */) mineWeaponDrop(userName, items, type, mob.rank, msg, out); } // [2026-11-04] 검기로 쓰러뜨린 몬스터도 같은 규칙이라 따로 뺐다 // [2026-12-10] "멘트 이상해" -- 해적왕을 보상을 받고 잡아도 아래 "5번을 다 받았어요"가 함께 붙었다(해적왕 예외가 else로 빠짐)
-            else if (!twNo && !sqNoRw) msg.append(mineBossRwNoMsg(type.name)); // [2026-11-20] // [2026-11-25] 최강다람쥐 안내는 mineSqReward
+            else if (!twNo && !sqNoRw) msg.append(mineBossRwNoMsg(type.name, mineBossRwMax(mob.type))); // [2026-11-20] // [2026-11-25] 최강다람쥐 안내는 mineSqReward
             if (mob.type == S5MineMobs.HARPY_BOSS_TYPE) { // [2026-11-08] 하피 처치 -- 2시간 뒤 다시
                 mineBossKilledNow(MINE_HARPY_KEY, userName, now);
                 mineHarpyReset(map);
@@ -10151,7 +10155,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     : mob.type == S5MineMobs.PIRATE_TYPE ? minePirateDrops(userName, msg) /* [2026-12-08] */ : mob.type == S5MineMobs.RAID_BOSS_TYPE ? mineRaidDrops(userName, msg) : mob.type == S5MineMobs.ICE_BOSS_TYPE ? mineIceDrops(userName, msg) : mob.type == S5MineMobs.LAVA_BOSS_TYPE ? mineLavaDrops(userName, msg) : mob.type == S5MineMobs.PHARAOH_BOSS_TYPE ? minePharaohDrops(userName, msg) : mob.type == S5MineMobs.THUNDER_BOSS_TYPE ? mineThunderDrops(userName, msg) : mob.type == S5MineMobs.HARPY_BOSS_TYPE ? mineHarpyDrops(userName, msg) : mob.type == S5MineMobs.BORO_BOSS_TYPE ? mineBoroDrops(userName, msg) : mob.type == S5MineMobs.KRAKEN_TYPE ? mineKrakenDrops(userName, msg) : mob.type == S5MineMobs.IMUGI_TYPE ? mineImugiDrops(userName, msg) /* [2026-12-07] */ : type.boss ? mineNbDrops(userName, mob.type, msg) /* [2026-12-01] 신규 보스는 초신성 조각도 */ : mineMobDrops(userName, map, type, msg, mob.rank);
             if (bossRw && type.boss && !type.noReward && mob.type != S5MineMobs.WB_BOSS_TYPE && mob.type != S5MineMobs.PIRATE_TYPE && !mineAwkT(type) /* [2026-12-07] 진 보스는 진 심장만 */) mineBossShine(userName, killDrops, msg); // [2026-11-05] 보스 공통 -- 달빛석/별빛석 확률
             if (S5MineMobs.sqIndex(mob.type) >= 0) mineSqReward(userName, msg, bossRw); // [2026-11-23] 최강다람쥐 -- 다람쥐메달(부른 사람만)
-            if (type.boss && mineBossRwCounted(mob.type) && S5MineMap.towerFloor(map.id) <= 0) { int rl = mineBossRwLeft(userName, mob.type); out.put("bossRwLeft", rl); if (bossRw) msg.append(" 🎁 오늘 보상 ").append(rl).append("/").append(MINE_BOSS_RW_MAX).append("번 남음"); } // [2026-11-20]
+            if (type.boss && mineBossRwCounted(mob.type) && S5MineMap.towerFloor(map.id) <= 0) { int rl = mineBossRwLeft(userName, mob.type); out.put("bossRwLeft", rl); if (bossRw) msg.append(" 🎁 오늘 보상 ").append(rl).append("/").append(mineBossRwMax(mob.type)).append("번 남음"); } // [2026-11-20]
             if (type.boss) { int sh = mineBossShare(userName, map, mob, bossHitters); if (sh > 0) msg.append(" 🤝 함께 싸운 ").append(sh).append("명도 같은 보상을 받았어요!"); } // [2026-11-13]
             if (type.boss) out.put("bossName", type.name); // [2026-11-07] 관리자 알림(보스 전용 아이템이 나왔는지만)
             if (type.boss) { // [2026-11-17] "보스/상자 이펙트가 실제 드랍보다 너무 크다 -- 실제 개수만큼" -- 한 사람 몫(함께 싸운 사람도 같은 보상)을 적어 둔다
@@ -10381,7 +10385,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("bosses", mineBossList(userName, now)); // [2026-11-18] 목록 만들기는 mineBossList로(보스 창을 열 때 따로 다시 받는다)
         out.put("bossRw", mineBossRwList(userName)); // [2026-11-20] 보스별 오늘 받은 보상 횟수
         { S5MineMap.Mob hb = map == null || S5MineMap.towerFloor(map.id) > 0 ? null : mineBossOf(map); // [2026-11-20] 보스룸에 들어오면 이 보스 오늘 남은 보상
-          if (hb != null && mineBossRwCounted(hb.type) && !(S5MineMobs.dkHostIndex(hb.type) >= 0 && mineBossDead(hb.type))) { /* [2026-12-02] 떠도는 용병왕은 지금 이 맵에 있을 때만 */ HashMap<String, Object> h = new HashMap<>(); h.put("name", S5MineMobs.TYPES.get(hb.type).name); h.put("left", mineBossRwLeft(userName, hb.type)); h.put("max", MINE_BOSS_RW_MAX); out.put("bossRwHere", h); } }
+          if (hb != null && mineBossRwCounted(hb.type) && !(S5MineMobs.dkHostIndex(hb.type) >= 0 && mineBossDead(hb.type))) { /* [2026-12-02] 떠도는 용병왕은 지금 이 맵에 있을 때만 */ HashMap<String, Object> h = new HashMap<>(); h.put("name", S5MineMobs.TYPES.get(hb.type).name); h.put("left", mineBossRwLeft(userName, hb.type)); h.put("max", mineBossRwMax(hb.type)); out.put("bossRwHere", h); } }
         HashMap<String, int[]> dims = new HashMap<>(); // [2026-11-11] 전체 지도 -- 맵 크기만큼 칸 크기를 다르게
         for (String mid : S5MineMap.ids()) { S5MineMap dm = S5MineMap.get(mid); dims.put(mid, new int[] { dm.w, dm.h }); }
         out.put("mapDims", dims);
@@ -16379,6 +16383,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  다 받은 뒤에도 잡을 수는 있다(경험치와 처치 기록은 그대로). 월드보스(순위 보상), 여왕개미(보상 없음), 탑 수문장, 허수아비는 세지 않는다.
     //  아이템 칸 BRW<보스 종류> = yyyyMMdd * 10 + 받은 횟수(날짜가 바뀌면 0부터). 관리자는 세기만 하고 막지 않는다(시험용).
     static final int MINE_BOSS_RW_MAX = 5;
+    static final int MINE_AWK_RW_MAX = 2, MINE_AWK_RW_MUL = 2; // [2026-12-19] "진보스 5회 보상을 2회로 줄이고 보상량을 두 배로 -- 모든 진보스 공통"
+    static int mineBossRwMax(int t) { return mineAwkT(S5MineMobs.TYPES.get(mineRwCanon(t))) ? MINE_AWK_RW_MAX : MINE_BOSS_RW_MAX; }
     static final int[] MINE_BOSS_RW_TYPES = { S5MineMobs.BOSS_TYPE, S5MineMobs.RAID_BOSS_TYPE, S5MineMobs.ICE_BOSS_TYPE, S5MineMobs.SHRINE_BOSS_TYPE, S5MineMobs.LAVA_BOSS_TYPE,
             S5MineMobs.PHARAOH_BOSS_TYPE, S5MineMobs.THUNDER_BOSS_TYPE, S5MineMobs.HARPY_BOSS_TYPE, S5MineMobs.BORO_BOSS_TYPE, S5MineMobs.KRAKEN_TYPE, S5MineMobs.DK_TYPES[0], S5MineMobs.CAT_TYPE, S5MineMobs.PIRATE_TYPE /* [2026-12-08] */, S5MineMobs.IMUGI_TYPE /* [2026-12-10] "오늘 남은 보상에 이무기 횟수가 없다" -- 빠져 있어 횟수 제한 없이 보상을 받고 목록에도 없었다 */ }; // [2026-12-01] 신규 보스(용병왕은 들판마다 종류가 달라도 하나로 센다)
     static int mineRwCanon(int t) { return S5MineMobs.dkHostIndex(t) >= 0 ? S5MineMobs.DK_TYPES[0] : t; }
@@ -16389,17 +16395,18 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return v / 10 == mineTodayNum() ? v % 10 : 0;
     }
     /** 오늘 남은 보상 횟수(세지 않는 보스면 -1). */
-    int mineBossRwLeft(String u, int t) { return mineBossRwCounted(t) ? Math.max(0, MINE_BOSS_RW_MAX - mineBossRwUsed(mineItems(u), t)) : -1; }
+    int mineBossRwLeft(String u, int t) { return mineBossRwCounted(t) ? Math.max(0, mineBossRwMax(t) - mineBossRwUsed(mineItems(u), t)) : -1; }
     /** 이번 처치 보상을 받을 수 있으면 한 번 쓰고 true. 세지 않는 보스면 늘 true. */
     boolean mineBossRwTake(String u, int t) {
         if (!mineBossRwCounted(t) || u == null) return true;
         int used = mineBossRwUsed(mineItems(u), t);
         boolean admin = isMineAdmin(u);
-        if (used >= MINE_BOSS_RW_MAX && !admin) return false;
+        if (used >= mineBossRwMax(t) && !admin) return false;
         dao.upsertMineItem(u, mineBossRwKey(t), mineTodayNum() * 10 + Math.min(9, used + 1));
         return true;
     }
-    static String mineBossRwNoMsg(String name) { return " 🎁 오늘 " + name + " 보상 " + MINE_BOSS_RW_MAX + "번을 다 받았어요. 내일 0시에 다시 받을 수 있어요."; }
+    static String mineBossRwNoMsg(String name) { return mineBossRwNoMsg(name, MINE_BOSS_RW_MAX); }
+    static String mineBossRwNoMsg(String name, int max) { return " 🎁 오늘 " + name + " 보상 " + max + "번을 다 받았어요. 내일 0시에 다시 받을 수 있어요."; }
     /** 화면용 -- 보스마다 오늘 받은 횟수. */
     List<HashMap<String, Object>> mineBossRwList(String u) {
         Map<String, Integer> it = mineItems(u);
@@ -16417,8 +16424,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             int v = it.getOrDefault("BRWA" + mineRwCanon(t), 0);
             HashMap<String, Object> m = new HashMap<>();
             m.put("name", "진 " + S5MineMobs.TYPES.get(t).name);
-            m.put("used", Math.min(MINE_BOSS_RW_MAX, v / 10 == mineTodayNum() ? v % 10 : 0));
-            m.put("max", MINE_BOSS_RW_MAX);
+            m.put("used", Math.min(MINE_AWK_RW_MAX, v / 10 == mineTodayNum() ? v % 10 : 0));
+            m.put("max", MINE_AWK_RW_MAX);
             m.put("awk", true);
             l.add(m);
         }
@@ -16464,7 +16471,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     void mineBossShareOne(String u, String killer, S5MineMap map, S5MineMap.Mob om, S5MineMobs.Type ot) {
         if (S5MineMap.towerFloor(map.id) <= 0 && !mineBossRwTake(u, om.type)) { // [2026-11-20] 보스 보상 하루 5번
-            MINE_SHRINE_REWARD_MSG.merge(u, "👑 " + ot.name + "이(가) 쓰러졌어요!" + mineBossRwNoMsg(ot.name), (p, q) -> p + " / " + q);
+            MINE_SHRINE_REWARD_MSG.merge(u, "👑 " + ot.name + "이(가) 쓰러졌어요!" + mineBossRwNoMsg(ot.name, mineBossRwMax(om.type)), (p, q) -> p + " / " + q);
             return;
         }
         {
@@ -16493,7 +16500,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (t == S5MineMobs.BOSS_TYPE) mineBossKilledNow(MINE_BOSS_KEY, userName, now);
         boolean sqNoRw = mineSqNoRw(map, t, userName); // [2026-11-25] 최강다람쥐는 부른 사람만
         boolean rw = !sqNoRw && (S5MineMap.towerFloor(map.id) > 0 || mineBossRwTake(userName, t)); // [2026-11-20] 보스 보상 하루 5번
-        if (!rw && !sqNoRw) { mo.put("bossRwNo", true); msg.append(mineBossRwNoMsg(ot.name)); }
+        if (!rw && !sqNoRw) { mo.put("bossRwNo", true); msg.append(mineBossRwNoMsg(ot.name, mineBossRwMax(t))); }
         if (S5MineMobs.sqIndex(t) >= 0) mineSqReward(userName, msg, rw); // [2026-11-25] 용병/필살기로 쓰러뜨려도
         if (rw && !ot.noReward && t != S5MineMobs.WB_BOSS_TYPE) { // [2026-11-15] 월드보스는 순위 보상(mineWbFinish)
             List<HashMap<String, Object>> kd = t == S5MineMobs.PIRATE_TYPE ? minePirateDrops(userName, msg) /* [2026-12-08] */ : t == S5MineMobs.RAID_BOSS_TYPE ? mineRaidDrops(userName, msg) : t == S5MineMobs.ICE_BOSS_TYPE ? mineIceDrops(userName, msg)
@@ -16513,7 +16520,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (ks == null) hs = null; else synchronized (ks) { hs = ks.hitters == null ? null : new java.util.HashSet<>(ks.hitters); }
             mineBossShare(userName, map, om, hs);
         }
-        if (mineBossRwCounted(t) && S5MineMap.towerFloor(map.id) <= 0) { int rl = mineBossRwLeft(userName, t); mo.put("bossRwLeft", rl); if (rw) msg.append(" 🎁 오늘 보상 ").append(rl).append("/").append(MINE_BOSS_RW_MAX).append("번 남음"); }
+        if (mineBossRwCounted(t) && S5MineMap.towerFloor(map.id) <= 0) { int rl = mineBossRwLeft(userName, t); mo.put("bossRwLeft", rl); if (rw) msg.append(" 🎁 오늘 보상 ").append(rl).append("/").append(mineBossRwMax(t)).append("번 남음"); }
         mo.put("bossKilled", true);
         mo.put("bossName", ot.name); // [2026-11-07] 관리자 알림
         mo.put("bossMsg", "👑 " + how + ot.name + "을(를) 쓰러뜨렸어요!" + msg);
