@@ -15454,8 +15454,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 if (now - longOf(r.get("POS_AT_MS"), 0L) > MINE_RANK_ACTIVE_MS) continue; // [2026-12-08] "랭킹에는 활성 유저(최근 일주일 안에 접속)만" -- 마지막 위치 저장 시각
                 Map<String, Integer> items = mineItems(u);
                 int rb = mineRebirth(items);
-                long[] pw = mineRankPower(lv, items); // [2026-12-18] 전투점수 -- 가진 장비 중 가장 좋은 것으로
-                long atk = pw[0], hp = pw[1];
+                long hp = (long) mineHpMax(lv, rb); // (예전 칸 -- 전투점수에는 안 씀)
                 int gear = mineRankGearCount(items); // [2026-12-18] 업적점수 -- 모은 장비 수
                 int sk = 0, ml = 0;
                 for (int e = 1; e <= 8; e++) sk += Math.max(0, Math.min(MINE_AURA_MAX, items.getOrDefault(mineAuraKey(false, e), 0))) + Math.max(0, Math.min(MINE_AURA_MAX, items.getOrDefault(mineWhirlKey(false, e), 0)));
@@ -15467,15 +15466,14 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 int sea = items.getOrDefault(MINE_ITEM_SHIP, 0) > 0 ? mineSeaLvOf(items, MINE_ITEM_GUN_LV) + mineSeaLvOf(items, MINE_ITEM_RANGE_LV) + mineSeaLvOf(items, MINE_ITEM_HULL_LV) : 0; // [2026-12-09] 화포선 강화 단계 합(화포선이 있어야)
                 // [2026-12-18] "랭킹을 전투점수와 업적점수로 -- 업적점수는 지금과 비슷하게, 장비 · 스킬 같은 전투 쪽은 모은 장비 수로" -- 기술 단계 합 대신 모은 장비 수
                 long score = Math.round(lv * MINE_RANK_W_LV + rb * MINE_RANK_W_RB + kills * MINE_RANK_W_KILL + ml * MINE_RANK_W_MERC + gear * MINE_RANK_W_GEAR + mdig * MINE_RANK_W_DIG + ruin * MINE_RANK_W_RUIN + fish * MINE_RANK_W_FISH + sea * MINE_RANK_W_SEA); // [2026-12-11] 가중치 바꿈(위 상수)
-                // [2026-12-18] 같은 날 "전투점수에 체력은 빼고 공격력 + 스킬(스킬별 강화) + 화포선 + 조화 장비" -- 17 = 스킬 · 18 = 화포선 · 19 = 조화 점수
-                long skP = mineRankSkillPts(items), seaP = (long) sea * MINE_RANK_P_SEA, hmP = mineRankHarmonyPts(items);
-                // [2026-12-18] 같은 날 "태초의 보석도 전투점수로 -- 보스전에 어느 정도면 되는지 비교용" -- 20 = 보석 점수(I = 검기 폭 3칸 · II = 필살기 함께 쓰기)
-                long gemP = 0;
-                { Map<String, Integer> oh = mineOreHave(u);
-                  if (items.getOrDefault(MINE_ITEM_AURA_WIDE, 0) > 0 || oh.getOrDefault(S5MineMap.PRIMAL_GEM_CODE, 0) > 0) gemP += MINE_RANK_P_GEM1;
-                  if (items.getOrDefault(MINE_ITEM_PRIMAL2, 0) > 0 || oh.getOrDefault(S5MineMap.PRIMAL_GEM2_CODE, 0) > 0) gemP += MINE_RANK_P_GEM2; }
-                long power = atk + skP + seaP + hmP + gemP;
-                rows.add(new Object[] { u, rb, lv, score, atk, hp, sk, ml, kills, longOf(r.get("M_EXP"), 0L), digs, fish, mdig, ruin, (long) sea, power, (long) gear, skP, seaP, hmP, gemP }); // [2026-12-11] 12~14 = 채광 · 발굴 · 화포선(항목별 점수), [2026-12-18] 15 = 전투점수 · 16 = 모은 장비 수
+                // [2026-12-18] 같은 날 "용병도 -- 말 안 해도 전투 요소는 다 넣어서, 최대 상태로 1분 동안 넣는 피해를 기준으로 다운스케일" -- mineRankDpm
+                Map<String, Integer> oh = mineOreHave(u);
+                boolean gem1 = items.getOrDefault(MINE_ITEM_AURA_WIDE, 0) > 0 || oh.getOrDefault(S5MineMap.PRIMAL_GEM_CODE, 0) > 0;
+                boolean gem2 = items.getOrDefault(MINE_ITEM_PRIMAL2, 0) > 0 || oh.getOrDefault(S5MineMap.PRIMAL_GEM2_CODE, 0) > 0;
+                double[] dp = mineRankBest(lv, items, gem1, gem2);
+                long atk = Math.round(dp[MINE_DPM_N]);
+                long power = Math.round(dp[MINE_DPM_N + 1] / MINE_RANK_DPM_DIV);
+                rows.add(new Object[] { u, rb, lv, score, atk, hp, sk, ml, kills, longOf(r.get("M_EXP"), 0L), digs, fish, mdig, ruin, (long) sea, power, (long) gear, dp }); // [2026-12-11] 12~14 = 채광 · 발굴 · 화포선(항목별 점수), [2026-12-18] 15 = 전투점수 · 16 = 모은 장비 수
             }
         } catch (Exception e) { System.out.println("[광산] 순위 만들기 실패: " + e.getMessage()); return null; }
         rows.sort((a, b) -> Long.compare((Long) b[3], (Long) a[3]));
@@ -15489,69 +15487,148 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final double MINE_RANK_W_LV = 20 /* [2026-12-11] 100 -> 20 */, MINE_RANK_W_RB = 0, MINE_RANK_W_KILL = 0.05 /* 0.1 -> 0.05 */, MINE_RANK_W_MERC = 10 /* 50 -> 10 */, MINE_RANK_W_SKILL = 50, MINE_RANK_W_DIG = 0.5 /* [2026-12-16] "광물 채집 점수 1/2" 1 -> 0.5 */, MINE_RANK_W_RUIN = 0.5, MINE_RANK_W_FISH = 1, MINE_RANK_W_SEA = 10;
     // 예전: 레벨 x1,000 · 환생 x10,000 · 처치 x0.5 · 용병 x200 · 기술 x1,000 · 채광+발굴 x2 · 낚시 x20 · 화포선 x300(12-09 x2,000)
     static final int MINE_RANK_W_GEAR = 100; // [2026-12-18] 업적점수 -- 모은 장비 하나에 100점(기술 단계 합 대신)
-    // [2026-12-18] 전투점수 = 공격력(가진 장비 중 가장 좋은 것) + 스킬 단계 점수 + 화포선 강화 + 조화 장비 (체력은 뺐다)
-    //  스킬: 검기 · 돌개베기 단계마다 1,000 · 필살기(만검진 · 일섬참 · 각성) 단계마다 3,000 · 재생 단계마다 1,000
-    //  화포선: 포 · 사거리 · 선체 강화 단계마다 500 / 조화 장비: 부위마다 5,000 + 켜진 속성마다 1,000 + 진 장비 각인마다 3,000
-    static final long MINE_RANK_P_AURA = 1_000, MINE_RANK_P_WHIRL = 1_000, MINE_RANK_P_ULT = 3_000, MINE_RANK_P_REGEN = 1_000, MINE_RANK_P_SEA = 500;
-    static final long MINE_RANK_P_GEM1 = 20_000, MINE_RANK_P_GEM2 = 30_000; // [2026-12-18] 태초의 보석 I(검기 폭 3칸) · II(필살기 함께 쓰기)
-    static final long MINE_RANK_P_HM_PART = 5_000, MINE_RANK_P_HM_EL = 1_000, MINE_RANK_P_HM_HWB = 3_000;
-    static long mineRankSkillPts(Map<String, Integer> items) {
-        long p = 0;
-        for (int e = 1; e <= 8; e++) {
-            p += MINE_RANK_P_AURA * Math.max(0, Math.min(MINE_AURA_MAX, items.getOrDefault(mineAuraKey(false, e), 0)));
-            p += MINE_RANK_P_WHIRL * Math.max(0, Math.min(MINE_AURA_MAX, items.getOrDefault(mineWhirlKey(false, e), 0)));
-        }
-        for (int k = 0; k < 3; k++) p += MINE_RANK_P_ULT * mineUltLv(items, k);
-        return p + MINE_RANK_P_REGEN * mineRegenLearned(items);
-    }
-    static long mineRankHarmonyPts(Map<String, Integer> items) {
-        long p = 0;
-        for (int hp : new int[] { 0, 1, 2, 4 }) {
-            if (!mineHarmonyHas(items, hp)) continue;
-            p += MINE_RANK_P_HM_PART + MINE_RANK_P_HM_EL * Integer.bitCount(mineHarmonyMaskOf(items, hp));
-            if (hp <= 2) p += MINE_RANK_P_HM_HWB * Integer.bitCount(mineHwbMask(items, hp) & ((1 << MINE_HWB_PART[hp].length) - 1));
-        }
-        return p;
-    }
-    static final String MINE_RANK_NOTE = "※ 최근 7일 접속" + "♬" + "⚔️ 전투점수 = 공격력(가진 장비 중 가장 좋은 것) · 스킬 단계 · 태초의 보석 · 화포선 강화 · 조화 장비" + "♬" + "🎖️ 업적점수 = 레벨 · 처치 · 용병 레벨 · 모은 장비 수 · 화포선 강화 · 채광/발굴/낚시";
-    /** [2026-12-09] "순위 - id - 레벨 - 종합점수" 한 줄. [2026-12-18] 점수 칸(3 = 업적 · 15 = 전투)을 고른다. */
-    static String mineRankLine(int i, Object[] r) { return mineRankLine(i, r, 3); }
-    static String mineRankLine(int i, Object[] r, int k) { return (i + 1) + ". " + r[0] + " - Lv." + r[2] + " - " + String.format("%,d", ((Number) r[k]).longValue()) + "점"; }
-    /** [2026-12-18] 전투점수 순으로 줄 세운 복사본(업적점수 순 목록은 그대로). */
-    static List<Object[]> mineRankByPower(List<Object[]> rows) { List<Object[]> l = new ArrayList<>(rows); l.sort((a, b) -> Long.compare(((Number) b[15]).longValue(), ((Number) a[15]).longValue())); return l; }
-    // ---- [2026-12-18] 전투점수 -- "획득한 최대 장비로 전투력 측정": 가진 무기 · 갑옷 중(레벨 제한 안에서, 가진 가장 높은 등급) 가장 센 것을 낀다고 치고
-    //  공격력(광전사의 장갑이 있으면 낀 것도 비교) + 최대 체력(갑옷 체력 포함)/10. 만찬 같은 잠깐 버프는 뺀다. {공격력, 최대 체력}.
-    static long[] mineRankPower(int lv, Map<String, Integer> items0) {
+    // ---- [2026-12-18] 전투점수 = "최대 상태로 보스와 1분 싸울 때 넣는 피해" 어림 / MINE_RANK_DPM_DIV (보스전에 어느 정도면 되는지 비교용).
+    //  기준 보스: 진 보스(체력 6억 · 3x3 · 보스류라 % 피해 20% · 상성 없음 · 레벨 차이 감소 없음), 옆에 붙어서 싸운다.
+    //  장비: 가진 장비 중(레벨 제한 안, 가진 가장 높은 등급) 1분 피해가 가장 큰 조합 -- 무기 · 갑옷 · 장갑 · 반지 · 목걸이를 차례로 바꿔 보며 고른다(용병 첫 칸도 가장 센 직업).
+    //  넣는 것: 평타(치명 · 쌍격 · 진 무기 속성), 검기(보스에 걸친 칸 -- 태초의 보석 I이면 폭 3칸), 돌개베기(둘레 칸), 장비 발동(진/조화 포격 · 장비 회오리 · 수정구슬 물대포),
+    //   필살기(쿨타임마다 -- 태초의 보석 II면 셋 다 함께, 각성 1.5배 · 일섬참 방어 감소 포함), 용병 1~3칸(평타 · 2차 · 3차 스킬), 화포선 포격(진 보스 맵에서도 함께 쏜다).
+    //  빼는 것: 만찬 · 우리는 하나 같은 잠깐 버프, 속성 부여, 자객 은신, 일섬참 쿨 초기화 확률.
+    static final double MINE_RANK_REF_HP = MINE_AWK_HP_FIX;
+    static final int MINE_RANK_FOOT = 3, MINE_RANK_HITS_PM = 120 /* 평타 간격(화면 420ms + 응답) */, MINE_RANK_WHIRL_CELLS = 3;
+    static final double MINE_RANK_DPM_DIV = 10_000;
+    static final int MINE_DPM_N = 7; // 평타 · 검기 · 돌개베기 · 장비 발동 · 필살기 · 용병 · 화포 (뒤에 공격력 · 합)
+    static final String[] MINE_DPM_NAME = { "평타", "검기", "돌개", "장비 발동", "필살기", "용병", "화포" };
+    /** 가장 센 장비 조합의 1분 피해 {부분 7개, 공격력, 합}. */
+    static double[] mineRankBest(int lv, Map<String, Integer> items0, boolean gem1, boolean gem2) {
         Map<String, Integer> it = new HashMap<>(items0);
-        it.remove(MINE_ITEM_FEAST_EF); it.remove(MINE_LOWHP_FLAG);
-        int rb = mineRebirth(it);
-        List<Integer> gloves = new ArrayList<>();
-        gloves.add(it.getOrDefault(MINE_ITEM_GLOVE_SLOT, 0));
-        if (it.getOrDefault(MINE_ITEM_BERSERK_GLOVES, 0) > 0) gloves.add(3);
-        double base = mineAtkP(lv, it);
-        long atk = 0;
-        for (int gs : gloves) {
-            it.put(MINE_ITEM_GLOVE_SLOT, gs);
-            it.put(MINE_ITEM_WEAPON_SLOT, 0); // 칼
-            atk = Math.max(atk, Math.round(base * mineAtkMul(it) + mineWeaponFlat(it)));
-            if (it.getOrDefault(MINE_ITEM_PARASOL, 0) > 0) { it.put(MINE_ITEM_WEAPON_SLOT, 1); atk = Math.max(atk, Math.round(base * mineAtkMul(it) + mineWeaponFlat(it))); }
-            for (MineWeapon w : MINE_WEAPONS) {
-                int g = mineRankTopGrade(it, w);
-                if (g < 0 || !mineGearLvOk(lv, it, w.lv)) continue;
-                Integer keep = it.get(w.code);
-                it.put(w.code, g + 1); it.put(MINE_ITEM_WEAPON_SLOT, w.slot);
-                atk = Math.max(atk, Math.round(base * mineAtkMul(it) + mineWeaponFlat(it)));
-                it.put(w.code, keep);
-            }
+        it.remove(MINE_ITEM_FEAST_EF); it.remove(MINE_LOWHP_FLAG); it.remove(MINE_ITEM_ENCH_LEFT); it.put(MINE_ITEM_NECK_OFF, 0);
+        List<Integer> wo = new ArrayList<>(), ao = new ArrayList<>();
+        wo.add(0); if (it.getOrDefault(MINE_ITEM_PARASOL, 0) > 0) wo.add(1);
+        ao.add(0);
+        for (MineWeapon[] arr : new MineWeapon[][] { MINE_WEAPONS, MINE_ARMORS }) for (MineWeapon w : arr) {
+            int g = mineRankTopGrade(it, w);
+            if (g < 0 || !mineGearLvOk(lv, it, w.lv)) continue;
+            it.put(w.code, g + 1); // 가진 가장 높은 등급으로
+            (arr == MINE_ARMORS ? ao : wo).add(w.slot);
         }
-        long armorHp = 0;
-        int ae = mineArmorEnh(it);
-        for (MineWeapon a : MINE_ARMORS) {
-            int g = mineRankTopGrade(it, a);
-            if (g < 0 || !mineGearLvOk(lv, it, a.lv)) continue;
-            armorHp = Math.max(armorHp, Math.round(mineArmorHpAt(a.code, g) * mineWbrBase(it, a.code)) + mineArmorHpEnh(a.code, g, ae));
+        java.util.function.Function<String, Boolean> lvOk = c -> c == null || mineGearLvOk(lv, it, mineEquipLv(c));
+        List<Integer> go = new ArrayList<>(), ro = new ArrayList<>(), no = new ArrayList<>();
+        { java.util.Set<String> seen = new java.util.HashSet<>(); for (int v = 0; v <= 20; v++) { it.put(MINE_ITEM_GLOVE_SLOT, v); String c = mineGloveCode(it); if ((c == null && v == 0) || (c != null && lvOk.apply(c) && seen.add(c))) go.add(v); } it.put(MINE_ITEM_GLOVE_SLOT, items0.getOrDefault(MINE_ITEM_GLOVE_SLOT, 0)); }
+        { ro.add(it.getOrDefault(MINE_ITEM_RING_SLOT, 0)); for (int e = 1; e <= 8; e++) if (it.getOrDefault(mineTsCode(4, e), 0) > 0 && lvOk.apply(mineTsCode(4, e))) ro.add(20 + e); if (it.getOrDefault(MINE_ITEM_HARMONY_RING, 0) > 0 && lvOk.apply(MINE_ITEM_HARMONY_RING)) ro.add(MINE_HARMONY_RING_SLOT); }
+        { java.util.Set<String> seen = new java.util.HashSet<>(); int keep = it.getOrDefault(MINE_ITEM_NECK_SLOT, 0); for (int v = 0; v <= 20; v++) { it.put(MINE_ITEM_NECK_SLOT, v); String c = mineNeckCode(it); if (c != null && lvOk.apply(c) && seen.add(c)) no.add(v); } if (no.isEmpty()) no.add(keep); it.put(MINE_ITEM_NECK_SLOT, keep); }
+        Object[][] slots = { { MINE_ITEM_WEAPON_SLOT, wo }, { MINE_ITEM_ARMOR_SLOT, ao }, { MINE_ITEM_GLOVE_SLOT, go }, { MINE_ITEM_RING_SLOT, ro }, { MINE_ITEM_NECK_SLOT, no }, { MINE_ITEM_WEAPON_SLOT, wo }, { MINE_ITEM_GLOVE_SLOT, go } };
+        double[] best = mineRankDpm(lv, it, gem1, gem2);
+        for (Object[] sl : slots) {
+            String key = (String) sl[0];
+            @SuppressWarnings("unchecked") List<Integer> opts = (List<Integer>) sl[1];
+            int bestV = it.getOrDefault(key, 0);
+            for (int v : opts) { it.put(key, v); double[] d = mineRankDpm(lv, it, gem1, gem2); if (d[MINE_DPM_N + 1] > best[MINE_DPM_N + 1]) { best = d; bestV = v; } }
+            it.put(key, bestV);
         }
-        return new long[] { atk, (long) mineHpMax(lv, rb) + armorHp };
+        return best;
+    }
+    /** 이 장비 조합(it에 낀 그대로)의 1분 피해 {평타, 검기, 돌개, 장비 발동, 필살기, 용병, 화포, 공격력, 합}. */
+    static double[] mineRankDpm(int lv, Map<String, Integer> it, boolean gem1, boolean gem2) {
+        double[] o = new double[MINE_DPM_N + 2];
+        final int F = MINE_RANK_FOOT; final double H = MINE_RANK_HITS_PM, REF = MINE_RANK_REF_HP;
+        final double procOne = REF * MINE_PROC_PCT / 100.0 * MINE_PROC_BOSS_TAKEN; // 보스류 % 피해 한 번(배율 1)
+        double A = mineAtkP(lv, it) * mineAtkMul(it) + mineWeaponFlat(it);
+        double[] eb = mineTsElMul(it);
+        int wel = mineTsWeaponEl(it);
+        double elB = wel > 0 ? eb[Math.min(8, wel)] : 1;
+        // 평타
+        double basic = MINE_ITEM_TWIN_GLOVES.equals(mineGloveCode(it)) ? 2 * A * mineTwinPct(it) * (1 + 0.6 * (10 + mineTwinCrit(it)) / 100.0) : A * (1 + 0.6 * 0.10);
+        basic *= elB;
+        // 검기 -- 배운 단계 모두 켠 것으로, 보스에 걸친 칸마다
+        int range = 0; double auraSum = 0, whirlSum = 0;
+        for (int e = 1; e <= 8; e++) {
+            int a = Math.max(0, Math.min(MINE_AURA_MAX, it.getOrDefault(mineAuraKey(false, e), 0))), w = Math.max(0, Math.min(MINE_AURA_MAX, it.getOrDefault(mineWhirlKey(false, e), 0)));
+            range = Math.max(range, a);
+            auraSum += a * MINE_AURA_PCT / 100.0 * eb[e];
+            whirlSum += w * MINE_AURA_PCT / 100.0 * eb[e];
+        }
+        double aura = range <= 0 ? 0 : A * auraSum * Math.min(range, F) * (gem1 ? Math.min(3, F) : 1);
+        double whirl = A * whirlSum * MINE_RANK_WHIRL_CELLS;
+        // 장비 발동(공격마다 기댓값) -- 진/조화 포격, 장비 회오리, 수정구슬 물대포
+        double proc = 0;
+        { int[] m = mineTsWorn(it);
+          for (int e = 1; e <= 8; e++) for (int b : new int[] { 1, 4 }) if ((m[e] & b) != 0) proc += MINE_TS_CANNON_PCT / 100.0 * procOne * eb[e];
+          for (int hp : new int[] { 0, 2 }) { int hm = mineHarmonyWornMask(it, hp); for (int e = 1; e <= 8; e++) if ((hm & (1 << e)) != 0) proc += Math.round(MINE_TS_CANNON_PCT * 10 * MINE_HARMONY_MUL) / 1000.0 * procOne * eb[e] * MINE_HARMONY_MUL; }
+          int[] wg = mineWhirlGear(it);
+          boolean pearl = MINE_ITEM_BH_PEARL.equals(mineWbBase(mineNeckCode(it)));
+          int hm = mineHarmonyWornMask(it, 1) | mineHarmonyWornMask(it, 4);
+          for (int e = 1; e <= 8; e++) if (wg[e] > 0) {
+              double gm = eb[e] * (e == S5MineMobs.EL_WATER && pearl ? mineWbU(it, MINE_ITEM_BH_PEARL) : 1);
+              if ((hm & (1 << e)) != 0 && (m[e] & (2 | 16)) == 0 && !(pearl && e == S5MineMobs.EL_WATER)) gm *= MINE_HARMONY_MUL;
+              proc += mineGearWhirlPct(it) / 100.0 * procOne * gm;
+          }
+          double ou = mineWbU(it, MINE_ITEM_BH_ORB);
+          if (ou > 0) proc += MINE_BH_ORB_PCT / 100.0 * procOne * ou * eb[S5MineMobs.EL_WATER];
+        }
+        double normPs = H * (basic + aura + whirl) / 60.0; // 1초에 넣는 평타 · 검기 · 돌개(각성 · 방어 감소가 붙는 몫)
+        // 용병
+        double merc = 0; boolean thunderMage = false;
+        { double b1 = -1; int k1 = -1;
+          for (int c = 0; c < MINE_MERC_NAMES.length; c++) if (mineMercLv(it, c) > 0) { double d = mineRankMercDpm(it, c); if (d > b1) { b1 = d; k1 = c; } }
+          List<Integer> ks = new ArrayList<>();
+          if (k1 >= 0) ks.add(k1);
+          if (mineMercLv(it, MINE_MERC_K2) > 0) ks.add(MINE_MERC_K2);
+          if (mineMercLv(it, MINE_MERC_K3) > 0 && mineTrueRebirth(it)) ks.add(MINE_MERC_K3);
+          for (int k : ks) { merc += mineRankMercDpm(it, k); if (mineMercCls(it, k) == 2 && mineMercEl(it, k) == S5MineMobs.EL_THUNDER) thunderMage = true; }
+        }
+        // 필살기 -- 쿨타임(필살의 장갑 · 번개 마법사)마다, 태초의 보석 II면 셋 다(각성 -> 일섬참 -> 만검진)
+        double ult = 0;
+        { int gl = mineGloveLv(it, MINE_ITEM_ULT_CD_GLOVES);
+          double gap = (gl >= 2 ? 0.65 : gl >= 1 ? 0.75 : 1.0) * MINE_ULT_GAP_MS * (thunderMage ? 0.8 : 1);
+          double perMin = 60_000.0 / gap, gm = mineUltGloveMul(it), cr = 1 + 0.6 * 0.10;
+          int l0 = mineUltLv(it, 0), l1 = mineUltLv(it, 1), l2 = mineUltLv(it, 2);
+          double x0 = l0 > 0 ? A * mineUltPct(0, l0) * gm * cr * elB * MINE_ULT_TICKS * F * F : 0;
+          double x1 = l1 > 0 ? A * mineUltPct(1, l1) * gm * cr * elB : 0;
+          double vulnX = l1 > 0 ? MINE_ULT_VULN_PCT / 100.0 * (normPs + merc / 60.0) * 10 : 0; // 일섬참 방어 감소 10초
+          double kakS = l2 > 0 ? (MINE_KAK_MS + MINE_KAK_LV_MS * (l2 - 1)) / 1000.0 : 0;
+          double kakX = l2 > 0 ? (MINE_KAK_DMG - 1) * normPs * kakS : 0; // 각성 동안 평타 · 검기 · 돌개 1.5배
+          double one;
+          if (gem2) one = (l2 > 0 ? MINE_KAK_DMG : 1) * (x1 + x0 * (l1 > 0 ? 1 + MINE_ULT_VULN_PCT / 100.0 : 1)) + kakX + vulnX;
+          else one = Math.max(x0, Math.max(x1 + vulnX, kakX));
+          ult = one * perMin;
+        }
+        // 화포선
+        double ship = 0;
+        if (it.getOrDefault(MINE_ITEM_SHIP, 0) > 0) ship = 60_000.0 / ((MINE_SHIP_GUN_MS - 1_500L) / mineShipSpdMul(it)) * mineShipGunDmg(it);
+        o[0] = H * basic; o[1] = H * aura; o[2] = H * whirl; o[3] = H * proc; o[4] = ult; o[5] = merc; o[6] = ship;
+        o[MINE_DPM_N] = A;
+        double t = 0; for (int i = 0; i < MINE_DPM_N; i++) t += o[i];
+        o[MINE_DPM_N + 1] = t;
+        return o;
+    }
+    /** 용병 하나의 1분 피해(기준 보스 3x3에 붙어서) -- 평타(1초 턴) + 2차 스킬 + 3차 스킬(열었으면). */
+    static double mineRankMercDpm(Map<String, Integer> it, int k) {
+        int mlv = mineMercLv(it, k); if (mlv <= 0) return 0;
+        final int F = MINE_RANK_FOOT, C = F * F;
+        int cls = mineMercCls(it, k), el = mineMercEl(it, k), st = mineMercStage(mlv), s2 = mineMercStage2(mlv);
+        boolean fire = el == S5MineMobs.EL_FIRE, water = el == S5MineMobs.EL_WATER, thunder = el == S5MineMobs.EL_THUNDER;
+        double atk = mineMercAtk(it, k), crit = 1 + mineMgBonus(it, k)[1] / 100.0;
+        double basic = cls == 1 ? 1 + 0.2 * st : cls == 2 && fire ? 1 + 0.25 * st : 1.0;
+        if (cls == 0 && st > 1) basic += (Math.min(st, F) - 1) * st * MINE_AURA_PCT / 100.0; // 전사 검기 -- 보스에 더 걸친 칸
+        double perMin = 60 * basic;
+        if (s2 > 0) {
+            double cd = mineMercSkillCd(cls, el) * (100 - mineMercNeckPct(it, MINE_ITEM_MERC_CD_NECK)) / 100.0 * (100 - (mineBhArmorOn(it) ? mineBhCd2(it) : 0)) / 100.0;
+            double sk;
+            if (cls == 0) sk = (3 + 2 * s2) * (1.5 + 0.5 * s2);
+            else if (cls == 1) sk = 4 * C * (0.6 + 0.2 * s2);
+            else if (thunder) { sk = 2.0; double m = 2.0; for (int h = 0; h < 2 + 3 * s2; h++) { m *= 0.85; sk += m; } }
+            else if (water) sk = C * (1.5 + 0.5 * s2) + 3 * C * (0.5 + 0.25 * s2);
+            else sk = C * (2.0 + 0.5 * s2) + 5 * C * (0.4 + 0.2 * s2);
+            perMin += 60_000.0 / Math.max(1_000.0, cd) * sk;
+        }
+        if (mineMercU3Open(it, k)) {
+            double cd = MINE_MERC_U3_MS * (100 - (mineBhArmorOn(it) ? mineBhCd3(it) : 0)) / 100.0, u;
+            if (cls == 0) u = fire ? 2 * C * MINE_MERC_U3_ZONE_MUL : thunder ? MINE_MERC_U3_SLASH_MUL : 2 * basic;
+            else if (cls == 1) u = MINE_MERC_U3_ARROWS * MINE_MERC_U3_ARROW_MUL;
+            else u = fire ? MINE_MERC_U3_PHX_MUL : water ? MINE_MERC_U3_JAIL_MUL : MINE_MERC_U3_BIG_MUL + (C - 1) * MINE_MERC_U3_BIG_SPLASH;
+            perMin += 60_000.0 / Math.max(1_000.0, cd) * u;
+        }
+        return atk * crit * perMin;
     }
     /** 가진 등급 중 가장 높은 것(없으면 -1). */
     static int mineRankTopGrade(Map<String, Integer> it, MineWeapon w) {
@@ -15560,6 +15637,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         for (int g = 31; g >= 0; g--) if ((m & (1 << g)) != 0) return g;
         return -1;
     }
+    static final String MINE_RANK_NOTE = "※ 최근 7일 접속" + "♬" + "⚔️ 전투점수 = 가진 장비 중 가장 센 조합으로 진 보스(3x3)와 1분 싸울 때 넣는 피해 ÷ 1만(평타 · 검기 · 돌개 · 장비 발동 · 필살기 · 용병 · 화포)" + "♬" + "🎖️ 업적점수 = 레벨 · 처치 · 용병 레벨 · 모은 장비 수 · 화포선 강화 · 채광/발굴/낚시";
+    /** [2026-12-09] "순위 - id - 레벨 - 종합점수" 한 줄. [2026-12-18] 점수 칸(3 = 업적 · 15 = 전투)을 고른다. */
+    static String mineRankLine(int i, Object[] r) { return mineRankLine(i, r, 3); }
+    static String mineRankLine(int i, Object[] r, int k) { return (i + 1) + ". " + r[0] + " - Lv." + r[2] + " - " + String.format("%,d", ((Number) r[k]).longValue()) + "점"; }
+    /** [2026-12-18] 전투점수 순으로 줄 세운 복사본(업적점수 순 목록은 그대로). */
+    static List<Object[]> mineRankByPower(List<Object[]> rows) { List<Object[]> l = new ArrayList<>(rows); l.sort((a, b) -> Long.compare(((Number) b[15]).longValue(), ((Number) a[15]).longValue())); return l; }
     /** [2026-12-18] 업적점수 -- 모은 장비 수(장비 창에 뜨는 장비 종류 수, 기본 칼 · 기본 곡괭이는 빼고 · 등급은 따로 세지 않는다). */
     static int mineRankGearCount(Map<String, Integer> items) {
         int n = 0;
@@ -15595,11 +15678,22 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         sb.append(NL).append(NL).append(MINE_RANK_NOTE); // [2026-12-11] "(1분마다 새로)" 뺌
         sb.append("==="); // [2026-12-11] "항목별 점수도 더보기로" -- 채팅 더보기 자리(LoaChatController.allSeeStr)
         sb.append(NL).append("⚔️ 전투점수 항목");
-        for (int i = 0; i < Math.min(MINE_RANK_TOP, byPw.size()); i++) { Object[] r = byPw.get(i); sb.append(NL).append(i + 1).append(". ").append(r[0]).append(NL).append(" 공격력 ").append(String.format("%,d", (Long) r[4])).append(" · 스킬 ").append(String.format("%,d", (Long) r[17])).append(" · 보석 ").append(String.format("%,d", (Long) r[20])).append(" · 화포선 ").append(String.format("%,d", (Long) r[18])).append(" · 조화 ").append(String.format("%,d", (Long) r[19])); }
+        for (int i = 0; i < Math.min(MINE_RANK_TOP, byPw.size()); i++) sb.append(NL).append(NL).append(mineRankDpmParts(i, byPw.get(i), NL));
         sb.append(NL).append(NL).append("🎖️ 업적점수 항목");
         for (int i = 0; i < Math.min(MINE_RANK_TOP, rows.size()); i++) sb.append(NL).append(NL).append(mineRankParts(i, rows.get(i), NL));
         return sb.toString();
     }
+    /** [2026-12-18] 전투점수 항목 -- 1분 피해(억) + 부분별 점수. */
+    static String mineRankDpmParts(int i, Object[] r, String NL) {
+        double[] d = r.length > 17 && r[17] instanceof double[] ? (double[]) r[17] : null;
+        StringBuilder sb = new StringBuilder().append(i + 1).append(". ").append(r[0]);
+        if (d == null) return sb.toString();
+        sb.append(" -- 1분 피해 약 ").append(mineRankEok(d[MINE_DPM_N + 1])).append(" · 공격력 ").append(String.format("%,d", Math.round(d[MINE_DPM_N]))).append(NL).append(" ");
+        boolean first = true;
+        for (int q = 0; q < MINE_DPM_N; q++) { if (d[q] < 1) continue; sb.append(first ? "" : " · ").append(MINE_DPM_NAME[q]).append(' ').append(String.format("%,d", Math.round(d[q] / MINE_RANK_DPM_DIV))); first = false; }
+        return sb.toString();
+    }
+    static String mineRankEok(double v) { return v >= 1e8 ? String.format("%.1f억", v / 1e8) : String.format("%,d만", Math.round(v / 1e4)); }
     /** [2026-12-11] 한 사람의 항목별 점수(가중치를 곱한 값) 두 줄. */
     static String mineRankParts(int i, Object[] r, String NL) {
         java.util.function.DoubleFunction<String> f = v -> String.format("%,d", Math.round(v));
