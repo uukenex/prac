@@ -15484,9 +15484,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static String mineRankWho(Object[] r) { int rb = (Integer) r[1]; return r[0] + " · " + (rb > 0 ? mineRbName(rb) + " " : "") + "Lv." + r[2]; }
     // [2026-12-09] 종합점수 가중치 -- 레벨 x1,000 + 환생 x10,000 + 처치 x0.5 + 용병 레벨 합 x200 + 기술 단계 합 x1,000 + (채광 + 사막 발굴) x2 + 낚시 x20 + 화포선 강화 단계 합 x300
     // [2026-12-11] 사용자 지정 -- 레벨 x100 · 환생 0 · 처치 x0.1 · 용병 레벨 합 x50 · 기술 단계 합 x50 · 채광 x1 · 낚시 x1 · 발굴 x0.5 · 화포선 강화 합 x10
-    static final double MINE_RANK_W_LV = 20 /* [2026-12-11] 100 -> 20 */, MINE_RANK_W_RB = 0, MINE_RANK_W_KILL = 0.05 /* 0.1 -> 0.05 */, MINE_RANK_W_MERC = 10 /* 50 -> 10 */, MINE_RANK_W_SKILL = 50, MINE_RANK_W_DIG = 0.5 /* [2026-12-16] "광물 채집 점수 1/2" 1 -> 0.5 */, MINE_RANK_W_RUIN = 0.5, MINE_RANK_W_FISH = 1, MINE_RANK_W_SEA = 10;
+    static final double MINE_RANK_W_LV = 20 /* [2026-12-11] 100 -> 20 */, MINE_RANK_W_RB = 0, MINE_RANK_W_KILL = 0.05 /* 0.1 -> 0.05 */, MINE_RANK_W_MERC = 10 /* 50 -> 10 */, MINE_RANK_W_SKILL = 50, MINE_RANK_W_DIG = 0.1 /* [2026-12-16] "광물 채집 점수 1/2" 1 -> 0.5, [2026-12-18] "채광 점수 5분의 1" -> 0.1 */, MINE_RANK_W_RUIN = 0.5, MINE_RANK_W_FISH = 1, MINE_RANK_W_SEA = 10;
     // 예전: 레벨 x1,000 · 환생 x10,000 · 처치 x0.5 · 용병 x200 · 기술 x1,000 · 채광+발굴 x2 · 낚시 x20 · 화포선 x300(12-09 x2,000)
-    static final int MINE_RANK_W_GEAR = 100; // [2026-12-18] 업적점수 -- 모은 장비 하나에 100점(기술 단계 합 대신)
+    static final int MINE_RANK_W_GEAR = 50; // [2026-12-18] 업적점수 -- 장비 · 스킬 한 칸에 50점(기술 단계 합 대신), 같은 날 "장비 점수 2분의 1" 100 -> 50
     // ---- [2026-12-18] 전투점수 = "최대 상태로 보스와 1분 싸울 때 넣는 피해" 어림 / MINE_RANK_DPM_DIV (보스전에 어느 정도면 되는지 비교용).
     //  기준 보스: 진 보스(체력 6억 · 3x3 · 보스류라 % 피해 20% · 상성 없음 · 레벨 차이 감소 없음), 옆에 붙어서 싸운다.
     //  장비: 가진 장비 중(레벨 제한 안, 가진 가장 높은 등급) 1분 피해가 가장 큰 조합 -- 무기 · 갑옷 · 장갑 · 반지 · 목걸이를 차례로 바꿔 보며 고른다(용병 첫 칸도 가장 센 직업).
@@ -15643,10 +15643,26 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static String mineRankLine(int i, Object[] r, int k) { return (i + 1) + ". " + r[0] + " - Lv." + r[2] + " - " + String.format("%,d", ((Number) r[k]).longValue()) + "점"; }
     /** [2026-12-18] 전투점수 순으로 줄 세운 복사본(업적점수 순 목록은 그대로). */
     static List<Object[]> mineRankByPower(List<Object[]> rows) { List<Object[]> l = new ArrayList<>(rows); l.sort((a, b) -> Long.compare(((Number) b[15]).longValue(), ((Number) a[15]).longValue())); return l; }
-    /** [2026-12-18] 업적점수 -- 모은 장비 수(장비 창에 뜨는 장비 종류 수, 기본 칼 · 기본 곡괭이는 빼고 · 등급은 따로 세지 않는다). */
+    /** [2026-12-18] 업적점수 -- 장비 · 스킬 칸 수. 같은 날 "갯수가 아니고": 무기 · 갑옷은 가진 등급마다(닌자의 검 신화 + 고대 = 2),
+     *  조화 장비는 합친 속성 + 각인한 월드보스 장비 수(최소 1), 반지 · 목걸이 · 장갑 · 외투 등 단계 있는 장비는 단계만큼(최대 10), 스킬은 레벨마다
+     *  (검기 · 돌개베기 · 필살기 · 재생 · 다람쥐의 발걸음). 기본 칼 · 기본 곡괭이는 빼고. */
     static int mineRankGearCount(Map<String, Integer> items) {
         int n = 0;
-        try { for (HashMap<String, Object> r : mineEquipList(items)) { String c = String.valueOf(r.get("code")); if (!"SWORD".equals(c) && !"BASIC_PICK".equals(c)) n++; } } catch (Exception ignore) { }
+        try {
+            for (HashMap<String, Object> r : mineEquipList(items)) {
+                String c = String.valueOf(r.get("code"));
+                if ("SWORD".equals(c) || "BASIC_PICK".equals(c)) continue;
+                int hp = mineHarmonyPart(c);
+                if (hp >= 0) { n += Math.max(1, Integer.bitCount(mineHarmonyMaskOf(items, hp)) + (hp <= 2 ? Integer.bitCount(mineHwbMask(items, hp) & ((1 << MINE_HWB_PART[hp].length) - 1)) : 0)); continue; }
+                MineWeapon w = mineWeaponOf(c); if (w == null) w = mineArmorOf(c);
+                if (w != null) { n += Math.max(1, Integer.bitCount(mineWeaponMask(items, w))); continue; }
+                if ("COAT".equals(c)) { n += Math.max(1, mineCoatTier(items)); continue; }
+                n += Math.max(1, Math.min(10, items.getOrDefault(c, 1)));
+            }
+        } catch (Exception ignore) { }
+        for (int e = 1; e <= 8; e++) n += Math.max(0, Math.min(MINE_AURA_MAX, items.getOrDefault(mineAuraKey(false, e), 0))) + Math.max(0, Math.min(MINE_AURA_MAX, items.getOrDefault(mineWhirlKey(false, e), 0)));
+        for (int k = 0; k < 3; k++) n += mineUltLv(items, k);
+        n += mineRegenLearned(items) + Math.max(0, mineStepLearned(items));
         return n;
     }
     String mineRankChat(String NL) {
@@ -15657,7 +15673,6 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (rows == null) return "";
         StringBuilder sb = new StringBuilder(NL).append(NL).append("📊 광산 전체 순위 (").append(rows.size()).append("명)");
         for (int i = 0; i < rows.size(); i++) { Object[] r = rows.get(i); sb.append(NL).append(i + 1).append(". ").append(r[0]).append(" - Lv.").append(r[2]).append(" - 업적 ").append(String.format("%,d", (Long) r[3])).append(" · 전투 ").append(String.format("%,d", (Long) r[15])); } // [2026-12-18] 업적점수 순 + 전투점수
-        sb.append(NL).append(MINE_RANK_NOTE.replace("♬", NL));
         MINE_RANK_TXT = sb.toString(); MINE_RANK_AT = now;
         return MINE_RANK_TXT;
     }
@@ -15675,7 +15690,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         for (int i = 0; i < Math.min(MINE_RANK_TOP, byPw.size()); i++) sb.append(NL).append(mineRankLine(i, byPw.get(i), 15));
         sb.append(NL).append(NL).append("🎖️ 업적점수");
         for (int i = 0; i < Math.min(MINE_RANK_TOP, rows.size()); i++) sb.append(NL).append(mineRankLine(i, rows.get(i), 3));
-        sb.append(NL).append(NL).append(MINE_RANK_NOTE); // [2026-12-11] "(1분마다 새로)" 뺌
+        // [2026-12-18] "※ 최근 7일 접속 · 점수 설명 줄 지워줘" -- MINE_RANK_NOTE를 붙이지 않는다
         sb.append("==="); // [2026-12-11] "항목별 점수도 더보기로" -- 채팅 더보기 자리(LoaChatController.allSeeStr)
         sb.append(NL).append("⚔️ 전투점수 항목");
         for (int i = 0; i < Math.min(MINE_RANK_TOP, byPw.size()); i++) sb.append(NL).append(NL).append(mineRankDpmParts(i, byPw.get(i), NL));
@@ -15700,7 +15715,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         long lv = ((Number) r[2]).longValue(), kills = ((Number) r[8]).longValue(), ml = ((Number) r[7]).longValue(), sk = ((Number) r[6]).longValue(), fish = ((Number) r[11]).longValue();
         long mdig = r.length > 12 ? ((Number) r[12]).longValue() : 0, ruin = r.length > 13 ? ((Number) r[13]).longValue() : 0, sea = r.length > 14 ? ((Number) r[14]).longValue() : 0, gear = r.length > 16 ? ((Number) r[16]).longValue() : 0;
         return (i + 1) + ". " + r[0] + NL
-            + " 레벨 " + f.apply(lv * MINE_RANK_W_LV) + " · 처치 " + f.apply(kills * MINE_RANK_W_KILL) + " · 용병 " + f.apply(ml * MINE_RANK_W_MERC) + " · 장비 " + f.apply(gear * MINE_RANK_W_GEAR) + "(" + gear + "개)" + NL
+            + " 레벨 " + f.apply(lv * MINE_RANK_W_LV) + " · 처치 " + f.apply(kills * MINE_RANK_W_KILL) + " · 용병 " + f.apply(ml * MINE_RANK_W_MERC) + " · 장비·스킬 " + f.apply(gear * MINE_RANK_W_GEAR) + NL
             + " 채광 " + f.apply(mdig * MINE_RANK_W_DIG) + " · 발굴 " + f.apply(ruin * MINE_RANK_W_RUIN) + " · 낚시 " + f.apply(fish * MINE_RANK_W_FISH) + " · 화포선 " + f.apply(sea * MINE_RANK_W_SEA);
     }
     /** [2026-11-28] 채팅 "/용병" -- 내 광산 용병(이름 · 직업 · 레벨 · 속성 · 장비 · 3차 스킬 열림)을 글로. 읽기만 한다(계정이 없으면 만들지 않는다). */
