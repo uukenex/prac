@@ -17344,6 +17344,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (bzDmg > 0) out.put("blizzardDmg", bzDmg);
         if (fireDmg > 0) out.put("fireDmg", fireDmg);
         if (gasDmg > 0) out.put("gasDmg", gasDmg);
+        if (hp <= 0 && !thHeal && hp + envDmg > 1 && mineWyrmSkinOn(items) && mineWyrmSave(userName, now, out)) hp = 1; // [2026-12-20] "진거룡 피부조각 즉사 방지가 진천둥 맵 효과에 안 된다" -- 환경 턴(번개 · 대방전 · 장판 · 용암 · 돌풍 등)에는 즉사 방지가 없었다(전투 턴 · 반격만) -- 광전사 불굴보다 먼저
         if (hp <= 0 && mineBerserkSave(userName, items, now, out)) hp = 1; // [2026-11-20] 광전사 불굴 -- 환경 피해로 쓰러질 참이어도
         if (hp <= 0) {
             boolean spell = fireDmg + gasDmg + gustDmg > 0, burnt = lavaDmg > 0 && !spell, shocked = shockDmg + stormDmg > 0 && !spell && !burnt; // [2026-11-05] 천둥 황소
