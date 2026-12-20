@@ -151,11 +151,11 @@ public final class S5MineMap {
     public static final String[] TWB_PIECE_NAMES = { "진 거룡의 이빨 파편", "진 거룡의 피부 갑옷 파편", "진 베히모스의 전율 파편", "진 베히모스의 진주 파편", "진 베히모스의 수정 파편", "진 베히모스의 비늘 갑옷 파편" };
     public static final int TWB_PIECE_GRADE_BASE = 106; // 106~111
     /** [2026-12-11] 진 속성 장비 파편(113~115) -- "진 보스 처치 시 파편 1개", 사용자 선택: 속성별 3종 · 30개 = 그 속성 진 장비 중 없는 부위 하나(공방장). 순서 = 어둠 · 얼음 · 불. */
-    public static final String[] TS_PIECE_CODES = { "TSPC_DARK", "TSPC_ICE", "TSPC_FIRE", "TSPC_EARTH" /* [2026-12-16] 각성 파라오 미라 */, "TSPC_WIND" /* [2026-12-16] 각성 하피 여왕 */, "TSPC_THUNDER" /* [2026-12-16] 각성 천둥 황소 */ };
-    public static final String[] TS_PIECE_NAMES = { "진 어둠의 장비 파편", "진 얼음의 장비 파편", "진 불의 장비 파편", "진 땅의 장비 파편", "진 바람의 장비 파편", "진 천둥의 장비 파편" };
-    public static final int[] TS_PIECE_EL = { 7, 4, 6, 1, 5, 2 }; // S5MineMobs.EL_DARK / EL_ICE / EL_FIRE / EL_EARTH / EL_WIND / EL_THUNDER (등급 113~118)
+    public static final String[] TS_PIECE_CODES = { "TSPC_DARK", "TSPC_ICE", "TSPC_FIRE", "TSPC_EARTH" /* [2026-12-16] 각성 파라오 미라 */, "TSPC_WIND" /* [2026-12-16] 각성 하피 여왕 */, "TSPC_THUNDER" /* [2026-12-16] 각성 천둥 황소 */, "TSPC_LIGHT" /* [2026-12-21] 각성 심판자 보로네오 */ };
+    public static final String[] TS_PIECE_NAMES = { "진 어둠의 장비 파편", "진 얼음의 장비 파편", "진 불의 장비 파편", "진 땅의 장비 파편", "진 바람의 장비 파편", "진 천둥의 장비 파편", "진 빛의 장비 파편" };
+    public static final int[] TS_PIECE_EL = { 7, 4, 6, 1, 5, 2, 8 }; // S5MineMobs.EL_DARK / EL_ICE / EL_FIRE / EL_EARTH / EL_WIND / EL_THUNDER / EL_LIGHT (등급 113~117, 120, 122)
     public static final int TS_PIECE_GRADE_BASE = 113; // 113~117 (진 천둥 = 120 -- 118/119는 진 사막/바람의 심장)
-    public static int tsPieceGrade(int k) { return k < 5 ? TS_PIECE_GRADE_BASE + k : 120 + (k - 5); }
+    public static int tsPieceGrade(int k) { return k < 5 ? TS_PIECE_GRADE_BASE + k : k == 5 ? 120 : 122 + (k - 6); } // [2026-12-21] 진 빛 = 122(121은 진 천둥의 심장)
     public static int tsPieceIdx(int g) { for (int k = 0; k < TS_PIECE_CODES.length; k++) if (tsPieceGrade(k) == g) return k; return -1; }
     /** [2026-12-08] 선박 부품(등급 값 96) -- 바다 몬스터가 20%로 떨어뜨린다, 윤슬항 조선공 화포선 강화 재료. */
     public static final String SHIP_PART_CODE = "SHIP_POWDER", SHIP_PART_NAME = "해적의 화약";
@@ -228,6 +228,8 @@ public final class S5MineMap {
     public static final int TRUE_WIND_HEART_GRADE = 119;
     public static final String TRUE_THUNDER_HEART_CODE = "TTHUNDER_HEART", TRUE_THUNDER_HEART_NAME = "진 천둥의 심장"; // [2026-12-16] 각성 천둥 황소 (120 = 진 천둥의 장비 파편, tsPieceGrade)
     public static final int TRUE_THUNDER_HEART_GRADE = 121;
+    public static final String TRUE_LIGHT_HEART_CODE = "TLIGHT_HEART", TRUE_LIGHT_HEART_NAME = "진 빛의 심장"; // [2026-12-21] 각성 심판자 보로네오 (122 = 진 빛의 장비 파편, tsPieceGrade)
+    public static final int TRUE_LIGHT_HEART_GRADE = 123;
     /** [2026-12-07] "베히모스 처치 시에도 하늘고래의 비늘 조각, 워프 포털 내구도 NPC에게 거룡의 심장 조각으로 교환(비늘 1 : 심장 3), 1~5개" -- 베히모스 토벌 1~10위. */
     public static final String BH_SCALE_CODE = "BH_SCALE", BH_SCALE_NAME = "하늘고래의 비늘 조각";
     public static final int BH_SCALE_GRADE = 92;
@@ -1742,7 +1744,7 @@ public final class S5MineMap {
     //  맵 버전(id가 들어간다)이 달라 몬스터 상태 · 접속 인원 · 소환은 따로다. IDS에는 넣지 않는다(포탈로는 못 가고 소환사 창으로만 -- 화면이 미리 받지도 않는다).
     //  맵 규칙(대주교 기둥 · 얼음 장막 · 용암 등)은 baseId()로 원래 맵처럼 돈다.
     public static final String AWK_SUFFIX = "_awk";
-    static final String[] AWK_BASES = { RUINS, PEAK, ISLE7, PYRAMID_UNDER /* [2026-12-16] 각성 파라오 미라 */, HARPY_NEST /* [2026-12-16] 각성 하피 여왕 */, WESTROAD /* [2026-12-16] 각성 천둥 황소 */ };
+    static final String[] AWK_BASES = { RUINS, PEAK, ISLE7, PYRAMID_UNDER /* [2026-12-16] 각성 파라오 미라 */, HARPY_NEST /* [2026-12-16] 각성 하피 여왕 */, WESTROAD /* [2026-12-16] 각성 천둥 황소 */, LAST_LINE /* [2026-12-21] 각성 심판자 보로네오 */ };
     String base; // 복사본이면 원래 맵 id
     /** 원래 맵 id(복사본이 아니면 자기 id). */
     public String baseId() { return base != null ? base : id; }
@@ -1772,7 +1774,7 @@ public final class S5MineMap {
         List<Mob> keep = new ArrayList<>();
         for (Mob m : mobs) {
             if (!S5MineMobs.TYPES.get(m.type).boss && m.type != S5MineMobs.MINION_TYPE && m.type != S5MineMobs.AWK_CLONE_TYPE
-                    && m.type != S5MineMobs.MUMMY_SOLDIER_TYPE /* [2026-12-16] 고침: 미라 병사 자리가 복사본에서 빠져 있었다 */ && m.type != S5MineMobs.TREANT_TYPE && m.type != S5MineMobs.OSIRIS_TYPE && m.type != S5MineMobs.SET_TYPE) continue;
+                    && m.type != S5MineMobs.MUMMY_SOLDIER_TYPE /* [2026-12-16] 고침: 미라 병사 자리가 복사본에서 빠져 있었다 */ && m.type != S5MineMobs.TREANT_TYPE && m.type != S5MineMobs.OSIRIS_TYPE && m.type != S5MineMobs.SET_TYPE && m.type != S5MineMobs.BORO_MINION_TYPE /* [2026-12-21] 진 보로네오 악마 병사 자리 */) continue;
             keep.add(new Mob(keep.size(), m.type, m.x, m.y, m.cells, m.rank));
         }
         c.mobs = Collections.unmodifiableList(keep);
