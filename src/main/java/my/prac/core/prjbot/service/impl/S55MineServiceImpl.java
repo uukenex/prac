@@ -19449,7 +19449,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         mineTakeCost(userName, cost, 1);
         int di = S5MineMap.dayIndex(now);
         dao.addUserOre(userName, S5MineMap.DAY_STONE_CODES[di], MINE_DELIVER_STONES);
-        int max = minePickMax(row), dur = Math.min(max, minePickDur(row) + MINE_DELIVER_DUR);
+        int max = minePickMax(row), dur0 = minePickDur(row), dur = dur0 >= max ? dur0 : Math.min(max, dur0 + MINE_DELIVER_DUR); // [2026-12-21] "전날 이월된 내구도가 사라졌다" -- 이월(최대의 2배까지)로 최대보다 많을 때 최대로 깎아 버렸다 -- 이제 최대 이상이면 그대로
         dao.setMinePickDur(userName, dur);
         dao.upsertMineItem(userName, MINE_ITEM_DELIVER_DAY, today);
         HashMap<String, Object> out = mineGearResult(userName, true, "📦 구리 " + MINE_DELIVER_COPPER + "개 납품 완료! " + S5MineMap.DAY_STONE_NAMES[di] + " "
