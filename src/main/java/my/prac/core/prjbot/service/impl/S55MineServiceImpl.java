@@ -2843,7 +2843,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  쓰러지면 그 주기엔 끝 -- 다음 회차부터 진거룡(이미 진거룡 단계면 깎인 체력 그대로, 거룡 · 베히모스 단계였으면 진거룡 단계로 건너뛰고 가득 찬 체력 -- 건너뛴 보스의 공통 보상은 없다).
     //  구간 보상 = 체력 5%가 깎일 때마다(처치 포함 20번) 그 구간에 때린 사람에게 흑진주 · 진주 · 미스릴 원석(우편). 기술: 점액 폭탄 · 슬라임 비 · 킹 점프(18~20). 피해 배율 1, 속성 없음.
     static final String MINE_KS_NAME = "킹슬라임";
-    static final long MINE_KS_FROM = java.time.ZonedDateTime.of(2026, 12, 21, 0, 0, 0, 0, java.time.ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli();
+    static final long MINE_KS_FROM = java.time.ZonedDateTime.of(2026, 12, 22, 5, 0, 0, 0, java.time.ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli(); // "다음 맵 주기부터" -- 주기 30(12/22 05:00 리셋)부터
     static final long MINE_KS_UNTIL = java.time.ZonedDateTime.of(2026, 12, 26, 0, 0, 0, 0, java.time.ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli(); // 크리스마스(25일)까지
     static final int[] MINE_KS_BPEARL = { 1, 20 }, MINE_KS_PEARL = { 1, 20 }, MINE_KS_MITHRIL = { 10, 100 };
     static final class KsPool { int cycle = Integer.MIN_VALUE, hp = 1, mile, jump = -1; boolean killed; long killedAt, savedAt; } // jump = 처치로 건너뛴 단계(0 거룡 / 1 베히모스, -1 없음)
