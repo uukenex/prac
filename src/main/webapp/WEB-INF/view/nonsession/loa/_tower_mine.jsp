@@ -4214,6 +4214,7 @@ var TowerMine = (function () {
     try { phFloorDraw(A, tn, now, TS, camX, camY); } catch (e) { } // [2026-12-16] 각성 파라오 미라
     try { hpFloorDraw(A, tn, now, TS, camX, camY); } catch (e) { } // [2026-12-16] 각성 하피 여왕
     try { thFloorDraw(A, tn, now, TS, camX, camY); } catch (e) { } // [2026-12-16] 각성 천둥 황소
+    try { brFloorDraw(A, tn, now, TS, camX, camY); } catch (e) { } // [2026-12-21] 진 보로네오
     try { p2FloorDraw(A, tn, now, TS, camX, camY); } catch (e) { } // [2026-12-16] 진하피 · 진미라 2페이즈
     awkPilFx = awkPilFx.filter(function (f) { return performance.now() - f.t0 < 900; });
     awkPilFx.forEach(function (f) { // 친 자리 -- 보랏빛 조각이 튄다(무너지면 크게)
@@ -4940,6 +4941,164 @@ var TowerMine = (function () {
       ctx.fillStyle = 'rgba(90,225,105,' + (0.7 * (1 - e)) + ')'; ctx.beginPath(); ctx.arc(cx, cy, r * (0.55 + 0.5 * e), 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = 'rgba(200,255,200,' + (1 - e) + ')'; ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.arc(cx, cy, r * (0.4 + 0.75 * e), 0, Math.PI * 2); ctx.stroke();
       for (var i = 0; i < (k === 82 ? 14 : 8); i++) { var a = i * 2.39 + k, d = r * (0.45 + 0.9 * e), dr = TS * (k === 82 ? 0.22 : 0.14) * (1 - e * 0.5); ctx.fillStyle = i % 2 ? 'rgba(60,190,80,' + (1 - e) + ')' : 'rgba(150,250,160,' + (1 - e) + ')'; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d - TS * 0.6 * Math.sin(e * Math.PI), dr, 0, Math.PI * 2); ctx.fill(); }
+    }
+  }
+  // ---- [2026-12-21] 진 보로네오(각성 심판자 보로네오) -- 위치 알림 awk(서버 mineAwkState): 흑백 판결 cb · 천상의 낙인 brand · 침묵의 심판 si · 대심판 bj.
+  //  바닥(brFloorDraw): 흑백 바둑판(다음에 심판받는 색이 깜빡) · 빛/어둠 문양(3x3) · 대심판 원. 위(brTopDraw): 심판 빛기둥 · 머리 위 낙인 · 내려오는 심판의 검 · 침묵의 심판 띠.
+  function brCbPar(cx, cy, x, y) { return ((Math.floor((x - cx + 1) / 3) + Math.floor((y - cy + 1) / 3)) % 2 + 2) % 2; } // 서버 mineBrCbPar와 같은 식
+  /** 흑백 판결 칸 하나하나 {화면 x, y, 폭, 높이, 색(0 백 · 1 흑)} -- 보이는 것만. */
+  function brCbBlocks(c, TS, camX, camY, W, H) {
+    var cx = c[0], cy = c[1], R = c[2], B = c[3] || 3, out = [], i0 = Math.floor((-R + 1) / B), i1 = Math.floor((R + 1) / B);
+    for (var j = i0; j <= i1; j++) for (var i = i0; i <= i1; i++) {
+      var x0 = Math.max(cx - R, cx - 1 + i * B), x1 = Math.min(cx + R, cx - 1 + i * B + B - 1), y0 = Math.max(cy - R, cy - 1 + j * B), y1 = Math.min(cy + R, cy - 1 + j * B + B - 1);
+      if (x1 < x0 || y1 < y0) continue;
+      var sx = x0 * TS - camX, sy = y0 * TS - camY, sw = (x1 - x0 + 1) * TS, sh = (y1 - y0 + 1) * TS;
+      if (sx > W || sy > H || sx + sw < 0 || sy + sh < 0) continue;
+      out.push([sx, sy, sw, sh, ((i + j) % 2 + 2) % 2]);
+    }
+    return out;
+  }
+  /** 저울 그림(가운데 x, 기둥 꼭대기 y, 크기 s, 기울기 -1~1). */
+  function brScale(x, y, s, tilt, col) {
+    var bw = s * 1.1, ty = tilt * s * 0.18;
+    ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(1.5, s * 0.08); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + s * 1.25); ctx.stroke();
+    ctx.fillRect(x - s * 0.35, y + s * 1.22, s * 0.7, s * 0.1);
+    ctx.beginPath(); ctx.moveTo(x - bw / 2, y + s * 0.12 - ty); ctx.lineTo(x + bw / 2, y + s * 0.12 + ty); ctx.stroke();
+    [-1, 1].forEach(function (k) {
+      var px = x + k * bw / 2, py = y + s * 0.12 + k * ty;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - s * 0.22, py + s * 0.55); ctx.moveTo(px, py); ctx.lineTo(px + s * 0.22, py + s * 0.55); ctx.stroke();
+      ctx.beginPath(); ctx.arc(px, py + s * 0.55, s * 0.26, 0, Math.PI); ctx.fill();
+    });
+    ctx.beginPath(); ctx.arc(x, y, s * 0.09, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  /** 심판의 검(칼끝 x, y가 아래를 향함, 길이 L). */
+  function brSword(x, tipY, L, glow) {
+    var w = L * 0.13;
+    ctx.save();
+    ctx.shadowColor = '#fff1a8'; ctx.shadowBlur = 26 * dpr * glow;
+    var gr = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); gr.addColorStop(0, '#9aa4b8'); gr.addColorStop(0.45, '#ffffff'); gr.addColorStop(0.55, '#f4f6ff'); gr.addColorStop(1, '#8a94aa');
+    ctx.fillStyle = gr;
+    ctx.beginPath(); ctx.moveTo(x, tipY); ctx.lineTo(x - w / 2, tipY - w * 1.2); ctx.lineTo(x - w / 2, tipY - L); ctx.lineTo(x + w / 2, tipY - L); ctx.lineTo(x + w / 2, tipY - w * 1.2); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(232,190,70,.9)'; ctx.fillRect(x - w * 0.09, tipY - L + w * 0.2, w * 0.18, L - w * 1.6); // 가운데 금줄
+    var gy = tipY - L;
+    ctx.fillStyle = '#e8b830'; ctx.fillRect(x - w * 1.9, gy - w * 0.35, w * 3.8, w * 0.5); // 날밑
+    ctx.fillStyle = '#fff0b0';
+    [-1, 1].forEach(function (k) { ctx.beginPath(); ctx.moveTo(x + k * w * 1.9, gy - w * 0.35); ctx.quadraticCurveTo(x + k * w * 2.9, gy - w * 1.2, x + k * w * 2.4, gy - w * 1.9); ctx.quadraticCurveTo(x + k * w * 2.2, gy - w * 0.9, x + k * w * 1.2, gy - w * 0.35); ctx.fill(); }); // 날개 날밑
+    ctx.fillStyle = '#5a3a1a'; ctx.fillRect(x - w * 0.3, gy - w * 0.35 - L * 0.2, w * 0.6, L * 0.2); // 손잡이
+    ctx.fillStyle = '#e8b830'; ctx.beginPath(); ctx.arc(x, gy - w * 0.35 - L * 0.2 - w * 0.3, w * 0.42, 0, Math.PI * 2); ctx.fill(); // 손잡이 끝
+    ctx.fillStyle = '#ff5a5a'; ctx.beginPath(); ctx.arc(x, gy - w * 0.1, w * 0.22, 0, Math.PI * 2); ctx.fill(); // 보석
+    ctx.restore();
+  }
+  function brFloorDraw(A, tn, now, TS, camX, camY) {
+    if (mapBase() !== 'lastline') return;
+    var W = el.cv.width, H = el.cv.height;
+    if (A.cb) { // 흑백 판결
+      var c = A.cb, par = c[4], h1 = c[5], gap = c[6] || 2500, warn = c[7] || 2000, h2 = h1 + gap;
+      var tgt = tn < h1 ? par : tn < h2 ? 1 - par : -1, lw = tn < h1 ? h1 - tn : tn < h2 ? h2 - tn : 0, wq = tn < h1 ? 1 - lw / warn : 1 - lw / gap, pu = 0.5 + 0.5 * Math.sin(now / 90);
+      var bl = brCbBlocks(c, TS, camX, camY, W, H);
+      bl.forEach(function (b) {
+        var p = b[4], white = p === 0;
+        ctx.fillStyle = white ? 'rgba(255,246,214,.16)' : 'rgba(30,8,48,.30)'; ctx.fillRect(b[0], b[1], b[2], b[3]);
+        if (p === tgt) {
+          ctx.fillStyle = white ? 'rgba(255,236,150,' + (0.18 + 0.3 * wq + 0.12 * pu) + ')' : 'rgba(130,60,210,' + (0.22 + 0.3 * wq + 0.12 * pu) + ')'; ctx.fillRect(b[0], b[1], b[2], b[3]);
+          ctx.strokeStyle = white ? 'rgba(255,220,110,.95)' : 'rgba(200,150,255,.95)'; ctx.lineWidth = 2 * dpr; ctx.strokeRect(b[0] + 2 * dpr, b[1] + 2 * dpr, b[2] - 4 * dpr, b[3] - 4 * dpr);
+        }
+        var s1 = tn >= h1 && tn < h1 + 500 && p === par, s2 = tn >= h2 && tn < h2 + 500 && p !== par;
+        if (s1 || s2) { var k = (tn - (s1 ? h1 : h2)) / 500; ctx.fillStyle = white ? 'rgba(255,252,230,' + (0.85 * (1 - k)) + ')' : 'rgba(190,120,255,' + (0.8 * (1 - k)) + ')'; ctx.fillRect(b[0], b[1], b[2], b[3]); }
+      });
+      ctx.strokeStyle = 'rgba(255,230,160,.35)'; ctx.lineWidth = 1; bl.forEach(function (b) { ctx.strokeRect(b[0] + 0.5, b[1] + 0.5, b[2] - 1, b[3] - 1); });
+      if (tgt >= 0) drawTextImg(textImg((tgt === 0 ? '⬜ 흰 칸 심판 ' : '⬛ 검은 칸 심판 ') + (lw / 1000).toFixed(1), 'bold ' + Math.round(14 * dpr) + 'px sans-serif', tgt === 0 ? '#fff4c0' : '#e0c0ff', 3 * dpr, false), (c[0] + 0.5) * TS - camX, (c[1] - 2.2) * TS - camY);
+    }
+    if (A.brand && A.brand.sig) { // 천상의 낙인 -- 빛 · 어둠 문양
+      var br = A.brand, left = br.at - tn;
+      br.sig.forEach(function (g, i) {
+        var gx = (g[0] + 0.5) * TS - camX, gy = (g[1] + 0.5) * TS - camY, light = g[2] === 0, r = TS * 1.38, rot = now / 900 * (light ? 1 : -1);
+        if (gx < -2 * TS || gy < -2 * TS || gx > W + 2 * TS || gy > H + 2 * TS) return;
+        ctx.save(); ctx.translate(gx, gy);
+        ctx.fillStyle = light ? 'rgba(255,232,140,.20)' : 'rgba(100,40,160,.30)'; ctx.fillRect(-1.5 * TS, -1.5 * TS, 3 * TS, 3 * TS);
+        ctx.strokeStyle = light ? 'rgba(255,222,110,.95)' : 'rgba(196,140,255,.95)'; ctx.lineWidth = 2 * dpr;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2); ctx.stroke();
+        for (var k = 0; k < 8; k++) { var an = rot + k * Math.PI / 4; ctx.beginPath(); ctx.moveTo(Math.cos(an) * r * 0.76, Math.sin(an) * r * 0.76); ctx.lineTo(Math.cos(an + 0.2) * r * 0.96, Math.sin(an + 0.2) * r * 0.96); ctx.stroke(); }
+        if (light) { // 해
+          ctx.fillStyle = '#ffe680'; ctx.beginPath(); ctx.arc(0, 0, TS * 0.3, 0, Math.PI * 2); ctx.fill();
+          for (var k2 = 0; k2 < 8; k2++) { var a2 = -rot + k2 * Math.PI / 4; ctx.beginPath(); ctx.moveTo(Math.cos(a2) * TS * 0.38, Math.sin(a2) * TS * 0.38); ctx.lineTo(Math.cos(a2) * TS * 0.56, Math.sin(a2) * TS * 0.56); ctx.stroke(); }
+        } else { // 초승달
+          ctx.fillStyle = '#c89aff'; ctx.beginPath(); ctx.arc(0, 0, TS * 0.36, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(40,12,70,1)'; ctx.beginPath(); ctx.arc(TS * 0.14, -TS * 0.08, TS * 0.3, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        if (left <= 0 && left > -600) { ctx.fillStyle = light ? 'rgba(255,248,200,' + (0.7 * (1 + left / 600)) + ')' : 'rgba(200,150,255,' + (0.7 * (1 + left / 600)) + ')'; ctx.fillRect(gx - 1.5 * TS, gy - 1.5 * TS, 3 * TS, 3 * TS); }
+      });
+    }
+    if (A.bj) { // 대심판 -- 떨어질 자리
+      var j = A.bj, jx = j[0] * TS - camX, jy = j[1] * TS - camY, R = j[2] * TS, jl = j[3] - tn, jq = Math.max(0, Math.min(1, 1 - jl / (j[4] || 6000)));
+      if (jl > 0) {
+        var rg = ctx.createRadialGradient(jx, jy, R * 0.1, jx, jy, R); rg.addColorStop(0, 'rgba(255,120,60,' + (0.10 + 0.25 * jq) + ')'); rg.addColorStop(1, 'rgba(255,60,30,' + (0.18 + 0.22 * jq) + ')');
+        ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(jx, jy, R, 0, Math.PI * 2); ctx.fill();
+        ctx.save(); ctx.strokeStyle = 'rgba(255,214,110,' + (0.7 + 0.3 * Math.sin(now / 80)) + ')'; ctx.lineWidth = 3 * dpr; ctx.setLineDash([12 * dpr, 7 * dpr]); ctx.lineDashOffset = -now / 25; ctx.beginPath(); ctx.arc(jx, jy, R, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = 'rgba(0,0,0,' + (0.15 + 0.35 * jq) + ')'; ctx.beginPath(); ctx.ellipse(jx, jy, TS * (0.4 + 0.9 * jq), TS * (0.15 + 0.35 * jq), 0, 0, Math.PI * 2); ctx.fill(); // 검 그림자
+      } else if (jl > -900) {
+        var k3 = -jl / 900;
+        ctx.fillStyle = 'rgba(255,246,210,' + (0.55 * (1 - k3)) + ')'; ctx.beginPath(); ctx.arc(jx, jy, R, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,230,150,' + (1 - k3) + ')'; ctx.lineWidth = (6 - 4 * k3) * dpr; ctx.beginPath(); ctx.arc(jx, jy, R * (0.3 + 0.9 * k3), 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(60,30,10,' + (0.7 * (1 - k3)) + ')'; ctx.lineWidth = 2 * dpr; // 땅 갈라짐
+        for (var q = 0; q < 9; q++) { var qa = q * 0.7 + 0.3; ctx.beginPath(); ctx.moveTo(jx, jy); ctx.lineTo(jx + Math.cos(qa) * R * 0.45, jy + Math.sin(qa) * R * 0.45); ctx.lineTo(jx + Math.cos(qa + 0.15) * R * 0.85, jy + Math.sin(qa + 0.15) * R * 0.85); ctx.stroke(); }
+      }
+    }
+  }
+  function brTopDraw(now, W, H) {
+    if (!awkOn() || mapBase() !== 'lastline' || !phCam) return;
+    var A = awkSt, tn = nowSrv(), c = phCam, TS = c.TS;
+    if (A.cb) { // 심판 빛기둥(심판받은 칸)
+      var cb = A.cb, h1 = cb[5], h2 = h1 + (cb[6] || 2500), s1 = tn >= h1 && tn < h1 + 450, s2 = tn >= h2 && tn < h2 + 450;
+      if (s1 || s2) {
+        var k = (tn - (s1 ? h1 : h2)) / 450, want = s1 ? cb[4] : 1 - cb[4];
+        brCbBlocks(cb, TS, c.camX, c.camY, W, H).forEach(function (b) {
+          if (b[4] !== want) return;
+          var gr = ctx.createLinearGradient(0, b[1] - TS * 5, 0, b[1] + b[3]); var col = want === 0 ? '255,250,225' : '200,150,255';
+          gr.addColorStop(0, 'rgba(' + col + ',0)'); gr.addColorStop(1, 'rgba(' + col + ',' + (0.75 * (1 - k)) + ')');
+          ctx.fillStyle = gr; ctx.fillRect(b[0] + b[2] * 0.15, b[1] - TS * 5, b[2] * 0.7, b[3] + TS * 5);
+        });
+      }
+    }
+    if (A.brand && A.brand.who) { // 머리 위 낙인
+      var br = A.brand, left = br.at - tn, wq = Math.max(0, Math.min(1, left / (br.warn || 6000)));
+      br.who.forEach(function (w) {
+        var p = phPos(w[0], w[1]); if (!p) return;
+        var x = (p.x + 0.5) * TS - c.camX, y = (p.y - 0.85) * TS - c.camY, light = w[2] === 0, r = TS * 0.3;
+        if (left <= 0 && left < -500) return;
+        ctx.save();
+        if (left > 0) { ctx.strokeStyle = light ? 'rgba(255,220,110,.9)' : 'rgba(196,140,255,.9)'; ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.arc(x, y, r * 1.55, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * wq); ctx.stroke(); }
+        ctx.shadowColor = light ? '#fff0a0' : '#b070ff'; ctx.shadowBlur = 12 * dpr;
+        if (light) { ctx.fillStyle = '#ffe070'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff6c0'; ctx.lineWidth = 2 * dpr; for (var k2 = 0; k2 < 8; k2++) { var a2 = now / 500 + k2 * Math.PI / 4; ctx.beginPath(); ctx.moveTo(x + Math.cos(a2) * r * 1.15, y + Math.sin(a2) * r * 1.15); ctx.lineTo(x + Math.cos(a2) * r * 1.45, y + Math.sin(a2) * r * 1.45); ctx.stroke(); } }
+        else { ctx.fillStyle = '#b880ff'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; ctx.fillStyle = '#2a0c46'; ctx.beginPath(); ctx.arc(x + r * 0.4, y - r * 0.22, r * 0.82, 0, Math.PI * 2); ctx.fill(); }
+        if (left <= 0) { ctx.shadowBlur = 0; ctx.fillStyle = light ? 'rgba(255,250,210,' + (1 + left / 500) + ')' : 'rgba(210,170,255,' + (1 + left / 500) + ')'; ctx.beginPath(); ctx.arc(x, y + TS * 0.6, TS * (0.6 - left / 500 * 0.6), 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+      });
+      if (left > 0) { var mine = null; br.who.forEach(function (w) { if (cfg && w[0] === cfg.user) mine = w; }); if (mine) drawTextImg(textImg((mine[2] === 0 ? '☀️ 빛 낙인 -- 🌑 어둠 문양으로! ' : '🌑 어둠 낙인 -- ☀️ 빛 문양으로! ') + Math.ceil(left / 1000), 'bold ' + Math.round(15 * dpr) + 'px sans-serif', mine[2] === 0 ? '#fff0b0' : '#e0c8ff', 3 * dpr, false), W / 2, 96 * dpr); }
+    }
+    if (A.bj) { // 내려오는 심판의 검
+      var j = A.bj, jl = j[3] - tn, jx = j[0] * TS - c.camX, jy = j[1] * TS - c.camY, L = TS * 7.5;
+      if (jl > -900) {
+        var jq = Math.max(0, Math.min(1, 1 - jl / (j[4] || 6000))), tipY = jl > 0 ? jy - Math.pow(1 - jq, 1.4) * (jy + TS * 2) : jy + TS * 0.5;
+        ctx.save(); ctx.globalAlpha = jl > 0 ? 0.55 + 0.45 * jq : 1; brSword(jx, tipY, L, jl > 0 ? 0.6 + 0.4 * jq : 1.2); ctx.restore();
+        if (jl <= 0 && jl > -400) { ctx.fillStyle = 'rgba(255,248,220,' + (0.65 * (1 + jl / 400)) + ')'; ctx.fillRect(0, 0, W, H); }
+        if (jl > 0) drawTextImg(textImg('🗡️ 대심판 ' + Math.ceil(jl / 1000) + ' -- 붉은 원 밖으로!', 'bold ' + Math.round(16 * dpr) + 'px sans-serif', '#ffd890', 3 * dpr, false), W / 2, 96 * dpr);
+      }
+    }
+    if (A.si) { // 침묵의 심판
+      var f = A.si[0], u = A.si[1], on = tn >= f && tn < u;
+      if (tn < u + 300) {
+        if (on) { var vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75); vg.addColorStop(0, 'rgba(255,230,160,0)'); vg.addColorStop(1, 'rgba(255,214,120,' + (0.28 + 0.08 * Math.sin(now / 120)) + ')'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); }
+        var t = on ? '움직이지 마세요! ' + ((u - tn) / 1000).toFixed(1) : tn < f ? ((f - tn) / 1000).toFixed(1) + '초 뒤 -- 멈출 준비!' : '끝';
+        var ti = textImg('침묵의 심판 -- ' + t, 'bold ' + Math.round(16 * dpr) + 'px sans-serif', on ? '#fff3c0' : '#ffe0a0', 3 * dpr, false), bx = W / 2, by = 64 * dpr;
+        ctx.fillStyle = 'rgba(30,20,10,.62)'; ctx.fillRect(bx - ti.width / 2 - 34 * dpr, by - 24 * dpr, ti.width + 44 * dpr, 34 * dpr);
+        brScale(bx - ti.width / 2 - 18 * dpr, by - 20 * dpr, 13 * dpr, on ? Math.sin(now / 260) * 0.3 : 0, '#ffd86a');
+        drawTextImg(ti, bx + 6 * dpr, by);
+      }
     }
   }
   function thTopDraw(now, W, H) {
@@ -16277,6 +16436,7 @@ var TowerMine = (function () {
     try { phTopDraw(now, W, H); } catch (e) { } // [2026-12-16] 모래 폭풍
     try { phWaveDraw(now, W, H); } catch (e) { } // [2026-12-16] 모래 해일
     try { thTopDraw(now, W, H); } catch (e) { }
+    try { brTopDraw(now, W, H); } catch (e) { } // [2026-12-21] 진 보로네오
     try { p2TopDraw(now, W, H); } catch (e) { } // [2026-12-16] 진하피 · 진미라 2페이즈 // [2026-12-16] 각성 천둥 황소 -- 울타리 · 번개
     try { hpTopDraw(now, W, H); } catch (e) { } // [2026-12-16] 각성 하피 여왕 -- 회오리 · 떨어지는 깃털 · 빛나는 나무
     if (redEyes && redEyes.length) { // [2026-11-05] 마물의 숲 밤 -- 어둠 속에서 빛나는 붉은 눈
