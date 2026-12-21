@@ -2817,7 +2817,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_BH_KNOCK = new java.util.concurrent.ConcurrentHashMap<>(); // 물보라 분출에 맞은 사람 -> 맞은 시각(다음 위치 알림에서 중앙 평원으로)
     /** 지금 주기의 월드보스가 베히모스(2단계)인지. */
     static boolean mineWbBh() { return MINE_WB_POOL.stage == 1 && !mineWbKs(); } // [2026-12-21] 킹슬라임이 나오는 동안은 아님 // [2026-12-10] 2 = 각성 거룡(mineWbAwk)
-    static String mineWbName() { return mineWbKs() ? MINE_KS_NAME : mineWbAwk() ? MINE_AWK_NAME : mineWbBh() ? MINE_BH_NAME : MINE_WB_NAME; }
+    static String mineWbName() { return mineWbKs() ? mineKsName() : mineWbAwk() ? MINE_AWK_NAME : mineWbBh() ? MINE_BH_NAME : MINE_WB_NAME; }
     // ---- [2026-12-10] 각성한 심연의 거룡(3단계, WbPool.stage = 2) -- "거룡과 베히모스가 처치된 이후 각성된 거룡, 베히모스 처치 후 1시간에 한 번 동쪽 성곽을 불바다로 만들면서 나타나.
     //  불바다 위에서는 배 타고 해상전" -- 매시 정각 5분(거룡과 같은 시간표 · 예고 띠). 나와 있는 동안 내성 안은 불바다(화면) -- 그 안에선 배를 탄다:
     //  화포선이면 화포 자동 포격(바다 위처럼, mineShipOn), 평타 · 검기 · 용병은 그대로. 체력 = 베히모스 x MINE_AWK_HP_X(사용자 "20배"), 불 속성, 원거리/근접 x MINE_AWK_DMG_MUL.
@@ -2842,12 +2842,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  체력 = 진거룡 몫(MINE_WB_TOTAL x MINE_BH_HP_MUL x MINE_AWK_HP_X), 주기 동안 이어지는 체력은 따로(설정 MINE_KS_POOL = "주기|체력|쓰러짐|구간|쓰러진 시각|건너뛴 단계").
     //  쓰러지면 그 주기엔 끝 -- 다음 회차부터 진거룡(이미 진거룡 단계면 깎인 체력 그대로, 거룡 · 베히모스 단계였으면 진거룡 단계로 건너뛰고 가득 찬 체력 -- 건너뛴 보스의 공통 보상은 없다).
     //  구간 보상 = 체력 5%가 깎일 때마다(처치 포함 20번) 그 구간에 때린 사람에게 흑진주 · 진주 · 미스릴 원석(우편). 기술: 점액 폭탄 · 슬라임 비 · 킹 점프(18~20). 피해 배율 1, 속성 없음.
-    static final String MINE_KS_NAME = "킹슬라임";
+    static final String MINE_KS_NAME = "킹슬라임", MINE_KS_SANTA = "산타슬라임"; // [2026-12-22] "산타슬라임 체력 띠 · 이름표" -- 1/1까지는 산타슬라임
     static final long MINE_KS_FROM = java.time.ZonedDateTime.of(2026, 12, 22, 5, 0, 0, 0, java.time.ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli(); // "다음 맵 주기부터" -- 주기 30(12/22 05:00 리셋)부터
     static final long MINE_KS_UNTIL = Long.MAX_VALUE; // [2026-12-21] "킹슬라임은 일단 계속" -- 끝나는 날 없음(예전 12/26 00:00)
     /** [2026-12-21] "1/1까지 산타슬라임, 그 뒤 일반 킹슬라임(이미지만)" -- 1/2 00:00 전까지는 크리스마스(🎄 · 산타 모자 그림), 그 뒤엔 👑 왕관. */
     static final long MINE_KS_XMAS_END = java.time.ZonedDateTime.of(2027, 1, 2, 0, 0, 0, 0, java.time.ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli();
     static boolean mineKsXmas() { return System.currentTimeMillis() < MINE_KS_XMAS_END; }
+    static String mineKsName() { return mineKsXmas() ? MINE_KS_SANTA : MINE_KS_NAME; }
     static String mineKsIc() { return mineKsXmas() ? "🎄" : "👑"; }
     static final int[] MINE_KS_BPEARL = { 1, 20 }, MINE_KS_PEARL = { 1, 20 }, MINE_KS_MITHRIL = { 10, 100 };
     static final class KsPool { int cycle = Integer.MIN_VALUE, hp = 1, mile, jump = -1; boolean killed; long killedAt, savedAt; } // jump = 처치로 건너뛴 단계(0 거룡 / 1 베히모스, -1 없음)
@@ -2919,8 +2920,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return (int) after;
     }
     void mineKsKilled(String userName, long now) {
-        mineWbAlert(mineKsIc() + " " + MINE_KS_NAME, userName, MINE_KS_SHARE.size());
-        mineGossipAdd("용사들이 동쪽 성곽에서 " + (mineKsXmas() ? "크리스마스 " : "") + MINE_KS_NAME + "을(를) 쓰러뜨렸대요! 진주가 눈처럼 쏟아졌다나요?");
+        mineWbAlert(mineKsIc() + " " + mineKsName(), userName, MINE_KS_SHARE.size());
+        mineGossipAdd("용사들이 동쪽 성곽에서 " + (mineKsXmas() ? "크리스마스 " : "") + mineKsName() + "을(를) 쓰러뜨렸대요! 진주가 눈처럼 쏟아졌다나요?");
         WbPool p = MINE_WB_POOL;
         synchronized (p) { // 처치 이후는 진거룡 -- 거룡 · 베히모스 단계였으면 진거룡 단계로(가득 찬 체력)
             if (!p.test && p.stage < 2) {
@@ -2947,10 +2948,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     mineWbOre(u, S5MineMap.SEA_GEM_CODES[4], bp);
                     mineWbOre(u, S5MineMap.SEA_GEM_CODES[0], pe);
                     mineWbOre(u, S5MineMap.ORE_CODES[4], mi);
-                    MINE_SHRINE_REWARD_MSG.merge(u, mineKsIc() + " " + MINE_KS_NAME + (kill ? " 처치" : " 체력 " + ml * 5 + "%") + "! " + S5MineMap.SEA_GEM_NAMES[4] + " " + bp + " · " + S5MineMap.SEA_GEM_NAMES[0] + " " + pe + " · " + S5MineMap.ORE_NAMES[4] + " " + mi + " (우편함)", (a, b) -> a + " / " + b);
+                    MINE_SHRINE_REWARD_MSG.merge(u, mineKsIc() + " " + mineKsName() + (kill ? " 처치" : " 체력 " + ml * 5 + "%") + "! " + S5MineMap.SEA_GEM_NAMES[4] + " " + bp + " · " + S5MineMap.SEA_GEM_NAMES[0] + " " + pe + " · " + S5MineMap.ORE_NAMES[4] + " " + mi + " (우편함)", (a, b) -> a + " / " + b);
                 } catch (Exception e) { System.out.println("[광산] 킹슬라임 구간 보상 실패 " + u + ": " + e.getMessage()); }
             }
-        } finally { mineWbBagSend(own, mineKsIc() + " " + MINE_KS_NAME + (kill ? " 처치 보상" : " 구간 보상 (체력 " + ml * 5 + "% 깎음)"), (mineKsXmas() ? "크리스마스 " : "") + "킹슬라임의 체력을 5% 깎을 때마다 그 구간에 함께 싸운 용사에게 주는 보상이에요."); }
+        } finally { mineWbBagSend(own, mineKsIc() + " " + mineKsName() + (kill ? " 처치 보상" : " 구간 보상 (체력 " + ml * 5 + "% 깎음)"), (mineKsXmas() ? "크리스마스 " : "") + "킹슬라임의 체력을 5% 깎을 때마다 그 구간에 함께 싸운 용사에게 주는 보상이에요."); }
     }
     static double mineWbDmgMul() { return mineWbKs() ? 1 : mineWbAwk() ? MINE_AWK_DMG_MUL : mineWbBh() ? MINE_BH_DMG_MUL : 1; }
     static double mineWbHpMul() { return mineWbKs() ? MINE_BH_HP_MUL * MINE_AWK_HP_X : mineWbAwk() ? MINE_BH_HP_MUL * MINE_AWK_HP_X : mineWbBh() ? MINE_BH_HP_MUL : 1; }
@@ -6837,7 +6838,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         Long lastRoom = MINE_WB_ROOM_AT.get(rk); // [2026-11-15] 매시 열리니 방마다 MINE_WB_CHAT_GAP_MS에 한 번만
         if (lastRoom != null && now - lastRoom < MINE_WB_CHAT_GAP_MS) return null;
         MINE_WB_ROOM_AT.put(rk, now);
-        if (mineWbKs()) { java.time.ZonedDateTime kz = java.time.Instant.ofEpochMilli(s).atZone(KST); return "♬♬" + (mineKsXmas() ? "🎄 크리스마스 이벤트" : "👑 이벤트") + " 「" + MINE_KS_NAME + "」" + (now < s ? String.format(" %02d:%02d 동쪽 성곽에 등장!", kz.getHour(), kz.getMinute()) : " 동쪽 성곽에 출현 중!") + " 체력 5%를 깎을 때마다 흑진주 · 진주 · 미스릴 원석! 광산 화면 위 [참여] 버튼으로 다 같이 싸워요."; } // [2026-12-21]
+        if (mineWbKs()) { java.time.ZonedDateTime kz = java.time.Instant.ofEpochMilli(s).atZone(KST); return "♬♬" + (mineKsXmas() ? "🎄 크리스마스 이벤트" : "👑 이벤트") + " 「" + mineKsName() + "」" + (now < s ? String.format(" %02d:%02d 동쪽 성곽에 등장!", kz.getHour(), kz.getMinute()) : " 동쪽 성곽에 출현 중!") + " 체력 5%를 깎을 때마다 흑진주 · 진주 · 미스릴 원석! 광산 화면 위 [참여] 버튼으로 다 같이 싸워요."; } // [2026-12-21]
         if (bh) return "♬♬🐋 동쪽 성곽 하늘이 갈라지며 「" + MINE_BH_NAME + "」이(가) 갑자기 나타났어요! 광산 화면 위 [참여] 버튼으로 다 같이 싸워요.";
         if (mineWbAwk()) { java.time.ZonedDateTime az = java.time.Instant.ofEpochMilli(s).atZone(KST); return "♬♬🔥 「" + MINE_AWK_NAME + "」" + (now < s ? String.format(" %02d:%02d 동쪽 성곽이 불바다로!", az.getHour(), az.getMinute()) : " 동쪽 성곽을 불바다로 만들었어요!") + " 불바다 위에서는 배를 타고 싸워요. 광산 화면 위 [참여] 버튼으로!"; } // [2026-12-10]
         java.time.ZonedDateTime z = java.time.Instant.ofEpochMilli(s).atZone(KST);

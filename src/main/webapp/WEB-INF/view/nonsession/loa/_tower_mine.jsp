@@ -6162,7 +6162,7 @@ var TowerMine = (function () {
     ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
     var sc = e < 200 ? 0.6 + e / 200 * 0.7 : 1.3 - Math.min(0.3, (e - 200) / 600 * 0.3);
     ctx.save(); ctx.globalAlpha = Math.min(1, (1800 - e) / 400); ctx.translate(W / 2, H * 0.24); ctx.scale(sc, sc);
-    drawTextImg(textImg(wbInfo && wbInfo.ks ? ksIc() + ' 킹슬라임의 출렁!' : wbInfo && wbInfo.bh ? '🐋 베히모스의 울음!' : '🐉 거룡의 포효!', 'bold ' + Math.round(30 * dpr) + 'px sans-serif', '#ffe0a0', 5 * dpr, true), 0, 0);
+    drawTextImg(textImg(wbInfo && wbInfo.ks ? ksIc() + ' ' + ksNm() + '의 출렁!' : wbInfo && wbInfo.bh ? '🐋 베히모스의 울음!' : '🐉 거룡의 포효!', 'bold ' + Math.round(30 * dpr) + 'px sans-serif', '#ffe0a0', 5 * dpr, true), 0, 0);
     ctx.restore();
   }
   function awkZone2(wz, wleft, TS, camX, camY, now, all) {
@@ -9238,6 +9238,7 @@ var TowerMine = (function () {
   var KS_XMAS_END = Date.UTC(2027, 0, 1, 15, 0, 0); // [2026-12-21] 1/2 00:00 KST -- 그 전까지 산타슬라임 · 🎄, 그 뒤 킹슬라임 · 👑
   function ksXmas() { return (typeof nowSrv === 'function' ? nowSrv() : Date.now()) < KS_XMAS_END; }
   function ksIc() { return ksXmas() ? '🎄' : '👑'; }
+  function ksNm() { return ksXmas() ? '산타슬라임' : '킹슬라임'; } // [2026-12-22] 1/1까지 산타슬라임
   var wbInfo = null, wbBar = null, wbDownUntil = 0, wbDownEl = null, wbDownTimer = 0, wbWasBh = false, wbWasKs = false; // [2026-11-23] wbWasBh = 마지막으로 본 월드보스가 베히모스였는지(퇴장 연출)
   // [2026-11-16] "월드보스 등장/퇴장 이펙트 -- 날아서 오고 날아서 간다" -- 정각에 오른쪽 위 하늘에서 날아와 내려앉고(WB_FLY_MS), 시간이 다 되면 왼쪽 위 하늘로 날아간다(wbLeave).
   var WB_FLY_MS = 2800, wbLandAt = 0, wbGoneSeen = 0, wbLeave = null;
@@ -9302,7 +9303,7 @@ var TowerMine = (function () {
     if (!w || !map) return;
     if (w.awk && w.on && wbOnSeen !== w.at) { wbOnSeen = w.at; if (tn - w.at < 45000) { flashT0 = performance.now(); wbAlert('🔥 각성한 거룡 출현!', '동쪽 성곽이 불바다가 되었어요! 불바다 위에서는 배를 타고 싸워요', map.id !== (w.map || 'castle')); } return; } // [2026-12-10]
     if (!w.on && wbPreSeen !== w.at) { wbPreSeen = w.at; wbAlert(w.awk ? '🔥 각성한 거룡 예고' : '🐉 월드보스 예고', '「' + escAttr(w.name) + '」이(가) ' + callHhmm(w.at) + '에 동쪽 성곽에 나타나요', false); }
-    else if (w.on && wbOnSeen !== w.at) { wbOnSeen = w.at; if (tn - w.at < 45000) { flashT0 = performance.now(); wbAlert(w.ks ? ksIc() + (ksXmas() ? ' 크리스마스' : '') + ' 킹슬라임 출현!' : (w.bh ? '🐋' : '🐉') + ' 월드보스 출현!', '「' + escAttr(w.name) + '」이(가) 동쪽 성곽 내성에 나타났어요', map.id !== (w.map || 'castle')); } } /* [2026-11-25] 베히모스 아이콘 */
+    else if (w.on && wbOnSeen !== w.at) { wbOnSeen = w.at; if (tn - w.at < 45000) { flashT0 = performance.now(); wbAlert(w.ks ? ksIc() + ' ' + ksNm() + ' 출현!' : (w.bh ? '🐋' : '🐉') + ' 월드보스 출현!', '「' + escAttr(w.name) + '」이(가) 동쪽 성곽 내성에 나타났어요', map.id !== (w.map || 'castle')); } } /* [2026-11-25] 베히모스 아이콘 */
   }
   function wbJoin() {
     if (wbAlertEl) wbAlertEl.style.display = 'none';
@@ -12601,7 +12602,7 @@ var TowerMine = (function () {
       if (d.awkPush) { setPos(d.awkPush[0], d.awkPush[1]); try { savePos(); } catch (e) { } msg(d.awkPushMsg || '🧊 얼음 감옥에 밀려 안쪽으로 들어왔어요!', 1600); } // [2026-12-07]
       if (d.awkSurgePush) { setPos(d.awkSurgePush[0], d.awkSurgePush[1]); try { savePos(); } catch (e) { } flashT0 = performance.now(); msg('🌋 불 파도에 휩쓸려 밀려났어요!', 1600); } // [2026-12-07] 불 파도 -- 밀림
       if (d.pull) { pullFx = null; setPos(d.pull[0], d.pull[1]); try { savePos(); } catch (e) { } flashT0 = performance.now(); msg('🪝 보스에게 끌려갔어요!', 1600); } // [2026-11-23]
-      if (d.roar) { flashT0 = performance.now(); msg(wbInfo && wbInfo.ks ? ksIc() + ' 킹슬라임이 크게 출렁! 잠깐 움직일 수 없어요.' : wbInfo && wbInfo.bh ? '🐋 베히모스의 울음! 잠깐 움직일 수 없어요.' : '🐉 거룡의 포효! 잠깐 움직일 수 없어요.', 2000); } // [2026-11-15]
+      if (d.roar) { flashT0 = performance.now(); msg(wbInfo && wbInfo.ks ? ksIc() + ' ' + ksNm() + '이 크게 출렁! 잠깐 움직일 수 없어요.' : wbInfo && wbInfo.bh ? '🐋 베히모스의 울음! 잠깐 움직일 수 없어요.' : '🐉 거룡의 포효! 잠깐 움직일 수 없어요.', 2000); } // [2026-11-15]
       if (d.bhKnock && !d.push && d.fly) { var pfl = curPos(performance.now()); surfStart(pfl.x, pfl.y, d.fly[0], d.fly[1], Math.max(900, Math.min(1500, 500 + (Math.abs(d.fly[0] - pfl.x) + Math.abs(d.fly[1] - pfl.y)) * 14))); } // [2026-11-30] "날아가는(쭉 밀리는) 모션" -- 성벽 너머 끝까지 파도에 실려 간다(맵은 다 간 뒤에)
       if (d.bhKnock && !d.push) { flashT0 = performance.now(); surfBoom.push({ x: P.x, y: P.y, ang: null, t0: performance.now() }); msg('💦 물보라에 휩쓸렸어요!', 1500); } // [2026-11-24] 성벽 너머로 -- 물기둥 // [2026-11-23] 다음 위치 알림에서 중앙 평원으로
       if (d.healUntil != null) healUntil = d.healUntil; // [2026-10-28] 재생의 장갑
@@ -16130,7 +16131,7 @@ var TowerMine = (function () {
           if (bf === 3 && wbInfo && wbInfo.on) {
             var fa = nowSrv() - wbInfo.at;
             if (fa >= 0 && fa < WB_FLY_MS) { fo = 1 - fa / WB_FLY_MS; fo = fo * fo; }
-            else if (wbLandAt !== wbInfo.at) { wbLandAt = wbInfo.at; if (fa >= WB_FLY_MS && fa < WB_FLY_MS + 1500) { flashT0 = performance.now(); msg(wbInfo.ks ? ksIc() + ' 킹슬라임이 통통 튀어 내성에 내려앉았어요!' : wbInfo.bh ? '🐋 하늘이 갈라지며 하늘고래 베히모스가 내려왔어요!' : '🐉 심연의 거룡이 내성에 내려앉았어요!', 2600); } }
+            else if (wbLandAt !== wbInfo.at) { wbLandAt = wbInfo.at; if (fa >= WB_FLY_MS && fa < WB_FLY_MS + 1500) { flashT0 = performance.now(); msg(wbInfo.ks ? ksIc() + ' ' + ksNm() + '이 통통 튀어 내성에 내려앉았어요!' : wbInfo.bh ? '🐋 하늘이 갈라지며 하늘고래 베히모스가 내려왔어요!' : '🐉 심연의 거룡이 내성에 내려앉았어요!', 2600); } }
           }
           var flyL = 0; // [2026-11-23] 베히모스가 하늘을 나는 중(0.7초 동안 떠올랐다가 내려온다)
           if (bf === 3 && wbInfo && wbInfo.fly) { var fyt = nowSrv(); flyL = Math.max(0, Math.min(1, (fyt - wbInfo.fly[0]) / 700, (wbInfo.fly[1] - fyt) / 700)); }
@@ -16230,8 +16231,9 @@ var TowerMine = (function () {
         }
         if (Math.abs(mp.cx - P.x) + Math.abs(mp.cy - P.y) <= 4 && !tagCells[mp.cx + ',' + mp.cy]) { // [2026-11-06] 렉 -- 겹친 칸은 이름 하나만, 이름표는 그림으로 저장해 다시 쓴다
           tagCells[mp.cx + ',' + mp.cy] = 1;
-          var bhN = ty.name === '심연의 거룡' && !ty.chaos && !!(wbInfo ? wbInfo.bh : wbWasBh); // [2026-11-23] 베히모스 -- 몬스터 칸은 거룡 것을 같이 쓴다
-          var nm = ty.dummy ? '🎯 ' + (ELEM_ICON[ty.el] || '') + ty.name + (ty.sim != null && ty.lv ? ' Lv.' + ty.lv : '') : (ty.champ ? '🏅 챔피언 ' : ty.boss ? (awkOn() ? '⚡ 각성 ' : '👑 보스 ') : ty.demon ? '😈 ' : '') + (mb.r === 2 ? '⭐' : '') + (ELEM_ICON[bhN ? 5 : ty.el] || '') + (bhN ? '하늘고래 베히모스' : ty.name) + ' Lv.' + (ty.chaos ? myLv() + 20 : ty.boss && awkOn() ? (awkSt.lv || 150) /* [2026-12-06] 각성 보스 150/155/160 */ : (ty.name === '타락한 성기사' || ty.name === '심판의 악마 병사' /* [2026-12-21] */) && awkOn() && awkSt.mlv ? awkSt.mlv /* [2026-12-07] 각성 수하 */ : ty.name === '최강다람쥐' && sqLvNow ? sqLvNow : Math.max(1, (ty.lv || (1 + 4 * (ty.tier - 1))) + RANK_LV[mb.r == null ? 1 : mb.r])); // [2026-11-24] 혼돈 몬스터 = 내 레벨 + 20(서버 MINE_CHAOS_LV_ADD) // [2026-10-28] 얼음 여왕은 서버가 준 레벨(95), [2026-10-29] 속성 아이콘
+          var ksN = ty.name === '심연의 거룡' && !ty.chaos && !!(wbInfo ? wbInfo.ks : wbWasKs); // [2026-12-22] "산타슬라임 이름표가 거룡으로" -- 킹슬라임도 거룡 칸을 같이 쓴다
+          var bhN = !ksN && ty.name === '심연의 거룡' && !ty.chaos && !!(wbInfo ? wbInfo.bh : wbWasBh); // [2026-11-23] 베히모스 -- 몬스터 칸은 거룡 것을 같이 쓴다
+          var nm = ty.dummy ? '🎯 ' + (ELEM_ICON[ty.el] || '') + ty.name + (ty.sim != null && ty.lv ? ' Lv.' + ty.lv : '') : (ty.champ ? '🏅 챔피언 ' : ty.boss ? (awkOn() ? '⚡ 각성 ' : '👑 보스 ') : ty.demon ? '😈 ' : '') + (mb.r === 2 ? '⭐' : '') + (ksN ? ksIc() + ' ' : ELEM_ICON[bhN ? 5 : ty.el] || '') + (ksN ? ksNm() : bhN ? '하늘고래 베히모스' : ty.name) + ' Lv.' + (ty.chaos ? myLv() + 20 : ty.boss && awkOn() ? (awkSt.lv || 150) /* [2026-12-06] 각성 보스 150/155/160 */ : (ty.name === '타락한 성기사' || ty.name === '심판의 악마 병사' /* [2026-12-21] */) && awkOn() && awkSt.mlv ? awkSt.mlv /* [2026-12-07] 각성 수하 */ : ty.name === '최강다람쥐' && sqLvNow ? sqLvNow : Math.max(1, (ty.lv || (1 + 4 * (ty.tier - 1))) + RANK_LV[mb.r == null ? 1 : mb.r])); // [2026-11-24] 혼돈 몬스터 = 내 레벨 + 20(서버 MINE_CHAOS_LV_ADD) // [2026-10-28] 얼음 여왕은 서버가 준 레벨(95), [2026-10-29] 속성 아이콘
           drawTextImg(textImg(nm, 'bold ' + Math.round(11 * dpr) + 'px sans-serif', ty.boss && awkOn() ? '#e0a0ff' /* [2026-12-07] 각성 = 보라 */ : ty.name === '타락한 대주교의 환영' ? '#d8b8ff' : ty.boss ? '#ff4a4a' : ty.sea && ty.first ? '#ff5a5a' : mb.r === 2 ? '#ffb347' : mb.r === 0 ? '#c8c8c8' : ty.tier >= 7 ? '#ff8a8a' : ty.tier >= 4 ? '#ffd27a' : '#ffffff', 3 * dpr, true), mx + (ty.boss ? TS * (ty.foot || 2) / 2 : TS / 2), my - (ty.boss ? 11 : 6) * scale); // [2026-10-28] 보스 이름이 두 줄로 보이던 문제 -- 테두리도 글자와 같은 높이
         }
       }
