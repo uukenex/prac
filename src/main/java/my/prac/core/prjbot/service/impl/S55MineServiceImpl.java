@@ -5042,7 +5042,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  모든 기술 피해 1/2(낙뢰 7.5% · 먹구름 10% · 대방전 20% · 사슬 10% · 질주 17.5% · 전광석화 12.5%), 황소 공격력도 1/2(mineAwkAtkOf).
     static final int MINE_TH_ARENA = 14;
     static final long MINE_TH_LT_GAP = 3_500L, MINE_TH_LT_WARN = 1_200L, MINE_TH_ROD_WARN = 4_000L, MINE_TH_CH_WARN = 2_500L, MINE_TH_ST_WARN = 1_000L; // [2026-12-18] "진천둥 기믹 수행 시간 소폭 적게(성공률 낮추게)" -- 대방전 5 -> 4초, 사슬 3 -> 2.5초, 질주 1.2 -> 1초
-    static final long MINE_TH_ST_GAP = 30_000L, MINE_TH_ST_GAP_RAGE = 24_000L; // [2026-12-18] "밀쳐서 위치를 바꾸는 패턴 너무 자주 쓰지 않게" -- 천둥 질주 15 / 12초 -> 30 / 24초
+    static final long MINE_TH_ST_GAP = 60_000L, MINE_TH_ST_GAP_RAGE = 48_000L; // [2026-12-21] "진천둥 밀어내기 쿨 두 배로" -- 30 / 24초 -> 60 / 48초 // [2026-12-18] "밀쳐서 위치를 바꾸는 패턴 너무 자주 쓰지 않게" -- 천둥 질주 15 / 12초 -> 30 / 24초
     static final int MINE_TH_LT_PCT = 75, MINE_TH_ROD_PCT = 200, MINE_TH_CH_PCT = 100, MINE_TH_ST_PCT = 175, MINE_TH_CH_R = 4, MINE_TH_ST_LEN = 16;
     // [2026-12-16] 같은 날 다시 "먹구름 너무 별로 -- 없애고, 필드 전기 피해는 일반 천둥 황소 나올 때처럼(피해는 더 세게), 진 천둥 필드는 항상 밤" --
     //  먹구름 0개(번개 수정만 남김), 전체 낙뢰 MINE_TH_STORM_GAP마다(1.5초 기절 + 최대 체력 MINE_TH_STORM_PCT), 늘 밤(맵 alwaysNight).
@@ -14469,8 +14469,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static void mineHarpyReset(S5MineMap map) { MINE_HARPY_POS.remove(map.id); }
     /** 하피 지금 자리 {x, y, 숨음 1/0, 약해짐 1/0, 옮기는 중 1/0}. 부를 때마다 시간에 맞춰 다음 단계로 넘어간다. */
     // [2026-11-11] "체력이 절반이 되면 그때부터 나무에 숨어서 원거리 공격" -- 절반 전엔 둥지 가운데(bossX, bossY)에서 깃털 + 돌풍(mineHarpyGust)만.
-    static final long MINE_HP_ROAM_MS = 2_600L;
-    static final int[][] MINE_HP_ROAM = { { 0, 0 }, { -4, -1 }, { -3, 3 }, { 1, 4 }, { 4, 1 }, { 3, -3 }, { -1, -3 } }; // 둥지 가운데 둘레를 도는 자리(칸)
+    static final long MINE_HP_ROAM_MS = 5_200L; // [2026-12-21] "진하피 와리가리 줄여줘(쿨타임 업, 이동 거리 감소)" -- 2.6 -> 5.2초마다 옮기고, 나무 쪽은 가운데에서 MINE_HP_ROAM_REACH만큼만
+    static final double MINE_HP_ROAM_REACH = 0.5;
+    static final int[][] MINE_HP_ROAM = { { 0, 0 }, { -2, -1 }, { -2, 2 }, { 1, 2 }, { 2, 1 }, { 2, -2 }, { -1, -2 } }; // [2026-12-21] 반경 4 -> 2 // 둥지 가운데 둘레를 도는 자리(칸)
     /** [2026-12-17] 각성 하피 여왕 자리 {x, y, 숨음, 0, 0} -- 나무 괴물이 있으면 그 몸 한가운데(화면은 나무 뒤에 그린다), 나올 땐 왼쪽 · 오른쪽 번갈아 옆으로,
      *  그 밖엔 MINE_HP_ROAM_MS마다 둥지 둘레를 옮겨 날아다닌다. 기절 · 그로기 중엔 그 자리. */
     static int[] mineAwkHarpyAt(S5MineMap map, long now) {
@@ -14490,7 +14491,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int[][] tr = mineHpRoamTrees(map);
         if (tr.length > 0 && slot % 3 != 0) { // [2026-12-18] "중앙에서만 전투하지 말고 나무 근처로 왔다 갔다" -- 세 번 중 두 번은 둥지 둘레 나무 곁(나무마다 두 자리), 한 번은 가운데
             int[] t = tr[(int) ((slot / 3) % tr.length)];
-            int[] p = mineFreeN(map, t[0] + (slot % 3 == 1 ? -1 : 3), t[1] + 1, 2);
+            int cx = map.bossX(), cy = map.bossY(), tx = t[0] + (slot % 3 == 1 ? 0 : 2), ty = t[1] + 1; // [2026-12-21] 나무 곁 두 자리 간격 4 -> 2칸, 가운데에서 나무까지 반만
+            int[] p = mineFreeN(map, cx + (int) Math.round((tx - cx) * MINE_HP_ROAM_REACH), cy + (int) Math.round((ty - cy) * MINE_HP_ROAM_REACH), 2);
             return new int[] { p[0], p[1], 0, 0, 0 };
         }
         int[] w = MINE_HP_ROAM[(int) ((slot / 3) % MINE_HP_ROAM.length)];
