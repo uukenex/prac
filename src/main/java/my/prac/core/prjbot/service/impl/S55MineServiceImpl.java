@@ -2844,7 +2844,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  구간 보상 = 체력 5%가 깎일 때마다(처치 포함 20번) 그 구간에 때린 사람에게 흑진주 · 진주 · 미스릴 원석(우편). 기술: 점액 폭탄 · 슬라임 비 · 킹 점프(18~20). 피해 배율 1, 속성 없음.
     static final String MINE_KS_NAME = "킹슬라임";
     static final long MINE_KS_FROM = java.time.ZonedDateTime.of(2026, 12, 22, 5, 0, 0, 0, java.time.ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli(); // "다음 맵 주기부터" -- 주기 30(12/22 05:00 리셋)부터
-    static final long MINE_KS_UNTIL = java.time.ZonedDateTime.of(2026, 12, 26, 0, 0, 0, 0, java.time.ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli(); // 크리스마스(25일)까지
+    static final long MINE_KS_UNTIL = Long.MAX_VALUE; // [2026-12-21] "킹슬라임은 일단 계속" -- 끝나는 날 없음(예전 12/26 00:00)
+    /** [2026-12-21] "1/1까지 산타슬라임, 그 뒤 일반 킹슬라임(이미지만)" -- 1/2 00:00 전까지는 크리스마스(🎄 · 산타 모자 그림), 그 뒤엔 👑 왕관. */
+    static final long MINE_KS_XMAS_END = java.time.ZonedDateTime.of(2027, 1, 2, 0, 0, 0, 0, java.time.ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli();
+    static boolean mineKsXmas() { return System.currentTimeMillis() < MINE_KS_XMAS_END; }
+    static String mineKsIc() { return mineKsXmas() ? "🎄" : "👑"; }
     static final int[] MINE_KS_BPEARL = { 1, 20 }, MINE_KS_PEARL = { 1, 20 }, MINE_KS_MITHRIL = { 10, 100 };
     static final class KsPool { int cycle = Integer.MIN_VALUE, hp = 1, mile, jump = -1; boolean killed; long killedAt, savedAt; } // jump = 처치로 건너뛴 단계(0 거룡 / 1 베히모스, -1 없음)
     static final KsPool MINE_KS_POOL = new KsPool();
@@ -2915,8 +2919,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         return (int) after;
     }
     void mineKsKilled(String userName, long now) {
-        mineWbAlert("🎄 " + MINE_KS_NAME, userName, MINE_KS_SHARE.size());
-        mineGossipAdd("용사들이 동쪽 성곽에서 크리스마스 " + MINE_KS_NAME + "을(를) 쓰러뜨렸대요! 진주가 눈처럼 쏟아졌다나요?");
+        mineWbAlert(mineKsIc() + " " + MINE_KS_NAME, userName, MINE_KS_SHARE.size());
+        mineGossipAdd("용사들이 동쪽 성곽에서 " + (mineKsXmas() ? "크리스마스 " : "") + MINE_KS_NAME + "을(를) 쓰러뜨렸대요! 진주가 눈처럼 쏟아졌다나요?");
         WbPool p = MINE_WB_POOL;
         synchronized (p) { // 처치 이후는 진거룡 -- 거룡 · 베히모스 단계였으면 진거룡 단계로(가득 찬 체력)
             if (!p.test && p.stage < 2) {
@@ -2943,10 +2947,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     mineWbOre(u, S5MineMap.SEA_GEM_CODES[4], bp);
                     mineWbOre(u, S5MineMap.SEA_GEM_CODES[0], pe);
                     mineWbOre(u, S5MineMap.ORE_CODES[4], mi);
-                    MINE_SHRINE_REWARD_MSG.merge(u, "🎄 " + MINE_KS_NAME + (kill ? " 처치" : " 체력 " + ml * 5 + "%") + "! " + S5MineMap.SEA_GEM_NAMES[4] + " " + bp + " · " + S5MineMap.SEA_GEM_NAMES[0] + " " + pe + " · " + S5MineMap.ORE_NAMES[4] + " " + mi + " (우편함)", (a, b) -> a + " / " + b);
+                    MINE_SHRINE_REWARD_MSG.merge(u, mineKsIc() + " " + MINE_KS_NAME + (kill ? " 처치" : " 체력 " + ml * 5 + "%") + "! " + S5MineMap.SEA_GEM_NAMES[4] + " " + bp + " · " + S5MineMap.SEA_GEM_NAMES[0] + " " + pe + " · " + S5MineMap.ORE_NAMES[4] + " " + mi + " (우편함)", (a, b) -> a + " / " + b);
                 } catch (Exception e) { System.out.println("[광산] 킹슬라임 구간 보상 실패 " + u + ": " + e.getMessage()); }
             }
-        } finally { mineWbBagSend(own, "🎄 " + MINE_KS_NAME + (kill ? " 처치 보상" : " 구간 보상 (체력 " + ml * 5 + "% 깎음)"), "크리스마스 킹슬라임의 체력을 5% 깎을 때마다 그 구간에 함께 싸운 용사에게 주는 보상이에요."); }
+        } finally { mineWbBagSend(own, mineKsIc() + " " + MINE_KS_NAME + (kill ? " 처치 보상" : " 구간 보상 (체력 " + ml * 5 + "% 깎음)"), (mineKsXmas() ? "크리스마스 " : "") + "킹슬라임의 체력을 5% 깎을 때마다 그 구간에 함께 싸운 용사에게 주는 보상이에요."); }
     }
     static double mineWbDmgMul() { return mineWbKs() ? 1 : mineWbAwk() ? MINE_AWK_DMG_MUL : mineWbBh() ? MINE_BH_DMG_MUL : 1; }
     static double mineWbHpMul() { return mineWbKs() ? MINE_BH_HP_MUL * MINE_AWK_HP_X : mineWbAwk() ? MINE_BH_HP_MUL * MINE_AWK_HP_X : mineWbBh() ? MINE_BH_HP_MUL : 1; }
@@ -6833,7 +6837,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         Long lastRoom = MINE_WB_ROOM_AT.get(rk); // [2026-11-15] 매시 열리니 방마다 MINE_WB_CHAT_GAP_MS에 한 번만
         if (lastRoom != null && now - lastRoom < MINE_WB_CHAT_GAP_MS) return null;
         MINE_WB_ROOM_AT.put(rk, now);
-        if (mineWbKs()) { java.time.ZonedDateTime kz = java.time.Instant.ofEpochMilli(s).atZone(KST); return "♬♬🎄 크리스마스 이벤트 「" + MINE_KS_NAME + "」" + (now < s ? String.format(" %02d:%02d 동쪽 성곽에 등장!", kz.getHour(), kz.getMinute()) : " 동쪽 성곽에 출현 중!") + " 체력 5%를 깎을 때마다 흑진주 · 진주 · 미스릴 원석! 광산 화면 위 [참여] 버튼으로 다 같이 싸워요."; } // [2026-12-21]
+        if (mineWbKs()) { java.time.ZonedDateTime kz = java.time.Instant.ofEpochMilli(s).atZone(KST); return "♬♬" + (mineKsXmas() ? "🎄 크리스마스 이벤트" : "👑 이벤트") + " 「" + MINE_KS_NAME + "」" + (now < s ? String.format(" %02d:%02d 동쪽 성곽에 등장!", kz.getHour(), kz.getMinute()) : " 동쪽 성곽에 출현 중!") + " 체력 5%를 깎을 때마다 흑진주 · 진주 · 미스릴 원석! 광산 화면 위 [참여] 버튼으로 다 같이 싸워요."; } // [2026-12-21]
         if (bh) return "♬♬🐋 동쪽 성곽 하늘이 갈라지며 「" + MINE_BH_NAME + "」이(가) 갑자기 나타났어요! 광산 화면 위 [참여] 버튼으로 다 같이 싸워요.";
         if (mineWbAwk()) { java.time.ZonedDateTime az = java.time.Instant.ofEpochMilli(s).atZone(KST); return "♬♬🔥 「" + MINE_AWK_NAME + "」" + (now < s ? String.format(" %02d:%02d 동쪽 성곽이 불바다로!", az.getHour(), az.getMinute()) : " 동쪽 성곽을 불바다로 만들었어요!") + " 불바다 위에서는 배를 타고 싸워요. 광산 화면 위 [참여] 버튼으로!"; } // [2026-12-10]
         java.time.ZonedDateTime z = java.time.Instant.ofEpochMilli(s).atZone(KST);
@@ -6888,7 +6892,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         dao.updateMinePos(userName, a.id, to[0], to[1], now);
         boolean got = items.getOrDefault(MINE_ITEM_WB_CYCLE, 0) >= S5MineMap.cycleAt(now) + 1 && !isMineAdmin(userName);
         out.put("ok", true);
-        out.put("message", (mineWbKs() ? "🎄" : mineWbAwk() ? "🔥" : mineWbBh() ? "🐋" : "🐉") + " 동쪽 성곽 내성 앞에 왔어요! " + (now < (Long) info.get("at") ? "곧 내성 한가운데에 " + mineWbName() + "이(가) 나타나요." : "내성 안의 " + mineWbName() + "을(를) 다 같이 쓰러뜨려요!") /* [2026-11-25] 베히모스일 때도 거룡 이름이 나왔다 */
+        out.put("message", (mineWbKs() ? mineKsIc() : mineWbAwk() ? "🔥" : mineWbBh() ? "🐋" : "🐉") + " 동쪽 성곽 내성 앞에 왔어요! " + (now < (Long) info.get("at") ? "곧 내성 한가운데에 " + mineWbName() + "이(가) 나타나요." : "내성 안의 " + mineWbName() + "을(를) 다 같이 쓰러뜨려요!") /* [2026-11-25] 베히모스일 때도 거룡 이름이 나왔다 */
                 + (got ? " (이번 맵 주기 보상은 이미 받았어요 -- 도와주기만 돼요)" : ""));
         out.put("state", mineState(userName));
         return out;
@@ -13340,7 +13344,6 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (hrow == null || !S5MineMap.ELF_VILLAGE.equals(mineMapOf(hrow).id) || !mineAtNpc(hrow, "elfelder")) return mineGearResult(userName, false, "🌈 각인은 엘프 마을의 엘프 장로에게서만 넣을 수 있어요.");
         Map<String, Integer> it = mineItems(userName);
         String tc = MINE_HWB_PART[p][i], tn = MINE_TWB_NAMES[mineTwbIdx(tc)], hn = mineHarmonyName(p);
-        if (!mineHarmonyHas(it, p)) return mineGearResult(userName, false, "🌈 " + hn + "이(가) 먼저 있어야 해요. (진 속성 " + MINE_TS_PART_NAME[p] + " 두 개 이상을 엮어 만들어요)");
         int mask = mineHwbMask(it, p);
         if ((mask & (1 << i)) != 0) return mineGearResult(userName, false, "🌈 " + hn + "에 " + tn + " 각인은 이미 있어요.");
         MineWeapon w = mineWeaponOf(tc); if (w == null) w = mineArmorOf(tc);
@@ -13348,9 +13351,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (!has) return mineGearResult(userName, false, "🌈 " + tn + "이(가) 없어요. 각성한 거룡에게서 나오거나 왕도 장비 공방장이 만들어 줘요.");
         boolean worn = p == 0 ? (mineWeaponOn(it) != null && tc.equals(mineWeaponOn(it).code)) : p == 1 ? (mineArmorOn(it) != null && tc.equals(mineArmorOn(it).code)) : tc.equals(mineGloveCode(it));
         if (w != null) { dao.upsertMineItem(userName, tc, 0); dao.upsertMineItem(userName, tc + "_M", 0); } else dao.upsertMineItem(userName, tc, 0);
+        boolean had = mineHarmonyHas(it, p); // [2026-12-21] "조화의 장비를 진 장비 1개만으로도(진 거룡 장비도 돼)" -- 조화 장비가 없으면 진 월드보스 장비로 새로 만든다(켜진 속성 없이 각인만)
+        if (!had) { if (p <= 1) { dao.upsertMineItem(userName, mineHarmonyCode(p) + "_M", 1 << 7); dao.upsertMineItem(userName, mineHarmonyCode(p), 8); } else dao.upsertMineItem(userName, mineHarmonyCode(p), 1); } // 장갑은 값 > 0이면 있음(속성 비트는 1~8, 0번 비트는 "있음" 표시)
         dao.upsertMineItem(userName, mineHwbKey(p), mask | (1 << i));
         if (worn) dao.upsertMineItem(userName, p == 0 ? MINE_ITEM_WEAPON_SLOT : p == 1 ? MINE_ITEM_ARMOR_SLOT : MINE_ITEM_GLOVE_SLOT, p == 0 ? MINE_HARMONY_W_SLOT : p == 1 ? MINE_HARMONY_A_SLOT : MINE_HARMONY_SLOT);
-        HashMap<String, Object> o = mineGearResult(userName, true, "🔥 " + tn + "을(를) " + hn + "에 각인했어요! 고유 효과가 " + (int) Math.round(MINE_HWB_MUL * 100) + "%로 깃들어요. (" + mineHwbEffect(tc) + ")" + (worn ? " -- " + hn + "을(를) 대신 꼈어요." : ""));
+        HashMap<String, Object> o = mineGearResult(userName, true, "🔥 " + tn + "을(를) " + hn + (had ? "에 각인했어요" : "(으)로 바꿨어요") + "! 고유 효과가 " + (int) Math.round(MINE_HWB_MUL * 100) + "%로 깃들어요. (" + mineHwbEffect(tc) + ")" + (worn ? " -- " + hn + "을(를) 대신 꼈어요." : ""));
         o.put("hwbLit", new int[] { p, i });
         return o;
     }
@@ -13363,11 +13368,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         String tc = mineTsCode(p, e), tn = mineTsName(p, e), hn = mineHarmonyName(p), pn = MINE_TS_PART_NAME[p];
         if (!mineTsHas(it, p, e)) return mineGearResult(userName, false, "🌈 " + tn + "이(가) 없어요.");
         boolean had = mineHarmonyHas(it, p);
-        // [2026-12-09] "2개 이상일 때만 엘프 장로가 합칠 수 있는 옵션" -- 엘프 마을 엘프 장로 곁에서만, 그 부위 진 장비 + 조화 장비가 2개 이상일 때만
+        // [2026-12-09] 엘프 마을 엘프 장로 곁에서만. [2026-12-21] "진 속성 장비 1개만으로도 가능하게" -- 예전 "그 부위 진 장비 + 조화 장비 2개 이상" 조건은 없앴다
         HashMap<String, Object> hrow = dao.selectMineUser(userName);
         if (hrow == null || !S5MineMap.ELF_VILLAGE.equals(mineMapOf(hrow).id) || !mineAtNpc(hrow, "elfelder")) return mineGearResult(userName, false, "🌈 조화의 장비는 엘프 마을의 엘프 장로에게서만 만들 수 있어요.");
-        int cnt = had ? 1 : 0; for (int q = 1; q <= 8; q++) if (mineTsHas(it, p, q)) cnt++;
-        if (cnt < 2) return mineGearResult(userName, false, "🌈 " + pn + "이(가) 두 개 이상 있어야 합칠 수 있어요. (진 " + pn + " · " + hn + " " + cnt + "개)");
         int mask = mineHarmonyMaskOf(it, p), bit = 1 << e;
         if ((mask & bit) != 0) return mineGearResult(userName, false, "🌈 " + hn + "에 " + S5MineMobs.ELEM_NAMES[e] + " 속성은 이미 켜져 있어요.");
         boolean wornTs;
