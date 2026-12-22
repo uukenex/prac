@@ -1786,7 +1786,7 @@ var TowerMine = (function () {
   }
   // [2026-12-09] "유물 상자들 64로 그려 줘, 열면 본인한테만 열리게" -- 소형(나무 · 쇠띠) / 중형(사암 · 금띠 · 청록 보석) / 대형(금박 · 붉은 옻칠 띠 · 청금석),
   //  닫힘 / 열림(뚜껑이 뒤로 젖혀지고 금화 · 보석 · 금빛). 열린 그림은 상자를 연 사람에게만(relicOpen -- 서버 MINE_RUIN_CHEST).
-  var relicArtC = {}, relicOpen = false;
+  var relicArtC = {}, relicOpen = false, relicSp = false; // [2026-12-22] relicSp = 특급 유적 안(빛나는 상자)
   function relicChest64(k, open) {
     var key = k + (open ? 'o' : 'c');
     if (relicArtC[key]) return relicArtC[key];
@@ -1844,7 +1844,23 @@ var TowerMine = (function () {
       var sx = n.x * TS - camX, sy = n.y * TS - camY, sz = Math.round(TS * rcs);
       if (sx < -sz || sy < -sz || sx > el.cv.width + sz || sy > el.cv.height + sz) return;
       ctx.imageSmoothingEnabled = false;
+      var now = performance.now(), ccx = sx + TS / 2, ccy = sy + TS - sz * 0.45;
+      if (relicSp) { // [2026-12-22] 특급 유적 -- 빛나는 상자: 뒤로 도는 햇살 + 무지갯빛 후광
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        var pl = 0.6 + 0.4 * Math.sin(now / 240), R = sz * (0.95 + 0.1 * pl);
+        var gl = ctx.createRadialGradient(ccx, ccy, 0, ccx, ccy, R); gl.addColorStop(0, 'rgba(255,250,210,' + (0.75 * pl) + ')'); gl.addColorStop(0.45, 'rgba(255,200,90,' + (0.35 * pl) + ')'); gl.addColorStop(1, 'rgba(255,160,60,0)');
+        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(ccx, ccy, R, 0, Math.PI * 2); ctx.fill();
+        ctx.translate(ccx, ccy); ctx.rotate(now / 2600);
+        for (var ri = 0; ri < 12; ri++) { ctx.rotate(Math.PI / 6); ctx.fillStyle = ri % 2 ? 'rgba(255,240,170,' + (0.22 * pl) + ')' : 'rgba(170,230,255,' + (0.18 * pl) + ')'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(R * 1.15, -sz * 0.07); ctx.lineTo(R * 1.15, sz * 0.07); ctx.closePath(); ctx.fill(); }
+        ctx.restore();
+      }
       ctx.drawImage(relicChest64(k, relicOpen), Math.round(sx + TS / 2 - sz / 2), Math.round(sy + TS - sz + TS * 0.1), sz, sz);
+      if (relicSp) { // 반짝이는 별 조각이 위로
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        for (var si = 0; si < 10; si++) { var tp = ((now / 1400) + si / 10) % 1, ox = Math.sin(si * 2.4 + now / 900) * sz * 0.45, oy = sz * 0.2 - tp * sz * 0.9, ss = Math.max(2, Math.round(TS / 10)) * (si % 3 === 0 ? 2 : 1);
+          ctx.globalAlpha = Math.min(1, (1 - tp) * 1.4); ctx.fillStyle = si % 3 === 1 ? '#bfefff' : '#fff6c0'; ctx.fillRect(Math.round(ccx + ox - ss / 2), Math.round(ccy + oy), ss, ss); if (si % 3 === 0) { ctx.fillRect(Math.round(ccx + ox - ss * 1.5), Math.round(ccy + oy + ss / 4), ss * 3, Math.max(1, ss / 2)); ctx.fillRect(Math.round(ccx + ox - ss / 4), Math.round(ccy + oy - ss), Math.max(1, ss / 2), ss * 3); } }
+        ctx.restore();
+      }
     });
   }
   function relicChestSprite() {
@@ -1873,7 +1889,7 @@ var TowerMine = (function () {
       busy = false;
       if (!d) return;
       if (d.ruins) ruinList = d.ruins;
-      if (d.ruin) { ruinRun = false; if (d.found) { flashT0 = performance.now(); setAuto(false); banner = { text: '🏺 유적 입구 발견!' + (d.ruinUsed ? ' (오늘 ' + d.ruinUsed + '/' + (d.ruinMax || 10) + ')' : ''), t0: performance.now() }; } msg(d.message, 4200); return; }
+      if (d.ruin) { ruinRun = false; if (d.found) { flashT0 = performance.now(); setAuto(false); banner = { text: (d.ruin.sp ? '🌟 특급 유적 발견!!' : '🏺 유적 입구 발견!') + (d.ruinUsed ? ' (오늘 ' + d.ruinUsed + '/' + (d.ruinMax || 10) + ')' : ''), t0: performance.now() }; } msg(d.message, 4200); return; }
       if (d.tooFast) return;
       if (d.ruinDone) { setAuto(false); ruinRun = false; msg(d.message, 3600); return; } // [2026-12-09] 오늘 유적 10번 -- 돋보기 끝
       if (d.ok) floats.push({ x: x, y: y - 0.3, text: '🔍 …', color: '#f4e2b8', t0: performance.now() });
@@ -1905,11 +1921,19 @@ var TowerMine = (function () {
       var rw = r.w || 1, rh = r.h || 1, img = ruinArt(rw, rh); // [2026-12-09] 소형 1x1 · 중형 1x2(가로) · 대형 2x3(가로)
       var sx = r.x * TS - camX, sy = r.y * TS - camY, pl = 0.5 + 0.5 * Math.sin(now / 260), cx = sx + rw * TS / 2, cy = sy + rh * TS / 2;
       if (sx < -TS * 4 || sy < -TS * 4 || sx > el.cv.width + TS || sy > el.cv.height + TS) return;
-      ctx.save(); ctx.globalAlpha = (r.can ? 0.35 : 0.15) + 0.35 * pl; ctx.fillStyle = r.size === 2 ? '#ffb84a' : '#ffd86a'; ctx.beginPath(); ctx.ellipse(cx, cy, TS * (rw / 2 + 0.3 + 0.15 * pl), TS * (rh / 2 + 0.3 + 0.15 * pl), 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      if (r.sp) { // [2026-12-22] 특급 유적 -- 하늘로 솟는 빛기둥 + 무지갯빛 테두리 + 반짝이
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        var bw = rw * TS * 0.8, bh = TS * 7, bg = ctx.createLinearGradient(0, cy - bh, 0, cy); bg.addColorStop(0, 'rgba(255,240,170,0)'); bg.addColorStop(1, 'rgba(255,240,170,' + (0.35 + 0.25 * pl) + ')');
+        ctx.fillStyle = bg; ctx.fillRect(cx - bw / 2, cy - bh, bw, bh);
+        ['rgba(255,120,120,', 'rgba(255,220,100,', 'rgba(120,255,160,', 'rgba(120,200,255,', 'rgba(200,140,255,'].forEach(function (cc, i) { ctx.strokeStyle = cc + (0.55 + 0.3 * Math.sin(now / 200 + i)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(cx, cy, TS * (rw / 2 + 0.45 + i * 0.12 + 0.1 * pl), TS * (rh / 2 + 0.4 + i * 0.1 + 0.1 * pl), 0, 0, Math.PI * 2); ctx.stroke(); });
+        for (var si = 0; si < 12; si++) { var tp = ((now / 1600) + si / 12) % 1; ctx.globalAlpha = 1 - tp; ctx.fillStyle = si % 2 ? '#fff6c0' : '#c8f0ff'; ctx.fillRect(Math.round(cx + Math.sin(si * 2.1) * rw * TS * 0.6), Math.round(cy - tp * TS * 3), 3, 3); }
+        ctx.restore();
+      }
+      ctx.save(); ctx.globalAlpha = (r.can ? 0.35 : 0.15) + 0.35 * pl; ctx.fillStyle = r.sp ? '#fff0a0' : r.size === 2 ? '#ffb84a' : '#ffd86a'; ctx.beginPath(); ctx.ellipse(cx, cy, TS * (rw / 2 + 0.3 + 0.15 * pl), TS * (rh / 2 + 0.3 + 0.15 * pl), 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
       ctx.imageSmoothingEnabled = false; ctx.globalAlpha = r.can ? 1 : 0.55; ctx.drawImage(img, sx, sy, rw * TS, rh * TS); ctx.globalAlpha = 1;
       ctx.font = 'bold ' + Math.round(11 * (TS / T / 2 + 0.5)) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000';
-      var left = Math.max(0, Math.ceil((r.until - tn) / 1000)), lb = '🏺 ' + (['소형', '중형', '대형'][r.size | 0] || '') + ' 유적 ' + (r.in | 0) + '/' + (r.cap || 1) + ' · ' + Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
-      ctx.strokeText(lb, cx, sy - 4); ctx.fillStyle = r.size === 2 ? '#ffc86a' : '#ffe08a'; ctx.fillText(lb, cx, sy - 4);
+      var left = Math.max(0, Math.ceil((r.until - tn) / 1000)), lb = r.sp ? '🌟 특급 유적 ' + (r.in | 0) + '/' + (r.cap || 1) + ' · 맵이 바뀔 때까지' : '🏺 ' + (['소형', '중형', '대형'][r.size | 0] || '') + ' 유적 ' + (r.in | 0) + '/' + (r.cap || 1) + ' · ' + Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
+      ctx.strokeText(lb, cx, sy - 4); ctx.fillStyle = r.sp ? '#fff6c0' : r.size === 2 ? '#ffc86a' : '#ffe08a'; ctx.fillText(lb, cx, sy - 4);
       var sub = r.mine ? '내가 찾은 유적' : r.entered ? '다녀온 유적' : r.can ? (r.finder || '') + ' 님이 찾음' : '자리가 다 찼어요';
       ctx.font = Math.round(9 * (TS / T / 2 + 0.5)) + 'px sans-serif'; ctx.strokeText(sub, cx, sy - 4 - Math.round(12 * (TS / T / 2 + 0.5))); ctx.fillStyle = '#fff4dc'; ctx.fillText(sub, cx, sy - 4 - Math.round(12 * (TS / T / 2 + 0.5)));
     });
@@ -17118,7 +17142,7 @@ var TowerMine = (function () {
   /** 서버 상태(맵/위치/캔 칸)로 화면을 다시 맞춘다 -- 처음 들어올 때, 포탈을 탄 뒤, 다른 곳에서 위치가 바뀌었을 때. */
   function enterState(s) {
     ruinList = []; setTimeout(function () { if (map && RUIN_MAPS[map.id]) api('/api/tower-mine-ruin?action=state').then(function (d) { if (d && d.ruins) ruinList = d.ruins; }).catch(function () { }); }, 1500); // [2026-12-07] 다시 들어와도 드러난 유적 입구
-    st = s; mgInv = null; relicOpen = !!s.relicOpen; // [2026-12-09] 유물 상자 -- 연 사람에게만 열린 그림 // [2026-12-02] 재접속 -- 용병 장비 목록도 새로
+    st = s; mgInv = null; relicOpen = !!s.relicOpen; relicSp = !!s.relicSp; // [2026-12-22] 특급 유적 // [2026-12-09] 유물 상자 -- 연 사람에게만 열린 그림 // [2026-12-02] 재접속 -- 용병 장비 목록도 새로
     if (!fishInvD && !fishInvBusy) setTimeout(function () { try { fishInvHtml(); } catch (e) { } }, 2500); // [2026-12-09] "낚시 탭 열 때 렉" -- 어망(도감)은 접속할 때 미리 받아 둔다
     if (s.opt) optApply(s.opt); // [2026-11-21] 계정에 저장한 화면 옵션
     STEP_MS = s.stepMs || 140; // [2026-10-24] 신속의 장화
