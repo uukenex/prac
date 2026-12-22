@@ -7371,6 +7371,14 @@ var TowerMine = (function () {
       miniCtx.fillStyle = '#ffc61a'; miniCtx.fillRect(hermit.x - ox - 3 * k, hermit.y - oy - 3 * k, 6 * k + 1, 6 * k + 1);
     }
     if (map.boat && seaItems.length) seaItems.forEach(function (it) { miniCtx.fillStyle = '#3a2010'; miniCtx.fillRect(it[1] - ox - 2 * k - 1, it[2] - oy - 2 * k - 1, 4 * k + 3, 4 * k + 3); miniCtx.fillStyle = ['', '#ff6a3a', '#5ac0ff', '#5ad87a', '#d8e0f0'][it[3]] || '#ffb04a'; miniCtx.fillRect(it[1] - ox - 2 * k, it[2] - oy - 2 * k, 4 * k + 1, 4 * k + 1); }); // [2026-12-09] "지도에도 표시" -- 바다 보급품(럼주통) 점
+    if (RUIN_MAPS[map.id] && ruinList.length) { var rtn = nowSrv(), rpl = 0.5 + 0.5 * Math.sin(performance.now() / 200); ruinList.forEach(function (r) { // [2026-12-22] "중형 · 대형 · 특급 유적은 다른 사람 것도 미니맵에" -- 소형은 뺀다
+      if (r.map !== map.id || r.until <= rtn || !(r.sp || (r.size | 0) >= 1)) return;
+      var rx = r.x + ((r.w || 1) - 1) / 2 - ox, ry = r.y + ((r.h || 1) - 1) / 2 - oy, rs = (r.sp ? 4 : r.size === 2 ? 3 : 2) * k;
+      if (r.sp) { miniCtx.fillStyle = 'rgba(255,246,192,' + (0.35 + 0.35 * rpl) + ')'; miniCtx.beginPath(); miniCtx.arc(rx, ry, rs * 2.2 + 2, 0, Math.PI * 2); miniCtx.fill(); }
+      miniCtx.fillStyle = '#2a1a08'; miniCtx.fillRect(rx - rs - 1, ry - rs - 1, 2 * rs + 3, 2 * rs + 3);
+      miniCtx.fillStyle = r.sp ? '#fff6c0' : r.size === 2 ? '#ffb84a' : '#ffd86a'; miniCtx.fillRect(rx - rs, ry - rs, 2 * rs + 1, 2 * rs + 1);
+      if (r.entered || !r.can) { miniCtx.fillStyle = 'rgba(0,0,0,.45)'; miniCtx.fillRect(rx - rs, ry - rs, 2 * rs + 1, 2 * rs + 1); }
+    }); }
     // [2026-10-28] "미니맵에서 보스 위치도" -- 맵 맨 끝 몬스터가 보스면(살아 있을 때) 붉은 점(흰 테두리, 크게)
     var bm = map.mobs && map.mobs[map.mobs.length - 1], bty = bm && map.mobTypes[bm.k];
     if (bty && bty.boss && bm._p && !(bty.name === '심해의 크라켄' && !krkShown() && !krkAdminSee())) { // [2026-11-19] 크라켄은 싸우는 중에만
