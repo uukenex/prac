@@ -5709,7 +5709,7 @@ public class LoaChatController {
 		gemMoveSearch(11, k, 0L, total, w, cnt, f, best, bestScore);
 		if (bestScore[0] < 0) return null;
 		java.util.List<String> l = new java.util.ArrayList<>();
-		for (int t = 11; t >= 0; t--) if (best[t] > 0) l.add((t >= 10 ? (t - 9) + "성휘" : (t + 1) + "광휘") + " " + best[t] + "개");
+		for (int t = 11; t >= 0; t--) if (best[t] > 0) l.add((t >= 10 ? (t + 1) + "성휘" /* [2026-12-22] 1 · 2성휘 -> 11 · 12성휘 */ : (t + 1) + "광휘") + " " + best[t] + "개");
 		return l;
 	}
 	static void gemMoveSearch(int t, int left, long mass, long total, long[] w, int[] cnt, int[] f, int[] best, long[] bestScore) {
@@ -5759,7 +5759,7 @@ public class LoaChatController {
 			int per = t == 10 ? 2 : 3;
 			if (c[t] < per) continue;
 			long up = c[t] / per, left = c[t] % per;
-			String from = t >= 10 ? "1성휘" : (t + 1) + "레벨", to = t + 1 >= 10 ? (t - 8) + "성휘" : (t + 2) + "레벨";
+			String from = t >= 10 ? "11성휘" : (t + 1) + "레벨", to = t + 1 >= 10 ? (t + 2) + "성휘" : (t + 2) + "레벨"; // [2026-12-22] 1 · 2성휘 -> 11 · 12성휘
 			l.add(from + " " + c[t] + " → " + to + " " + up + (left > 0 ? " (나머지: " + left + ")" : ""));
 			c[t + 1] += up; c[t] = left;
 		}
@@ -6037,7 +6037,7 @@ public class LoaChatController {
 			seong[2] = seong[1] / 2;
 			seong[1] %= 2;
 			java.util.List<String> mv = new java.util.ArrayList<>();
-			for (int k = 2; k >= 1; k--) if (seong[k] > 0) mv.add(k + "성휘(" + seong[k] + ")");
+			for (int k = 2; k >= 1; k--) if (seong[k] > 0) mv.add((k + 10) + "성휘(" + seong[k] + ")"); // [2026-12-22] 1 · 2성휘 -> 11 · 12성휘
 			for (Map.Entry<Integer, Integer> e : moveLv.entrySet()) if (e.getValue() > 0) mv.add(e.getKey() + "광휘(" + e.getValue() + ")");
 			if (!mv.isEmpty()) {
 				// [2026-11-28] 모은 재료 -> 합치는 과정 -> 결과 순서로
