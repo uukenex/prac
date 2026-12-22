@@ -7130,6 +7130,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         HashMap<String, Object> row = dao.selectMineUser(userName);
         if (row == null) return out;
         S5MineMap map = mineMapOf(row);
+        boolean lkNpc = map != null && S5MineMap.LAKE.equals(map.id); // [2026-12-22] 호숫가 낚시꾼 -- 호수 대왕 메기 소환
+        if (lkNpc) return mineCatCall(userName, row, map, action, now, out);
         boolean wrNpc = map != null && S5MineMap.WESTROAD.equals(map.id); // [2026-12-16] 마물의 숲 입구 안내인 -- 천둥 황소 소환(언제든 -- 마물 처치로 나오는 것은 그대로) + 각성 지역 진입
         S5MineMap.Mob boss = map == null || !(mineCallRoom(map.id) || wrNpc) ? null : mineBossOf(map);
         if (boss == null) { out.put("message", "여기엔 소환할 보스가 없어요."); return out; }
@@ -8835,7 +8837,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static volatile boolean mineNbOpenV = false;
     boolean mineNbOpen(long now) {
         if (now - mineNbOpenAt > 60_000L) { mineNbOpenAt = now; try { String v = dao.selectConfigValue(MINE_NB_OPEN_CFG); mineNbOpenV = v != null && "Y".equalsIgnoreCase(v.trim()); } catch (Exception e) { /* 다음에 */ } }
-        return mineNbOpenV && mineWbBothDead(now); // [2026-12-06] "월드보스 2종이 모두 해치워져야만 떠돌이 용병왕과 메기가 출몰"
+        return mineNbOpenV; // [2026-12-22] "거룡 · 베히모스를 없애서 출현 시기를 모르겠다 -- 용병왕은 맵 초기화 시점부터" -- 예전 "월드보스 2종이 모두 해치워져야만"(mineWbBothDead) 조건을 없앴다. 메기는 호숫가 낚시꾼 소환(mineBossCall)
     }
     /** [2026-12-06] 이번 맵 주기에 거룡과 베히모스가 모두 쓰러졌는지(관리자 소환 nb:dk / nb:cat은 따로). */
     boolean mineWbBothDead(long now) {
@@ -9330,12 +9332,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 if (s != null && s.deadUntil > now && s.hp <= 0) { c.killed = true; c.on = false; c.fishLeft = mineCatFishNeed(); MINE_CAT_BELLY.clear(); S5MineMobs.CAT_UNDER = true; }
                 else if (now >= c.until && now >= c.forcedUntil && !mineCatBusy(c, s, now)) { mineCatLeave(c); say = "🌫️ 호수가 잠잠해졌어요... 거대한 그림자가 깊은 물속으로 사라졌어요."; }
             }
-            if (!c.on && c.fishLeft == 0 && mineNbOpen(now) && mineBhDead()) { // [2026-12-09] 베히모스가 쓰러진 주기에만
-                mineCatReset(c);
-                c.on = true; c.until = now + MINE_CAT_LEN_MS; c.forcedUntil = 0;
-                mineCatSpawn(c, now);
-                if (!c.on) c.fishLeft = mineCatFishNeed();
-            }
+            // [2026-12-22] "메기를 소환식으로" -- 낚시 수가 차면 저절로 나오던 것은 없앴다(호숫가 낚시꾼에게서 부른다 -- mineBossCall lakeNpc)
         }
         if (say != null) mineCatSay(say, now);
     }
@@ -9684,6 +9681,36 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         if (dk) mineGossipAdd(mineNick(userName) + " 님이 " + MINE_DK_NAME + "을(를) 쓰러뜨렸대요!"); // [2026-12-01] 메기는 비공개라 소문 없이
         return drops;
+    }
+    /** [2026-12-22] "메기를 소환식으로" -- 호숫가 늙은 낚시꾼(lakecall)에게서 불러낸다. 사람마다 MINE_CALL_CD_MS(보통 보스 소환과 같이 1시간, 관리자는 없음), 쿨타임은 BCALL_lake. */
+    HashMap<String, Object> mineCatCall(String userName, HashMap<String, Object> row, S5MineMap map, String action, long now, HashMap<String, Object> out) {
+        out.put("lakeNpc", true);
+        mineCatSync(now);
+        CatState c = MINE_CAT;
+        boolean up; synchronized (c) { up = c.on && !c.killed; }
+        Map<String, Integer> it = mineItems(userName);
+        long ready = isMineAdmin(userName) ? 0 : mineCallReadyAt(it, map.id);
+        out.put("boss", MINE_CAT_NAME); out.put("up", up); out.put("readyAt", ready); out.put("cdMin", MINE_CALL_CD_MS / 60_000L);
+        if (!"call".equals(action)) { out.put("ok", true); return out; }
+        Long last = MINE_CALL_TRY.get(userName);
+        if (last != null && now - last < 1_000L) { out.put("tooFast", true); return out; }
+        MINE_CALL_TRY.put(userName, now);
+        if (!mineAtNpc(row, "lakecall")) { out.put("message", "호숫가 낚시꾼 곁에서 불러 주세요."); return out; }
+        if (!mineNbOpen(now) && !isMineAdmin(userName)) { out.put("message", "🐟 호수가 너무 고요해요... 아직은 메기가 나오지 않는대요."); return out; }
+        if (up) { out.put("message", "🐟 " + MINE_CAT_NAME + "가 이미 나와 있어요! 물 위 거품을 찾아 낚싯줄을 던져요."); return out; }
+        if (ready > now) { out.put("message", "아직 다시 부를 수 없어요. " + mineCallLeft(ready - now) + " 뒤에 다시 와 주세요."); return out; }
+        synchronized (c) {
+            if (c.on && !c.killed) { out.put("message", "🐟 " + MINE_CAT_NAME + "가 이미 나와 있어요!"); return out; }
+            mineCatReset(c);
+            c.on = true; c.until = now + MINE_CAT_LEN_MS; c.forcedUntil = 0;
+            mineCatSpawn(c, now);
+            if (!c.on) { out.put("message", "🐟 지금은 메기를 부를 수 없어요."); return out; }
+        }
+        dao.upsertMineItem(userName, MINE_ITEM_CALL + map.id, (int) (now / 60_000L));
+        out.put("ok", true);
+        out.put("readyAt", isMineAdmin(userName) ? 0 : mineCallReadyAt(mineItems(userName), map.id));
+        out.put("message", "🐟 " + MINE_CAT_NAME + "를 불러냈어요! 물 위 거품을 찾아 낚싯줄을 던져요 -- 함께 싸워요!");
+        return out;
     }
     /** 관리자 -- nb:dk(지금 있는 들판에, 들판이 아니면 첫 들판) / nb:cat(호수) / nb:off(둘 다 끝). 열기 전 시험용. */
     HashMap<String, Object> mineNbAdmin(String userName, String action) {
@@ -11105,8 +11132,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         String lakeHint = null;
         if (S5MineMap.LAKE.equals(mapId)) { // [2026-12-02] 호수 대왕 메기 -- 모두의 낚시 수
             // [2026-12-09] "베히모스 미처치면 '베히모스가 쓰러져야 무슨 일이 일어날 것 같다'" -- 이번 주기 베히모스가 쓰러지기 전엔 메기를 부르는 낚시 수가 쌓이지 않는다(가끔 그 말만)
-            if (mineBhDead()) mineCatFished(now);
-            else { Long ht = MINE_LAKE_HINT_AT.get(userName); if (ht == null || now - ht > 60_000L) { MINE_LAKE_HINT_AT.put(userName, now); lakeHint = " 🌊 호수 깊은 곳이 조용해요... 하늘고래 베히모스가 쓰러져야 무슨 일이 일어날 것 같아요."; } }
+            // [2026-12-22] 메기는 호숫가 낚시꾼 소환으로 -- 낚시 수를 세지 않는다
         }
         HashMap<String, Object> eq = dao.selectS55FishEquip(userName);
         int rod = eq == null ? 1 : Math.max(1, intVal(eq.get("ROD_GRADE"), 1)), bob = eq == null ? 1 : Math.max(1, intVal(eq.get("BOBBER_GRADE"), 1));

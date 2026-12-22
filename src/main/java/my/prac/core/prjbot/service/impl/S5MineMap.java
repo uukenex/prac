@@ -3332,7 +3332,9 @@ public final class S5MineMap {
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (walkable(t[y][x]) && !reach[y][x]) t[y][x] = 'F';
         List<Portal> ps = new ArrayList<>();
         ps.add(new Portal(cx, h - 1, 'G', CASTLE, CASTLE_LAKE_X, 2, "동쪽 성곽으로 돌아가는 길"));
-        return new S5MineMap(LAKE, "고요한 호수", false, w, h, cx, h - 3, t, new byte[h][w], ps);
+        S5MineMap m = new S5MineMap(LAKE, "고요한 호수", false, w, h, cx, h - 3, t, new byte[h][w], ps);
+        placeNpc(m, cx + 3, h - 5, "lakecall", "호숫가 늙은 낚시꾼", "이 호수 깊은 곳엔 집채만 한 대왕 메기가 산다네. 내 낚싯대로 깨워 줄까?"); // [2026-12-22] "메기를 소환식으로"
+        return m;
     }
     /** [2026-11-30] 미스릴 광산 층의 가장 깊은 칸(입구에서 걸어서 가장 먼)을 계단(S)으로 -- {계단 x, y, 그 앞 칸 x, y}. */
     static int[] mithrilStair(S5MineMap m) {
