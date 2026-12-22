@@ -5246,7 +5246,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static boolean mineAwkOld(int t) { return t == S5MineMobs.RAID_BOSS_TYPE || t == S5MineMobs.ICE_BOSS_TYPE || t == S5MineMobs.LAVA_BOSS_TYPE; }
     static final boolean MINE_AWK2_OPEN = true; // [2026-12-16] 각성 파라오 미라 · 각성 하피 여왕 -- 관리자 시험이 끝날 때까지 관리자만 -> [2026-12-17] "진 보스 3종(미라 · 하피 · 천둥) 일반 유저에게 오픈"
     // [2026-12-21] "진 보로네오 만들거야 -- 지금까지 진속성 보스들처럼 알아서" -- 각성 심판자 보로네오(진 빛). 관리자 시험이 끝날 때까지 관리자만(MINE_AWK3_OPEN).
-    static final boolean MINE_AWK3_OPEN = false;
+    static final boolean MINE_AWK3_OPEN = true; // [2026-12-22] "다음 배포 때 진 보로네오 유저들에게 오픈하자"
     /** 이 진 보스를 일반 유저가 부르고 들어갈 수 있는지(관리자는 늘). */
     static boolean mineAwkTypeOpen(int t) { return mineAwkOld(t) || (t == S5MineMobs.BORO_BOSS_TYPE ? MINE_AWK3_OPEN : MINE_AWK2_OPEN); }
     /** [2026-12-16] 진 보스 순번(심장 · 진 장비 파편 · 속성): 0 대주교 1 얼음 여왕 2 용암 거신 3 파라오 미라 4 하피 여왕 5 천둥 황소 6 보로네오. */
