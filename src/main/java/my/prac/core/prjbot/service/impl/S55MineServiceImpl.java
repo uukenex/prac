@@ -5108,9 +5108,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_BR_CB_R = 12, MINE_BR_CB_B = 3, MINE_BR_CB_PCT = 250, MINE_BR_BR_PCT = 350, MINE_BR_SI_PCT = 300, MINE_BR_BJ_PCT = 600;
     static final long MINE_BR_CB_WARN = 2_000L, MINE_BR_CB_GAP = 2_500L, MINE_BR_BR_WARN = 6_000L, MINE_BR_SI_WARN = 2_000L, MINE_BR_SI_MS = 3_000L, MINE_BR_BJ_WARN = 6_000L;
     static final double MINE_BR_BJ_R = 6.0, MINE_BR_ARENA = 20.0; // 낙인 · 침묵은 보로네오 둘레 20칸 안 사람만(남쪽 진지에서 쉬는 사람은 빼고)
-    // [2026-12-22] "이미지형 장판 기믹 실패 시 체력을 20%씩은 닳도록" -- 흑백 판결 · 천상의 낙인 · 침묵의 심판 · 대심판에 맞은 턴은 레벨 차이 감소 · 거룡의 피부 · 조화 체력 배율로 줄더라도
-    //  최대 체력 MINE_AWK_HIT_CAP_PCT%(=한 턴 상한 20%)까지 채운다(무적 · 방어막은 그대로).
-    static final String MINE_AWK_FLOOR_KEY = "_awkFloor";
+    // [2026-12-22] "보로네오 딜이 약하다 -- 패턴 맞으면 40%, 160레벨 기준 20%가 닳는 양을 다단 히트로 두 번" -- 흑백 판결 · 천상의 낙인 · 침묵의 심판 · 대심판에 맞으면
+    //  기믹마다 MINE_BR_FIX_N번, 한 번에 Lv.MINE_BR_FIX_LV 최대 체력(내 환생 단계, 갑옷 · 만찬 체력 빼고)의 MINE_BR_FIX_PCT%. 정해진 양이라 레벨 차이 감소 · 거룡의 피부 · 조화 체력 배율 ·
+    //  한 턴 상한(20%)에 줄지 않는다(무적 · 전사 방어막은 그대로). (같은 날 앞선 "최소 20%"를 바꿈)
+    static final String MINE_AWK_FIXED_KEY = "_awkFixed";
+    static final int MINE_BR_FIX_LV = 160, MINE_BR_FIX_PCT = 20, MINE_BR_FIX_N = 2;
     static final int MINE_ZK_BR_CB = 76, MINE_ZK_BR_BRAND = 77, MINE_ZK_BR_SI = 78, MINE_ZK_BR_BJ = 79;
     static boolean mineBrBusy(AwkState a, long now) { return (a.cbHit > 0 && now < a.cbHit + MINE_BR_CB_GAP + 1_200L) || (a.brHit > 0 && now < a.brHit + 1_500L) || (a.siUntil > 0 && now < a.siUntil + 300L) || (a.bjHit > 0 && now < a.bjHit + 1_500L); }
     /** 흑백 판결 -- (x, y)가 든 3x3 칸의 색(0/1). 가운데 칸(cx-1..cx+1)이 0번 줄. 화면 brCbPar와 같은 식. */
@@ -5821,16 +5823,18 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 if (a.bjHit > 0 && now >= a.bjHit && now < a.bjHit + 1_500L && Math.hypot(x + 0.5 - a.bjX, y + 0.5 - a.bjY) <= MINE_BR_BJ_R && a.bjSeen.add(userName)) pz[3] = MINE_BR_BJ_PCT; // 대심판
             }
             int[] zks = { MINE_ZK_BR_CB, MINE_ZK_BR_BRAND, MINE_ZK_BR_SI, MINE_ZK_BR_BJ };
+            int fix = 0, d1 = Math.max(1, (int) Math.round(mineHpMax(MINE_BR_FIX_LV, rb) * MINE_BR_FIX_PCT / 100.0)); // [2026-12-22] 160레벨 기준 20% x 2번
             for (int k = 0; k < 4; k++) {
                 if (pz[k] <= 0) continue;
-                int d = Math.max(1, (int) Math.round(mineHpMax(lv, rb) * pz[k] / 1000.0 / mineUnityHp(userName)));
-                sum += d;
-                HashMap<String, Object> h = new HashMap<>();
-                h.put("mobId", bm.id); h.put("dmg", d); h.put("zone", true); h.put("zk", zks[k]);
-                hits.add(h);
+                for (int m = 0; m < MINE_BR_FIX_N; m++) {
+                    fix += d1;
+                    HashMap<String, Object> h = new HashMap<>();
+                    h.put("mobId", bm.id); h.put("dmg", d1); h.put("zone", true); h.put("zk", zks[k]);
+                    hits.add(h);
+                }
             }
+            if (fix > 0) { Object f0 = out.get(MINE_AWK_FIXED_KEY); out.put(MINE_AWK_FIXED_KEY, fix + (f0 instanceof Integer ? (Integer) f0 : 0)); } // 전투 턴에서 줄이지 않고 더한다
             if (pst[0] > 0) { MINE_STUN.put(userName, Math.max(MINE_STUN.getOrDefault(userName, 0L), now + pst[0])); out.put("stunUntil", MINE_STUN.get(userName)); }
-            if (pz[0] > 0 || pz[1] > 0 || pz[2] > 0 || pz[3] > 0) out.put(MINE_AWK_FLOOR_KEY, Boolean.TRUE); // [2026-12-22] 전투 턴에서 최대 체력 20%까지 채운다
         }
         if (bm.type == S5MineMobs.THUNDER_BOSS_TYPE) { // [2026-12-16] 각성 천둥 황소 -- 가는 길(추적 낙뢰 · 전류 울타리) + 싸움터(대방전 · 번개 사슬 · 천둥 질주)
             int[] pz = new int[6]; long[] pst = new long[1]; int[] mv = null; String mvMsg = null; // pz[0], pz[1](낙뢰 · 먹구름)는 환경 턴(mineThEnv)
@@ -7922,8 +7926,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             int zd = mineChaosCap(map, mineZoneHit(userName, map, x, y, lv, rb, now, hits, out), lv, rb); // [2026-12-13] 마계 한 방 상한
             if (zd > 0) { dmgSum += zd; if (killerName == null) killerName = "장판"; S5MineMap.Mob zb = mineBossOf(map); if (zb != null) foeLv = Math.max(foeLv, S5MineMobs.TYPES.get(zb.type).lv()); }
         }
-        boolean awkFloor = false; // [2026-12-22] 진 보로네오 기믹 실패 -- 최대 체력 20%까지
-        if (hp - dmgSum > 0 && !MINE_AWK.isEmpty()) { int ad = mineAwkHit(userName, map, x, y, lv, rb, items, now, hits, out); awkFloor = out.remove(MINE_AWK_FLOOR_KEY) != null; if (ad > 0) { dmgSum += ad; if (killerName == null) killerName = "각성 보스"; } } // [2026-12-06] 각성 보스 -- 절대영도 / 용암 해일 / 눈보라
+        int awkFix = 0; // [2026-12-22] 진 보로네오 기믹 -- 줄지 않는 정해진 피해(dmgSum에 들어 있다)
+        if (hp - dmgSum > 0 && !MINE_AWK.isEmpty()) { int ad = mineAwkHit(userName, map, x, y, lv, rb, items, now, hits, out); Object afx = out.remove(MINE_AWK_FIXED_KEY); if (afx instanceof Integer && (Integer) afx > 0) { awkFix = (Integer) afx; ad += awkFix; } if (ad > 0) { dmgSum += ad; if (killerName == null) killerName = "각성 보스"; } } // [2026-12-06] 각성 보스 -- 절대영도 / 용암 해일 / 눈보라
         { Object kp = out.remove("dkKnockPend"); if (kp instanceof Integer && hp - dmgSum > 0) mineDkKnock(userName, map, x, y, now, out, (Integer) kp); } // [2026-12-01] 할버드 후려치기([2026-12-02] 피해는 떨어진 뒤)
         if (map.boat() && map.terrainAt(x, y) == '~') { // [2026-11-18] 바다 위 -- 몬스터 한 대 1%(고래 2%, 크라켄 3%), 촉수 내려찍기 25%, 물보라 5%. 0이 되면 배가 부서져 마을로(mineBoatHit). 등대 섬 위(배에서 내림)는 배가 안 맞는다
             for (HashMap<String, Object> h : hits) if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); if (zk == 11) boatDmg += MINE_BOAT_SMASH_PCT * MINE_BOAT_UNIT; else if (zk == 12) boatDmg += MINE_BOAT_SPLASH_PCT * MINE_BOAT_UNIT; else if (zk == MINE_ZK_PK_SHOT) boatDmg += MINE_BOAT_PK_SHOT; else if (zk == MINE_ZK_PK_VOLLEY) boatDmg += MINE_BOAT_PK_VOLLEY; else if (zk == MINE_ZK_PK_HOOK) boatDmg += MINE_BOAT_PK_HOOK; /* [2026-12-08] 해적왕 */ }
@@ -8003,15 +8007,16 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (mg[4] > 0) out.put("levelUp", (int) mg[4]);
         }
         if (healed > 0) { hp = mineHealTo(hp, healed, lv, lock, rb); out.put("healed", healed); } // [2026-10-28] 재생의 장갑
-        if (dmgSum > 0 && mineInvul(userName, now)) { dmgSum = 0; out.put("berserkInv", true); } // [2026-12-09] + 부활 1초 무적 // [2026-11-20] 광전사 불굴 -- 무적 중
-        if (dmgSum > 0 && mineOnBoat(map, x, y, items)) dmgSum = (dmgSum + 1) / 2; // [2026-12-09] "배 타고 맞으면 플레이어는 절반 데미지" -- 나머지는 배가 받는다(위 boatPct)
+        if (dmgSum > 0 && mineInvul(userName, now)) { dmgSum = 0; awkFix = 0; out.put("berserkInv", true); } // [2026-12-09] + 부활 1초 무적 // [2026-11-20] 광전사 불굴 -- 무적 중
+        if (dmgSum > 0 && mineOnBoat(map, x, y, items)) { dmgSum = (dmgSum + 1) / 2; awkFix = (awkFix + 1) / 2; } // [2026-12-09] "배 타고 맞으면 플레이어는 절반 데미지" -- 나머지는 배가 받는다(위 boatPct)
         if (dmgSum > 0) {
             if (mineVeinBreak(userName)) out.put("veinBroken", true); // [2026-10-28] 설산 동굴 -- 맞으면 연속 채광이 끊긴다
             boolean wyrm = mineWyrmSkinOn(items); int hp0 = hp; // [2026-11-23] 거룡의 피부조각 -- 받는 피해 -20%, 즉사 방지
-            if (foeLv > 0) { dmgSum = mineLvTake(dmgSum, lv, foeLv); int lp = mineLvTakePct(lv, foeLv); if (lp > 0) out.put("lvCut", lp); } // [2026-11-24] 레벨 차이 받는 피해 감소
-            if (wyrm) dmgSum = Math.max(1, (int) Math.round(dmgSum * mineWyrmTake(items))); // [2026-12-06] 재련
-            if (awkFloor) dmgSum = Math.max(dmgSum, (int) Math.max(1L, (long) mineHpCapN(lv, lock, rb) * MINE_AWK_HIT_CAP_PCT / 100)); // [2026-12-22] 진 보로네오 기믹 실패 -- 20%는 꼭
+            awkFix = Math.min(awkFix, dmgSum); dmgSum -= awkFix; // [2026-12-22] 진 보로네오 기믹 피해는 아래 감소 · 상한 뒤에 그대로 더한다
+            if (foeLv > 0 && dmgSum > 0) { dmgSum = mineLvTake(dmgSum, lv, foeLv); int lp = mineLvTakePct(lv, foeLv); if (lp > 0) out.put("lvCut", lp); } // [2026-11-24] 레벨 차이 받는 피해 감소
+            if (wyrm && dmgSum > 0) dmgSum = Math.max(1, (int) Math.round(dmgSum * mineWyrmTake(items))); // [2026-12-06] 재련
             dmgSum = mineAwkHitCap(map.id, dmgSum, lv, lock, rb); // [2026-12-17] 진 보스 -- 한 턴에 최대 체력 20%까지
+            dmgSum += awkFix; // [2026-12-22] 진 보로네오 기믹(160레벨 기준 20% x 2)
             dmgSum = mineShieldAbsorb(userName, dmgSum, now, out); // [2026-12-17] 전사 방어막이 먼저
             if (mineRegenUse(items) > 0) mineHealAdd(userName, (int) Math.round(dmgSum * mineRegenPct(items)), now); // [2026-10-28] 재생의 장갑
             hp -= dmgSum;
