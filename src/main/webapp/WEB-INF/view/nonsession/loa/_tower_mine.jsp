@@ -14426,6 +14426,12 @@ var TowerMine = (function () {
       auraFx.push({ x: cur.x, y: cur.y, dir: cur.swDir, r: Math.max.apply(null, rs), els: els, rs: rs, t0: t, w: !!a.w && !(a.wl && a.wl.length), o: 1, oid: oid });
     }
     if (a.wl && a.wl.length) { whirlLoad(); auraFx.push({ x: cur.x, y: cur.y, dir: cur.swDir, r: 1, els: a.wl, rs: [], t0: t, w: true, wo: true, o: 1, oid: oid }); } // [2026-11-07] 돌개베기
+    if (dmgSum && (a.h || []).length) { // [2026-12-22] "데미지 합산 보기면 다른 유저 것도 합산으로" -- 맞은 자리(몬스터)마다 숫자 하나
+      var sg = {}, so = [];
+      a.h.forEach(function (h) { var k = h[0] + ',' + h[1], g = sg[k]; if (!g) { g = sg[k] = { x: h[0], y: h[1], v: 0, c: false, e: 0 }; so.push(g); } g.v += h[2] | 0; if (h[3] === 1) g.c = true; if (h[3] >= 10 && !g.e) g.e = h[3] - 10; });
+      so.slice(0, 12).forEach(function (g, i) { floats.push({ x: g.x, y: g.y - 0.2, text: (g.c ? '💥' : '') + (g.e ? ELEM_ICON[g.e] : '') + g.v.toLocaleString(), color: g.c ? OTH_CRIT_COL : OTH_DMG_COL, sm: 1, t0: t + 110 + 60 * i }); });
+      return;
+    }
     (a.h || []).slice(0, 12).forEach(function (h, i) {
       var el = h[3] >= 10 ? h[3] - 10 : 0;
       floats.push({ x: h[0] + (i ? (i % 2 ? 0.3 : -0.3) : 0), y: h[1] - 0.28 * i, text: (h[3] === 1 ? '💥' : '') + (el ? ELEM_ICON[el] : '') + h[2], color: h[3] === 1 ? OTH_CRIT_COL : OTH_DMG_COL, sm: 1, t0: t + 110 + 60 * i });

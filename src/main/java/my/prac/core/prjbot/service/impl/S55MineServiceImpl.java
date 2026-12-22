@@ -2982,6 +2982,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (mineWbBh() && t == S5MineMobs.TYPES.get(S5MineMobs.WB_BOSS_TYPE)) return S5MineMobs.elemBeats(e, S5MineMobs.EL_WIND);
         if (mineWbKs() && t == S5MineMobs.TYPES.get(S5MineMobs.WB_BOSS_TYPE)) return false; // [2026-12-21] 킹슬라임 -- 속성 없음
         if (mineWbAwk() && t == S5MineMobs.TYPES.get(S5MineMobs.WB_BOSS_TYPE)) return S5MineMobs.elemBeats(e, S5MineMobs.EL_FIRE); // [2026-12-10] 각성 거룡 = 불
+        if (t != null && t.weakLD && t == S5MineMobs.TYPES.get(S5MineMobs.BORO_BOSS_TYPE) && mineAwkT(t)) return S5MineMobs.elemBeats(e, t.elem()); // [2026-12-22] "다른 진 보스와 같게 속성 공격 = 방어" -- 진 보로네오는 빛(어둠에만 상성, 빛 x1.5 없음)
         return S5MineMobs.weakTo(e, t);
     }
     static final class WbState {
@@ -3757,6 +3758,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 mineWbOre(u, S5MineMap.WP_KIT_CODE, MINE_AWK_MILE_KIT * Math.max(1, nm)); // [2026-12-10] "5% 상시 보상으로 참여자들에게 거룡의 심장 조각 2개씩"
                 MINE_SHRINE_REWARD_MSG.merge(u, "🐉 " + S5MineMap.WP_KIT_NAME + " " + MINE_AWK_MILE_KIT * Math.max(1, nm) + "개 (왕도 워프 포인트 관리인)", (a, b) -> a + " / " + b);
                 mineTwbPieceRoll(u, nm, 1, "구간 보상");
+                int bp = 0, pe = 0, mi = 0; // [2026-12-22] "각성한 거룡도 5%마다 구간 보상으로 미스릴 원석 10~100 · 진주 1~20 · 흑진주 1~20"(킹슬라임과 같게)
+                for (int i = 0; i < Math.max(1, nm); i++) { bp += mineKsRnd(MINE_KS_BPEARL); pe += mineKsRnd(MINE_KS_PEARL); mi += mineKsRnd(MINE_KS_MITHRIL); }
+                mineWbOre(u, S5MineMap.SEA_GEM_CODES[4], bp);
+                mineWbOre(u, S5MineMap.SEA_GEM_CODES[0], pe);
+                mineWbOre(u, S5MineMap.ORE_CODES[4], mi);
+                MINE_SHRINE_REWARD_MSG.merge(u, "🔥 " + S5MineMap.SEA_GEM_NAMES[4] + " " + bp + " · " + S5MineMap.SEA_GEM_NAMES[0] + " " + pe + " · " + S5MineMap.ORE_NAMES[4] + " " + mi + " (우편함)", (a, b) -> a + " / " + b);
             } catch (Exception e) { System.out.println("[광산] 각성 거룡 구간 보상 실패 " + u + ": " + e.getMessage()); }
         }
     }
@@ -5101,6 +5108,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_BR_CB_R = 12, MINE_BR_CB_B = 3, MINE_BR_CB_PCT = 250, MINE_BR_BR_PCT = 350, MINE_BR_SI_PCT = 300, MINE_BR_BJ_PCT = 600;
     static final long MINE_BR_CB_WARN = 2_000L, MINE_BR_CB_GAP = 2_500L, MINE_BR_BR_WARN = 6_000L, MINE_BR_SI_WARN = 2_000L, MINE_BR_SI_MS = 3_000L, MINE_BR_BJ_WARN = 6_000L;
     static final double MINE_BR_BJ_R = 6.0, MINE_BR_ARENA = 20.0; // 낙인 · 침묵은 보로네오 둘레 20칸 안 사람만(남쪽 진지에서 쉬는 사람은 빼고)
+    // [2026-12-22] "이미지형 장판 기믹 실패 시 체력을 20%씩은 닳도록" -- 흑백 판결 · 천상의 낙인 · 침묵의 심판 · 대심판에 맞은 턴은 레벨 차이 감소 · 거룡의 피부 · 조화 체력 배율로 줄더라도
+    //  최대 체력 MINE_AWK_HIT_CAP_PCT%(=한 턴 상한 20%)까지 채운다(무적 · 방어막은 그대로).
+    static final String MINE_AWK_FLOOR_KEY = "_awkFloor";
     static final int MINE_ZK_BR_CB = 76, MINE_ZK_BR_BRAND = 77, MINE_ZK_BR_SI = 78, MINE_ZK_BR_BJ = 79;
     static boolean mineBrBusy(AwkState a, long now) { return (a.cbHit > 0 && now < a.cbHit + MINE_BR_CB_GAP + 1_200L) || (a.brHit > 0 && now < a.brHit + 1_500L) || (a.siUntil > 0 && now < a.siUntil + 300L) || (a.bjHit > 0 && now < a.bjHit + 1_500L); }
     /** 흑백 판결 -- (x, y)가 든 3x3 칸의 색(0/1). 가운데 칸(cx-1..cx+1)이 0번 줄. 화면 brCbPar와 같은 식. */
@@ -5820,6 +5830,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 hits.add(h);
             }
             if (pst[0] > 0) { MINE_STUN.put(userName, Math.max(MINE_STUN.getOrDefault(userName, 0L), now + pst[0])); out.put("stunUntil", MINE_STUN.get(userName)); }
+            if (pz[0] > 0 || pz[1] > 0 || pz[2] > 0 || pz[3] > 0) out.put(MINE_AWK_FLOOR_KEY, Boolean.TRUE); // [2026-12-22] 전투 턴에서 최대 체력 20%까지 채운다
         }
         if (bm.type == S5MineMobs.THUNDER_BOSS_TYPE) { // [2026-12-16] 각성 천둥 황소 -- 가는 길(추적 낙뢰 · 전류 울타리) + 싸움터(대방전 · 번개 사슬 · 천둥 질주)
             int[] pz = new int[6]; long[] pst = new long[1]; int[] mv = null; String mvMsg = null; // pz[0], pz[1](낙뢰 · 먹구름)는 환경 턴(mineThEnv)
@@ -7750,7 +7761,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 // 쫓아온다(한 칸) -- [2026-10-28] 대주교는 제자리, 수하(fast)는 플레이어보다 3배쯤 빨리(초당 약 20칸) 여러 칸
                 // [2026-11-05] "마물의 숲 입구 몬스터 이속 3배" -- 그 맵(보스 제외)은 칸 간격 1/3. "다가올 때 끊겨 보인다" -- 1초 턴이 조금 늦거나 한 번 건너뛰면
                 //  예전엔 그동안 한 칸만 와서 멈칫했다. 이제 지난 시간만큼(최대 MINE_CHASE_CATCH_MS어치) 칸 수를 정한다.
-                long stepGap = S5MineMobs.sqIndex(map.mobs().get(id).type) >= 0 ? MINE_CHASE_STEP_MS / 3 /* [2026-11-24] 최강다람쥐 3배 */ : type.fast ? MINE_FAST_STEP_MS : S5MineMap.WESTROAD.equals(map.id) && !type.boss ? MINE_CHASE_STEP_MS_FOREST : map.isAwkCopy() && map.mobs().get(id).type == S5MineMobs.THUNDER_BOSS_TYPE ? MINE_CHASE_STEP_MS / 3 /* [2026-12-16] 진 천둥 황소 이속 3배 */ : MINE_CHASE_STEP_MS;
+                long stepGap = S5MineMobs.sqIndex(map.mobs().get(id).type) >= 0 ? MINE_CHASE_STEP_MS / 3 /* [2026-11-24] 최강다람쥐 3배 */ : type.fast ? MINE_FAST_STEP_MS : S5MineMap.WESTROAD.equals(map.id) && !type.boss ? MINE_CHASE_STEP_MS_FOREST : map.isAwkCopy() && (map.mobs().get(id).type == S5MineMobs.THUNDER_BOSS_TYPE || map.mobs().get(id).type == S5MineMobs.BORO_BOSS_TYPE) ? MINE_CHASE_STEP_MS / 3 /* [2026-12-16] 진 천둥 황소 이속 3배 */ /* [2026-12-22] 진 보로네오도 3배 */ : MINE_CHASE_STEP_MS;
                 if (!type.stay && !splitting && userName.equals(s.target) && dist > 1 && now - s.lastMoveAt >= stepGap) {
                     int steps = type.fast ? (int) Math.min(dist - 1, Math.min(25, (now - s.lastMoveAt) / stepGap))
                             : now - s.lastMoveAt > MINE_CHASE_CATCH_MS ? 1 // [2026-11-05] "다가올 때 순간이동" -- 막 쫓기 시작(오래 안 움직임)이면 한 칸만
@@ -7911,7 +7922,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             int zd = mineChaosCap(map, mineZoneHit(userName, map, x, y, lv, rb, now, hits, out), lv, rb); // [2026-12-13] 마계 한 방 상한
             if (zd > 0) { dmgSum += zd; if (killerName == null) killerName = "장판"; S5MineMap.Mob zb = mineBossOf(map); if (zb != null) foeLv = Math.max(foeLv, S5MineMobs.TYPES.get(zb.type).lv()); }
         }
-        if (hp - dmgSum > 0 && !MINE_AWK.isEmpty()) { int ad = mineAwkHit(userName, map, x, y, lv, rb, items, now, hits, out); if (ad > 0) { dmgSum += ad; if (killerName == null) killerName = "각성 보스"; } } // [2026-12-06] 각성 보스 -- 절대영도 / 용암 해일 / 눈보라
+        boolean awkFloor = false; // [2026-12-22] 진 보로네오 기믹 실패 -- 최대 체력 20%까지
+        if (hp - dmgSum > 0 && !MINE_AWK.isEmpty()) { int ad = mineAwkHit(userName, map, x, y, lv, rb, items, now, hits, out); awkFloor = out.remove(MINE_AWK_FLOOR_KEY) != null; if (ad > 0) { dmgSum += ad; if (killerName == null) killerName = "각성 보스"; } } // [2026-12-06] 각성 보스 -- 절대영도 / 용암 해일 / 눈보라
         { Object kp = out.remove("dkKnockPend"); if (kp instanceof Integer && hp - dmgSum > 0) mineDkKnock(userName, map, x, y, now, out, (Integer) kp); } // [2026-12-01] 할버드 후려치기([2026-12-02] 피해는 떨어진 뒤)
         if (map.boat() && map.terrainAt(x, y) == '~') { // [2026-11-18] 바다 위 -- 몬스터 한 대 1%(고래 2%, 크라켄 3%), 촉수 내려찍기 25%, 물보라 5%. 0이 되면 배가 부서져 마을로(mineBoatHit). 등대 섬 위(배에서 내림)는 배가 안 맞는다
             for (HashMap<String, Object> h : hits) if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); if (zk == 11) boatDmg += MINE_BOAT_SMASH_PCT * MINE_BOAT_UNIT; else if (zk == 12) boatDmg += MINE_BOAT_SPLASH_PCT * MINE_BOAT_UNIT; else if (zk == MINE_ZK_PK_SHOT) boatDmg += MINE_BOAT_PK_SHOT; else if (zk == MINE_ZK_PK_VOLLEY) boatDmg += MINE_BOAT_PK_VOLLEY; else if (zk == MINE_ZK_PK_HOOK) boatDmg += MINE_BOAT_PK_HOOK; /* [2026-12-08] 해적왕 */ }
@@ -7998,6 +8010,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             boolean wyrm = mineWyrmSkinOn(items); int hp0 = hp; // [2026-11-23] 거룡의 피부조각 -- 받는 피해 -20%, 즉사 방지
             if (foeLv > 0) { dmgSum = mineLvTake(dmgSum, lv, foeLv); int lp = mineLvTakePct(lv, foeLv); if (lp > 0) out.put("lvCut", lp); } // [2026-11-24] 레벨 차이 받는 피해 감소
             if (wyrm) dmgSum = Math.max(1, (int) Math.round(dmgSum * mineWyrmTake(items))); // [2026-12-06] 재련
+            if (awkFloor) dmgSum = Math.max(dmgSum, (int) Math.max(1L, (long) mineHpCapN(lv, lock, rb) * MINE_AWK_HIT_CAP_PCT / 100)); // [2026-12-22] 진 보로네오 기믹 실패 -- 20%는 꼭
             dmgSum = mineAwkHitCap(map.id, dmgSum, lv, lock, rb); // [2026-12-17] 진 보스 -- 한 턴에 최대 체력 20%까지
             dmgSum = mineShieldAbsorb(userName, dmgSum, now, out); // [2026-12-17] 전사 방어막이 먼저
             if (mineRegenUse(items) > 0) mineHealAdd(userName, (int) Math.round(dmgSum * mineRegenPct(items)), now); // [2026-10-28] 재생의 장갑
