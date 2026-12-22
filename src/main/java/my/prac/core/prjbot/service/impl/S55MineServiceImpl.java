@@ -2785,13 +2785,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  / 7 폭풍 낙하(하늘을 나는 동안 싸우는 사람 발밑으로 연달아 내리꽂힘 -- 주기는 MINE_BH_FLY_*) / 8 폭풍 숨결(둘레 15칸 모두, 전체 공격기). 화면 종류 번호는 MINE_WB_ZK(19~23).
     // [2026-12-10] 9~12 = 각성한 심연의 거룡: 9 화염 낙하(싸우는 사람 발밑) / 10 불기둥 연쇄(둘레 곳곳, 차례로) / 11 화염 숨결(부채꼴, 반경 = 길이) / 12 불의 파도(밀어내기, 피해 없음)
     // [2026-12-10] 13~16 = 각성 거룡 추가(시안 승인): 13 용암 소용돌이(6초 동안 반경 4칸을 끌어당김 · 가운데 피해) / 14 유성우(내성 전체 -- 안전 칸 셋 둘레 1칸만 무사, 예고 2.5초) / 15 불새 소환 / 16 화염 장벽(10초 동안 한 줄, 서 있으면 초마다 피해)
-    static final long[] MINE_WB_PAT_GAP_MS = { 10_000L, 13_000L, 17_000L, 50_000L, 9_000L, 12_000L, 60_000L, 0L, 46_000L, 9_000L, 14_000L, 22_000L, 30_000L, 24_000L, 50_000L, 45_000L, 28_000L, 0L, 9_000L, 12_000L, 20_000L }, MINE_WB_PAT_WARN_MS = { 3_000L, 2_500L, 1_800L, 5_000L, 2_500L, 2_200L, 2_600L, 1_300L, 5_000L, 2_500L, 2_200L, 3_000L, 4_000L, 2_500L, 3_300L, 1_500L, 2_500L, 1_000L, 2_500L, 2_200L, 2_800L }, // [2026-12-21] 17 = 빈자리(마법사의 방벽 표시), 18~20 킹슬라임 // [2026-12-11] 유성우 20초 -> 50초마다, 예고 3 -> 3.3초 · 불의 파도 예고 3 -> 4초(마법사의 방벽까지 가게) // [2026-12-10] "안전지대 생기는 패턴 자주 쓰게" -- 유성우(14) 40초 -> 20초마다, 예고 2.5 -> 3초
-        MINE_WB_PAT_FIRST_MS = { 8_000L, 14_000L, 20_000L, 35_000L, 7_000L, 12_000L, 40_000L, Long.MAX_VALUE / 8, 32_000L, 6_000L, 12_000L, 20_000L, 25_000L, 30_000L, 20_000L, 35_000L, 45_000L, Long.MAX_VALUE / 8, 7_000L, 12_000L, 20_000L }; // [2026-12-10] 유성우 첫 번째 50초 -> 20초 뒤 // [2026-11-23] 물보라 분출(6) = 등장 40초 뒤부터 1분마다(40초·1분40초·2분40초·3분40초·4분40초)
-    static final int[] MINE_WB_PAT_R = { 2, 1, 3, 13, 3, 2, 5, 2, 15, 1, 1, 14, 0, 6, 1, 0, 0, 0, 1, 1, 4 }; // [2026-12-11] 용암 소용돌이 반경 4 -> 6
+    static final long[] MINE_WB_PAT_GAP_MS = { 10_000L, 13_000L, 17_000L, 50_000L, 9_000L, 12_000L, 60_000L, 0L, 46_000L, 9_000L, 14_000L, 22_000L, 30_000L, 24_000L, 50_000L, 45_000L, 28_000L, 0L, 9_000L, 12_000L, 20_000L, 0L, 0L, 0L, 0L, 0L, 0L, 0L }, MINE_WB_PAT_WARN_MS = { 3_000L, 2_500L, 1_800L, 5_000L, 2_500L, 2_200L, 2_600L, 1_300L, 5_000L, 2_500L, 2_200L, 3_000L, 4_000L, 2_500L, 3_300L, 1_500L, 2_500L, 1_000L, 2_500L, 2_200L, 2_800L, 2_600L, 3_600L, 1_400L, 2_400L, 4_200L, 1_200L, 1_400L }, // [2026-12-23] 21~27 진 베히모스 // [2026-12-21] 17 = 빈자리(마법사의 방벽 표시), 18~20 킹슬라임 // [2026-12-11] 유성우 20초 -> 50초마다, 예고 3 -> 3.3초 · 불의 파도 예고 3 -> 4초(마법사의 방벽까지 가게) // [2026-12-10] "안전지대 생기는 패턴 자주 쓰게" -- 유성우(14) 40초 -> 20초마다, 예고 2.5 -> 3초
+        MINE_WB_PAT_FIRST_MS = { 8_000L, 14_000L, 20_000L, 35_000L, 7_000L, 12_000L, 40_000L, Long.MAX_VALUE / 8, 32_000L, 6_000L, 12_000L, 20_000L, 25_000L, 30_000L, 20_000L, 35_000L, 45_000L, Long.MAX_VALUE / 8, 7_000L, 12_000L, 20_000L, Long.MAX_VALUE / 8, Long.MAX_VALUE / 8, Long.MAX_VALUE / 8, Long.MAX_VALUE / 8, Long.MAX_VALUE / 8, Long.MAX_VALUE / 8, Long.MAX_VALUE / 8 }; // [2026-12-10] 유성우 첫 번째 50초 -> 20초 뒤 // [2026-11-23] 물보라 분출(6) = 등장 40초 뒤부터 1분마다(40초·1분40초·2분40초·3분40초·4분40초)
+    static final int[] MINE_WB_PAT_R = { 2, 1, 3, 13, 3, 2, 5, 2, 15, 1, 1, 14, 0, 6, 1, 0, 0, 0, 1, 1, 4, 6, 2, 1, 1, 2, 1, 0 }; // [2026-12-23] 21 그림자(가로 반폭) · 22 폭풍의 눈(눈 반경) · 25 문양 반경 // [2026-12-11] 용암 소용돌이 반경 4 -> 6
     static final long MINE_AWK_VORTEX_MS = 12_000L /* [2026-12-11] "불소용돌이 더 크게, 더 길게(그동안 다른 패턴도)" 6 -> 12초 */, MINE_AWK_WALL_MS = 10_000L; // 장판 반경(체비셰프) -- 꼬리 휩쓸기 3 = 거룡(3x3) 가운데에서 둘레 2칸
-    static final double[] MINE_WB_PAT_PCT = { 0.30, 0.20, 0.25, 0.55, 0.32, 0.22, 0.18, 0.24, 0.60, 0.30, 0.28, 0.45, 0, 0.35, 0.95, 0, 0.20, 0, 0.25, 0.20, 0.40 }; // [2026-12-10] "유성우는 안전지대 못 가면 거의 죽게" -- 유성우(14) 최대 체력의 60% -> 95%(불 속성 갑옷이면 그만큼 덜)
-    static final String[] MINE_WB_PAT_NAME = { "화염", "심연의 비", "꼬리 휩쓸기", "멸망의 숨결", "돌풍", "회오리", "물보라 분출", "폭풍 낙하", "폭풍 숨결", "화염 낙하", "불기둥", "화염 숨결", "불의 파도", "용암 소용돌이", "유성우", "불새 소환", "화염 장벽", "", "점액 폭탄", "슬라임 비", "킹 점프" };
-    static final int[] MINE_WB_ZK = { 0, 1, 2, 3, 19, 20, 21, 22, 23, 60, 61, 62, 63, 64, 65, 66, 67, 68, 80, 81, 82 }; // [2026-12-21] 킹슬라임 80~82 // 화면 장판 종류(글자/색) 번호
+    static final double[] MINE_WB_PAT_PCT = { 0.30, 0.20, 0.25, 0.55, 0.32, 0.22, 0.18, 0.24, 0.60, 0.30, 0.28, 0.45, 0, 0.35, 0.95, 0, 0.20, 0, 0.25, 0.20, 0.40, 0.35, 0, 0.22, 0.30, 0, 0.30, 0 }; // [2026-12-23] 22 · 25 · 27은 정해진 피해(160레벨 기준 20% x 2) // [2026-12-10] "유성우는 안전지대 못 가면 거의 죽게" -- 유성우(14) 최대 체력의 60% -> 95%(불 속성 갑옷이면 그만큼 덜)
+    static final String[] MINE_WB_PAT_NAME = { "화염", "심연의 비", "꼬리 휩쓸기", "멸망의 숨결", "돌풍", "회오리", "물보라 분출", "폭풍 낙하", "폭풍 숨결", "화염 낙하", "불기둥", "화염 숨결", "불의 파도", "용암 소용돌이", "유성우", "불새 소환", "화염 장벽", "", "점액 폭탄", "슬라임 비", "킹 점프", "심해의 그림자", "폭풍의 눈", "뇌운 행진", "유령 고래 떼", "하늘 수정 공명", "물방울 감옥", "회로 방전" };
+    static final int[] MINE_WB_ZK = { 0, 1, 2, 3, 19, 20, 21, 22, 23, 60, 61, 62, 63, 64, 65, 66, 67, 68, 80, 81, 82, 100, 101, 102, 103, 104, 105, 106 }; // [2026-12-23] 진 베히모스 100~106 // [2026-12-21] 킹슬라임 80~82 // 화면 장판 종류(글자/색) 번호
     static final int MINE_WB_PAT_N = MINE_WB_PAT_R.length;
     static final long MINE_WB_ROAR_MS = 2_000L, MINE_WB_ROAR_GAP_MS = 40_000L, MINE_WB_TAIL_STUN_MS = 1_500L;
     static final int MINE_WB_ROAR_RANGE = 14;
@@ -2816,8 +2816,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final java.util.Set<String> MINE_BH_KNOCK_LAKE = java.util.concurrent.ConcurrentHashMap.newKeySet(); // [2026-11-30] 베히모스 위쪽에서 맞았다 -- 중앙 평원 대신 북쪽 호수로
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_BH_KNOCK = new java.util.concurrent.ConcurrentHashMap<>(); // 물보라 분출에 맞은 사람 -> 맞은 시각(다음 위치 알림에서 중앙 평원으로)
     /** 지금 주기의 월드보스가 베히모스(2단계)인지. */
-    static boolean mineWbBh() { return MINE_WB_POOL.stage == 1 && !mineWbKs(); } // [2026-12-21] 킹슬라임이 나오는 동안은 아님 // [2026-12-10] 2 = 각성 거룡(mineWbAwk)
-    static String mineWbName() { return mineWbKs() ? mineKsName() : mineWbAwk() ? MINE_AWK_NAME : mineWbBh() ? MINE_BH_NAME : MINE_WB_NAME; }
+    static boolean mineWbBh() { return MINE_WB_POOL.stage == 1 && !mineWbKs() && !mineTbhTrial(); } // [2026-12-21] 킹슬라임이 나오는 동안은 아님 // [2026-12-10] 2 = 각성 거룡(mineWbAwk)
+    static String mineWbName() { return mineWbKs() ? mineKsName() : mineWbTbh() ? MINE_TBH_NAME : mineWbAwk() ? MINE_AWK_NAME : mineWbBh() ? MINE_BH_NAME : MINE_WB_NAME; }
     // ---- [2026-12-10] 각성한 심연의 거룡(3단계, WbPool.stage = 2) -- "거룡과 베히모스가 처치된 이후 각성된 거룡, 베히모스 처치 후 1시간에 한 번 동쪽 성곽을 불바다로 만들면서 나타나.
     //  불바다 위에서는 배 타고 해상전" -- 매시 정각 5분(거룡과 같은 시간표 · 예고 띠). 나와 있는 동안 내성 안은 불바다(화면) -- 그 안에선 배를 탄다:
     //  화포선이면 화포 자동 포격(바다 위처럼, mineShipOn), 평타 · 검기 · 용병은 그대로. 체력 = 베히모스 x MINE_AWK_HP_X(사용자 "20배"), 불 속성, 원거리/근접 x MINE_AWK_DMG_MUL.
@@ -2835,7 +2835,29 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_AWK_SUN = 2, MINE_AWK_KILL_SUN = 3, MINE_AWK_MILE_KIT = 2;
     // [2026-12-10] "3시부터 나오게 하자" -- 첫 공개는 2026-12-10 15:00(KST) 정각부터(그 전 정각엔 안 나온다)
     static final long MINE_AWK_OPEN_AT = java.time.ZonedDateTime.of(2026, 12, 10, 15, 0, 0, 0, java.time.ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli(); // [2026-12-10] 5% 구간마다 거룡의 심장 조각
-    static boolean mineWbAwk() { return MINE_WB_POOL.stage >= 2 && !mineWbKs(); } // [2026-12-21] 킹슬라임이 나오는 동안은 아님
+    static boolean mineWbAwk() { return MINE_WB_POOL.stage == 2 && !mineWbKs() && !mineTbhTrial(); } // [2026-12-23] 3 = 진 베히모스(mineWbTbh) // [2026-12-21] 킹슬라임이 나오는 동안은 아님
+    // ---- [2026-12-23] 각성한 하늘고래 베히모스(진 베히모스, WbPool.stage = 3) -- "진 거룡과 비슷하게 진 베히모스, 이미지 위주 스킬 및 기믹 · 전기가 흐르는 바다에서 싸우는 컨셉(이펙트만)".
+    //  진 거룡이 쓰러진 맵 주기의 다음 정각부터(진 거룡과 같은 시간표 매시 정각 5분 · 동쪽 성곽). 나와 있는 동안 내성 바닥은 전기 바다(화면만, 배 없이 걷는다).
+    //  체력 = 진 거룡과 같게, 바람 속성, 원거리/근접 x MINE_AWK_DMG_MUL. 보상 틀도 진 거룡과 같다(5% 구간 · 50% · 처치) -- 진 베히모스 장비 조각 · 장비(번호 2~5)는 여기서만.
+    //  기술 21~26(MINE_WB_PAT_* 표, 차례로 하나씩 -- 진 거룡처럼): 21 심해의 그림자(고래 그림자 13x5가 내리꽂힘) / 22 폭풍의 눈(보스 둘레 2칸 "눈" 안만 무사) / 23 뇌운 행진(먹구름이 줄지어 지나가며 벼락)
+    //  / 24 유령 고래 떼(한쪽 성벽에서 반대쪽으로 줄지어 헤엄 -- 줄 사이만 무사) / 25 하늘 수정 공명(문양 셋 중 보스 뿔 수정과 같은 색 위만 무사) / 26 물방울 감옥(갇히면 기절 -- 동료가 옆에 서면 터진다).
+    //  협동 -- 번개 회로 잇기(mineTbhCircuitTick): 보스에서 먼 곳에 번개 수정 기둥, MINE_TBH_CIRC_MS 안에 기둥에서 보스까지 사람들이 MINE_TBH_LINK칸 간격으로 이어지면
+    //  이어진 사람 수(2 · 3 · 4+)로 감전(기절 MINE_AWK_CHAIN_STUN_S초 + 받는 피해 MINE_AWK_CHAIN_BONUS%, 진 거룡 사슬과 같은 값), 못 이으면 내성 전체에 방전(27).
+    //  기믹 실패(폭풍의 눈 · 수정 공명 · 회로 방전) = 160레벨 기준 최대 체력 20% x 2(진 보로네오와 같은 정해진 피해 -- MINE_AWK_FIXED_KEY).
+    //  MINE_TBH_OPEN 전에는 진 거룡을 쓰러뜨려도 그 주기는 끝(예전 그대로)이고, 관리자 시험 회차(월드보스 action=tbh)로만 -- 시험 체력은 따로, 보상 없음, 관리자에게만 보인다.
+    static final String MINE_TBH_NAME = "각성한 하늘고래 베히모스";
+    static final boolean MINE_TBH_OPEN = false;
+    static boolean mineWbTbh() { return (MINE_WB_POOL.stage >= 3 && !mineWbKs()) || mineTbhTrial(); }
+    /** 진 월드보스(진 거룡 · 진 베히모스) -- 체력 · 피해 배율 · 보상 틀이 같다. */
+    static boolean mineWbTrue() { return mineWbAwk() || mineWbTbh(); }
+    static volatile boolean MINE_TBH_TRIAL = false;
+    static volatile int MINE_TBH_TRIAL_HP = 1;
+    /** 진 베히모스 관리자 시험 회차가 돌고 있는지(그동안은 킹슬라임 · 다른 단계 대신 진 베히모스, 일반 유저에겐 월드보스가 없는 것처럼). */
+    static boolean mineTbhTrial() { long f = mineWbForce; return MINE_TBH_TRIAL && f > 0 && System.currentTimeMillis() < f + MINE_WB_LEN_MS; }
+    static final java.util.concurrent.ConcurrentHashMap<String, Double> MINE_TBH_SHARE = new java.util.concurrent.ConcurrentHashMap<>(); // 진 베히모스와 싸운 몫
+    static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_TBH_SHARE_SAVED = new java.util.concurrent.ConcurrentHashMap<>();
+    static final java.util.Set<String> MINE_TBH_SEG = java.util.concurrent.ConcurrentHashMap.newKeySet(); // 지금 5% 구간에 때린 사람
+    static final String MINE_ITEM_TBS = "TBS_", MINE_TBH_CYC_KEY = "MINE_TBH_C"; // TBS_<주기> = 그 주기 진 베히모스와 싸운 몫, MINE_TBH_C<주기> = 결과(hp|max|killed|killedAt)
     // ---- [2026-12-21] 크리스마스 이벤트 킹슬라임 -- "6x6 킹슬라임, 미스릴 원석 · 흑진주 · 진주 드랍, 거룡 · 베히모스를 일시적으로 막고 킹슬라임이 등장, 처치 이후는 진거룡이 그대로,
     //  체력은 진거룡과 같게, 5%마다 흑진주 1~20 · 진주 1~20 · 미스릴 원석 10~100 구간 보상, 초록색".
     //  이벤트 기간(MINE_KS_FROM ~ MINE_KS_UNTIL) 동안 맵 주기마다 월드보스 자리(동쪽 성곽 매시 정각 5분)에 킹슬라임이 먼저 나온다 -- 거룡 칸을 그대로 쓰고 화면이 wb.ks를 보고 6x6 초록 슬라임으로 그린다.
@@ -2858,9 +2880,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final java.util.Set<String> MINE_KS_SEG = java.util.concurrent.ConcurrentHashMap.newKeySet(); // 지금 5% 구간에 때린 사람
     static boolean mineKsEvent(long now) { return MINE_WB_OPEN && now >= MINE_KS_FROM && now < MINE_KS_UNTIL; }
     /** 지금 월드보스 자리가 킹슬라임인지(이벤트 기간 · 이번 주기에 아직 안 쓰러짐). */
-    static boolean mineWbKs() { KsPool k = MINE_KS_POOL; return !k.killed && k.cycle != Integer.MIN_VALUE && k.cycle == MINE_WB_POOL.cycle && mineKsEvent(System.currentTimeMillis()); }
+    static boolean mineWbKs() { KsPool k = MINE_KS_POOL; return !mineTbhTrial() && !k.killed && k.cycle != Integer.MIN_VALUE && k.cycle == MINE_WB_POOL.cycle && mineKsEvent(System.currentTimeMillis()); }
     /** 지금 월드보스 체력(킹슬라임이면 킹슬라임 것). */
-    static int mineWbCurHp() { return mineWbKs() ? MINE_KS_POOL.hp : MINE_WB_POOL.hp; }
+    static int mineWbCurHp() { return mineTbhTrial() ? MINE_TBH_TRIAL_HP /* [2026-12-23] 진 베히모스 시험 */ : mineWbKs() ? MINE_KS_POOL.hp : MINE_WB_POOL.hp; }
     /** 킹슬라임(6x6 그림 -- 거룡 칸 3x3 가운데 기준 가로 x-1~x+3 · 세로 y-3~y+2)에 닿는지. */
     static boolean mineKsReach(int x, int y, int reach) {
         if (!mineWbKs()) return false;
@@ -2953,14 +2975,14 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
         } finally { mineWbBagSend(own, mineKsIc() + " " + mineKsName() + (kill ? " 처치 보상" : " 구간 보상 (체력 " + ml * 5 + "% 깎음)"), (mineKsXmas() ? "크리스마스 " : "") + "킹슬라임의 체력을 5% 깎을 때마다 그 구간에 함께 싸운 용사에게 주는 보상이에요."); }
     }
-    static double mineWbDmgMul() { return mineWbKs() ? 1 : mineWbAwk() ? MINE_AWK_DMG_MUL : mineWbBh() ? MINE_BH_DMG_MUL : 1; }
-    static double mineWbHpMul() { return mineWbKs() ? MINE_BH_HP_MUL * MINE_AWK_HP_X : mineWbAwk() ? MINE_BH_HP_MUL * MINE_AWK_HP_X : mineWbBh() ? MINE_BH_HP_MUL : 1; }
+    static double mineWbDmgMul() { return mineWbKs() ? 1 : mineWbTrue() ? MINE_AWK_DMG_MUL : mineWbBh() ? MINE_BH_DMG_MUL : 1; }
+    static double mineWbHpMul() { return mineWbKs() ? MINE_BH_HP_MUL * MINE_AWK_HP_X : mineWbTrue() ? MINE_BH_HP_MUL * MINE_AWK_HP_X : mineWbBh() ? MINE_BH_HP_MUL : 1; }
     static final java.util.concurrent.ConcurrentHashMap<String, Double> MINE_AWK_SHARE = new java.util.concurrent.ConcurrentHashMap<>(); // 각성 거룡과 싸운 몫
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_AWK_SHARE_SAVED = new java.util.concurrent.ConcurrentHashMap<>();
     static final java.util.Set<String> MINE_AWK_SEG = java.util.concurrent.ConcurrentHashMap.newKeySet(); // 지금 50% 구간에 때린 사람
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_AWK_WAVE_DONE = new java.util.concurrent.ConcurrentHashMap<>(); // 사람 -> 밀려난 불의 파도 번호
     static final String MINE_ITEM_AWS = "AWS_", MINE_AWK_CYC_KEY = "MINE_AWK_C"; // AWS_<주기> = 그 주기 각성 거룡과 싸운 몫, MINE_AWK_C<주기> = 결과(hp|max|killed|killedAt)
-    static java.util.concurrent.ConcurrentHashMap<String, Double> mineWbShareMap() { return mineWbKs() ? MINE_KS_SHARE : mineWbAwk() ? MINE_AWK_SHARE : mineWbBh() ? MINE_BH_SHARE : MINE_WB_SHARE; }
+    static java.util.concurrent.ConcurrentHashMap<String, Double> mineWbShareMap() { return mineWbKs() ? MINE_KS_SHARE : mineWbTbh() ? MINE_TBH_SHARE : mineWbAwk() ? MINE_AWK_SHARE : mineWbBh() ? MINE_BH_SHARE : MINE_WB_SHARE; }
     /** 불바다 -- 각성 거룡이 나와 있는 동안 동쪽 성곽 내성 안. */
     static boolean mineAwkSea(String mapId, int x, int y, long now) { WbState st = MINE_WB; return mineWbAwk() && S5MineMap.CASTLE.equals(mapId) && S5MineMap.inRect(S5MineMap.CASTLE_KEEP, x, y) && st.start > 0 && now >= st.start && mineWbOn(now); }
     /** 이번 주기에 거룡이 쓰러졌는지(베히모스로 넘어갔으면 쓰러진 것). */
@@ -2979,7 +3001,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     /** 무기 속성 상성 -- 베히모스일 땐 월드보스 칸을 바람 속성으로 본다. */
     static boolean mineWeakTo(int e, S5MineMobs.Type t) {
-        if (mineWbBh() && t == S5MineMobs.TYPES.get(S5MineMobs.WB_BOSS_TYPE)) return S5MineMobs.elemBeats(e, S5MineMobs.EL_WIND);
+        if ((mineWbBh() || mineWbTbh() /* [2026-12-23] 진 베히모스도 바람 */) && t == S5MineMobs.TYPES.get(S5MineMobs.WB_BOSS_TYPE)) return S5MineMobs.elemBeats(e, S5MineMobs.EL_WIND);
         if (mineWbKs() && t == S5MineMobs.TYPES.get(S5MineMobs.WB_BOSS_TYPE)) return false; // [2026-12-21] 킹슬라임 -- 속성 없음
         if (mineWbAwk() && t == S5MineMobs.TYPES.get(S5MineMobs.WB_BOSS_TYPE)) return S5MineMobs.elemBeats(e, S5MineMobs.EL_FIRE); // [2026-12-10] 각성 거룡 = 불
         if (t != null && t.weakLD && t == S5MineMobs.TYPES.get(S5MineMobs.BORO_BOSS_TYPE) && mineAwkT(t)) return S5MineMobs.elemBeats(e, t.elem()); // [2026-12-22] "다른 진 보스와 같게 속성 공격 = 방어" -- 진 보로네오는 빛(어둠에만 상성, 빛 x1.5 없음)
@@ -3000,8 +3022,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         final java.util.Set<String> rooms = java.util.concurrent.ConcurrentHashMap.newKeySet(); // 채팅 알림을 붙인 방
         final List<long[]> zones = new ArrayList<>(); // 장판 {x, y, 터지는 시각, 번호, 반경, 종류}
         volatile int px = -1, py; // [2026-11-16] 거룡이 지금 선 자리(왼쪽 위 칸, -1 = 아직 집 자리)
+        volatile long circNext; volatile long[] circ; volatile int circN, circBest; volatile List<int[]> circPts = new ArrayList<>(); // [2026-12-23] 진 베히모스 번개 회로 {기둥 x, y, 끝, 번호, 결과(0 진행 / 1 성공 / 2 실패), 결과 시각}, 지금 이어진 사람 수, 가장 많이 이어진 수, 이어진 줄(기둥 -> 사람 -> 보스)
+        final java.util.concurrent.ConcurrentHashMap<String, long[]> bubbles = new java.util.concurrent.ConcurrentHashMap<>(); // [2026-12-23] 물방울 감옥 -- 사람 -> {x, y, 터지는 시각, 갇힌 끝(0 = 아직), 번호, 0 갇힘 / 1 동료가 터뜨림 / 2 끝나 맞음 / 3 피함}
         volatile long moveNext;
-        WbState(long start) { this.start = start; for (int k = 0; k < MINE_WB_PAT_N; k++) patNext[k] = start + MINE_WB_PAT_FIRST_MS[k]; roarNext = start + MINE_WB_ROAR_GAP_MS; flyNext = start + MINE_BH_FLY_FIRST_MS; chainNext = start + MINE_AWK_CHAIN_FIRST_MS; }
+        WbState(long start) { this.start = start; for (int k = 0; k < MINE_WB_PAT_N; k++) patNext[k] = start + MINE_WB_PAT_FIRST_MS[k]; roarNext = start + MINE_WB_ROAR_GAP_MS; flyNext = start + MINE_BH_FLY_FIRST_MS; chainNext = start + MINE_AWK_CHAIN_FIRST_MS; circNext = start + MINE_TBH_CIRC_FIRST_MS; }
     }
     static volatile WbState MINE_WB = new WbState(0);
     // [2026-11-16] "거룡이 움직이면 좋겠어" -- 내성 안에서 MINE_WB_MOVE_GAP_MS마다(체력이 줄수록 잦게) 날아올라 MINE_WB_MOVE_MIN~MAX칸 떨어진 곳에 내려앉는다.
@@ -3027,7 +3051,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (now >= st.moveNext) synchronized (st.zones) {
             if (now >= st.moveNext) {
                 boolean hold = bs.stunUntil > now;
-                for (long[] z : st.zones) if ((z[5] == 2 || z[5] == 3 || z[5] == 6 || z[5] == 8 || z[5] == 11) && z[2] > now - 500L) hold = true; // [2026-12-10] 화염 숨결도 // [2026-11-23] 베히모스 물보라 분출/폭풍 숨결도
+                for (long[] z : st.zones) if ((z[5] == 2 || z[5] == 3 || z[5] == 6 || z[5] == 8 || z[5] == 11 || z[5] == 22 || z[5] == 25) && z[2] > now - 500L) hold = true; // [2026-12-23] 폭풍의 눈 · 수정 공명 // [2026-12-10] 화염 숨결도 // [2026-11-23] 베히모스 물보라 분출/폭풍 숨결도
+                long[] cc = st.circ; if (cc != null && cc[4] == 0) hold = true; // [2026-12-23] 번개 회로를 잇는 동안은 그 자리
                 if (hold) st.moveNext = now + 3_000L;
                 else {
                     int[] k = S5MineMap.CASTLE_KEEP;
@@ -3078,7 +3103,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  보상은 그 주기에 MINE_WB_MIN_SHARE몫 이상 싸운 모두(쓰러질 때 접속해 있지 않아도 -- 다음에 광산에 들어올 때 받는다, mineWbClaim), 주기마다 한 번.
     //  남은 체력은 설정(MINE_WB_POOL = "주기|체력|쓰러짐")에, 사람마다 싸운 몫은 아이템(WB_SHARE / WB_SHARE_CYC = 주기 + 1)에 가끔 적어 서버를 다시 켜도 이어진다.
     //  일반 공개 전(MINE_WB_OPEN = false) 관리자 시험 회차는 따로: 시작할 때마다 가득 찬 작은 체력(MINE_WB_TEST_TOTAL몫)으로, 저장하지 않는다.
-    static final class WbPool { int cycle = Integer.MIN_VALUE, hp = 1; boolean killed, test; long savedAt, killedAt; int stage, mile; long dKilledAt, bKilledAt; } // [2026-12-10] bKilledAt = 베히모스가 쓰러진 시각(stage 2) // [2026-11-17] killedAt -- 게시판, [2026-11-23] stage 1 = 베히모스(mile = 보상 준 10% 수, dKilledAt = 거룡이 쓰러진 시각)
+    static final class WbPool { int cycle = Integer.MIN_VALUE, hp = 1; boolean killed, test; long savedAt, killedAt; int stage, mile; long dKilledAt, bKilledAt, aKilledAt; } // [2026-12-10] bKilledAt = 베히모스가 쓰러진 시각(stage 2) // [2026-11-17] killedAt -- 게시판, [2026-11-23] stage 1 = 베히모스(mile = 보상 준 10% 수, dKilledAt = 거룡이 쓰러진 시각)
     static final WbPool MINE_WB_POOL = new WbPool();
     static final String MINE_WB_POOL_KEY = "MINE_WB_POOL", MINE_ITEM_WB_SHARE = "WB_SHARE", MINE_ITEM_WB_SHARE_CYC = "WB_SHARE_CYC";
     // [2026-11-23] "막타를 쳤는데 몫이 0은 말이 안 돼 -- 기여도가 있으면 보상" -- 보상 기준 몫 100 -> 조금이라도 때렸으면(0.001), 저장할 때 0보다 크면 최소 1(반올림으로 0이 되던 것)
@@ -3226,7 +3251,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static int mineMailItemGrade(String code) { return mineWbGearCode(code) || MINE_ITEM_WYRM_RING.equals(code) || code.startsWith("MG_") ? S5MineMap.GALAXY_GRADE : mineCodeGrade(code); }
     /** 우편 아이템을 실제로 넣는다 -- 장비는 월드보스 장비 넣기(mineWbGearGrant), 용병 장비는 개수 +, 용의 반지는 이미 있으면 은하수 조각, 나머지는 재료. 장비면 안내 문구. */
     String mineMailGive(String u, String code, int q) {
-        if (mineWbGearCode(code)) { String last = null; for (int i = 0; i < q; i++) last = mineWbGearGrant(u, code, mineTwbCode(code) ? MINE_AWK_NAME : MINE_ITEM_WYRM_TOOTH.equals(code) || MINE_ITEM_WYRM_SKIN.equals(code) ? MINE_WB_NAME : MINE_BH_NAME, mineItems(u)); return last; }
+        if (mineWbGearCode(code)) { String last = null; for (int i = 0; i < q; i++) last = mineWbGearGrant(u, code, mineTwbCode(code) ? (mineTwbIdx(code) >= MINE_TWB_OPEN ? MINE_TBH_NAME : MINE_AWK_NAME) : MINE_ITEM_WYRM_TOOTH.equals(code) || MINE_ITEM_WYRM_SKIN.equals(code) ? MINE_WB_NAME : MINE_BH_NAME, mineItems(u)); return last; }
         if (code.startsWith("MG_")) { dao.upsertMineItem(u, code, mineItems(u).getOrDefault(code, 0) + q); return null; }
         if (MINE_ITEM_WYRM_RING.equals(code)) {
             if (mineItems(u).getOrDefault(code, 0) > 0) { dao.addUserOre(u, S5MineMap.GALAXY_CODE, q); return "💍 용의 반지는 이미 있어서 " + S5MineMap.GALAXY_NAME + " " + q + "개로 받았어요."; }
@@ -3294,7 +3319,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     if (MINE_WB_POOL.stage >= 2) { // [2026-12-10] 각성 거룡(진거룡) -- 베히모스가 쓰러진 뒤
                         for (Map.Entry<String, Double> e : MINE_AWK_SHARE.entrySet()) ash.merge(e.getKey(), e.getValue(), Math::max);
                         HashMap<String, Object> ab = new HashMap<>();
-                        ab.put("hp", Math.round(Math.max(0, MINE_WB_POOL.hp) * MINE_BH_HP_MUL * MINE_AWK_HP_X)); ab.put("max", Math.round(max * MINE_BH_HP_MUL * MINE_AWK_HP_X)); ab.put("killed", MINE_WB_POOL.killed); // [2026-12-10] "게시판에 진거룡 데미지 · 남은 체력" -- 풀 체력은 거룡 기준이라 실제 체력(x 각성 배율)으로 ab.put("killedAt", MINE_WB_POOL.killedAt);
+                        if (MINE_WB_POOL.stage >= 3) { ab.put("hp", 0); ab.put("max", Math.round(max * MINE_BH_HP_MUL * MINE_AWK_HP_X)); ab.put("killed", true); ab.put("killedAt", MINE_WB_POOL.aKilledAt); // [2026-12-23] 진 베히모스 단계면 진 거룡은 쓰러짐
+                            HashMap<String, Object> tb = new HashMap<>(); tb.put("hp", Math.round(Math.max(0, MINE_WB_POOL.hp) * MINE_BH_HP_MUL * MINE_AWK_HP_X)); tb.put("max", Math.round(max * MINE_BH_HP_MUL * MINE_AWK_HP_X)); tb.put("killed", MINE_WB_POOL.killed); tb.put("killedAt", MINE_WB_POOL.killedAt); b.put("tbh", tb); }
+                        else { ab.put("hp", Math.round(Math.max(0, MINE_WB_POOL.hp) * MINE_BH_HP_MUL * MINE_AWK_HP_X)); ab.put("max", Math.round(max * MINE_BH_HP_MUL * MINE_AWK_HP_X)); ab.put("killed", MINE_WB_POOL.killed); } // [2026-12-10] "게시판에 진거룡 데미지 · 남은 체력" -- 풀 체력은 거룡 기준이라 실제 체력(x 각성 배율)으로 ab.put("killedAt", MINE_WB_POOL.killedAt);
                         b.put("awk", ab);
                     }
                 }
@@ -3313,6 +3340,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 try { av = dao.selectConfigValue(MINE_AWK_CYC_KEY + c); } catch (Exception ignore) { }
                 String[] aa = av == null ? new String[0] : av.trim().split("\\|");
                 if (aa.length >= 4) { HashMap<String, Object> ab = new HashMap<>(); ab.put("hp", Math.round(Integer.parseInt(aa[0]) * MINE_BH_HP_MUL * MINE_AWK_HP_X)); ab.put("max", Math.round(Integer.parseInt(aa[1]) * MINE_BH_HP_MUL * MINE_AWK_HP_X)); ab.put("killed", "1".equals(aa[2])); ab.put("killedAt", Long.parseLong(aa[3])); b.put("awk", ab); }
+                String tv = null; // [2026-12-23] 그 주기 진 베히모스
+                try { tv = dao.selectConfigValue(MINE_TBH_CYC_KEY + c); } catch (Exception ignore) { }
+                String[] ta = tv == null ? new String[0] : tv.trim().split("\\|");
+                if (ta.length >= 4) { HashMap<String, Object> tb = new HashMap<>(); tb.put("hp", Math.round(Integer.parseInt(ta[0]) * MINE_BH_HP_MUL * MINE_AWK_HP_X)); tb.put("max", Math.round(Integer.parseInt(ta[1]) * MINE_BH_HP_MUL * MINE_AWK_HP_X)); tb.put("killed", "1".equals(ta[2])); tb.put("killedAt", Long.parseLong(ta[3])); b.put("tbh", tb); }
             }
             double tot = 0;
             for (double d : sh.values()) tot += d;
@@ -3399,10 +3430,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     HashMap<String, Object> mineWbBoardLive(long now) {
         HashMap<String, Object> l = new HashMap<>();
         if (!MINE_WB_OPEN) { l.put("closed", true); return l; }
-        if (mineWbOn(now)) { l.put("on", true); l.put("end", mineWbStart(now) + mineWbLen()); l.put("name", mineWbName()); if (mineWbBh()) l.put("bh", true); if (mineWbAwk()) l.put("awk", true); return l; } // [2026-11-23] 베히모스는 나와 있을 때만 보인다
+        if (mineWbOn(now)) { l.put("on", true); l.put("end", mineWbStart(now) + mineWbLen()); l.put("name", mineWbName()); if (mineWbBh()) l.put("bh", true); if (mineWbAwk()) l.put("awk", true); if (mineWbTbh()) l.put("tbh", true); return l; } // [2026-11-23] 베히모스는 나와 있을 때만 보인다
         int cur = S5MineMap.cycleAt(now);
         long next = mineWbStart(now);
-        l.put("name", mineWbName()); if (mineWbBh()) l.put("bh", true); if (mineWbAwk()) l.put("awk", true); // [2026-11-25] 베히모스도 게시판에 -- 나와 있지 않을 때도
+        l.put("name", mineWbName()); if (mineWbBh()) l.put("bh", true); if (mineWbAwk()) l.put("awk", true); if (mineWbTbh()) l.put("tbh", true); // [2026-11-25] 베히모스도 게시판에 -- 나와 있지 않을 때도
         if (MINE_WB_POOL.killed && MINE_WB_POOL.cycle == cur) { long ns = S5MineMap.RESET_ANCHOR_MS + (long) cur * S5MineMap.CYCLE_MS; next = (ns + MINE_WB_PERIOD_MS - 1) / MINE_WB_PERIOD_MS * MINE_WB_PERIOD_MS; l.put("nextCycle", true); }
         l.put("next", next);
         return l;
@@ -3421,7 +3452,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             p.hp = max;
             p.killed = false;
             p.killedAt = 0;
-            p.stage = 0; p.mile = 0; p.dKilledAt = 0; p.bKilledAt = 0; // [2026-11-23]
+            p.stage = 0; p.mile = 0; p.dKilledAt = 0; p.bKilledAt = 0; p.aKilledAt = 0; // [2026-11-23]
+            MINE_TBH_SHARE.clear(); MINE_TBH_SHARE_SAVED.clear(); MINE_TBH_SEG.clear(); // [2026-12-23]
             MINE_AWK_SHARE.clear(); MINE_AWK_SHARE_SAVED.clear(); MINE_AWK_SEG.clear(); // [2026-12-10]
             MINE_BH_SHARE.clear();
             MINE_BH_SHARE_SAVED.clear(); // [2026-11-25]
@@ -3432,7 +3464,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 try {
                     String v = dao.selectConfigValue(MINE_WB_POOL_KEY);
                     String[] a = v == null ? new String[0] : v.trim().split("\\|");
-                    if (a.length >= 3 && Integer.parseInt(a[0]) == cyc) { p.hp = Math.max(0, Math.min(max, Integer.parseInt(a[1]))); p.killed = "1".equals(a[2]); if (a.length >= 4) p.killedAt = Long.parseLong(a[3]); if (a.length >= 7) { p.stage = Integer.parseInt(a[4]); p.mile = Integer.parseInt(a[5]); p.dKilledAt = Long.parseLong(a[6]); } if (a.length >= 8) p.bKilledAt = Long.parseLong(a[7]); }
+                    if (a.length >= 3 && Integer.parseInt(a[0]) == cyc) { p.hp = Math.max(0, Math.min(max, Integer.parseInt(a[1]))); p.killed = "1".equals(a[2]); if (a.length >= 4) p.killedAt = Long.parseLong(a[3]); if (a.length >= 7) { p.stage = Integer.parseInt(a[4]); p.mile = Integer.parseInt(a[5]); p.dKilledAt = Long.parseLong(a[6]); } if (a.length >= 8) p.bKilledAt = Long.parseLong(a[7]); if (a.length >= 9) p.aKilledAt = Long.parseLong(a[8]); }
                 } catch (Exception e) { System.out.println("[광산] 월드보스 체력 읽기 실패: " + e.getMessage()); }
             }
             p.cycle = cyc;
@@ -3455,10 +3487,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (p.test || p.cycle == Integer.MIN_VALUE) return;
         p.savedAt = now;
         try {
-            dao.upsertConfigValue(MINE_WB_POOL_KEY, p.cycle + "|" + Math.max(0, p.hp) + "|" + (p.killed ? 1 : 0) + "|" + p.killedAt + "|" + p.stage + "|" + p.mile + "|" + p.dKilledAt + "|" + p.bKilledAt, "world boss hp for this map cycle: cycle|hp|killed|killedAt|stage|mile|dragonKilledAt|behemothKilledAt (set by app)");
+            dao.upsertConfigValue(MINE_WB_POOL_KEY, p.cycle + "|" + Math.max(0, p.hp) + "|" + (p.killed ? 1 : 0) + "|" + p.killedAt + "|" + p.stage + "|" + p.mile + "|" + p.dKilledAt + "|" + p.bKilledAt + "|" + p.aKilledAt, "world boss hp for this map cycle: cycle|hp|killed|killedAt|stage|mile|dragonKilledAt|behemothKilledAt|awakenedDragonKilledAt (set by app)");
             if (p.stage >= 1) dao.upsertConfigValue(MINE_WB_CYC_KEY + p.cycle, "0|" + mineWbMax() + "|1|" + p.dKilledAt, "world boss result of one map cycle: hp|max|killed|killedAt (board)"); // [2026-11-23] 게시판은 거룡 기록만(베히모스는 비공개)
             if (p.stage == 1) dao.upsertConfigValue(MINE_BH_CYC_KEY + p.cycle, Math.max(0, p.hp) + "|" + mineWbMax() + "|" + (p.killed ? 1 : 0) + "|" + p.killedAt, "behemoth result of one map cycle: hp|max|killed|killedAt (board)");
-            else if (p.stage >= 2) { dao.upsertConfigValue(MINE_BH_CYC_KEY + p.cycle, "0|" + mineWbMax() + "|1|" + p.bKilledAt, "behemoth result of one map cycle: hp|max|killed|killedAt (board)"); dao.upsertConfigValue(MINE_AWK_CYC_KEY + p.cycle, Math.max(0, p.hp) + "|" + mineWbMax() + "|" + (p.killed ? 1 : 0) + "|" + p.killedAt, "awakened dragon result of one map cycle: hp|max|killed|killedAt"); } // [2026-12-10] // [2026-11-25] 베히모스도 게시판에
+            else if (p.stage >= 2) { dao.upsertConfigValue(MINE_BH_CYC_KEY + p.cycle, "0|" + mineWbMax() + "|1|" + p.bKilledAt, "behemoth result of one map cycle: hp|max|killed|killedAt (board)"); if (p.stage >= 3) { dao.upsertConfigValue(MINE_AWK_CYC_KEY + p.cycle, "0|" + mineWbMax() + "|1|" + p.aKilledAt, "awakened dragon result of one map cycle: hp|max|killed|killedAt"); dao.upsertConfigValue(MINE_TBH_CYC_KEY + p.cycle, Math.max(0, p.hp) + "|" + mineWbMax() + "|" + (p.killed ? 1 : 0) + "|" + p.killedAt, "awakened behemoth result of one map cycle: hp|max|killed|killedAt"); } /* [2026-12-23] */ else dao.upsertConfigValue(MINE_AWK_CYC_KEY + p.cycle, Math.max(0, p.hp) + "|" + mineWbMax() + "|" + (p.killed ? 1 : 0) + "|" + p.killedAt, "awakened dragon result of one map cycle: hp|max|killed|killedAt"); } // [2026-12-10] // [2026-11-25] 베히모스도 게시판에
             else dao.upsertConfigValue(MINE_WB_CYC_KEY + p.cycle, Math.max(0, p.hp) + "|" + mineWbMax() + "|" + (p.killed ? 1 : 0) + "|" + p.killedAt, "world boss result of one map cycle: hp|max|killed|killedAt (board)"); // [2026-11-17] 게시판(지난 주기)
         }
         catch (Exception e) { System.out.println("[광산] 월드보스 체력 저장 실패: " + e.getMessage()); }
@@ -3477,7 +3509,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         long s = mineWbStart(now);
         WbState st = MINE_WB;
         WbPool p = MINE_WB_POOL;
-        if (p.killed && p.cycle == S5MineMap.cycleAt(now)) return false; // 이번 주기엔 이미 쓰러졌다
+        if (p.killed && p.cycle == S5MineMap.cycleAt(now) && !mineTbhTrial()) return false; // 이번 주기엔 이미 쓰러졌다
         return now >= s && now < s + mineWbLen() && !(st.start == s && (st.killed || st.done));
     }
     /** 체력 70% / 40% 아래로 세진다(주기 동안 이어지는 체력 기준). */
@@ -3495,7 +3527,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             MobState cbs = cbm == null ? null : MINE_MOB_STATE.get(mineMobKey(ca, cbm.id));
             if (cbs != null) synchronized (cbs) { int ch = mineWbCurHp(); if (cbs.deadUntil <= now && cbs.hp > ch) cbs.hp = Math.max(1, ch); } // [2026-12-21] 킹슬라임이면 그 체력
         }
-        if (st.start == s || now < s || MINE_WB_POOL.killed) return;
+        if (st.start == s || now < s || (MINE_WB_POOL.killed && !mineTbhTrial())) return;
         int[] face = null;
         synchronized (MINE_WB_ATK) {
             if (MINE_WB.start == s) return;
@@ -3560,25 +3592,44 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     int mineWbApply(String userName, int hpBefore, int dealt, long now, boolean canKill) {
         WbState st = MINE_WB;
         WbPool p = MINE_WB_POOL;
-        if (userName == null || st.killed || st.done || st.leaveReq || dealt <= 0 || st.start <= 0 || p.killed || !mineWbOk(userName)) return hpBefore;
+        if (userName == null || st.killed || st.done || st.leaveReq || dealt <= 0 || st.start <= 0 || (p.killed && !mineTbhTrial()) || !mineWbOk(userName)) return hpBefore;
         int atk = Math.max(1, MINE_WB_ATK.computeIfAbsent(userName, u -> { // 참여 버튼 없이 걸어온 사람 -- 처음 때릴 때 한 번
             try { HashMap<String, Object> r = dao.selectMineUser(u); return Math.max(1, mineAtk(mineLv(r), mineRebirth(mineItems(u)))); } catch (Exception e) { return 10_000; }
         }));
         st.lastHit.put(userName, now);
+        if (mineTbhTrial()) { // [2026-12-23] 진 베히모스 시험 회차 -- 체력은 따로, 몫 · 구간 · 보상 없음
+            hpBefore = Math.min(hpBefore, Math.max(1, MINE_TBH_TRIAL_HP));
+            double tu = dealt / (double) atk * mineWbPartyMul(mineWbActive(st, now));
+            if (now < st.vulnUntil) tu *= st.vulnMul;
+            MINE_TBH_SHARE.merge(userName, tu, Double::sum);
+            int tmax = mineWbMax();
+            long ta = hpBefore - Math.max(1, Math.round(tmax * tu / (MINE_WB_TOTAL * mineWbHpMul())));
+            if (dealt >= hpBefore) ta = 0;
+            if (!canKill) ta = Math.max(1, ta);
+            ta = Math.min(hpBefore, Math.max(0, ta));
+            int tph = (int) Math.min(10, (tmax - ta) * 10L / Math.max(1, tmax));
+            if (tph > st.phase) { if ((st.phase < 3 && tph >= 3) || (st.phase < 6 && tph >= 6)) { st.roarAt = now; st.roarSeq++; } st.phase = tph; }
+            MINE_TBH_TRIAL_HP = (int) ta;
+            if (ta <= 0) st.killed = true;
+            return (int) ta;
+        }
         if (mineWbKs()) return mineKsApply(userName, hpBefore, dealt, atk, now, canKill, st); // [2026-12-21] 킹슬라임
         if (!p.test) hpBefore = Math.min(hpBefore, Math.max(1, p.hp)); // [2026-11-18] 몬스터 상태가 풀보다 높아도 풀에서 깎는다(가득 찬 상태로 새로 생겨 풀이 되돌아가지 않게)
         double units = dealt / (double) atk * mineWbPartyMul(mineWbActive(st, now)); // [2026-11-17] 인원 버프
         if (!p.test && p.stage == 1 && !MINE_BH_SHARE.containsKey(userName)) { // [2026-11-25] 베히모스 몫도 저장된 값에서 이어서(서버를 다시 켜도)
             try { Integer v = mineItems(userName).get(MINE_ITEM_BHS + p.cycle); if (v != null && v > 0) MINE_BH_SHARE.putIfAbsent(userName, (double) v); } catch (Exception e) { /* 0부터 */ }
         }
-        if (!p.test && p.stage >= 2 && !MINE_AWK_SHARE.containsKey(userName)) { // [2026-12-10] 각성 거룡 몫도 저장된 값에서
+        if (!p.test && p.stage >= 3 && !MINE_TBH_SHARE.containsKey(userName)) { // [2026-12-23] 진 베히모스 몫도 저장된 값에서
+            try { Integer v = mineItems(userName).get(MINE_ITEM_TBS + p.cycle); if (v != null && v > 0) MINE_TBH_SHARE.putIfAbsent(userName, (double) v); } catch (Exception e) { /* 0부터 */ }
+        }
+        if (!p.test && p.stage == 2 && !MINE_AWK_SHARE.containsKey(userName)) { // [2026-12-10] 각성 거룡 몫도 저장된 값에서
             try { Integer v = mineItems(userName).get(MINE_ITEM_AWS + p.cycle); if (v != null && v > 0) MINE_AWK_SHARE.putIfAbsent(userName, (double) v); } catch (Exception e) { /* 0부터 */ }
         }
-        if (mineWbAwk() && now < st.vulnUntil) units *= st.vulnMul; // [2026-12-10] 사슬에 묶여 받는 피해 증가
+        if (mineWbTrue() && now < st.vulnUntil) units *= st.vulnMul; // [2026-12-10] 사슬에 묶여 받는 피해 증가([2026-12-23] 진 베히모스는 번개 회로 감전)
         if (!p.test && p.stage < 1 && !MINE_WB_SHARE.containsKey(userName)) { // 이번 주기에 앞서 싸운 몫(서버를 다시 켠 뒤 처음) -- 저장된 값에서 이어서
             try { Map<String, Integer> it = mineItems(userName); if (it.getOrDefault(MINE_ITEM_WB_SHARE_CYC, 0) == p.cycle + 1) MINE_WB_SHARE.putIfAbsent(userName, (double) it.getOrDefault(MINE_ITEM_WB_SHARE, 0)); } catch (Exception e) { /* 0부터 */ }
         }
-        boolean bh = p.stage == 1, awk = p.stage >= 2; // [2026-11-23] 베히모스 -- 몫은 화면 표시만(따로), 체력은 x MINE_BH_HP_MUL // [2026-12-10] 각성 거룡
+        boolean bh = p.stage == 1, awk = p.stage == 2, tbh = p.stage >= 3; // [2026-12-23] 진 베히모스 // [2026-11-23] 베히모스 -- 몫은 화면 표시만(따로), 체력은 x MINE_BH_HP_MUL // [2026-12-10] 각성 거룡
         double mine = mineWbShareMap().merge(userName, units, Double::sum);
         st.lastHit.put(userName, now);
         int max = mineWbMax();
@@ -3595,17 +3646,19 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 if ((st.phase < 3 && ph >= 3) || (st.phase < 6 && ph >= 6)) { st.roarAt = now; st.roarSeq++; } // 체력 70% / 40% -- 포효
                 st.phase = ph;
             }
-            if (awk) MINE_AWK_SEG.add(userName); // [2026-12-10]
+            if (tbh) MINE_TBH_SEG.add(userName); // [2026-12-23]
+            else if (awk) MINE_AWK_SEG.add(userName); // [2026-12-10]
             else if (bh) MINE_BH_SEG.add(userName); // [2026-11-23] 이 10% 구간에 때렸다
             else MINE_WB_SEG.add(userName); // [2026-11-27] 거룡 30% 구간
-            if (awk && after > 0) { // [2026-12-10] 각성 거룡 -- 체력 5%가 깎일 때마다 그 구간에 때린 사람에게 구간 보상(사용자 "5% 구간마다")
+            if ((awk || tbh) && after > 0) { // [2026-12-10] 각성 거룡 -- 체력 5%가 깎일 때마다 그 구간에 때린 사람에게 구간 보상(사용자 "5% 구간마다") // [2026-12-23] 진 베히모스도 같은 틀
+                java.util.Set<String> sg = tbh ? MINE_TBH_SEG : MINE_AWK_SEG;
                 int ml = (int) Math.min(19, (max - after) * 20L / Math.max(1, max));
-                if (ml > p.mile) { int nm = ml - p.mile; boolean half = p.mile < 10 && ml >= 10; p.mile = ml; mineWbPoolSave(now); List<String> seg = new ArrayList<>(MINE_AWK_SEG); MINE_AWK_SEG.clear(); MINE_AWK_SEG.add(userName);
+                if (ml > p.mile) { int nm = ml - p.mile; boolean half = p.mile < 10 && ml >= 10; p.mile = ml; mineWbPoolSave(now); List<String> seg = new ArrayList<>(sg); sg.clear(); sg.add(userName);
                     if (half) nm--; // [2026-12-11] "체력 50% 때는 구간 보상 말고 처치 보상과 같은 보상"
-                    if (nm > 0) mineAwkMile(seg, nm, ml, now);
-                    if (half) mineAwkHalf(now); }
+                    if (nm > 0) mineAwkMile(seg, nm, ml, now, tbh);
+                    if (half) mineAwkHalf(now, tbh); }
             }
-            if (!bh && !awk && after > 0) { // [2026-11-27] 거룡 -- 체력이 30% / 60% / 90% 깎일 때 그 구간에 때린 사람에게 구간 보상(mineWbMile), 넷째는 처치
+            if (!bh && !awk && !tbh && after > 0) { // [2026-11-27] 거룡 -- 체력이 30% / 60% / 90% 깎일 때 그 구간에 때린 사람에게 구간 보상(mineWbMile), 넷째는 처치
                 int ml = (int) Math.min(3, (max - after) * 10L / Math.max(1, max) / 3);
                 if (ml > p.mile) {
                     int nm = ml - p.mile; p.mile = ml; mineWbPoolSave(now);
@@ -3623,13 +3676,18 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     // [2026-11-30] "구간이 지나도 보상은 주되 전투 종료 없이 -- 시간이 지나야 날아가게" -- 예전(11-27)엔 여기서 st.leaveReq = true(이번 회차 끝)
                 }
             }
-            if (after <= 0 && !p.killed && awk) { // [2026-12-10] 각성 거룡 처치 -- 마지막 구간 + 처치 보상, 이번 주기는 끝
-                mineWbAlert(MINE_AWK_NAME, userName, MINE_AWK_SHARE.size());
+            if (after <= 0 && !p.killed && (awk || tbh)) { // [2026-12-10] 각성 거룡 처치 -- 마지막 구간 + 처치 보상, 이번 주기는 끝 // [2026-12-23] 진 베히모스도
+                mineWbAlert(tbh ? MINE_TBH_NAME : MINE_AWK_NAME, userName, (tbh ? MINE_TBH_SHARE : MINE_AWK_SHARE).size());
+                java.util.Set<String> sg = tbh ? MINE_TBH_SEG : MINE_AWK_SEG;
                 int anm = Math.max(0, 20 - p.mile); boolean ahalf = p.mile < 10; if (ahalf) anm--; p.killed = true; p.killedAt = now; p.mile = 20; st.killed = true; mineWbPoolSave(now);
-                List<String> seg = new ArrayList<>(MINE_AWK_SEG); MINE_AWK_SEG.clear();
+                List<String> seg = new ArrayList<>(sg); sg.clear();
                 boolean aown = mineWbBagOpen();
-                try { if (ahalf) mineAwkHalf(now); if (anm > 0) mineAwkMile(seg, anm, 20, now); mineAwkFinish(now); } finally { mineWbBagSend(aown, "🔥 " + MINE_AWK_NAME + " 처치 보상", "불바다 위에서 각성한 거룡을 함께 쓰러뜨린 보상이에요."); }
-                mineGossipAdd("용사들이 불바다가 된 동쪽 성곽에서 " + MINE_AWK_NAME + "을(를) 쓰러뜨렸대요!");
+                try { if (ahalf) mineAwkHalf(now, tbh); if (anm > 0) mineAwkMile(seg, anm, 20, now, tbh); mineAwkReward(now, false, tbh); } finally { mineWbBagSend(aown, tbh ? "⚡ " + MINE_TBH_NAME + " 처치 보상" : "🔥 " + MINE_AWK_NAME + " 처치 보상", tbh ? "전기 바다 위에서 각성한 하늘고래를 함께 쓰러뜨린 보상이에요." : "불바다 위에서 각성한 거룡을 함께 쓰러뜨린 보상이에요."); }
+                mineGossipAdd(tbh ? "용사들이 전기 바다가 된 동쪽 성곽에서 " + MINE_TBH_NAME + "을(를) 쓰러뜨렸대요!" : "용사들이 불바다가 된 동쪽 성곽에서 " + MINE_AWK_NAME + "을(를) 쓰러뜨렸대요!");
+                if (awk && MINE_TBH_OPEN && !p.test) { // [2026-12-23] 다음 정각부터 진 베히모스(가득 찬 체력)
+                    p.stage = 3; p.aKilledAt = now; p.killed = false; p.killedAt = 0; p.hp = max; p.mile = 0;
+                    MINE_TBH_SHARE.clear(); MINE_TBH_SHARE_SAVED.clear(); MINE_TBH_SEG.clear(); mineWbPoolSave(now);
+                }
             }
             else if (after <= 0 && !p.killed) {
                 if (bh) { mineWbAlert(MINE_BH_NAME, userName, MINE_BH_SHARE.size()); int nm = Math.max(0, 10 - p.mile); p.killed = true; p.killedAt = now; p.mile = 10; st.killed = true; mineWbPoolSave(now); List<String> seg = new ArrayList<>(MINE_BH_SEG); MINE_BH_SEG.clear(); boolean bown = mineWbBagOpen(); try { if (nm > 0) mineBhMile(seg, nm, 10, now); mineBhFinish(now); } finally { mineWbBagSend(bown, "☀️ " + MINE_BH_NAME + " 처치 보상", "하늘고래를 함께 쓰러뜨린 보상이에요."); }
@@ -3649,7 +3707,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         Long sv = MINE_WB_SHARE_SAVED.get(userName);
         if (!p.test && !bh && (sv == null || now - sv > 15_000L)) mineWbShareSave(userName, mine, now);
         Long asv = MINE_AWK_SHARE_SAVED.get(userName); // [2026-12-10]
-        if (!p.test && awk && (asv == null || now - asv > 15_000L)) mineAwkShareSave(userName, mine, now);
+        if (!p.test && awk && (asv == null || now - asv > 15_000L)) mineAwkShareSave(userName, mine, now, false);
+        Long tsv = MINE_TBH_SHARE_SAVED.get(userName); // [2026-12-23]
+        if (!p.test && tbh && (tsv == null || now - tsv > 15_000L)) mineAwkShareSave(userName, mine, now, true);
         Long bsv = MINE_BH_SHARE_SAVED.get(userName); // [2026-11-25]
         if (!p.test && bh && (bsv == null || now - bsv > 15_000L)) mineBhShareSave(userName, mine, now);
         return (int) after;
@@ -3732,66 +3792,66 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (!p.test) for (int i = 0; i < (bh ? MINE_BH_HALF_ROLLS : MINE_WB_HALF_ROLLS); i++) { mineWbGearRoll(u, bh, true); mineWbMercRoll(u, bh, true); }
     }
     static boolean mineBhDead() { WbPool p = MINE_WB_POOL; KsPool k = MINE_KS_POOL; return (p.stage >= 2 || (p.stage == 1 && p.killed)) && !(k.jump >= 0 && k.cycle == p.cycle); } // [2026-12-21] 킹슬라임 처치로 건너뛴 베히모스도 // [2026-12-10] 각성 거룡 단계면 베히모스는 쓰러졌다
-    void mineAwkShareSave(String userName, double share, long now) {
+    void mineAwkShareSave(String userName, double share, long now, boolean tbh) {
         WbPool p = MINE_WB_POOL;
-        if (p.test || p.stage < 2) return;
-        MINE_AWK_SHARE_SAVED.put(userName, now);
-        try { dao.upsertMineItem(userName, MINE_ITEM_AWS + p.cycle, mineWbShareInt(share)); } catch (Exception e) { /* 다음 저장 때 */ }
+        if (p.test || p.stage != (tbh ? 3 : 2)) return;
+        (tbh ? MINE_TBH_SHARE_SAVED : MINE_AWK_SHARE_SAVED).put(userName, now);
+        try { dao.upsertMineItem(userName, (tbh ? MINE_ITEM_TBS : MINE_ITEM_AWS) + p.cycle, mineWbShareInt(share)); } catch (Exception e) { /* 다음 저장 때 */ }
     }
+    static String mineTwbBoss(boolean tbh) { return tbh ? "⚡ " + MINE_TBH_NAME : "🔥 " + MINE_AWK_NAME; }
     /** [2026-12-10] 각성 거룡 구간 보상(체력 5%마다 -- 사용자) -- 그 구간에 때린 사람마다 nm번: 거룡의 심장 조각 MINE_AWK_MILE_KIT개 + 진 월드보스 장비 조각 여섯 부위 0~1개씩. 우편으로(꾸러미). */
-    void mineAwkMile(List<String> seg, int nm, int ml, long now) { boolean own = mineWbBagOpen(); try { mineAwkMile0(seg, nm); } finally { mineWbBagSend(own, "🔥 " + MINE_AWK_NAME + " 구간 보상 (체력 " + ml * 5 + "% 깎음)", "각성한 거룡의 체력을 5% 깎은 구간에 함께 싸운 보상이에요."); if (own) mineWbAlertNow(); } }
+    void mineAwkMile(List<String> seg, int nm, int ml, long now, boolean tbh) { boolean own = mineWbBagOpen(); try { mineAwkMile0(seg, nm, tbh); } finally { mineWbBagSend(own, mineTwbBoss(tbh) + " 구간 보상 (체력 " + ml * 5 + "% 깎음)", (tbh ? "각성한 하늘고래" : "각성한 거룡") + "의 체력을 5% 깎은 구간에 함께 싸운 보상이에요."); if (own) mineWbAlertNow(); } }
     /** [2026-12-11] 각성 거룡 체력 50% -- 구간 보상 대신 처치 보상과 같은 보상(이번 주기에 싸운 모두), 우편 한 통. */
-    void mineAwkHalf(long now) { boolean own = mineWbBagOpen(); try { mineAwkReward(now, true); } finally { mineWbBagSend(own, "🔥 " + MINE_AWK_NAME + " 체력 50% 보상", "각성한 거룡의 체력을 절반 깎았어요! 처치 보상과 같은 보상이에요."); if (own) mineWbAlertNow(); } }
+    void mineAwkHalf(long now, boolean tbh) { boolean own = mineWbBagOpen(); try { mineAwkReward(now, true, tbh); } finally { mineWbBagSend(own, mineTwbBoss(tbh) + " 체력 50% 보상", (tbh ? "각성한 하늘고래" : "각성한 거룡") + "의 체력을 절반 깎았어요! 처치 보상과 같은 보상이에요."); if (own) mineWbAlertNow(); } }
     /** [2026-12-11] "전투 중 우편을 보낼 때마다 관리자 알림도" -- 처치 알림을 기다리지 않고 쌓인 우편 알림을 지금 한 통으로(처치 때는 mineWbAlertFlush가 함께 보낸다). */
     void mineWbAlertNow() {
         List<String> l;
         synchronized (MINE_WB_ALERT_PEND) { if (MINE_WB_KILL_LINE != null || MINE_WB_ALERT_PEND.isEmpty()) return; l = new ArrayList<>(MINE_WB_ALERT_PEND); MINE_WB_ALERT_PEND.clear(); }
         String body = String.join("\n\n", l);
         if (body.length() > 3000) body = body.substring(0, 2990) + "\n...";
-        try { my.prac.core.util.S55AdminPush.notify("🔥 " + MINE_AWK_NAME + " · 우편 보냄", body); } catch (Exception ignore) { }
+        try { my.prac.core.util.S55AdminPush.notify(mineTwbBoss(mineWbTbh()) + " · 우편 보냄", body); } catch (Exception ignore) { }
     }
-    void mineAwkMile0(List<String> seg, int nm) {
+    void mineAwkMile0(List<String> seg, int nm, boolean tbh) {
         WbPool p = MINE_WB_POOL;
         for (String u : seg) {
             if (p.test && !isMineAdmin(u)) continue;
             try {
                 mineWbOre(u, S5MineMap.WP_KIT_CODE, MINE_AWK_MILE_KIT * Math.max(1, nm)); // [2026-12-10] "5% 상시 보상으로 참여자들에게 거룡의 심장 조각 2개씩"
                 MINE_SHRINE_REWARD_MSG.merge(u, "🐉 " + S5MineMap.WP_KIT_NAME + " " + MINE_AWK_MILE_KIT * Math.max(1, nm) + "개 (왕도 워프 포인트 관리인)", (a, b) -> a + " / " + b);
-                mineTwbPieceRoll(u, nm, 1, "구간 보상");
+                mineTwbPieceRoll(u, nm, 1, "구간 보상", tbh);
                 int bp = 0, pe = 0, mi = 0; // [2026-12-22] "각성한 거룡도 5%마다 구간 보상으로 미스릴 원석 10~100 · 진주 1~20 · 흑진주 1~20"(킹슬라임과 같게)
                 for (int i = 0; i < Math.max(1, nm); i++) { bp += mineKsRnd(MINE_KS_BPEARL); pe += mineKsRnd(MINE_KS_PEARL); mi += mineKsRnd(MINE_KS_MITHRIL); }
                 mineWbOre(u, S5MineMap.SEA_GEM_CODES[4], bp);
                 mineWbOre(u, S5MineMap.SEA_GEM_CODES[0], pe);
                 mineWbOre(u, S5MineMap.ORE_CODES[4], mi);
-                MINE_SHRINE_REWARD_MSG.merge(u, "🔥 " + S5MineMap.SEA_GEM_NAMES[4] + " " + bp + " · " + S5MineMap.SEA_GEM_NAMES[0] + " " + pe + " · " + S5MineMap.ORE_NAMES[4] + " " + mi + " (우편함)", (a, b) -> a + " / " + b);
-            } catch (Exception e) { System.out.println("[광산] 각성 거룡 구간 보상 실패 " + u + ": " + e.getMessage()); }
+                MINE_SHRINE_REWARD_MSG.merge(u, (tbh ? "⚡ " : "🔥 ") + S5MineMap.SEA_GEM_NAMES[4] + " " + bp + " · " + S5MineMap.SEA_GEM_NAMES[0] + " " + pe + " · " + S5MineMap.ORE_NAMES[4] + " " + mi + " (우편함)", (a, b) -> a + " / " + b);
+            } catch (Exception e) { System.out.println("[광산] " + (tbh ? "진 베히모스" : "각성 거룡") + " 구간 보상 실패 " + u + ": " + e.getMessage()); }
         }
     }
-    /** [2026-12-10] 진 월드보스 장비 조각 -- n번, 여섯 부위마다 0~max개. */
-    void mineTwbPieceRoll(String u, int n, int max, String why) {
+    /** [2026-12-10] 진 월드보스 장비 조각 -- n번, 그 보스의 부위마다 0~max개(진 거룡 = 0 · 1, [2026-12-23] 진 베히모스 = 2~5). */
+    void mineTwbPieceRoll(String u, int n, int max, String why, boolean tbh) {
         int[] q = new int[6];
-        for (int k = 0; k < Math.max(1, n); k++) for (int i = 0; i < MINE_TWB_OPEN; i++) q[i] += RND.nextInt(max + 1); // [2026-12-10] 진 베히모스 조각은 출시 전
+        for (int k = 0; k < Math.max(1, n); k++) for (int i = tbh ? MINE_TWB_OPEN : 0; i < (tbh ? MINE_TWB_CODES.length : MINE_TWB_OPEN); i++) q[i] += RND.nextInt(max + 1);
         StringBuilder m = new StringBuilder();
         for (int i = 0; i < 6; i++) if (q[i] > 0) { mineWbOre(u, S5MineMap.TWB_PIECE_CODES[i], q[i]); m.append(m.length() > 0 ? " · " : "").append(S5MineMap.TWB_PIECE_NAMES[i]).append(' ').append(q[i]); }
-        MINE_SHRINE_REWARD_MSG.merge(u, "🔥 " + MINE_AWK_NAME + " " + why + (m.length() > 0 ? "! 🧩 " + m + " (" + MINE_WB_PIECE_NEED + "개 모으면 왕도 공방장이 진 장비를)" : " -- 이번엔 조각이 나오지 않았어요"), (a, b) -> a + " / " + b);
+        MINE_SHRINE_REWARD_MSG.merge(u, mineTwbBoss(tbh) + " " + why + (m.length() > 0 ? "! 🧩 " + m + " (" + MINE_WB_PIECE_NEED + "개 모으면 왕도 공방장이 진 장비를)" : " -- 이번엔 조각이 나오지 않았어요"), (a, b) -> a + " / " + b);
     }
     /** [2026-12-10] 각성 거룡 처치 -- 이번 주기에 싸운 모두(저장된 몫 AWS_ 포함): 은하수 조각 1 + 햇빛석 MINE_AWK_KILL_SUN + 진 장비 조각 부위마다 0~5 + 진 장비(부위마다 MINE_WB_GEAR_PCT%). */
-    void mineAwkFinish(long now) { mineAwkReward(now, false); }
-    void mineAwkReward(long now, boolean half) {
+    void mineAwkReward(long now, boolean half, boolean tbh) { // [2026-12-23] tbh = 진 베히모스(조각 · 장비 2~5)
         WbPool p = MINE_WB_POOL;
-        java.util.Set<String> fs = new java.util.LinkedHashSet<>(MINE_AWK_SHARE.keySet());
-        if (!p.test) try { for (HashMap<String, Object> r : dao.selectMineItemsByCodes(java.util.Collections.singletonList(MINE_ITEM_AWS + p.cycle))) { String u = strVal(r.get("USER_NAME"), null); if (u != null && intVal(r.get("ITEM_LEVEL"), 0) > 0) fs.add(u); } }
+        java.util.Set<String> fs = new java.util.LinkedHashSet<>((tbh ? MINE_TBH_SHARE : MINE_AWK_SHARE).keySet());
+        if (!p.test) try { for (HashMap<String, Object> r : dao.selectMineItemsByCodes(java.util.Collections.singletonList((tbh ? MINE_ITEM_TBS : MINE_ITEM_AWS) + p.cycle))) { String u = strVal(r.get("USER_NAME"), null); if (u != null && intVal(r.get("ITEM_LEVEL"), 0) > 0) fs.add(u); } }
         catch (Exception e) { System.out.println("[광산] 각성 거룡 저장된 몫 읽기 실패: " + e.getMessage()); }
         for (String u : fs) {
             if (p.test && !isMineAdmin(u)) continue;
             try {
                 mineWbOre(u, S5MineMap.GALAXY_CODE, 1); mineWbOre(u, S5MineMap.SUN_STONE_CODE, MINE_AWK_KILL_SUN);
-                mineTwbPieceRoll(u, 1, 5, half ? "체력 50% 보상" : "처치 보상");
+                mineTwbPieceRoll(u, 1, 5, half ? "체력 50% 보상" : "처치 보상", tbh);
                 if (!p.test) { double dm = mineWbDropMul(u); int pct = MINE_WB_GEAR_PCT * (isMineAdmin(u) ? 10 : 1);
-                    for (int ti = 0; ti < MINE_TWB_OPEN; ti++) { String tc = MINE_TWB_CODES[ti]; if (dm > 0 && RND.nextDouble() * 100 < pct * dm) { mineWbItem(u, tc, 1); MINE_SHRINE_REWARD_MSG.merge(u, "🔥 " + MINE_AWK_NAME + "에게서 " + MINE_TWB_NAMES[mineTwbIdx(tc)] + "이(가) 나왔어요!!", (a, b) -> a + " / " + b); } } }
-                MINE_SHRINE_REWARD_MSG.merge(u, "🔥 " + MINE_AWK_NAME + (half ? "의 체력을 절반 깎았어요! 🌌 " : "을(를) 쓰러뜨렸어요! 🌌 ") + S5MineMap.GALAXY_NAME + " 1 · ☀️ 햇빛석 " + MINE_AWK_KILL_SUN, (a, b) -> a + " / " + b);
+                    for (int ti = tbh ? MINE_TWB_OPEN : 0; ti < (tbh ? MINE_TWB_CODES.length : MINE_TWB_OPEN); ti++) { String tc = MINE_TWB_CODES[ti]; if (dm > 0 && RND.nextDouble() * 100 < pct * dm) { mineWbItem(u, tc, 1); MINE_SHRINE_REWARD_MSG.merge(u, mineTwbBoss(tbh) + "에게서 " + MINE_TWB_NAMES[mineTwbIdx(tc)] + "이(가) 나왔어요!!", (a, b) -> a + " / " + b); } } }
+                MINE_SHRINE_REWARD_MSG.merge(u, mineTwbBoss(tbh) + (half ? "의 체력을 절반 깎았어요! 🌌 " : "을(를) 쓰러뜨렸어요! 🌌 ") + S5MineMap.GALAXY_NAME + " 1 · ☀️ 햇빛석 " + MINE_AWK_KILL_SUN, (a, b) -> a + " / " + b);
                 MINE_REWARD_FX.add(u);
-            } catch (Exception e) { System.out.println("[광산] 각성 거룡 " + (half ? "50%" : "처치") + " 보상 실패 " + u + ": " + e.getMessage()); }
+            } catch (Exception e) { System.out.println("[광산] " + (tbh ? "진 베히모스 " : "각성 거룡 ") + (half ? "50%" : "처치") + " 보상 실패 " + u + ": " + e.getMessage()); }
         }
     }
     /** [2026-11-30] 베히모스 공통 보상 -- 쓰러진 이번 맵 주기에 광산에 들어왔는데 베히모스를 한 대도 안 때린 사람에게 절반 몫(한 번). 쓰러질 때 접속해 있던 사람은 그 자리에서, 아니면 다음에 들어올 때. */
@@ -4058,7 +4118,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
             if (i >= MINE_WB_PIECE_GEAR.length && i < MINE_WB_PIECE_GEAR.length + MINE_TWB_CODES.length) { // [2026-12-10] 진 월드보스 장비 -- 진 조각 50개, 이미 있으면 못 만든다(재련 없음)
                 int t = i - MINE_WB_PIECE_GEAR.length;
-                if (t >= MINE_TWB_OPEN && !isMineAdmin(userName)) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: 그건 아직 만들 수 없구먼.")); // [2026-12-10] 출시 전
+                if (t >= mineTwbOpenN() && !isMineAdmin(userName)) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: 그건 아직 만들 수 없구먼.")); // [2026-12-10] 출시 전
                 Map<String, Integer> it0 = mineItems(userName);
                 if (mineTwbHas(it0, MINE_TWB_CODES[t])) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: " + MINE_TWB_NAMES[t] + "은(는) 이미 가지고 있구먼."));
                 String[][] tc = { { S5MineMap.TWB_PIECE_CODES[t], String.valueOf(MINE_WB_PIECE_NEED) } };
@@ -4089,7 +4149,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             m.put("gear", mineMailItemName(MINE_WB_PIECE_GEAR[i])); m.put("have", have.getOrDefault(S5MineMap.WB_PIECE_CODES[i], 0)); m.put("owned", mineWbGearOwned(it, MINE_WB_PIECE_GEAR[i]));
             l.add(m);
         }
-        for (int t = 0; t < (isMineAdmin(userName) ? MINE_TWB_CODES.length : MINE_TWB_OPEN); t++) { // [2026-12-10] 진 월드보스 장비(번호 6~11) -- 진 베히모스는 출시 전이라 관리자만
+        for (int t = 0; t < (isMineAdmin(userName) ? MINE_TWB_CODES.length : mineTwbOpenN()); t++) { // [2026-12-10] 진 월드보스 장비(번호 6~11) -- 진 베히모스는 출시 전이라 관리자만
             HashMap<String, Object> m = new HashMap<>();
             m.put("i", MINE_WB_PIECE_GEAR.length + t); m.put("piece", S5MineMap.TWB_PIECE_NAMES[t]); m.put("grade", S5MineMap.TWB_PIECE_GRADE_BASE + t); m.put("tw", true);
             m.put("gear", MINE_TWB_NAMES[t]); m.put("have", have.getOrDefault(S5MineMap.TWB_PIECE_CODES[t], 0)); m.put("owned", mineTwbHas(it, MINE_TWB_CODES[t]));
@@ -4233,12 +4293,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (bm == null) return;
         int[] wpos = mineWbPos(); // [2026-11-16] 지금 선 자리 기준
         int cx = wpos[0] + 1, cy = wpos[1] + 1, stage = mineWbStage();
-        boolean bh = mineWbBh(), awk = mineWbAwk(), ks = mineWbKs(); // [2026-12-21] 킹슬라임
+        boolean bh = mineWbBh(), awk = mineWbAwk(), ks = mineWbKs(), tbh = mineWbTbh(); // [2026-12-21] 킹슬라임 // [2026-12-23] 진 베히모스
         synchronized (st.zones) {
             st.zones.removeIf(z -> now > z[2] + (z[5] == 13 ? MINE_AWK_VORTEX_MS : z[5] == 16 ? MINE_AWK_WALL_MS : z[5] == 17 ? 1_000L : 0) + 3_000L); // [2026-12-10] 소용돌이 · 장벽은 그동안 남는다
             if (bh) mineBhFly(st, now, stage);
             if (awk) mineAwkChainTick(st, now, cx, cy, stage); // [2026-12-10] 사슬 묶기
             if (awk) mineAwkWizTick(st, now, cx, cy); // [2026-12-11] 마법사
+            if (tbh) mineTbhCircuitTick(st, now, a, wpos, cx, cy, stage); // [2026-12-23] 번개 회로
             // [2026-12-11] "패턴을 너무 안 쓴다 -- 동시엔 안 나가도 모든 패턴을 골고루" -- 패턴마다 따로 재던 주기 대신, 앞 패턴이 끝나면(+ 쉬는 틈) 섞은 차례대로 하나씩.
             //  (예전엔 막힌 패턴을 모두 "끝난 뒤 1초"로 미뤄 두어 번호가 작은 패턴만 먼저 나가고 나머지는 계속 밀렸다)
             int awkPick = -1;
@@ -4246,15 +4307,21 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 long[] ch = st.chain; long busy = Math.max(st.patBusy, ch != null && st.chainRes == 0 ? ch[8] : 0);
                 if (now >= busy + MINE_AWK_PAT_REST_MS - stage * 300L) awkPick = mineAwkNextPat(st);
             }
-            for (int k = ks ? 18 : awk ? 9 : bh ? 4 : 0; k < (ks ? 21 : awk ? 17 : bh ? 9 : 4); k++) {
+            if (tbh && st.vulnUntil <= now && now >= st.start + MINE_AWK_PAT_FIRST_MS) { // [2026-12-23] 진 베히모스도 차례로 하나씩(번개 회로를 잇는 동안은 기다린다)
+                long[] cc = st.circ; long busy = Math.max(st.patBusy, cc != null && cc[4] == 0 ? cc[2] : 0);
+                if (now >= busy + MINE_AWK_PAT_REST_MS - stage * 300L) awkPick = mineTbhNextPat(st);
+            }
+            for (int k = ks ? 18 : tbh ? 21 : awk ? 9 : bh ? 4 : 0; k < (ks ? 21 : tbh ? 27 : awk ? 17 : bh ? 9 : 4); k++) {
                 if (awk && mineAwkChained(st, now)) { st.patNext[k] = Math.max(st.patNext[k], st.vulnUntil + 1_500L); continue; } // 묶여 있는 동안은 쉰다
+                if (tbh && st.vulnUntil > now) continue; // [2026-12-23] 감전돼 있는 동안은 쉰다
                 if (k == 7) continue; // 폭풍 낙하는 나는 동안만(mineBhFly)
                 if (bh && mineWbFlying(st, now) && k == 8) continue; // 하늘에 있는 동안은 폭풍 숨결을 쉰다(물보라 분출은 정해진 시각에 -- [2026-11-23])
-                if (awk) { if (k != awkPick) continue; } // [2026-12-11] 각성 거룡은 차례(awkPick)대로 하나씩 -- 패턴 중엔 다른 패턴이 안 나온다
+                if (awk || tbh) { if (k != awkPick) continue; } // [2026-12-11] 각성 거룡은 차례(awkPick)대로 하나씩 -- 패턴 중엔 다른 패턴이 안 나온다
                 else if (now < st.patNext[k]) continue;
                 st.patNext[k] = k == 6 ? mineBhSpoutNext(st.patNext[k], now) : now + MINE_WB_PAT_GAP_MS[k] - stage * MINE_WB_PAT_GAP_MS[k] / 6; // [2026-11-23] 물보라 분출은 체력과 상관없이 정확히 1분마다
                 long at = now + MINE_WB_PAT_WARN_MS[k];
-                if (awk) st.patBusy = at + mineAwkPatLen(k);
+                if (awk || tbh) st.patBusy = at + mineAwkPatLen(k);
+                if (tbh) { mineTbhPattern(st, a, k, at, cx, cy, stage, now); continue; } // [2026-12-23]
                 if (k == 0 || k == 4 || k == 9 || k == 18 /* [2026-12-21] 점액 폭탄 */) { // 화염 장판 / [2026-11-23] 돌풍 / [2026-12-10] 화염 낙하 -- 지금 싸우는 사람 몇 명(셋에 하나 + 단계, 많아야 8 -- 돌풍은 둘에 하나)의 발밑
                     List<String> us = new ArrayList<>();
                     for (java.util.Map.Entry<String, Long> en : st.lastHit.entrySet()) if (now - en.getValue() <= MINE_WB_ACTIVE_MS && mineWbDownUntil(en.getKey(), now) == 0) us.add(en.getKey());
@@ -6506,9 +6573,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         synchronized (st.zones) {
             for (long[] z : st.zones) {
                 if (z[2] <= seen[0] || z[2] > now) continue; // 이미 봤거나 아직 안 터짐
-                if (z[5] == 12 || (z[5] >= 13 && z[5] <= 17)) continue; // [2026-12-21] 18~ 킹슬라임은 보통 장판 // [2026-12-10] 불의 파도는 밀어내기만(아래 mineAwkWavePush), 13~16은 mineAwkTick
-                if (z[5] >= 9 && z[5] <= 17 && !mineInKeep(x, y)) continue; // [2026-12-10] "용암 지대 밖으로 불꽃 공격이 안 오게" -- 각성 거룡 패턴(9~)은 내성(불바다) 밖이면 무사
-                if (z[5] == 6 ? mineInKeep(x, y) : z[5] == 11 ? mineAwkBreathHit(z, x, y) : Math.max(Math.abs(z[0] - x), Math.abs(z[1] - y)) <= z[4]) hit[(int) z[5]] = true; // [2026-11-24] 물보라 분출 = 내성 안 모두
+                if (z[5] == 12 || (z[5] >= 13 && z[5] <= 17) || z[5] == 22 || z[5] >= 25) continue; // [2026-12-23] 폭풍의 눈 · 수정 공명 · 물방울 감옥 · 방전은 mineTbhTick // [2026-12-21] 18~ 킹슬라임은 보통 장판 // [2026-12-10] 불의 파도는 밀어내기만(아래 mineAwkWavePush), 13~16은 mineAwkTick
+                if (((z[5] >= 9 && z[5] <= 17) || z[5] >= 21) && !mineInKeep(x, y)) continue; // [2026-12-23] 진 베히모스도 내성 안만 // [2026-12-10] "용암 지대 밖으로 불꽃 공격이 안 오게" -- 각성 거룡 패턴(9~)은 내성(불바다) 밖이면 무사
+                if (z[5] == 6 ? mineInKeep(x, y) : z[5] == 11 ? mineAwkBreathHit(z, x, y) : z[5] == 21 || z[5] == 24 ? mineTbhZoneHit(z, x, y) : Math.max(Math.abs(z[0] - x), Math.abs(z[1] - y)) <= z[4]) hit[(int) z[5]] = true; // [2026-11-24] 물보라 분출 = 내성 안 모두
             }
         }
         seen[0] = now;
@@ -6519,7 +6586,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         for (int k = 0; k < MINE_WB_PAT_N; k++) {
             if (!hit[k]) continue;
             int d = Math.max(1, (int) Math.round(mineHpFull(lv, rb) * MINE_WB_PAT_PCT[k])); // [2026-11-17] 갑옷 체력까지
-            d = mineElHit(userName, d, bm == null || mineWbKs() /* [2026-12-21] 킹슬라임 속성 없음 */ ? 0 : mineWbAwk() ? S5MineMobs.EL_FIRE : mineWbBh() ? S5MineMobs.EL_WIND : S5MineMobs.TYPES.get(bm.type).elem()); // [2026-11-22] 거룡 패턴 = 거룡 속성([2026-11-23] 베히모스 = 바람)
+            d = mineElHit(userName, d, bm == null || mineWbKs() /* [2026-12-21] 킹슬라임 속성 없음 */ ? 0 : mineWbAwk() ? S5MineMobs.EL_FIRE : mineWbBh() || mineWbTbh() ? S5MineMobs.EL_WIND : S5MineMobs.TYPES.get(bm.type).elem()); // [2026-11-22] 거룡 패턴 = 거룡 속성([2026-11-23] 베히모스 = 바람)
             sum += d;
             HashMap<String, Object> h = new HashMap<>();
             h.put("mobId", bm == null ? -1 : bm.id);
@@ -6546,6 +6613,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
         }
         if (mineWbAwk()) sum += mineAwkTick(userName, x, y, lv, rb, now, st, bm, hits, out); // [2026-12-10] 소용돌이 · 유성우 · 화염 장벽
+        if (mineWbTbh()) sum += mineTbhTick(userName, x, y, lv, rb, now, st, bm, hits, out); // [2026-12-23] 폭풍의 눈 · 수정 공명 · 물방울 감옥 · 회로 방전
         if (st.roarSeq > seen[1]) {
             seen[1] = st.roarSeq;
             int[] rp = mineWbPos();
@@ -6713,6 +6781,131 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final long MINE_AWK_VORTEX_FADE_MS = 4_000L;
     /** [2026-12-11] 각성 거룡 패턴 k가 터진 뒤 이어지는 시간(그동안 다른 패턴은 나오지 않는다). */
     static final long MINE_AWK_PAT_FIRST_MS = 6_000L, MINE_AWK_PAT_REST_MS = 1_500L; // 첫 패턴 · 패턴 사이 쉬는 틈(체력 단계마다 0.3초씩 짧게)
+    // ---- [2026-12-23] 진 베히모스 기술(21~27) · 번개 회로 잇기 -- 위 mineWbTbh 설명.
+    static final long MINE_TBH_CIRC_FIRST_MS = 35_000L, MINE_TBH_CIRC_GAP_MS = 55_000L, MINE_TBH_CIRC_MS = 9_000L, MINE_TBH_BUBBLE_MS = 5_000L;
+    static final int MINE_TBH_LINK = 4, MINE_TBH_PILLAR_MIN = 10, MINE_TBH_PILLAR_MAX = 15;
+    static int mineTbhNextPat(WbState st) { synchronized (st.awkBag) { int k; do { k = 21 + RND.nextInt(6); } while (k == st.awkLast); st.awkLast = k; return k; } }
+    /** 그림자(21 -- 가로/세로 z[6]의 13x5) · 유령 고래 떼(24 -- 줄 z[0], 가로 z[1] = 0 / 세로 1, 반폭 z[4]) 안인지. */
+    static boolean mineTbhZoneHit(long[] z, int x, int y) {
+        if (z[5] == 21) { boolean v = z.length > 6 && z[6] == 1; return Math.abs(z[0] - x) <= (v ? 2 : z[4]) && Math.abs(z[1] - y) <= (v ? z[4] : 2); }
+        return z[1] == 0 ? Math.abs(y - z[0]) <= z[4] : Math.abs(x - z[0]) <= z[4];
+    }
+    /** 싸우는 사람(최근 때림 · 쓰러져 있지 않음 · 동쪽 성곽 내성 안) 이름. */
+    static List<String> mineTbhFighters(WbState st, long now) {
+        List<String> us = new ArrayList<>();
+        for (java.util.Map.Entry<String, Long> en : st.lastHit.entrySet()) { if (now - en.getValue() > MINE_WB_ACTIVE_MS || mineWbDownUntil(en.getKey(), now) > 0) continue; MinePresence p = MINE_PRESENCE.get(en.getKey()); if (p != null && S5MineMap.CASTLE.equals(p.mapId) && mineInKeep(p.x, p.y)) us.add(en.getKey()); }
+        java.util.Collections.shuffle(us, RND);
+        return us;
+    }
+    /** 기술 하나를 예고한다(st.zones 잠금 안에서). */
+    void mineTbhPattern(WbState st, S5MineMap a, int k, long at, int cx, int cy, int stage, long now) {
+        int[] kp = S5MineMap.CASTLE_KEEP;
+        List<String> us = mineTbhFighters(st, now);
+        if (k == 21) { // 심해의 그림자 -- 싸우는 사람 몇의 자리로 고래 그림자(가로 · 세로 번갈아), 0.45초씩 차례로
+            int n = Math.min(us.size(), 2 + stage);
+            for (int i = 0; i < Math.max(1, n); i++) { MinePresence p = i < us.size() ? MINE_PRESENCE.get(us.get(i)) : null; int tx = p == null ? cx : p.x, ty = p == null ? cy : p.y; st.zones.add(new long[] { tx, ty, at + i * 450L, ++st.zoneSeq, MINE_WB_PAT_R[21], 21, RND.nextInt(2) }); }
+        } else if (k == 22) st.zones.add(new long[] { cx, cy, at, ++st.zoneSeq, MINE_WB_PAT_R[22], 22 }); // 폭풍의 눈 -- 보스 둘레 눈 안만 무사
+        else if (k == 23) { // 뇌운 행진 -- 먹구름 몇 줄이 싸우는 사람을 지나 성벽에서 성벽까지(2칸씩 0.22초)
+            int n = Math.min(Math.max(1, us.size()), 3 + stage);
+            for (int i = 0; i < n; i++) {
+                MinePresence p = i < us.size() ? MINE_PRESENCE.get(us.get(i)) : null; int tx = p == null ? cx - 4 + RND.nextInt(9) : p.x, ty = p == null ? cy - 4 + RND.nextInt(9) : p.y;
+                int dir = RND.nextInt(4), dx = dir == 0 ? 1 : dir == 1 ? -1 : 0, dy = dir == 2 ? 1 : dir == 3 ? -1 : 0;
+                int sx = dx > 0 ? kp[0] + 1 : dx < 0 ? kp[2] - 1 : tx, sy = dy > 0 ? kp[1] + 1 : dy < 0 ? kp[3] - 1 : ty;
+                long t0 = at + i * 300L;
+                for (int j = 0; j < 40; j++) { int zx = sx + dx * 2 * j, zy = sy + dy * 2 * j; if (!S5MineMap.inRect(kp, zx, zy)) break; st.zones.add(new long[] { zx, zy, t0 + j * 220L, ++st.zoneSeq, MINE_WB_PAT_R[23], 23, dir }); }
+            }
+        } else if (k == 24) { // 유령 고래 떼 -- 가로(또는 세로) 줄 여럿, 줄 사이 두 칸만 무사
+            int o = RND.nextInt(2), lo = o == 0 ? kp[1] : kp[0], hi = o == 0 ? kp[3] : kp[2], off = RND.nextInt(5), dir = RND.nextInt(2), gap = stage >= 2 ? 4 : 5;
+            for (int c = lo + 1 + off, i = 0; c < hi; c += gap, i++) st.zones.add(new long[] { c, o, at + i * 120L, ++st.zoneSeq, MINE_WB_PAT_R[24], 24, dir });
+        } else if (k == 25) { // 하늘 수정 공명 -- 보스 둘레 7칸에 문양 셋(색 0 하늘 / 1 보라 / 2 금), 맞는 색은 z[6] >= 10(보스 뿔 수정이 그 색으로 빛난다)
+            double a0 = RND.nextDouble() * Math.PI * 2; int ok = RND.nextInt(3); int[] col = { 0, 1, 2 };
+            for (int i = 2; i > 0; i--) { int j = RND.nextInt(i + 1), t = col[i]; col[i] = col[j]; col[j] = t; }
+            for (int i = 0; i < 3; i++) { double an = a0 + i * Math.PI * 2 / 3; int[] q = mineNearWalk(a, cx + (int) Math.round(Math.cos(an) * 7), cy + (int) Math.round(Math.sin(an) * 7)); if (q == null || !S5MineMap.inRect(kp, q[0], q[1])) q = new int[] { Math.max(kp[0] + 2, Math.min(kp[2] - 2, cx + (int) Math.round(Math.cos(an) * 7))), Math.max(kp[1] + 2, Math.min(kp[3] - 2, cy + (int) Math.round(Math.sin(an) * 7))) }; st.zones.add(new long[] { q[0], q[1], at, ++st.zoneSeq, MINE_WB_PAT_R[25], 25, col[i] + (i == ok ? 10 : 0) }); }
+        } else if (k == 26) { // 물방울 감옥 -- 싸우는 사람 하나(체력 단계마다 하나 더)의 발밑
+            for (int i = 0; i < Math.min(us.size(), 1 + stage / 2); i++) { MinePresence p = MINE_PRESENCE.get(us.get(i)); if (p == null) continue; st.zones.add(new long[] { p.x, p.y, at, ++st.zoneSeq, MINE_WB_PAT_R[26], 26 }); st.bubbles.put(us.get(i), new long[] { p.x, p.y, at, 0, st.zoneSeq, 0 }); }
+        }
+    }
+    /** 번개 회로 잇기 -- 기둥을 세우고, 잇는 동안 이어진 사람을 세고, 끝나면 감전(성공) / 방전(실패). st.zones 잠금 안에서. */
+    void mineTbhCircuitTick(WbState st, long now, S5MineMap a, int[] wpos, int cx, int cy, int stage) {
+        long[] c = st.circ;
+        if (c != null && c[4] == 0) {
+            List<int[]> ps = new ArrayList<>();
+            for (java.util.Map.Entry<String, MinePresence> en : MINE_PRESENCE.entrySet()) { MinePresence p = en.getValue(); if (p == null || now - p.at > 3_000L || !S5MineMap.CASTLE.equals(p.mapId) || !mineInKeep(p.x, p.y) || !mineWbOk(en.getKey()) /* 때리지 않은 사람도 이을 수 있다 */ || mineWbDownUntil(en.getKey(), now) > 0) continue; boolean dup = false; for (int[] q : ps) if (q[0] == p.x && q[1] == p.y) { dup = true; break; } if (!dup) ps.add(new int[] { p.x, p.y }); }
+            int n = ps.size(), L = MINE_TBH_LINK; int[] prev = new int[n]; java.util.Arrays.fill(prev, -2); java.util.ArrayDeque<Integer> q = new java.util.ArrayDeque<>();
+            for (int i = 0; i < n; i++) if (Math.max(Math.abs(ps.get(i)[0] - (int) c[0]), Math.abs(ps.get(i)[1] - (int) c[1])) <= L) { prev[i] = -1; q.add(i); }
+            int end = -1, reached = 0;
+            while (!q.isEmpty()) { int i = q.poll(); reached++; int[] pi = ps.get(i);
+                int bdx = pi[0] < wpos[0] ? wpos[0] - pi[0] : Math.max(0, pi[0] - (wpos[0] + 2)), bdy = pi[1] < wpos[1] ? wpos[1] - pi[1] : Math.max(0, pi[1] - (wpos[1] + 2));
+                if (end < 0 && Math.max(bdx, bdy) <= L) end = i;
+                for (int j = 0; j < n; j++) if (prev[j] == -2 && Math.max(Math.abs(ps.get(j)[0] - pi[0]), Math.abs(ps.get(j)[1] - pi[1])) <= L) { prev[j] = i; q.add(j); } }
+            List<int[]> pts = new ArrayList<>();
+            if (end >= 0) { for (int i = end; i >= 0; i = prev[i]) pts.add(0, ps.get(i)); st.circN = reached; st.circBest = Math.max(st.circBest, reached); }
+            else { st.circN = 0; for (int i = 0; i < n; i++) if (prev[i] != -2) { List<int[]> ch = new ArrayList<>(); for (int k = i; k >= 0; k = prev[k]) ch.add(0, ps.get(k)); if (ch.size() > pts.size()) pts = ch; } } // 아직 못 이었으면 기둥에서 가장 길게 이어진 줄
+            st.circPts = pts;
+            if (now >= c[2]) {
+                int bn = Math.min(4, st.circBest); long[] nc = c.clone(); nc[4] = bn >= 2 ? 1 : 2; nc[5] = now; st.circ = nc;
+                if (bn >= 2) {
+                    long stun = MINE_AWK_CHAIN_STUN_S[bn] * 1000L;
+                    st.vulnUntil = now + stun; st.vulnMul = 1 + MINE_AWK_CHAIN_BONUS[bn] / 100.0;
+                    S5MineMap.Mob bm = a == null ? null : mineBossOf(a);
+                    MobState bs = bm == null ? null : MINE_MOB_STATE.get(mineMobKey(a, bm.id));
+                    if (bs != null) synchronized (bs) { bs.stunUntil = Math.max(bs.stunUntil, now + stun); }
+                    st.zones.removeIf(z -> z[2] > now); // 예고 중이던 기술도 멈춘다
+                    if (!mineTbhTrial()) mineGossipAdd("용사 " + st.circBest + "명이 번개 회로를 이어 " + MINE_TBH_NAME + "을(를) 감전시켰대요!");
+                } else st.zones.add(new long[] { cx, cy, now + MINE_WB_PAT_WARN_MS[27], ++st.zoneSeq, 0, 27 }); // 방전 -- 내성 전체
+            }
+            return;
+        }
+        if (now >= st.circNext && now >= st.patBusy && st.vulnUntil <= now) {
+            st.circNext = now + MINE_TBH_CIRC_GAP_MS - stage * 5_000L;
+            int[] kp = S5MineMap.CASTLE_KEEP;
+            for (int t = 0; t < 80; t++) {
+                double an = RND.nextDouble() * Math.PI * 2; int r = MINE_TBH_PILLAR_MIN + RND.nextInt(MINE_TBH_PILLAR_MAX - MINE_TBH_PILLAR_MIN + 1);
+                int px = cx + (int) Math.round(Math.cos(an) * r), py = cy + (int) Math.round(Math.sin(an) * r);
+                if (!S5MineMap.inRect(kp, px, py) || px < kp[0] + 1 || py < kp[1] + 1 || px > kp[2] - 1 || py > kp[3] - 1 || a == null || !a.walkable(px, py)) continue;
+                st.circN = 0; st.circBest = 0; st.circPts = new ArrayList<>();
+                st.circ = new long[] { px, py, now + MINE_TBH_CIRC_MS, ++st.zoneSeq, 0, 0 };
+                break;
+            }
+        }
+    }
+    static final java.util.concurrent.ConcurrentHashMap<String, long[]> MINE_TBH_DONE = new java.util.concurrent.ConcurrentHashMap<>(); // 사람 -> {맞은 폭풍의 눈 시각, 맞은 수정 공명 시각, 맞은 방전 시각}
+    /** 정해진 피해(160레벨 기준 최대 체력 MINE_BR_FIX_PCT% x MINE_BR_FIX_N) -- 전투 턴이 줄이지 않고 더한다. */
+    int mineTbhFix(int rb, int k, S5MineMap.Mob bm, List<HashMap<String, Object>> hits, HashMap<String, Object> out) {
+        int d1 = Math.max(1, (int) Math.round(mineHpMax(MINE_BR_FIX_LV, rb) * MINE_BR_FIX_PCT / 100.0)), fix = 0;
+        for (int m = 0; m < MINE_BR_FIX_N; m++) { fix += d1; HashMap<String, Object> h = new HashMap<>(); h.put("mobId", bm == null ? -1 : bm.id); h.put("dmg", d1); h.put("zone", true); h.put("zk", MINE_WB_ZK[k]); hits.add(h); }
+        Object f0 = out.get(MINE_AWK_FIXED_KEY); out.put(MINE_AWK_FIXED_KEY, fix + (f0 instanceof Integer ? (Integer) f0 : 0));
+        return fix;
+    }
+    /** 전투 턴마다 -- 폭풍의 눈(터진 순간 눈 밖이면) · 하늘 수정 공명(맞는 색 문양 밖이면) · 회로 방전(내성 안 모두): 정해진 피해. 물방울 감옥: 갇힘 · 동료가 옆에 서면 터짐 · 끝나면 피해. */
+    int mineTbhTick(String userName, int x, int y, int lv, int rb, long now, WbState st, S5MineMap.Mob bm, List<HashMap<String, Object>> hits, HashMap<String, Object> out) {
+        if (!mineInKeep(x, y)) return 0;
+        long[] dn = MINE_TBH_DONE.computeIfAbsent(userName, u -> new long[3]);
+        int sum = 0;
+        List<long[]> zs;
+        synchronized (st.zones) { zs = new ArrayList<>(st.zones); }
+        long eye = 0, glyph = 0, dis = 0; boolean eyeSafe = false, glyphSafe = false;
+        for (long[] z : zs) {
+            if (z[2] > now || now - z[2] > 2_500L) continue;
+            if (z[5] == 22 && z[2] > dn[0]) { eye = z[2]; if (Math.max(Math.abs(z[0] - x), Math.abs(z[1] - y)) <= z[4]) eyeSafe = true; }
+            if (z[5] == 25 && z[2] > dn[1]) { glyph = z[2]; if (z[6] >= 10 && Math.max(Math.abs(z[0] - x), Math.abs(z[1] - y)) <= z[4]) glyphSafe = true; }
+            if (z[5] == 27 && z[2] > dn[2]) dis = z[2];
+        }
+        if (eye > 0) { dn[0] = eye; if (!eyeSafe) sum += mineTbhFix(rb, 22, bm, hits, out); else out.put("tbhSafe", true); }
+        if (glyph > 0) { dn[1] = glyph; if (!glyphSafe) sum += mineTbhFix(rb, 25, bm, hits, out); else out.put("tbhSafe", true); }
+        if (dis > 0) { dn[2] = dis; sum += mineTbhFix(rb, 27, bm, hits, out); }
+        long[] b = st.bubbles.get(userName); // 내 물방울
+        if (b != null) synchronized (b) {
+            if (b[3] == 0 && b[5] == 0 && now >= b[2]) { if (Math.max(Math.abs(b[0] - x), Math.abs(b[1] - y)) <= 1) { b[0] = x; b[1] = y; b[3] = now + MINE_TBH_BUBBLE_MS; MINE_STUN.put(userName, Math.max(MINE_STUN.getOrDefault(userName, 0L), b[3])); out.put("stunUntil", MINE_STUN.get(userName)); out.put("tbhBubble", true); } else b[5] = 3; }
+            else if (b[3] > 0 && b[5] == 0 && now >= b[3]) { b[5] = 2; int d = Math.max(1, (int) Math.round(mineHpFull(lv, rb) * MINE_WB_PAT_PCT[26])); d = mineElHit(userName, d, S5MineMobs.EL_WIND); sum += d; HashMap<String, Object> h = new HashMap<>(); h.put("mobId", bm == null ? -1 : bm.id); h.put("dmg", d); h.put("zone", true); h.put("zk", MINE_WB_ZK[26]); hits.add(h); }
+        }
+        for (java.util.Map.Entry<String, long[]> en : st.bubbles.entrySet()) { // 동료의 물방울 옆에 서면 터뜨린다
+            if (en.getKey().equals(userName)) continue;
+            long[] ob = en.getValue();
+            synchronized (ob) { if (ob[3] > now && ob[5] == 0 && Math.max(Math.abs(ob[0] - x), Math.abs(ob[1] - y)) <= 1) { ob[5] = 1; ob[3] = now; MINE_STUN.computeIfPresent(en.getKey(), (k, v) -> Math.min(v, now)); out.put("tbhPop", true); } }
+        }
+        return sum;
+    }
     /** [2026-12-11] 다음 패턴 -- "순서 상관없이 무작위로": 9~16 중 아무거나(주머니 순서 없앰), 바로 앞 패턴만 한 번 거른다. */
     static int mineAwkNextPat(WbState st) {
         synchronized (st.awkBag) {
@@ -6721,7 +6914,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             st.awkLast = k; return k;
         }
     }
-    static long mineAwkPatLen(int k) { return k == 13 ? 500L /* [2026-12-11] 소용돌이가 도는 동안에도 다른 패턴 */ : k == 16 ? MINE_AWK_WALL_MS : k == 10 ? 3_000L : k == 12 ? 2_600L : k == 14 ? 1_800L : k == 15 ? 2_000L : 1_000L; }
+    static long mineAwkPatLen(int k) { return k == 23 ? 4_500L : k == 24 ? 1_800L : k == 21 ? 1_500L : k == 22 || k == 25 ? 1_200L : k == 26 ? 800L /* [2026-12-23] 진 베히모스 */ : k == 13 ? 500L /* [2026-12-11] 소용돌이가 도는 동안에도 다른 패턴 */ : k == 16 ? MINE_AWK_WALL_MS : k == 10 ? 3_000L : k == 12 ? 2_600L : k == 14 ? 1_800L : k == 15 ? 2_000L : 1_000L; }
     /** 싸우는 사람(최근 때린, 내성 안) 자리. */
     List<int[]> mineAwkFighters(WbState st, long now) {
         List<int[]> ps = new ArrayList<>();
@@ -6794,7 +6987,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (now < s - MINE_WB_NOTICE_MS || now >= s + mineWbLen()) return null;
         WbState st = MINE_WB;
         if (st.start == s && (st.killed || st.done)) return null;
-        if (MINE_WB_POOL.killed) return null; // 이번 주기엔 이미 쓰러졌다
+        if (MINE_WB_POOL.killed && !mineTbhTrial()) return null; // 이번 주기엔 이미 쓰러졌다
         boolean bh = mineWbBh();
         if (bh && now < s) return null; // [2026-11-23] 베히모스는 비공개 -- 예고 없이 나타난다
         HashMap<String, Object> w = new HashMap<>();
@@ -6807,6 +7000,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (bh) w.put("bh", 1); // [2026-11-23] 화면이 그림/이름/연출을 베히모스로
         if (mineWbKs()) w.put("ks", 1); // [2026-12-21] 크리스마스 킹슬라임(6x6 초록)
         if (mineWbAwk()) w.put("awk", 1); // [2026-12-10] 각성 거룡(불바다 · 배)
+        if (mineWbTbh()) w.put("tbh", 1); // [2026-12-23] 진 베히모스(전기 바다)
         if (mineWbAwk() && now < s) { S5MineMap sa = S5MineMap.get(S5MineMap.CASTLE); S5MineMap.Mob sb = sa == null ? null : mineBossOf(sa); if (sb != null) w.put("spot", new int[] { sb.x, sb.y, MINE_AWK_FACE_R }); } // [2026-12-11] 나올 자리 조심 표시(예고 3분)
         w.put("map", S5MineMap.CASTLE);
         if (now >= s && st.start == s) {
@@ -6824,13 +7018,19 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 if (c != null && (now < Math.max(c[8], st.chainResAt) + 4_000L || st.vulnUntil > now)) { /* [2026-12-11] 묶여 있는 동안 사슬을 계속 보여 준다 */ long[] o = new long[18]; System.arraycopy(c, 0, o, 0, 9); synchronized (st.chainBy) { for (int i = 0; i < 4; i++) o[9 + i] = st.chainBy[i] == null ? 0 : st.chainBy[i].equals(userName) ? 2 : 1; } /* [2026-12-11] 2 = 내가 잡은 고리(벗어나면 화면이 바로 빨갛게) */ o[13] = st.chainRes; o[14] = st.chainResAt; o[15] = MINE_AWK_CHAIN_STUN_S[st.chainN]; o[16] = MINE_AWK_CHAIN_BONUS[st.chainN]; o[17] = st.chainN; w.put("chain", o); } // [2026-12-11] {x1, y1 .. x4, y4, 끝, 잡음 x4, 결과, 결과 시각, 기절 초, 피해 +%, 잡은 수}
                 if (st.vulnUntil > now) w.put("vuln", st.vulnUntil);
             }
+            if (mineWbTbh()) { // [2026-12-23] 번개 회로 {기둥 x, y, 끝, 결과, 결과 시각, 지금 이어진 수, 가장 많이 이어진 수, 기절 초, 피해 +%, 이을 칸} · 이어진 줄 · 감전 끝 · 물방울 감옥
+                long[] cc = st.circ;
+                if (cc != null && (cc[4] == 0 || now < cc[5] + 4_000L || st.vulnUntil > now)) { int bn = Math.min(4, st.circBest); w.put("circ", new long[] { cc[0], cc[1], cc[2], cc[4], cc[5], st.circN, st.circBest, MINE_AWK_CHAIN_STUN_S[bn], MINE_AWK_CHAIN_BONUS[bn], MINE_TBH_LINK }); w.put("circPts", st.circPts); }
+                if (st.vulnUntil > now) w.put("vuln", st.vulnUntil);
+                List<long[]> bl = new ArrayList<>(); for (long[] b : st.bubbles.values()) if (now < Math.max(b[2], b[3]) + 1_500L) bl.add(new long[] { b[0], b[1], b[2], b[3], b[5] }); if (!bl.isEmpty()) w.put("bubbles", bl);
+            }
             if (now - st.roarAt < 3_000L) w.put("roar", new long[] { st.roarSeq, st.roarAt }); // [2026-12-11] 포효 -- 화면이 크게 그린다
             if (mineWbFlying(st, now)) w.put("fly", new long[] { st.flyAt, st.flyUntil }); // [2026-11-23] 하늘을 나는 중
             w.put("act", act);
             long dn = mineWbDownUntil(userName, now);
             if (dn > 0) w.put("down", dn);
             List<long[]> zs = new ArrayList<>();
-            synchronized (st.zones) { for (long[] z : st.zones) if (now <= z[2] + (z[5] == 13 ? MINE_AWK_VORTEX_MS : z[5] == 16 ? MINE_AWK_WALL_MS : z[5] == 14 ? 1_800L : z[5] == 17 ? 2_400L : z[5] >= 9 && z[5] <= 11 ? 600L : 0) + 600L) zs.add(new long[] { z[0], z[1], z[2], z[4], z[5] == 17 ? 68 : MINE_WB_ZK[(int) z[5]], MINE_WB_PAT_WARN_MS[z[5] == 17 ? 12 : (int) z[5]], z.length > 6 ? z[6] : 0 }); } // [2026-12-11] 17 = 마법사의 방벽(화면 68), 끝 = 소용돌이를 마법사가 없애는지
+            synchronized (st.zones) { for (long[] z : st.zones) if (now <= z[2] + (z[5] == 13 ? MINE_AWK_VORTEX_MS : z[5] == 16 ? MINE_AWK_WALL_MS : z[5] == 14 ? 1_800L : z[5] == 17 ? 2_400L : z[5] == 24 ? 1_600L : z[5] == 22 || z[5] == 25 || z[5] == 27 ? 1_000L : z[5] >= 9 && z[5] <= 11 ? 600L : 0) + 600L) zs.add(new long[] { z[0], z[1], z[2], z[4], z[5] == 17 ? 68 : MINE_WB_ZK[(int) z[5]], MINE_WB_PAT_WARN_MS[z[5] == 17 ? 12 : (int) z[5]], z.length > 6 ? z[6] : 0 }); } // [2026-12-11] 17 = 마법사의 방벽(화면 68), 끝 = 소용돌이를 마법사가 없애는지
             if (mineWbAwk()) { List<long[]> wl = new ArrayList<>(); for (long[] q : st.wiz) if (q[0] > 0) wl.add(q.clone()); if (!wl.isEmpty()) w.put("wiz", wl); } // [2026-12-11] 마법사 둘 // {x, y, 터지는 시각, 반경, 종류, 예고 길이}
             if (!zs.isEmpty()) w.put("zones", zs);
         }
@@ -6838,7 +7038,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     /** [2026-11-15] 채팅 응답 끝에 붙이는 월드보스 알림(예고 ~ 진행 중, 방마다 회차당 한 번). 없으면 null. */
     public static String mineWbChatTail(String room) {
-        if (room == null || room.isEmpty() || !MINE_WB_OPEN) return null; // [2026-11-15] 일반 공개 전엔 채팅 알림 없음(관리자 시험 회차도)
+        if (room == null || room.isEmpty() || !MINE_WB_OPEN || mineTbhTrial()) return null; // [2026-11-15] 일반 공개 전엔 채팅 알림 없음(관리자 시험 회차도)
         long now = System.currentTimeMillis(), s = mineWbStart(now);
         if (now < s - MINE_WB_NOTICE_MS || now >= s + mineWbLen()) return null;
         WbState st = MINE_WB;
@@ -6855,6 +7055,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         MINE_WB_ROOM_AT.put(rk, now);
         if (mineWbKs()) { java.time.ZonedDateTime kz = java.time.Instant.ofEpochMilli(s).atZone(KST); return "♬♬" + (mineKsXmas() ? "🎄 크리스마스 이벤트" : "👑 이벤트") + " 「" + mineKsName() + "」" + (now < s ? String.format(" %02d:%02d 동쪽 성곽에 등장!", kz.getHour(), kz.getMinute()) : " 동쪽 성곽에 출현 중!") + " 체력 5%를 깎을 때마다 흑진주 · 진주 · 미스릴 원석! 광산 화면 위 [참여] 버튼으로 다 같이 싸워요."; } // [2026-12-21]
         if (bh) return "♬♬🐋 동쪽 성곽 하늘이 갈라지며 「" + MINE_BH_NAME + "」이(가) 갑자기 나타났어요! 광산 화면 위 [참여] 버튼으로 다 같이 싸워요.";
+        if (mineWbTbh()) { java.time.ZonedDateTime tz = java.time.Instant.ofEpochMilli(s).atZone(KST); return "♬♬⚡ 「" + MINE_TBH_NAME + "」" + (now < s ? String.format(" %02d:%02d 동쪽 성곽이 전기 바다로!", tz.getHour(), tz.getMinute()) : " 동쪽 성곽을 전기 바다로 만들었어요!") + " 광산 화면 위 [참여] 버튼으로!"; } // [2026-12-23]
         if (mineWbAwk()) { java.time.ZonedDateTime az = java.time.Instant.ofEpochMilli(s).atZone(KST); return "♬♬🔥 「" + MINE_AWK_NAME + "」" + (now < s ? String.format(" %02d:%02d 동쪽 성곽이 불바다로!", az.getHour(), az.getMinute()) : " 동쪽 성곽을 불바다로 만들었어요!") + " 불바다 위에서는 배를 타고 싸워요. 광산 화면 위 [참여] 버튼으로!"; } // [2026-12-10]
         java.time.ZonedDateTime z = java.time.Instant.ofEpochMilli(s).atZone(KST);
         return "♬♬🐉 월드보스 「" + MINE_WB_NAME + "」" + (now < s ? String.format(" %02d:%02d 동쪽 성곽에 등장!", z.getHour(), z.getMinute()) : " 동쪽 성곽에 출현 중!") + " 광산 화면 위 [참여] 버튼으로 다 같이 싸워요. (쓰러뜨리면 함께 싸운 모두에게 같은 보상)";
@@ -6880,7 +7081,17 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         long now = System.currentTimeMillis();
         if ("board".equals(action)) { HashMap<String, Object> bo = mineWbBoard(now); bo.put("ok", true); return bo; } // [2026-11-17] 월드보스 게시판
         if ("bosses".equals(action)) { HashMap<String, Object> bo = new HashMap<>(); bo.put("ok", true); bo.put("bosses", mineBossList(userName, now)); bo.put("bossRw", mineBossRwList(userName)); return bo; } // [2026-11-18] 보스 목록(천둥 황소 처치 수 등)을 열 때 새로
+        if ("tbh".equals(action) && isMineAdmin(userName)) { // [2026-12-23] 진 베히모스 시험 회차 -- 체력은 따로(가득), 보상 없음, 관리자에게만 보인다
+            mineWbPool(now);
+            if (mineWbOn(now) && !mineTbhTrial()) { out.put("message", "🛠️ 지금은 월드보스가 나와 있어요. 이번 회차가 끝난 뒤에 시험해 주세요."); return out; }
+            MINE_TBH_TRIAL_HP = mineWbMax(); MINE_TBH_SHARE.clear(); MINE_TBH_SEG.clear(); MINE_TBH_TRIAL = true;
+            mineWbForce = Math.max(now, MINE_WB.start + 1); mineWbSync(mineWbForce);
+            out.put("message", "🛠️ " + MINE_TBH_NAME + " 시험 회차를 지금 시작했어요(5분, 동쪽 성곽 내성 · 관리자에게만 보여요, 보상 없음).");
+            out.put("ok", true);
+            return out;
+        }
         if (("start".equals(action) || "stop".equals(action)) && isMineAdmin(userName)) {
+            MINE_TBH_TRIAL = false; // [2026-12-23]
             if ("start".equals(action)) {
                 mineWbPool(now);
                 if (MINE_WB_POOL.test) synchronized (MINE_WB_POOL) { MINE_WB_POOL.hp = mineWbMax(); MINE_WB_POOL.killed = false; MINE_WB_SHARE.clear(); if (MINE_WB_POOL.stage < 1) MINE_WB_POOL.mile = 0; MINE_WB_SEG.clear(); } // [2026-11-27] 구간 보상도 처음부터 // 일반 공개 전 시험 회차 -- 매번 가득 찬 작은 체력으로
@@ -6908,7 +7119,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         dao.updateMinePos(userName, a.id, to[0], to[1], now);
         boolean got = items.getOrDefault(MINE_ITEM_WB_CYCLE, 0) >= S5MineMap.cycleAt(now) + 1 && !isMineAdmin(userName);
         out.put("ok", true);
-        out.put("message", (mineWbKs() ? mineKsIc() : mineWbAwk() ? "🔥" : mineWbBh() ? "🐋" : "🐉") + " 동쪽 성곽 내성 앞에 왔어요! " + (now < (Long) info.get("at") ? "곧 내성 한가운데에 " + mineWbName() + "이(가) 나타나요." : "내성 안의 " + mineWbName() + "을(를) 다 같이 쓰러뜨려요!") /* [2026-11-25] 베히모스일 때도 거룡 이름이 나왔다 */
+        out.put("message", (mineWbKs() ? mineKsIc() : mineWbTbh() ? "⚡" : mineWbAwk() ? "🔥" : mineWbBh() ? "🐋" : "🐉") + " 동쪽 성곽 내성 앞에 왔어요! " + (now < (Long) info.get("at") ? "곧 내성 한가운데에 " + mineWbName() + "이(가) 나타나요." : "내성 안의 " + mineWbName() + "을(를) 다 같이 쓰러뜨려요!") /* [2026-11-25] 베히모스일 때도 거룡 이름이 나왔다 */
                 + (got ? " (이번 맵 주기 보상은 이미 받았어요 -- 도와주기만 돼요)" : ""));
         out.put("state", mineState(userName));
         return out;
@@ -7919,16 +8130,17 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (out.remove("thKnockSave") != null && out.get("knockX") instanceof Integer) dao.updateMinePos(userName, map.id, (Integer) out.get("knockX"), (Integer) out.get("knockY"), now); // [2026-12-17] 천둥 황소 밀침 -- 황소 잠금 밖에서 저장
         if (hp - dmgSum > 0) mineBossReach(userName, map, e, x, y, now, out);
         if (hp - dmgSum > 0) mineSqTurn(userName, map, e, x, y, now, out); // [2026-11-23] 최강다람쥐 -- 전광석화 / 벼락 몰아치기 / 전기충격 // [2026-11-23] 물·빛 보스 체력 50% 이하 -- 끌어당기기 / 원거리 일격(베히모스는 원거리 일격 늘)
-        if (S5MineMap.CASTLE.equals(map.id) && mineWbOn(now) && hp - dmgSum > 0) { // [2026-11-15] 거룡 화염 장판 / 포효
+        int awkFix = 0; // [2026-12-22] 진 보로네오 기믹 -- 줄지 않는 정해진 피해(dmgSum에 들어 있다) // [2026-12-23] 진 베히모스 기믹 실패도
+        if (S5MineMap.CASTLE.equals(map.id) && mineWbOn(now) && hp - dmgSum > 0 && mineWbOk(userName) /* [2026-12-23] 진 베히모스 시험 회차는 관리자만 */) { // [2026-11-15] 거룡 화염 장판 / 포효
             int wbz = mineWbPattern(userName, x, y, lv, rb, now, hits, out);
+            { Object wfx = out.remove(MINE_AWK_FIXED_KEY); if (wfx instanceof Integer && (Integer) wfx > 0) awkFix += (Integer) wfx; } // [2026-12-23]
             if (wbz > 0) { dmgSum += wbz; killerName = mineWbName(); foeLv = Math.max(foeLv, S5MineMobs.TYPES.get(S5MineMobs.WB_BOSS_TYPE).lv()); }
         }
         if (hp - dmgSum > 0 && !MINE_ZONES.isEmpty()) { // [2026-11-16] 탑 수문장 / 악마의 장판
             int zd = mineChaosCap(map, mineZoneHit(userName, map, x, y, lv, rb, now, hits, out), lv, rb); // [2026-12-13] 마계 한 방 상한
             if (zd > 0) { dmgSum += zd; if (killerName == null) killerName = "장판"; S5MineMap.Mob zb = mineBossOf(map); if (zb != null) foeLv = Math.max(foeLv, S5MineMobs.TYPES.get(zb.type).lv()); }
         }
-        int awkFix = 0; // [2026-12-22] 진 보로네오 기믹 -- 줄지 않는 정해진 피해(dmgSum에 들어 있다)
-        if (hp - dmgSum > 0 && !MINE_AWK.isEmpty()) { int ad = mineAwkHit(userName, map, x, y, lv, rb, items, now, hits, out); Object afx = out.remove(MINE_AWK_FIXED_KEY); if (afx instanceof Integer && (Integer) afx > 0) { awkFix = (Integer) afx; ad += awkFix; } if (ad > 0) { dmgSum += ad; if (killerName == null) killerName = "각성 보스"; } } // [2026-12-06] 각성 보스 -- 절대영도 / 용암 해일 / 눈보라
+        if (hp - dmgSum > 0 && !MINE_AWK.isEmpty()) { int ad = mineAwkHit(userName, map, x, y, lv, rb, items, now, hits, out); Object afx = out.remove(MINE_AWK_FIXED_KEY); if (afx instanceof Integer && (Integer) afx > 0) { awkFix += (Integer) afx; ad += (Integer) afx; } if (ad > 0) { dmgSum += ad; if (killerName == null) killerName = "각성 보스"; } } // [2026-12-06] 각성 보스 -- 절대영도 / 용암 해일 / 눈보라
         { Object kp = out.remove("dkKnockPend"); if (kp instanceof Integer && hp - dmgSum > 0) mineDkKnock(userName, map, x, y, now, out, (Integer) kp); } // [2026-12-01] 할버드 후려치기([2026-12-02] 피해는 떨어진 뒤)
         if (map.boat() && map.terrainAt(x, y) == '~') { // [2026-11-18] 바다 위 -- 몬스터 한 대 1%(고래 2%, 크라켄 3%), 촉수 내려찍기 25%, 물보라 5%. 0이 되면 배가 부서져 마을로(mineBoatHit). 등대 섬 위(배에서 내림)는 배가 안 맞는다
             for (HashMap<String, Object> h : hits) if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); if (zk == 11) boatDmg += MINE_BOAT_SMASH_PCT * MINE_BOAT_UNIT; else if (zk == 12) boatDmg += MINE_BOAT_SPLASH_PCT * MINE_BOAT_UNIT; else if (zk == MINE_ZK_PK_SHOT) boatDmg += MINE_BOAT_PK_SHOT; else if (zk == MINE_ZK_PK_VOLLEY) boatDmg += MINE_BOAT_PK_VOLLEY; else if (zk == MINE_ZK_PK_HOOK) boatDmg += MINE_BOAT_PK_HOOK; /* [2026-12-08] 해적왕 */ }
@@ -11545,7 +11757,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 S5MineMap.DOOM_SHARD_CODE, S5MineMap.SUPERNOVA_CODE }) MINE_RELIC_POOL.add(new String[] { hc, "1", "0" });
         for (String pc : S5MineMap.TS_PIECE_CODES) MINE_RELIC_POOL.add(new String[] { pc, "1", "0" });
         for (String pc : S5MineMap.WB_PIECE_CODES) MINE_RELIC_POOL.add(new String[] { pc, "1", "2" });
-        for (int i = 0; i < S55MineServiceImpl.MINE_TWB_OPEN; i++) MINE_RELIC_POOL.add(new String[] { S5MineMap.TWB_PIECE_CODES[i], "1", "0" });
+        for (int i = 0; i < S55MineServiceImpl.mineTwbOpenN(); i++) MINE_RELIC_POOL.add(new String[] { S5MineMap.TWB_PIECE_CODES[i], "1", "0" });
     }
     /** [2026-12-18] 유물 감정 일반 장비 목록 -- 무작위 드랍 장비 + 하피의 검 · 심판의 검/갑옷 · 바다의 검/갑옷(새로 나온 장비). 월드보스 · 진 · 조화 장비는 따로(위 확률). */
     static boolean mineRelicGearOk(String code) {
@@ -11731,7 +11943,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     S5MineSessionLog.gear(userName, "유물 감정", name, "⚜️ " + name + " -- 엘프 고고학자의 감정");
                     if (!isMineAdmin(userName)) try { my.prac.core.util.S55AdminPush.notify("⚜️ 유물 감정 -- 진 속성 장비", mineNick(userName) + " -- " + name); } catch (Exception ignore) { }
                 } else if (slot == 2) { // 진 월드보스 장비(신화 -- 이미 있으면 진 조각)
-                    String c0 = MINE_TWB_CODES[RND.nextInt(MINE_TWB_OPEN)];
+                    String c0 = MINE_TWB_CODES[RND.nextInt(mineTwbOpenN())];
                     out.put("relicGear", mineTwbGrant(userName, c0, "엘프 고고학자의 감정", gi));
                     name = MINE_TWB_NAMES[mineTwbIdx(c0)]; gearHit = true; jack = true;
                 } else if (slot == 3) { // 월드보스 장비 6종(신화 -- 이미 있으면 조각)
@@ -13359,6 +13571,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final double MINE_HWB_MUL = 0.75;
     // [2026-12-10] "진베히모스는 아직 출시 안 했다" -- 앞의 MINE_TWB_OPEN개(진 거룡의 이빨 · 피부조각)만 나오고 만들 수 있다. 진 베히모스 조각 · 장비는 출시 때 이 값을 6으로.
     static final int MINE_TWB_OPEN = 2;
+    /** [2026-12-23] 지금 나오고 만들 수 있는 진 장비 수 -- 진 베히모스(2~5)는 MINE_TBH_OPEN부터. */
+    static int mineTwbOpenN() { return MINE_TBH_OPEN ? MINE_TWB_CODES.length : MINE_TWB_OPEN; }
     static final int MINE_TWB_GLOVE_SLOT = 17, MINE_TWB_NECK_SLOT = 16, MINE_TWB_DUP_PIECES = 10;
     static int mineTwbIdx(String code) { if (code != null) for (int i = 0; i < MINE_TWB_CODES.length; i++) if (MINE_TWB_CODES[i].equals(code)) return i; return -1; }
     static boolean mineTwbCode(String code) { return mineTwbIdx(code) >= 0; }
@@ -21137,7 +21351,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  [2026-11-16] "월드보스와 탑 마을, 탑 오픈해줘" -- 기본값을 공개로(배포하면 모두에게). 다시 닫으려면 설정값을 'N'으로.
     static volatile boolean MINE_TOWER_OPEN = true, MINE_WB_OPEN = true;
     boolean mineTowerOk(String userName) { return MINE_TOWER_OPEN || isMineAdmin(userName); }
-    boolean mineWbOk(String userName) { return MINE_WB_OPEN || isMineAdmin(userName); }
+    boolean mineWbOk(String userName) { return (MINE_WB_OPEN && !mineTbhTrial() /* [2026-12-23] 진 베히모스 시험 회차는 관리자만 */) || isMineAdmin(userName); }
 
     static volatile String MINE_ADMIN_USERS = "";
 
