@@ -7634,17 +7634,17 @@ var TowerMine = (function () {
     var d = bossCallInfo, h = npcHead((d && d.wrNpc ? '⚡ ' : '🔮 ') + n.name, false) + talkBlock(n, n.line);
     if (!d) return h + '<div class="mine-smith-say">...</div>';
     if (!d.ok) return h + '<div class="mine-smith-say">' + escAttr(d.message || '...') + '</div>';
-    if (d.lakeNpc) { // [2026-12-22] 호숫가 늙은 낚시꾼 -- 호수 대왕 메기 소환(사람마다 한 시간에 한 번)
+    if (d.lakeNpc) { // [2026-12-22] 호숫가 늙은 낚시꾼 -- 호수 대왕 메기 소환(대기 시간 없음)
       var lleft = (d.readyAt || 0) - nowSrv(), lcan = !d.up && lleft <= 0;
       h += '<div class="mine-smith-say">🐟 <b>' + escAttr(d.boss) + '</b> -- ' + (d.up ? '지금 호수에 나와 있어요! 물 위 거품을 찾아요.' : lcan ? '지금 불러낼 수 있어요.' : callHhmm(d.readyAt) + '부터 다시 부를 수 있어요 (' + callLeftTxt(lleft) + ' 뒤).')
-        + '<br><small>' + Math.round((d.cdMin || 60) / 60) + '시간에 한 번 부를 수 있어요. 나와 있으면 누구나 함께 싸워요.</small></div>';
+        + '<br><small>쓰러뜨리면 언제든 다시 부를 수 있어요. 나와 있으면 누구나 함께 싸워요.</small></div>'; // [2026-12-22] 문구 고침(대기 시간 없음)
       return h + '<div class="mine-smith-menu"><button type="button" ' + (lcan && !bossCallBusy ? '' : 'disabled ') + 'onclick="TowerMine.bossCall()">🐟 메기 소환</button></div>';
     }
     if (d.wrNpc) { // [2026-12-16] 마물의 숲 입구 안내인 -- 천둥 황소 소환(언제든) + 각성 지역 진입
       h += '<div class="mine-smith-say">👑 <b>' + escAttr(d.boss) + '</b> -- ' + (d.up ? '지금 맵 가운데에 나와 있어요!' : '지금 불러낼 수 있어요.') + '<br><small>마물을 많이 쓰러뜨려도 나타나요. 쓰러뜨리면 언제든 다시 부를 수 있어요.</small></div>';
       if (d.awkLive) h += '<div class="mine-smith-say" style="border:1px solid #c88aff">⚡ <b>각성 지역 전투 진행 중</b>' + (d.awkBy ? ' -- ' + escAttr(d.awkBy) + ' 님이 열었어요' : '') + '<br><small>' + (d.awkJoin ? '함께 들어갈 수 있어요.' : '진환생 ' + (d.awkLv || 150) + '레벨부터 들어갈 수 있어요.') + '</small></div>';
       if (d.awkOk) h += '<div class="mine-smith-say" style="border:1px solid #c88aff">⚡ <b>각성 지역</b> -- 맵 가운데에 각성한 천둥 황소(Lv.' + (d.awkBossLv || 160) + ')가 기다려요. 입구에서 가운데로 가는 길부터 낙뢰와 전류 울타리가 막아서요. 쓰러뜨리면 <b>' + escAttr(d.awkHeart || '진 천둥의 심장') + '</b>(진환생 ' + (d.awkLv || 150) + '레벨부터)!'
-        + '<br><small>' + (d.awkCan ? ((d.awkReadyAt || 0) > nowSrv() && !d.awkLive ? callHhmm(d.awkReadyAt) + '부터 다시 열 수 있어요 (' + callLeftTxt(d.awkReadyAt - nowSrv()) + ' 뒤) · ' : '') + '한 시간에 한 번 열 수 있어요(열려 있으면 언제든 함께).' : '진환생 ' + (d.awkLv || 150) + '레벨부터 들어갈 수 있어요.') + '</small></div>';
+        + '<br><small>' + (d.awkCan ? ((d.awkReadyAt || 0) > nowSrv() && !d.awkLive ? callHhmm(d.awkReadyAt) + '부터 다시 열 수 있어요 (' + callLeftTxt(d.awkReadyAt - nowSrv()) + ' 뒤) · ' : '') + '언제든 열 수 있어요(열려 있으면 함께).' /* [2026-12-22] 진 보스 대기 시간 없음 */ : '진환생 ' + (d.awkLv || 150) + '레벨부터 들어갈 수 있어요.') + '</small></div>';
       var aGo = d.awkLive ? (d.awkJoin ? 'awakejoin' : '') : (d.awkOk && d.awkCan && (d.awkReadyAt || 0) <= nowSrv() ? 'awake' : '');
       return h + '<div class="mine-smith-menu"><button type="button" ' + (!d.up && !bossCallBusy ? '' : 'disabled ') + 'onclick="TowerMine.bossCall()">👑 천둥 황소 소환</button>'
         + (d.awkOk || d.awkLive ? '<button type="button" ' + (aGo && !bossCallBusy ? '' : 'disabled ') + 'onclick="TowerMine.bossCall(\'' + (aGo || 'awake') + '\')">⚡ 각성 지역으로 진입하기</button>' : '') + '</div>';
@@ -7654,7 +7654,7 @@ var TowerMine = (function () {
         + '<br><small>쓰러뜨리면 언제든 다시 부를 수 있어요.</small></div>'; // [2026-12-16] 일반 소환 쿨타임 없음
     if (d.awkLive) h += '<div class="mine-smith-say" style="border:1px solid #c88aff">⚡ <b>각성 전투 진행 중</b>' + (d.awkBy ? ' -- ' + escAttr(d.awkBy) + ' 님이 불렀어요' : '') + '<br><small>' + (d.awkJoin ? '같은 장소의 각성 전투 장소로 따라 들어갈 수 있어요(일반 보스와 따로).' : '진환생 ' + (d.awkLv || 150) + '레벨부터 들어갈 수 있어요.') + '</small></div>'; // [2026-12-07]
     if (d.awkOk) h += '<div class="mine-smith-say" style="border:1px solid #c88aff">⚡ <b>각성 소환</b> -- Lv.' + (d.awkBossLv || 150) + ', 호수 대왕 메기 이상으로 강하고 광폭화와 새로운 기술을 써요(여럿이 함께!). 쓰러뜨리면 <b>' + escAttr(d.awkHeart || ('진 ' + (d.boss === '타락한 대주교' ? '어둠' : d.boss === '얼음 여왕' ? '얼음' : '화산') + '의 심장')) + '</b>(진환생 ' + (d.awkLv || 150) + '레벨부터)!'
-        + '<br><small>' + (d.awkCan ? ((d.awkReadyAt || 0) > nowSrv() ? callHhmm(d.awkReadyAt) + '부터 다시 각성 소환 (' + callLeftTxt(d.awkReadyAt - nowSrv()) + ' 뒤) · ' : '') + '일반 소환과 따로 ' + Math.round((d.cdMin || 60) / 60) + '시간에 한 번이에요.' : '진환생 ' + (d.awkLv || 150) + '레벨부터 부를 수 있어요.') + '</small></div>'; // [2026-12-06]
+        + '<br><small>' + (d.awkCan ? ((d.awkReadyAt || 0) > nowSrv() ? callHhmm(d.awkReadyAt) + '부터 다시 각성 소환 (' + callLeftTxt(d.awkReadyAt - nowSrv()) + ' 뒤) · ' : '') + '쓰러뜨리면 언제든 다시 각성 소환할 수 있어요.' /* [2026-12-22] 진 보스 대기 시간 없음 */ : '진환생 ' + (d.awkLv || 150) + '레벨부터 부를 수 있어요.') + '</small></div>'; // [2026-12-06]
     return h + '<div class="mine-smith-menu"><button type="button" ' + (can && !bossCallBusy ? '' : 'disabled ') + 'onclick="TowerMine.bossCall()">👑 보스 소환</button>'
       + (d.awkOk && !d.awkLive ? '<button type="button" ' + ((d.awkReadyAt || 0) <= nowSrv() && d.awkCan && !bossCallBusy ? '' : 'disabled ') + 'onclick="TowerMine.bossCall(\'awake\')">⚡ 각성 소환</button>' : '') /* [2026-12-07] 각성은 일반 보스와 따로(나와 있어도 부를 수 있다) */
       + (d.awkLive && d.awkJoin ? '<button type="button" ' + (!bossCallBusy ? '' : 'disabled ') + 'onclick="TowerMine.bossCall(\'awakejoin\')">⚡ 들어가기</button>' : '') + '</div>';
@@ -9436,7 +9436,7 @@ var TowerMine = (function () {
     if (rwAll) rows += '<div class="mine-smith-say" style="font-size:12px">🎁 <b>오늘 남은 보스 보상</b> (보스마다 하루 ' + (((st.bossRw || [])[0] || {}).max || 5) + '번, 0시에 다시)<br>' + rwAll + '</div>';
     if (rwAwk) rows += '<div class="mine-smith-say" style="font-size:12px;border:1px solid rgba(255,120,80,.45)">⚡ <b>오늘 남은 진 보스 보상</b> (일반 보스와 따로 하루 ' + ((((st.bossRw || []).filter(function (r) { return r.awk; })[0]) || {}).max || 2) + '번, 보상 두 배)<br>' + rwAwk + '</div>';
     var adm = st && st.adminMaps ? '<div class="mine-smith-menu"><button type="button" onclick="TowerMine.wbTest(\'start\')">🛠️ 월드보스 시험 회차 시작 (10분, 동쪽 성곽 내성)</button><button type="button" onclick="TowerMine.wbTest(\'stop\')">🛠️ 월드보스 회차 끝내기</button></div>' : ''; // [2026-11-15] 관리자 시험
-    return '<div class="mine-smith-say" style="border:1px solid #ffd27a">👑 <b>보스</b> -- 보스룸 소환사에게 말을 걸어 불러내요. 소환은 보스마다, 사람마다 1시간에 한 번이에요(각성 소환은 따로).</div>'
+    return '<div class="mine-smith-say" style="border:1px solid #ffd27a">👑 <b>보스</b> -- 보스룸 소환사에게 말을 걸어 불러내요. 쓰러뜨리면 언제든 다시 부를 수 있어요(진 보스도).</div>'
         + (rows || '<div class="mine-smith-say">아직 갈 수 있는 보스룸이 없어요.</div>') + adm;
   }
   function hermitNpc() { return { x: hermit.x, y: hermit.y, kind: 'hermit', name: '???', line: '...' }; }

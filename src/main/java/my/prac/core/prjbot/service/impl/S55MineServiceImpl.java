@@ -7039,9 +7039,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         Long at = MINE_CALL_AT.get(mapId);
         return at != null && now < at ? at : 0;
     }
+    static final boolean MINE_AWK_CALL_CD_ON = false; // [2026-12-22] 진(각성) 소환 1시간 대기 -- 끔
     /** 내가 다음에 소환할 수 있는 시각(ms, 지금 되면 0). */
     static long mineCallReadyAt(Map<String, Integer> items, String mapId) {
-        if (!S5MineMap.isAwkCopy(mapId)) return 0; // [2026-12-16] "다른 일반 보스들 소환 쿨타임 없애줘" -- 각성(진) 소환만 1시간
+        if (!MINE_AWK_CALL_CD_ON || !S5MineMap.isAwkCopy(mapId)) return 0; // [2026-12-16] "다른 일반 보스들 소환 쿨타임 없애줘" -- 각성(진) 소환만 1시간 // [2026-12-22] "진 보스 쿨타임도 굳이 안 둬도" -- 진 보스도 없음
         int m = items == null ? 0 : items.getOrDefault(MINE_ITEM_CALL + mapId, 0);
         if (S5MineMap.isSqDen(mapId)) return 0; // [2026-11-24] "최강다람쥐는 2시간마다 재도전 말고 계속" -- 쿨타임 없음(처치하면 맵 초기화까지 사라지는 건 그대로)
         return m <= 0 ? 0 : m * 60_000L + MINE_CALL_CD_MS;
@@ -9700,7 +9701,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (dk) mineGossipAdd(mineNick(userName) + " 님이 " + MINE_DK_NAME + "을(를) 쓰러뜨렸대요!"); // [2026-12-01] 메기는 비공개라 소문 없이
         return drops;
     }
-    /** [2026-12-22] "메기를 소환식으로" -- 호숫가 늙은 낚시꾼(lakecall)에게서 불러낸다. 사람마다 MINE_CALL_CD_MS(보통 보스 소환과 같이 1시간, 관리자는 없음), 쿨타임은 BCALL_lake. */
+    /** [2026-12-22] "메기를 소환식으로" -- 호숫가 늙은 낚시꾼(lakecall)에게서 불러낸다. 일반 보스처럼 대기 시간 없음(mineCallReadyAt = 0 -- 나와 있지 않으면 언제든), 부른 시각은 BCALL_lake. */
     HashMap<String, Object> mineCatCall(String userName, HashMap<String, Object> row, S5MineMap map, String action, long now, HashMap<String, Object> out) {
         out.put("lakeNpc", true);
         mineCatSync(now);
