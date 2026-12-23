@@ -57,6 +57,7 @@ import my.prac.core.util.GeminiUtils;
 import my.prac.core.util.ImageUtils;
 import my.prac.core.util.LoaApiParser;
 import my.prac.core.util.LoaApiUtils;
+import my.prac.core.util.LoaEquipV2;
 
 
 @Controller
@@ -4035,6 +4036,32 @@ public class LoaChatController {
 		return resMsg;
 	}
 	
+	/** [2026-12-23] 새 장비 API 응답이면 출력 문자열, 아니면 null(예전 방식으로). 응답이 장비 배열만이어도, 프로필이 함께 와도 된다. */
+	@SuppressWarnings("unchecked")
+	String equipSearchV2(String ordUserId, String returnData) throws Exception {
+		String js = returnData == null ? "" : returnData.trim();
+		Map<String, Object> root = null;
+		List<Map<String, Object>> equips;
+		if (js.startsWith("[")) equips = new ObjectMapper().readValue(js, new TypeReference<List<Map<String, Object>>>() {});
+		else {
+			root = new ObjectMapper().readValue(js, new TypeReference<Map<String, Object>>() {});
+			equips = (List<Map<String, Object>>) root.get("ArmoryEquipment");
+		}
+		if (!LoaEquipV2.isV2(equips)) return null;
+		String[] eq = root != null ? LoaEquipV2.buildFull(root, enterStr) : LoaEquipV2.build(equips, enterStr);
+		Map<String, Object> prof = root == null ? null : (Map<String, Object>) root.get("ArmoryProfile");
+		String res = "";
+		if (prof != null) {
+			String img = prof.get("CharacterImage") == null ? "" : prof.get("CharacterImage").toString();
+			if (!img.equals("")) res += charImgSearch(ordUserId, prof.get("Title") == null ? "" : prof.get("Title").toString(), prof.get("CharacterClassName") == null ? "" : prof.get("CharacterClassName").toString(), img) + anotherMsgStr;
+		} else {
+			res += ordUserId + " 장비 정보" + enterStr;
+		}
+		res += eq[0];
+		res += "상세 더보기..▼" + allSeeStr;
+		res += eq[1];
+		return res;
+	}
 	String newnewEquipSearch(String userId) throws Exception{
 		String ordUserId=userId;
 		userId = URLEncoder.encode(userId, "UTF-8");
@@ -4048,6 +4075,9 @@ public class LoaChatController {
 			throw new Exception("E0004");
 		}
 		
+		// [2026-12-23] 장비 API가 바뀜(EnhanceLevel / [재련] · [연마] · [마력 주입]) -- 새 형식이면 LoaEquipV2로(장비 목록만 오는 응답도)
+		String v2 = equipSearchV2(ordUserId, returnData);
+		if (v2 != null) return v2;
 		HashMap<String, Object> rtnMap = new ObjectMapper().readValue(returnData,new TypeReference<Map<String, Object>>() {});
 
 		List<Map<String, Object>> armoryEquipment;
@@ -5519,6 +5549,21 @@ public class LoaChatController {
 		resMsg +=enterStr;
 		resMsg +=enterStr+"로아와점수 : "+(int)totPoint+" / "+(int)totMaxPoint ;
 		resMsg +=enterStr+"일로아점수 : "+ String.format("%.3f", totEachPercent);	
+		// [2026-12-23] 덜 모은 것 -- 종류마다 아직 못 채운 항목(CollectiblePoints)
+		String miss = "";
+		for(HashMap<String,Object> rtn : rtnMap) {
+			Object cps = rtn.get("CollectiblePoints");
+			if(!(cps instanceof List)) continue;
+			String one = "";
+			for(Object o : (List<Object>) cps) {
+				if(!(o instanceof Map)) continue;
+				Map<String,Object> cp = (Map<String,Object>) o;
+				int p = (int) Double.parseDouble(String.valueOf(cp.get("Point"))), mx = (int) Double.parseDouble(String.valueOf(cp.get("MaxPoint")));
+				if(p < mx) one += enterStr + " - " + cp.get("PointName") + (mx > 1 ? " (" + p + "/" + mx + ")" : "");
+			}
+			if(!one.equals("")) miss += enterStr + "§" + rtn.get("Type") + one;
+		}
+		if(!miss.equals("")) resMsg += enterStr + enterStr + "덜 모은 것 더보기..▼" + allSeeStr + miss;
 		
 		return resMsg;
 	}
