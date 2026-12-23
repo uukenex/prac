@@ -1091,7 +1091,7 @@ public class LoaChatController {
 					reqMap.put("fulltxt", fulltxt);
 					try {
 						//val = supporters(param1);
-						val = gemSearch(param1);
+						val = gemSearchV2(param1); // [2026-12-23] 보석 API가 없어져 combat-skills의 DamageGem / HasteGem으로 -- "스킬 피해/쿨"만 (예전 gemSearch는 원정대 보석 · 시세)
 						//val+= tossAccount2();
 						
 					} catch (Exception e) {
@@ -5809,6 +5809,26 @@ public class LoaChatController {
 			c[t + 1] += up; c[t] = left;
 		}
 		return l;
+	}
+	/** [2026-12-23] "/보석 캐릭명" -- 로스트아크 API V11에서 gems API가 없어지고 combat-skills의 스킬마다 DamageGem(피해) / HasteGem(쿨). "회오리 걸음 10/10"처럼만. */
+	@SuppressWarnings("unchecked")
+	String gemSearchV2(String charName) throws Exception {
+		String url = lostArkAPIurl + "/armories/characters/" + URLEncoder.encode(charName, "UTF-8") + "/combat-skills";
+		String data;
+		try {
+			data = LoaApiUtils.connect_process(url);
+		} catch (Exception e) {
+			System.out.println(charName + " gemSearchV2 " + e.getMessage());
+			throw new Exception("E0004");
+		}
+		String js = data == null ? "" : data.trim();
+		List<Map<String, Object>> skills;
+		if (js.startsWith("[")) skills = new ObjectMapper().readValue(js, new TypeReference<List<Map<String, Object>>>() {});
+		else if (js.startsWith("{")) { Object o = new ObjectMapper().readValue(js, new TypeReference<Map<String, Object>>() {}).get("ArmorySkills"); skills = o instanceof List ? (List<Map<String, Object>>) o : new ArrayList<>(); }
+		else throw new Exception("E0003");
+		String lines = LoaEquipV2.gemLines(skills, enterStr);
+		if (lines.equals("")) return charName + " 보석" + enterStr + "장착한 보석이 없어요.";
+		return charName + " 보석 (피해/쿨)" + enterStr + lines;
 	}
 	String gemSearch(String charName) throws Exception {
 		String encoded = java.net.URLEncoder.encode(charName, "UTF-8");

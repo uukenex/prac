@@ -206,6 +206,20 @@ public final class LoaEquipV2 {
 		if (nm.isEmpty() && !(g instanceof Map)) nm = txt(g);
 		return (lv > 0 ? "Lv" + lv : "") + (nm.isEmpty() ? "" : " (" + nm + ")");
 	}
+	/**
+	 * [2026-12-23] "/보석" -- "회오리 걸음 10/10"처럼 스킬마다 피해(DamageGem)/쿨(HasteGem) 보석 레벨만. 없는 쪽은 "-".
+	 * skills = combat-skills 응답(스킬 목록). 보석 낀 스킬이 없으면 빈 문자열.
+	 */
+	public static String gemLines(List<Map<String, Object>> skills, String enter) {
+		StringBuilder b = new StringBuilder();
+		for (Map<String, Object> sk : skills) {
+			Object dg = sk.get("DamageGem"), hg = sk.get("HasteGem");
+			if (dg == null && hg == null) continue;
+			int d = dg == null ? 0 : gemLv(dg), h = hg == null ? 0 : gemLv(hg);
+			b.append(str(sk.get("Name"))).append(" ").append(d > 0 ? String.valueOf(d) : "-").append("/").append(h > 0 ? String.valueOf(h) : "-").append(enter);
+		}
+		return b.toString();
+	}
 	static String joinI(List<Integer> l) { StringBuilder b = new StringBuilder(); for (Integer i : l) b.append(b.length() > 0 ? "/" : "").append(i); return b.toString(); }
 
 	@SuppressWarnings("unchecked")
@@ -351,9 +365,10 @@ public final class LoaEquipV2 {
 		return new String[] { top.toString(), det.toString() };
 	}
 
-	/** 시험용 -- java LoaEquipV2 응답.json (장비 배열만이어도, 전체 응답이어도) */
+	/** 시험용 -- java LoaEquipV2 응답.json (장비 배열만이어도, 전체 응답이어도), 두 번째 인자 gem이면 /보석 출력 */
 	public static void main(String[] a) throws Exception {
 		String js = new String(java.nio.file.Files.readAllBytes(new java.io.File(a[0]).toPath()), "UTF-8").trim();
+		if (a.length > 1 && "gem".equals(a[1])) { Map<String, Object> r = new ObjectMapper().readValue(js, new TypeReference<LinkedHashMap<String, Object>>() {}); System.out.println(gemLines(listOf(r.get("ArmorySkills")), "\n")); return; }
 		String[] r;
 		if (js.startsWith("[")) r = build(new ObjectMapper().readValue(js, new TypeReference<List<Map<String, Object>>>() {}), "\n");
 		else r = buildFull(new ObjectMapper().readValue(js, new TypeReference<LinkedHashMap<String, Object>>() {}), "\n");
