@@ -212,12 +212,21 @@ public final class LoaEquipV2 {
 	 */
 	public static String gemLines(List<Map<String, Object>> skills, String enter) {
 		StringBuilder b = new StringBuilder();
+		java.util.TreeMap<Integer, Integer> byLv = new java.util.TreeMap<>(java.util.Collections.reverseOrder()); // [2026-12-23] 레벨별 개수
+		int n = 0, tot = 0;
 		for (Map<String, Object> sk : skills) {
 			Object dg = sk.get("DamageGem"), hg = sk.get("HasteGem");
 			if (dg == null && hg == null) continue;
 			int d = dg == null ? 0 : gemLv(dg), h = hg == null ? 0 : gemLv(hg);
+			for (Object g : new Object[] { dg, hg }) if (g != null) n++;
+			for (int lv : new int[] { d, h }) if (lv > 0) { byLv.merge(lv, 1, Integer::sum); tot += lv; }
 			b.append(str(sk.get("Name"))).append(" ").append(d > 0 ? String.valueOf(d) : "-").append("/").append(h > 0 ? String.valueOf(h) : "-").append(enter);
 		}
+		if (n == 0) return "";
+		List<String> l = new ArrayList<>();
+		for (Map.Entry<Integer, Integer> e : byLv.entrySet()) l.add(e.getKey() + "레벨 " + e.getValue() + "개");
+		b.append(enter).append("총 ").append(n).append("개 · 총레벨 ").append(tot).append(enter);
+		if (!l.isEmpty()) b.append(String.join(" · ", l)).append(enter);
 		return b.toString();
 	}
 	static String joinI(List<Integer> l) { StringBuilder b = new StringBuilder(); for (Integer i : l) b.append(b.length() > 0 ? "/" : "").append(i); return b.toString(); }
@@ -292,7 +301,8 @@ public final class LoaEquipV2 {
 			List<String> g = new ArrayList<>();
 			if (!dmgLv.isEmpty()) g.add("피해 " + joinI(dmgLv));
 			if (!hasteLv.isEmpty()) g.add("쿨 " + joinI(hasteLv));
-			top.append(tab("보석", 5)).append(String.join(" · ", g)).append(enter);
+			int tot = 0; for (int v : dmgLv) tot += v; for (int v : hasteLv) tot += v;
+			top.append(tab("보석", 5)).append(String.join(" · ", g)).append(" (총레벨 ").append(tot).append(")").append(enter); // [2026-12-23] 보석 총레벨
 		}
 		// ---- 장비 요약(프로필이 있으면 장비평균 줄은 뺀다)
 		for (String ln : eq[0].split(java.util.regex.Pattern.quote(enter))) {
