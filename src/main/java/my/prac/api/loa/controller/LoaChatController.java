@@ -5824,7 +5824,7 @@ public class LoaChatController {
 		String js = data == null ? "" : data.trim();
 		List<Map<String, Object>> skills;
 		if (js.startsWith("[")) skills = new ObjectMapper().readValue(js, new TypeReference<List<Map<String, Object>>>() {});
-		else if (js.startsWith("{")) { Object o = new ObjectMapper().readValue(js, new TypeReference<Map<String, Object>>() {}).get("ArmorySkills"); skills = o instanceof List ? (List<Map<String, Object>>) o : new ArrayList<>(); }
+		else if (js.startsWith("{")) { Map<String, Object> root = new ObjectMapper().readValue(js, new TypeReference<Map<String, Object>>() {}); Object o = root.get("ArmorySkills"); skills = o instanceof List ? (List<Map<String, Object>>) o : new ArrayList<>(); }
 		else throw new Exception("E0003");
 		String lines = LoaEquipV2.gemLines(skills, enterStr);
 		if (lines.equals("")) return charName + " 보석" + enterStr + "장착한 보석이 없어요.";
