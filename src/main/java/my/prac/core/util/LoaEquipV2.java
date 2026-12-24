@@ -133,7 +133,7 @@ public final class LoaEquipV2 {
 		String orb = "";
 		Map<String, Double> enchantSum = new LinkedHashMap<>(), phaseSum = new LinkedHashMap<>();
 		StringBuilder armorTxt = new StringBuilder(), accTxt = new StringBuilder(), accTail = new StringBuilder(); // [2026-12-24] accTail = 팔찌 · 성물(장신구 칸 맨 뒤)
-		List<String> phases = new ArrayList<>();
+		List<String> phases = new ArrayList<>(), phasesTail = new ArrayList<>(); // [2026-12-24] phasesTail = 팔찌 · 성물(위상 목록 맨 뒤)
 
 		for (Eq q : list) {
 			if (q.grind > 0) { grindSum += q.grind; grindN++; }
@@ -151,7 +151,10 @@ public final class LoaEquipV2 {
 				if (!q.enchantOpts.isEmpty()) accTxt.append("　└ ").append(String.join(", ", q.enchantOpts)).append(enter);
 				continue;
 			}
-			if ("팔찌".equals(q.type) || "성물".equals(q.type)) { // [2026-12-24] "더보기에서 팔찌 · 성물은 장신구(마력 주입)로" -- 위상이 있는 칸. 요약 위상 목록 · 합에는 넣지 않는다(예전처럼)
+			if ("팔찌".equals(q.type) || "성물".equals(q.type)) { // [2026-12-24] "더보기에서 팔찌 · 성물은 장신구(마력 주입)로" -> 같은 날 "요약 마력주입 위상처럼" -- 위상 목록(맨 뒤) · 합에도 넣는다
+				if (q.enchant > 0) phasesTail.add(String.valueOf(q.enchant));
+				sumOpts(q.enchantOpts, enchantSum);
+				if (!q.phaseBase.isEmpty()) sumOpts(java.util.Collections.singletonList(q.phaseBase), phaseSum);
 				accTail.append(q.type).append(" : ").append(gradeShort(q.grade)).append(q.enchant > 0 ? " 위상" + q.enchant : "").append(q.grind > 0 ? " 연마" + q.grind : "")
 						.append(q.grindAtk > 0 ? " 기본공격력+" + fmt(q.grindAtk) : "").append(enter);
 				if (!q.phaseBase.isEmpty()) accTail.append("　└ ").append(q.phaseBase).append(enter);
@@ -168,6 +171,7 @@ public final class LoaEquipV2 {
 					.append(q.grindAtk > 0 ? " 기본공격력+" + fmt(q.grindAtk) : "").append(enter);
 		}
 
+		phases.addAll(phasesTail);
 		// 마력 주입 합(위상 기본 효과 + 마력 주입 효과, 같은 이름끼리)
 		Map<String, Double> enAll = new LinkedHashMap<>(phaseSum);
 		for (Map.Entry<String, Double> en : enchantSum.entrySet()) enAll.merge(en.getKey(), en.getValue(), Double::sum);
@@ -337,14 +341,7 @@ public final class LoaEquipV2 {
 			} catch (Exception ignore) { }
 			core.put(type.replace(" ", ""), "[" + gradeShort(str(s.get("Grade"))) + "]" + pt);
 			gridD.append(str(s.get("Grade"))).append(" ").append(str(s.get("Name"))).append(" : ").append(pt).append(enter);
-			for (String part : opt.split("(?=\\[\\d+P\\])")) {
-				part = part.replace("\n", " ").trim();
-				if (part.isEmpty()) continue;
-				Matcher m = Pattern.compile("^\\[(\\d+)P\\]").matcher(part);
-				int req = m.find() ? Integer.parseInt(m.group(1)) : 0;
-				gridD.append(pt >= req ? "(O)" : "(X)").append(part).append(enter);
-			}
-			gridD.append(enter);
+			// [2026-12-24] "아크그리드는 코어 줄만" -- 포인트별 옵션((O)/(X)) 줄과 빈 줄은 뺀다(opt는 안 씀)
 		}
 		if (!core.isEmpty()) {
 			top.append("아크그리드(해/달/별)").append(enter);
@@ -431,7 +428,7 @@ public final class LoaEquipV2 {
 			det.append(enter);
 		}
 		if (gridD.length() > 0) {
-			det.append("§아크그리드").append(enter).append(gridD);
+			det.append("§아크그리드").append(enter).append(gridD).append(enter); // [2026-12-24] 코어 줄만이라 젬 효과 앞에 빈 줄
 			List<Map<String, Object>> eff = listOf(grid.get("Effects"));
 			if (!eff.isEmpty()) {
 				det.append("§아크그리드 젬 전체 효과").append(enter);
