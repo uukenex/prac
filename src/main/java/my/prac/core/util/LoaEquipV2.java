@@ -132,7 +132,7 @@ public final class LoaEquipV2 {
 		long paradise = 0;
 		String orb = "";
 		Map<String, Double> enchantSum = new LinkedHashMap<>(), phaseSum = new LinkedHashMap<>();
-		StringBuilder armorTxt = new StringBuilder(), accTxt = new StringBuilder();
+		StringBuilder armorTxt = new StringBuilder(), accTxt = new StringBuilder(), accTail = new StringBuilder(); // [2026-12-24] accTail = 팔찌 · 성물(장신구 칸 맨 뒤)
 		List<String> phases = new ArrayList<>();
 
 		for (Eq q : list) {
@@ -149,6 +149,13 @@ public final class LoaEquipV2 {
 						.append(q.grind > 0 ? " 연마" + q.grind : "").append(enter);
 				if (!q.phaseBase.isEmpty()) accTxt.append("　└ ").append(q.phaseBase).append(enter);
 				if (!q.enchantOpts.isEmpty()) accTxt.append("　└ ").append(String.join(", ", q.enchantOpts)).append(enter);
+				continue;
+			}
+			if ("팔찌".equals(q.type) || "성물".equals(q.type)) { // [2026-12-24] "더보기에서 팔찌 · 성물은 장신구(마력 주입)로" -- 위상이 있는 칸. 요약 위상 목록 · 합에는 넣지 않는다(예전처럼)
+				accTail.append(q.type).append(" : ").append(gradeShort(q.grade)).append(q.enchant > 0 ? " 위상" + q.enchant : "").append(q.grind > 0 ? " 연마" + q.grind : "")
+						.append(q.grindAtk > 0 ? " 기본공격력+" + fmt(q.grindAtk) : "").append(enter);
+				if (!q.phaseBase.isEmpty()) accTail.append("　└ ").append(q.phaseBase).append(enter);
+				if (!q.enchantOpts.isEmpty()) accTail.append("　└ ").append(String.join(", ", q.enchantOpts)).append(enter);
 				continue;
 			}
 			// [2026-12-23] "팔찌 · 허리띠 · 성물도 장비 쪽으로" -- 무기 · 방어구 · 완갑 · 팔찌 · 허리띠 · 성물 모두 장비 칸에
@@ -190,7 +197,7 @@ public final class LoaEquipV2 {
 		det.append("§장비(재련 / 연마)").append(enter).append(armorTxt);
 		if (!orb.isEmpty()) det.append("보주 : ").append(orb).append(enter);
 		det.append(enter);
-		det.append("§장신구(마력 주입)").append(enter).append(accTxt);
+		det.append("§장신구(마력 주입)").append(enter).append(accTxt).append(accTail);
 		return new String[] { sum.toString(), det.toString() };
 	}
 
