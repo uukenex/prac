@@ -11481,7 +11481,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (!map.inside(fx, fy) || map.terrainAt(fx, fy) != '~' || mineFishRegion(map, fx, fy) < 0) return null;
         return new int[] { fx, fy };
     }
-    HashMap<String, Object> mineFish(String userName, HashMap<String, Object> row, Map<String, Integer> items, String mapId, int x, int y, int st, long now, HashMap<String, Object> out, int region) {
+    static final int MINE_FISH_CATFISH_ID = 202; // [2026-12-24] 물고기 "메기"(TBOT_S55_FISH_INFO) -- 자동낚시에선 안 낚인다
+    HashMap<String, Object> mineFish(String userName, HashMap<String, Object> row, Map<String, Integer> items, String mapId, int x, int y, int st, long now, HashMap<String, Object> out, int region) { return mineFish(userName, row, items, mapId, x, y, st, now, out, region, false); }
+    HashMap<String, Object> mineFish(String userName, HashMap<String, Object> row, Map<String, Integer> items, String mapId, int x, int y, int st, long now, HashMap<String, Object> out, int region, boolean autoFish) {
         Long last = MINE_FISH_AT.get(userName);
         int fd = mineFishDurLeft(items);
         putMineFishDur(out, fd);
@@ -11530,7 +11532,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         int star = mineFishRollStar(rod, bob);
         List<HashMap<String, Object>> fl = dao.selectS55FishByGrade(star);
-        if (fl == null || fl.isEmpty()) { star = 1; fl = dao.selectS55FishByGrade(1); }
+        if (autoFish && fl != null) { fl = new ArrayList<>(fl); fl.removeIf(f0 -> intVal(f0.get("FISH_ID"), 0) == MINE_FISH_CATFISH_ID); } // [2026-12-24] 자동낚시 -- 메기는 빼고(캐시 목록은 건드리지 않게 복사)
+        if (fl == null || fl.isEmpty()) { star = 1; fl = dao.selectS55FishByGrade(1); if (autoFish && fl != null) { fl = new ArrayList<>(fl); fl.removeIf(f0 -> intVal(f0.get("FISH_ID"), 0) == MINE_FISH_CATFISH_ID); } }
         if (fl == null || fl.isEmpty()) { out.put("message", "🎣 아무것도 물지 않았어요." + (lakeHint != null ? lakeHint : "")); return out; }
         double tw = 0;
         for (HashMap<String, Object> f0 : fl) tw += Math.max(0, ((Number) f0.get("WEIGHT")).doubleValue());
@@ -11604,16 +11607,25 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             out.put("message", block);
             return out;
         }
-        { HashMap<String, Object> ak = mineAwkDig(userName, map, pos[0], pos[1], dir, now, out); if (ak != null) return ak; } // [2026-12-06] 각성 대주교 -- 어둠의 기둥
-        { HashMap<String, Object> lk = mineCatDig(userName, map, x, y, dir, now, out); if (lk != null) return lk; } // [2026-12-01] 호수 대왕 메기 -- 수염 붙잡기 / 흔들바위 / 바늘 걸기 / 감아올리기
-        if (mineBossEngaged(userName, map, now) && !S5MineMap.LAKE.equals(map.id)) { out.put("bossFight", true); out.put("message", "⚔️ 보스와 싸우는 중엔 곡괭이질도 낚시도 할 수 없어요."); return out; } // [2026-11-24] [2026-12-01] 호수는 메기와 싸우는 중에도 낚시(기믹)
+        // [2026-12-24] "자동낚시 -- 자동채광 버튼 자리에, 땅파다가 갑자기 낚시하진 말고, 자동낚시 중엔 메기가 안 나오게" -- 화면이 dir 끝에 ~를 붙여 보낸다.
+        //  제자리에서 바라보는 물(또는 배 위)에만 던지고(기둥 · 메기 기믹은 건드리지 않음), 물고기 메기(MINE_FISH_CATFISH_ID)는 안 낚이고, 호수에 대왕 메기가 나와 있으면 멈춘다.
+        boolean autoFish = dir != null && dir.endsWith("~");
+        if (autoFish) {
+            dir = dir.substring(0, dir.length() - 1);
+            if (S5MineMap.LAKE.equals(map.id)) { mineCatSync(now); if (mineCatOn(now)) { out.put("autoFishStop", true); out.put("message", "🐟 호수에 대왕 메기가 나와 있어서 자동낚시를 멈췄어요."); return out; } }
+        }
+        if (!autoFish) { HashMap<String, Object> ak = mineAwkDig(userName, map, pos[0], pos[1], dir, now, out); if (ak != null) return ak; } // [2026-12-06] 각성 대주교 -- 어둠의 기둥
+        if (!autoFish) { HashMap<String, Object> lk = mineCatDig(userName, map, x, y, dir, now, out); if (lk != null) return lk; } // [2026-12-01] 호수 대왕 메기 -- 수염 붙잡기 / 흔들바위 / 바늘 걸기 / 감아올리기
+        if (mineBossEngaged(userName, map, now) && (autoFish || !S5MineMap.LAKE.equals(map.id))) { if (autoFish) out.put("autoFishStop", true); out.put("bossFight", true); out.put("message", "⚔️ 보스와 싸우는 중엔 곡괭이질도 낚시도 할 수 없어요."); return out; } // [2026-11-24] [2026-12-01] 호수는 메기와 싸우는 중에도 낚시(기믹)
         boolean noFish = dir != null && dir.endsWith("!"); // [2026-11-20] 자동채광 -- 물을 바라봐도 낚시하지 않고 발밑을 캔다(배 맵은 원래 채광이 없다)
         if (noFish) dir = dir.substring(0, dir.length() - 1);
         if (S5MineMap.DEMON_VILLAGE.equals(map.id)) { out.put("message", "😈 마계 마을의 땅은 파낼 수 없어요."); out.put("noOre", true); return out; } // [2026-11-20] "마계 마을 채광 금지"
-        int[] fsp = noFish ? null : mineFishSpot(map, x, y, dir); // [2026-11-19] "물 필드라면 전체 바다낚시" -- 배 위, 또는 물가에서 물(~)을 바라보면
+        int[] fsp = noFish ? null : mineFishSpot(map, x, y, dir);
+        if (autoFish && !map.boat() && fsp == null) { out.put("autoFishStop", true); out.put("message", "🎣 물을 바라보고 있어야 자동낚시를 할 수 있어요."); return out; } // [2026-12-24] 자동낚시는 땅을 파지 않는다
+        // [2026-11-19] "물 필드라면 전체 바다낚시" -- 배 위, 또는 물가에서 물(~)을 바라보면
         if ((map.boat() && !noFish) || fsp != null) { // [2026-11-18] "바다에선 채광 대신 낚시" -- 같은 날 "아직은 관리자만", [2026-11-19] 배로 다니는 바닷가/섬 물 위에서도
             // [2026-11-19] "바다 낚시도 일반 플레이어 오픈" -- 관리자만 막던 것 없앰
-            return mineFish(userName, row, items, map.id, x, y, st, now, out, fsp == null ? mineFishRegion(map, x, y) : mineFishRegion(map, fsp[0], fsp[1]));
+            return mineFish(userName, row, items, map.id, x, y, st, now, out, fsp == null ? mineFishRegion(map, x, y) : mineFishRegion(map, fsp[0], fsp[1]), autoFish);
         }
         if (mineRuinDesert(map.id)) { out.put("excavate", true); out.put("noOre", true); out.put("message", "🔍 사막에선 곡괭이 대신 돋보기로 유적을 찾아요."); return out; } // [2026-12-09] "사막 지형은 땅 파기 대신 유적 발굴"
         int g = map.oreAt(x, y);

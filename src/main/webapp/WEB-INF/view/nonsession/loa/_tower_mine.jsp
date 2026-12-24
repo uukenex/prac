@@ -7800,15 +7800,19 @@ var TowerMine = (function () {
     }
   }
   // [2026-10-24] 자동채광 -- 켜 두면 캐릭터가 스스로 가장 가까운(30칸 안) 안 캔 칸으로 걸어가서 캔다. 방향키/끌기로 잠깐 직접 조작할 수 있다.
-  var auto = false, noOre = {};
-  function setAuto(on, text) {
-    auto = on;
-    if (el.auto) { el.auto.classList.toggle('on', on); el.auto.textContent = on ? '🤖 자동채광 ON' : '🤖 자동채광'; }
+  // [2026-12-24] "자동낚시 -- 자동채광 버튼 자리에" -- 물가에서 물을 바라보거나 배 위면 같은 버튼이 🎣 자동낚시(autoFish = 제자리에서 계속 던진다, 움직이면 멈춤).
+  //  자동채광은 예전처럼 낚시하지 않는다(dir 끝 !). 자동낚시는 dir 끝 ~ -- 서버가 물고기 메기는 빼고, 호수에 대왕 메기가 나와 있으면 멈춘다.
+  var auto = false, autoFish = false, autoFishT = 0, noOre = {};
+  function setAuto(on, text, fish) {
+    auto = on; autoFish = !!(on && fish);
+    if (el.auto) { el.auto.classList.toggle('on', on); el.auto.textContent = on ? (autoFish ? '🎣 자동낚시 ON' : '🤖 자동채광 ON') : (map && fishHere() ? '🎣 자동낚시' : '🤖 자동채광'); }
     if (text) msg(text, 2800);
   }
   function toggleAuto() {
     if (!opened || !map) return;
-    setAuto(!auto, !auto ? '🤖 자동채광 시작! 캐릭터가 알아서 주변을 돌며 캐요. (방향키로 잠깐 조작 가능)' : '🤖 자동채광을 껐어요.');
+    if (auto) { setAuto(false, autoFish ? '🎣 자동낚시를 껐어요.' : '🤖 자동채광을 껐어요.'); return; }
+    if (fishHere()) { ruinRun = false; autoFishT = 0; setAuto(true, '🎣 자동낚시 시작! 제자리에서 낚싯대를 계속 던져요. (움직이면 멈춰요)', true); return; }
+    setAuto(true, '🤖 자동채광 시작! 캐릭터가 알아서 주변을 돌며 캐요. (방향키로 잠깐 조작 가능)');
   }
   /** [2026-11-11] "땅파기 불가능한 곳은 그냥 지나치게" -- 서버가 알려 준 광석 없는 칸(map.noOre: {y, x, 길이} 구간)을 맵마다 한 번 표로. */
   function noOreCell(x, y) {
@@ -8061,7 +8065,7 @@ var TowerMine = (function () {
     if (ruinRun && !busy && !fade) ruinDig(true);
     var rro = ruinRun ? '3px solid #ffd24a' : ''; if (el.dig.style.outline !== rro) el.dig.style.outline = rro;
     if (el.sta) { var rsh = RUIN_MAPS[map.id] && !fishHere() ? 'none' : ''; if (el.sta.style.display !== rsh) { el.sta.style.display = rsh; showStamina(); } } // [2026-12-09] 사막 돋보기 -- 횟수 안 보이게(맵을 옮기거나 물가에 서면 다시)
-    if (el.auto) { var autoShow = (map.noDig && !RUIN_MAPS[map.id]) || map.vein ? 'none' : ''; if (el.auto.style.display !== autoShow) { el.auto.style.display = autoShow; if ((map.noDig || map.vein) && auto) setAuto(false); } } // [2026-10-28] 설산 동굴은 자동채광 없음
+    if (el.auto) { var afh = fishHere(), autoShow = !afh && !autoFish && ((map.noDig && !RUIN_MAPS[map.id]) || map.vein) ? 'none' : ''; if (el.auto.style.display !== autoShow) { el.auto.style.display = autoShow; if ((map.noDig || map.vein) && auto && !autoFish) setAuto(false); } if (!auto) { var alb = afh ? '🎣 자동낚시' : '🤖 자동채광'; if (el.auto.textContent !== alb) el.auto.textContent = alb; } } // [2026-12-24] 물가 · 배 위면 자동낚시 // [2026-10-28] 설산 동굴은 자동채광 없음
     if (now - hpShownT > 500) { hpShownT = now; renderHp(); }
     var twLk = twLocked(); // [2026-11-16] 탑 전투방 문 -- 막 열렸으면 문 앞에 알림
     if (twDoorWas && !twLk && map.tower && st && st.twRun && st.twRun.type === 'C') { flashT0 = now; floats.push({ x: map.w - 3, y: Math.floor(map.h / 2) - 0.8, text: '🚪 문이 열렸어요!', color: '#9fe0ff', big: true, t0: now }); }
@@ -8096,7 +8100,13 @@ var TowerMine = (function () {
         lastBump = 'ice'; lastBumpT = now;
         d = null;
       }
-      if (!d && auto && !smithOpen && !fade && !helmetBlocked()) { // [2026-10-24] 자동채광
+      if (d && autoFish) setAuto(false, '🎣 움직여서 자동낚시를 멈췄어요.'); // [2026-12-24] 자동낚시 -- 움직이면 멈춤
+      if (!d && autoFish && !smithOpen && !fade) { // [2026-12-24] 자동낚시 -- 제자리에서 2.7초마다 던진다
+        if (!fishHere()) setAuto(false, '🎣 물을 바라보고 있지 않아 자동낚시를 멈췄어요.');
+        else if (now - autoFishT > 2700) { autoFishT = now; fishCast(true); }
+        return;
+      }
+      if (!d && auto && !autoFish && !smithOpen && !fade && !helmetBlocked()) { // [2026-10-24] 자동채광
         if (RUIN_MAPS[map.id]) { dig(true); return; } // [2026-12-09] 사막 -- 자동 발굴(제자리, 내구도 안 씀)
         if (st.durability < 1) setAuto(false, '⛏️ 곡괭이 내구도가 다 닳아 자동채광을 멈췄어요.');
         else if (minable(P.x, P.y) && autoFar(P.x, P.y)) { dig(true); return; }
@@ -17873,13 +17883,14 @@ var TowerMine = (function () {
   }
   // [2026-11-18] 바다 낚시 -- 배를 탄 맵에서 채광 버튼 = 낚시(시즌4 낚싯대/찌). 던지기 -> 찌 -> 입질(결과) -> 물고기. [2026-11-20] 곡괭이 대신 낚시 내구도(하루 100, 한 번에 1)
   var fishFx = null, FISH_COL = ['#ffffff', '#ffffff', '#8ee08e', '#6ab8ff', '#c08aff', '#ffb347', '#ff6a8a', '#ff5a3a', '#ffd84a'];
-  function fishCast() {
+  function fishCast(af) { // [2026-12-24] af = 자동낚시(dir 끝 ~)
     if (!opened || busy || !map || P.moving) return;
     busy = true; el.dig.disabled = true;
     var ff = fishFx = { t0: performance.now(), dir: P.dir };
-    apiFast('/api/tower-mine-dig?mapId=' + encodeURIComponent(map.id) + '&x=' + P.x + '&y=' + P.y + '&dir=' + P.dir + verQ()).then(function (d) {
+    apiFast('/api/tower-mine-dig?mapId=' + encodeURIComponent(map.id) + '&x=' + P.x + '&y=' + P.y + '&dir=' + P.dir + (af ? '~' : '') + verQ()).then(function (d) {
       if (d.durability != null) { st.durability = d.durability; st.durabilityMax = d.durabilityMax; }
       if (d.fishDur != null) { st.fishDur = d.fishDur; st.fishDurMax = d.fishDurMax; } // [2026-11-20] 낚시 내구도
+      if (af && autoFish && (d.autoFishStop || (!d.ok && !d.fishWait))) { setAuto(false); if (d.message) d.message = d.message + (d.autoFishStop ? '' : ' (자동낚시를 멈췄어요)'); } // [2026-12-24] 내구도 · 메기 · 보스 등으로 못 던지면 자동낚시 끔
       if (!d.ok) { busy = false; if (fishFx === ff) fishFx = null; showStamina(); if (d.message) msg(d.message, 2200); return; }
       if (d.lakeCast) { busy = false; ff.bite = performance.now(); lakeCastFx(d); showStamina(); return; } // [2026-12-01] 호수 대왕 메기 -- 바늘 걸기 / 감아올리기 / 가짜 거품
       setTimeout(function () {
