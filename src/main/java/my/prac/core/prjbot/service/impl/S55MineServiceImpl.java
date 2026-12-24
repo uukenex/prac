@@ -2983,8 +2983,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_AWK_WAVE_DONE = new java.util.concurrent.ConcurrentHashMap<>(); // 사람 -> 밀려난 불의 파도 번호
     static final String MINE_ITEM_AWS = "AWS_", MINE_AWK_CYC_KEY = "MINE_AWK_C"; // AWS_<주기> = 그 주기 각성 거룡과 싸운 몫, MINE_AWK_C<주기> = 결과(hp|max|killed|killedAt)
     static java.util.concurrent.ConcurrentHashMap<String, Double> mineWbShareMap() { return mineWbKs() ? MINE_KS_SHARE : mineWbTbh() ? MINE_TBH_SHARE : mineWbAwk() ? MINE_AWK_SHARE : mineWbBh() ? MINE_BH_SHARE : MINE_WB_SHARE; }
-    /** 불바다 -- 각성 거룡이 나와 있는 동안 동쪽 성곽 내성 안. */
-    static boolean mineAwkSea(String mapId, int x, int y, long now) { WbState st = MINE_WB; return mineWbAwk() && S5MineMap.CASTLE.equals(mapId) && S5MineMap.inRect(S5MineMap.CASTLE_KEEP, x, y) && st.start > 0 && now >= st.start && mineWbOn(now); }
+    /** 불바다 -- 각성 거룡이 나와 있는 동안 동쪽 성곽 내성 안. [2026-12-24] "진 베히모스도 전기 바다에서 진 거룡처럼 배를 타고" -- 진 베히모스가 나와 있는 동안도(전기 바다). */
+    static boolean mineAwkSea(String mapId, int x, int y, long now) { WbState st = MINE_WB; return (mineWbAwk() || mineWbTbh()) && S5MineMap.CASTLE.equals(mapId) && S5MineMap.inRect(S5MineMap.CASTLE_KEEP, x, y) && st.start > 0 && now >= st.start && mineWbOn(now); }
     /** 이번 주기에 거룡이 쓰러졌는지(베히모스로 넘어갔으면 쓰러진 것). */
     static boolean mineWbDragonDead() { WbPool p = MINE_WB_POOL; KsPool k = MINE_KS_POOL; return (p.stage >= 1 || p.killed) && !(k.jump == 0 && k.cycle == p.cycle); } // [2026-12-21] 킹슬라임 처치로 건너뛴 거룡은 쓰러진 게 아니다(공통 보상 없음) // 1 · 2단계 모두 거룡은 쓰러졌다
     static boolean mineWbFlying(WbState st, long now) { return mineWbBh() && st.flyUntil > now; }
@@ -4708,7 +4708,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  얼음 여왕: 눈보라 돌풍(10초 이동 느려짐, 잠깐 피어난 모닥불 곁 1칸이면 괜찮다), 얼음 거울(여왕이 세 자리 중 하나로, 나머지 둘에 환영 -- 진짜를 때릴 때까지 환영이 서리 폭발),
     //   절대영도(체력 20% 아래 한 번 -- 5초 뒤 여왕 곁 2칸 밖이면 최대 체력 40% + 3초 얼어붙음).
     //  용암 거신: 화산 분출(불덩이 8개), 용암 해일(한쪽에서 밀려오는 용암 벽 -- 벽이 오는 쪽 바로 앞 칸이 막혀 있으면(바위 뒤) 안 맞는다, 최대 체력 35%), 분노의 갑주(5초 동안 때리면 최대 체력 6%씩 반사).
-    static final int MINE_AWK_LV = 135 /* [2026-12-07] "진 보스 3종 오픈, 레벨 제한 135" */, MINE_AWK_PIL_HITS = 4, MINE_AWK_PIL_N = 3 /* [2026-12-16] "대주교 비석 소환 하나 줄여" 4 -> 3 */;
+    static final int MINE_AWK_LV = 125 /* [2026-12-24] "진보스 소환 · 아이템 드랍 제한 135 -> 125" */ /* [2026-12-07] "진 보스 3종 오픈, 레벨 제한 135" */, MINE_AWK_PIL_HITS = 4, MINE_AWK_PIL_N = 3 /* [2026-12-16] "대주교 비석 소환 하나 줄여" 4 -> 3 */;
     static final double MINE_AWK_HP_FIX = 600_000_000d, MINE_AWK_ATK_FIX = 420_000d, MINE_AWK_PIL_TAKEN = 0.1;
     static final int MINE_AWK_BOSS_LV = 150;
     // [2026-12-06] "보스 레벨이 어둠 속성 보스는 150, 얼음은 155, 화산은 160, 그만큼 더 강해지고" -- Lv.150(6억 · 42만)에서 마계 규칙(10레벨 = 체력 x2.5 · 공격 x2):
@@ -6815,11 +6815,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     /** [2026-12-10] "유성우 피해는 화포선 체력 10강화일 때 배 체력 100%" -- 화포선(20만 x 2) + 선체 강화 10단계(2만씩) = 60만. 안전 칸 밖에서 맞으면 그 아래 배는 한 번에 부서진다. */
     static final long MINE_AWK_SHOWER_BOAT_DMG = 9_990_000L; // [2026-12-11] "유성우 데미지는 999만" // [2026-12-10] 같은 날 "유성우 피해는 100만" (예전 60만 = 화포선 선체 10강화)
+    // [2026-12-24] 진 베히모스 전기 바다 -- 기술마다 배 피해(심해의 그림자 · 폭풍의 눈 · 뇌운 행진 · 유령 고래 떼 · 수정 공명 · 물방울 감옥 · 회로 방전)
+    static final long[] MINE_TBH_BOAT_DMG = { 400_000, 60_000, 80_000, 40_000, 150_000, 40_000, 120_000 };
     /** [2026-12-10] 불바다 위 배가 받는 피해 -- 패턴 종류마다 / 거룡 한 대 / 불새 한 대. */
     long mineAwkBoatDmg(S5MineMap map, List<HashMap<String, Object>> hits) {
         long b = 0;
         for (HashMap<String, Object> h : hits) {
-            if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); b += zk == 60 ? 30_000 : zk == 61 ? 25_000 : zk == 62 ? 5_000_000 /* [2026-12-11] "브레스도 배 체력 500만" */ : zk == 64 ? 50_000 : zk == 65 ? MINE_AWK_SHOWER_BOAT_DMG : zk == 67 ? 300_000 /* [2026-12-11] "사분면 불장벽 배 피해 30만" */ : 0; continue; }
+            if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); if (zk >= 100 && zk <= 106) { b += MINE_TBH_BOAT_DMG[zk - 100]; continue; } /* [2026-12-24] 진 베히모스 전기 바다 */ b += zk == 60 ? 30_000 : zk == 61 ? 25_000 : zk == 62 ? 5_000_000 /* [2026-12-11] "브레스도 배 체력 500만" */ : zk == 64 ? 50_000 : zk == 65 ? MINE_AWK_SHOWER_BOAT_DMG : zk == 67 ? 300_000 /* [2026-12-11] "사분면 불장벽 배 피해 30만" */ : 0; continue; }
             int id = intVal(h.get("mobId"), -1);
             if (id < 0 || id >= map.mobs().size()) continue;
             int t = map.mobs().get(id).type;
@@ -8277,7 +8279,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 out.put("boatHit", boatDmg);
             }
         }
-        if (S5MineMap.CASTLE.equals(map.id) && mineAwkSea(map.id, x, y, now) && items.getOrDefault(S5MineMap.BOAT_ITEM, 0) > 0) { // [2026-12-10] 각성 거룡 불바다 -- 배가 맞는다
+        if (S5MineMap.CASTLE.equals(map.id) && mineAwkSea(map.id, x, y, now) && (!mineTbhTrial() || isMineAdmin(userName)) && items.getOrDefault(S5MineMap.BOAT_ITEM, 0) > 0) { // [2026-12-24] 진 베히모스 시험 회차는 관리자만 // [2026-12-10] 각성 거룡 불바다 -- 배가 맞는다
             long ab = mineAwkBoatDmg(map, hits);
             if (ab > 0) { long left = mineBoatHit(userName, items, ab, out, true); out.put("boatHp", Math.max(0, left)); out.put("boatHit", ab); }
             for (HashMap<String, Object> h : hits) { int id = intVal(h.get("mobId"), -1); if (!Boolean.TRUE.equals(h.get("zone")) && id >= 0 && id < map.mobs().size() && map.mobs().get(id).type == S5MineMobs.FIREBIRD_TYPE) { out.put("awkBurn", now + 4_000L); break; } }
@@ -19293,7 +19295,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             S5MineMap ca = S5MineMap.get(S5MineMap.CASTLE);
             int[] to = ca == null ? null : mineNearWalk(ca, S5MineMap.CASTLE_KEEP[0] - 5, ca.h / 2);
             if (to != null) { try { dao.updateMinePos(userName, S5MineMap.CASTLE, to[0], to[1], now); } catch (Exception ignore) { } }
-            if (out != null) { if (to != null) out.put("push", to); out.put("awkWreck", true); out.put("message", "💥 불바다에서 배가 부서졌어요! 부서진 배 조각에 매달려 내성 서문 앞까지 떠밀려 왔어요. 불바다 수리공에게 고쳐요."); }
+            if (out != null) { if (to != null) out.put("push", to); out.put("awkWreck", true); out.put("message", "💥 " + (mineWbTbh() ? "전기 바다" : "불바다") + "에서 배가 부서졌어요! 부서진 배 조각에 매달려 내성 서문 앞까지 떠밀려 왔어요. 수리공에게 고쳐요."); }
             return mx - d;
         }
         if (d >= mx) {
@@ -19338,7 +19340,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     HashMap<String, Object> mineBoatFix(String userName, String code, int n) {
         HashMap<String, Object> row = dao.selectMineUserForUpdate(userName);
         String at = strVal(row.get("MAP_ID"), "");
-        if (!S5MineMap.ARCHI.equals(at) && !S5MineMap.BEACH.equals(at) && !(S5MineMap.CASTLE.equals(at) && mineAtNpc(row, "awkfix") && mineWbAwk() && mineWbOn(System.currentTimeMillis()))) return mineGearResult(userName, false, "⛵ 배는 배 목수(다도해 본섬·남쪽 바닷가)나 동쪽 성곽 불바다 수리공이 고쳐 줘요."); // [2026-12-10] // [2026-11-18] 뱃사람/부두지기를 없애서 배 목수로
+        if (!S5MineMap.ARCHI.equals(at) && !S5MineMap.BEACH.equals(at) && !(S5MineMap.CASTLE.equals(at) && mineAtNpc(row, "awkfix") && (mineWbAwk() || mineWbTbh()) && mineWbOn(System.currentTimeMillis()))) return mineGearResult(userName, false, "⛵ 배는 배 목수(다도해 본섬·남쪽 바닷가)나 동쪽 성곽 불바다 수리공이 고쳐 줘요."); // [2026-12-10] // [2026-11-18] 뱃사람/부두지기를 없애서 배 목수로
         Map<String, Integer> items = mineItems(userName);
         if (items.getOrDefault(S5MineMap.BOAT_ITEM, 0) < 1) return mineGearResult(userName, false, "⛵ 고칠 배가 없어요.");
         long[] bh = mineBoatHpU(userName, items);
@@ -19346,7 +19348,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (S5MineMap.CASTLE.equals(at)) { // [2026-12-10] "불바다 수리공은 전체 수리를 무료로"
             MINE_BOAT_BUF.remove(userName);
             dao.upsertMineItem(userName, MINE_ITEM_BOAT_DMG, 0);
-            HashMap<String, Object> fo = mineGearResult(userName, true, "🔨 불바다 수리공이 배를 말끔히 고쳐 줬어요! (무료) 배 체력 " + String.format("%,d", bh[1]) + " / " + String.format("%,d", bh[1]));
+            HashMap<String, Object> fo = mineGearResult(userName, true, "🔨 수리공이 배를 말끔히 고쳐 줬어요! (무료) 배 체력 " + String.format("%,d", bh[1]) + " / " + String.format("%,d", bh[1]));
             fo.put("ores", mineOreList(userName));
             return fo;
         }
@@ -20777,7 +20779,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     void mineAwkFloatTick(String userName, int x, int y, long now, HashMap<String, Object> out) {
         WbState st = MINE_WB;
         S5MineMap m = S5MineMap.get(S5MineMap.CASTLE);
-        if (m == null || st.start <= 0 || !mineAwkSea(S5MineMap.CASTLE, S5MineMap.CASTLE_KEEP[0] + 1, S5MineMap.CASTLE_KEEP[1] + 1, now)) { HashMap<String, Object> bi = mineFloatBuffInfo(userName, now); if (bi != null) out.put("seaBuff", bi); return; }
+        if (m == null || st.start <= 0 || !mineAwkSea(S5MineMap.CASTLE, S5MineMap.CASTLE_KEEP[0] + 1, S5MineMap.CASTLE_KEEP[1] + 1, now) || (mineTbhTrial() && !isMineAdmin(userName))) { HashMap<String, Object> bi = mineFloatBuffInfo(userName, now); if (bi != null) out.put("seaBuff", bi); return; } // [2026-12-24] 진 베히모스 시험 회차는 관리자만
         long wave = (now - st.start) / MINE_AWK_FLOAT_WAVE_MS;
         FloatItem got = null;
         synchronized (MINE_AWK_FLOATS) {
@@ -20801,7 +20803,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (bi != null) out.put("seaBuff", bi);
     }
     void mineFloatTick(String userName, String mapId, int x, int y, long now, HashMap<String, Object> out) {
-        if (S5MineMap.CASTLE.equals(mapId) && mineWbAwk()) { mineAwkFloatTick(userName, x, y, now, out); return; } // [2026-12-10]
+        if (S5MineMap.CASTLE.equals(mapId) && (mineWbAwk() || mineWbTbh())) { mineAwkFloatTick(userName, x, y, now, out); return; } // [2026-12-24] 전기 바다도 // [2026-12-10]
         S5MineMap m = mapId == null ? null : S5MineMap.get(mapId);
         if (!mineFloatMap(m)) { HashMap<String, Object> bi = mineFloatBuffInfo(userName, now); if (bi != null) out.put("seaBuff", bi); return; }
         List<FloatItem> fl = mineFloatsOf(m, now);

@@ -2060,7 +2060,7 @@ var TowerMine = (function () {
     return (seaArtC[k] = outline(c, '#140d0a'));
   }
   function seaItemsDraw(now, TS, camX, camY) {
-    if (!map || !(map.boat || wbAwk())) return; // [2026-12-10] 불바다 부유물도
+    if (!map || !(map.boat || wbAwk() || wbTbh())) return; // [2026-12-24] 전기 바다도 // [2026-12-10] 불바다 부유물도
     seaItems.forEach(function (it) {
       var k = it[3], sx = it[1] * TS - camX, sy = it[2] * TS - camY;
       if (sx < -TS * 2 || sy < -TS * 2 || sx > el.cv.width + TS || sy > el.cv.height + TS) return;
@@ -5558,7 +5558,7 @@ var TowerMine = (function () {
   function seaBoatOk() { return !!(st && st.archi && st.archi.boat && (st.archi.boatHp | 0) > 0); } // [2026-11-18] 같은 날 일반 유저 공개(예전: 관리자만)
   // [2026-12-10] 각성한 심연의 거룡(시안 승인) -- 나와 있는 동안 동쪽 성곽 내성 안은 불바다: 그 위에선 배를 탄다(화포선이면 자동 포격), 평타 · 검기 · 용병은 그대로.
   function wbAwk() { return !!(wbInfo && wbInfo.awk && wbInfo.on && map && map.id === (wbInfo.map || 'castle')); }
-  function awkSeaAt(x, y) { var K = KEEP_RECT; return wbAwk() && x >= K[0] && x <= K[2] && y >= K[1] && y <= K[3]; }
+  function awkSeaAt(x, y) { var K = KEEP_RECT; return (wbAwk() || wbTbh()) /* [2026-12-24] 진 베히모스 전기 바다도 배 */ && x >= K[0] && x <= K[2] && y >= K[1] && y <= K[3]; }
   function awkH(a, b) { var h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
   var AWK_SEA = null, AWK_SEA_ALPHA = 1;
   /** 불바다 칸 그림 -- [2026-12-11] "바다처럼, 색만 어두운 불꽃색으로"(시안 D2 승인) -- 바다 칸(바탕 + 점 + 물결 줄 두 장면)과 같은 그림을 검붉은 바다 + 붉은 물결로. 4가지(점 자리) x 2장면. */
@@ -7680,7 +7680,7 @@ var TowerMine = (function () {
   function cellAt(x, y) { return map && x >= 0 && y >= 0 && x < map.w && y < map.h ? map.rows[y].charAt(x) : '^'; }
   function walk(x, y) {
     var c = cellAt(x, y);
-    if (awkSeaAt(x, y) && !awkSeaAt(P.x, P.y) && st && st.archi && st.archi.boat && (st.archi.boatHp | 0) <= 0) { var tb = Date.now(); if (tb - awkNoBoatT > 2500) { awkNoBoatT = tb; msg('⛵ 배가 부서져서 불바다에 들어갈 수 없어요. 서문 앞 불바다 수리공에게 고쳐요.', 2600); } return false; } // [2026-12-10] "배 체력 0이면 불바다에 못 들어가게"
+    if (awkSeaAt(x, y) && !awkSeaAt(P.x, P.y) && st && st.archi && st.archi.boat && (st.archi.boatHp | 0) <= 0) { var tb = Date.now(); if (tb - awkNoBoatT > 2500) { awkNoBoatT = tb; msg('⛵ 배가 부서져서 ' + (wbTbh() ? '전기 바다' : '불바다') + '에 들어갈 수 없어요. 서문 앞 수리공에게 고쳐요.', 2600); } return false; } // [2026-12-10] "배 체력 0이면 불바다에 못 들어가게"
     if (c === 'N' && (nbEvac() || npcGone(npcAt[x + ',' + y]))) return !mobOcc[x + ',' + y]; // [2026-12-10] 불바다가 아닐 때 수리공 자리 // [2026-12-02] 대피한 NPC 자리는 빈 땅(지나간다)
     if (st && st.look && st.look.shoesCode === 'SHOE_GM') return !!map && x >= 0 && y >= 0 && x < map.w && y < map.h && (PORTALS.indexOf(c) < 0 || c === 'X') && c !== 'N'; /* [2026-11-18] "워프 포인트 근처를 밟는 순간 창이 뜬다" -- 바람의 신은 X(문 칸)를 못 지나가 부딪힐 때마다 창이 열렸다 -> X는 지나간다(멈춰 서서/공격 버튼으로 연다) */ // [2026-10-28] 바람의 신(운영자) -- 장애물/몬스터 통과, NPC/포탈 칸에선 멈춘다(말 걸기/들어가기)
     if (mobOcc[x + ',' + y]) return false; // [2026-10-24] 몬스터가 있는 칸은 못 지나간다
@@ -10073,7 +10073,7 @@ var TowerMine = (function () {
   /** [2026-12-02] 몰락한 용병왕이 지금 이 맵에 있으면 NPC들이 대피(대화/거래 멈춤). */
   function nbEvac() { return !!(typeof nbDk !== 'undefined' && nbDk && nbDk.on && map && map.id === nbDk.host); }
   var awkNoBoatT = 0;
-  function npcGone(n) { return !!(n && n.kind === 'awkfix' && !wbAwk()); } // [2026-12-10] "불바다 수리공은 평소엔 안 보이다가 불바다일 때만" -- 대피한 NPC처럼 빈 자리(그림 · 이름 · 미니맵 · 말 걸기 없음)
+  function npcGone(n) { return !!(n && n.kind === 'awkfix' && !wbAwk() && !wbTbh()); } // [2026-12-10] "불바다 수리공은 평소엔 안 보이다가 불바다일 때만" -- 대피한 NPC처럼 빈 자리(그림 · 이름 · 미니맵 · 말 걸기 없음)
   function talk(n, now) {
     if (!n || npcGone(n)) return; // [2026-12-10] 불바다가 아닐 때 수리공
     if (n.kind === 'lakecall') n = { x: n.x, y: n.y, kind: 'bosscall', name: n.name, line: n.line }; // [2026-12-22] 호숫가 늙은 낚시꾼 -- 메기 소환 창
