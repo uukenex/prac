@@ -101,10 +101,12 @@ public final class LoaEquipV2 {
 
 	/** "스킬 위력 +0.80%, 스킬 위력 +0.24%" -> 같은 이름끼리 더한 "스킬 위력 +1.04%". */
 	static Map<String, Double> sumOpts(List<String> opts, Map<String, Double> into) {
-		Pattern p = Pattern.compile("^(.*?)\\s*\\+([0-9.]+)%$");
-		for (String o : opts) {
+		Pattern p = Pattern.compile("^(.*?)\\s*\\+([0-9.]+)%$"), f = Pattern.compile("^(.*?)\\s*\\+([0-9][0-9,]*)$");
+		for (String o0 : opts) for (String o : o0.split("[,\\n]")) { // [2026-12-24] 서포터 옵션은 한 줄에 쉼표로 이어져 와서 합이 안 됐다
 			Matcher m = p.matcher(o.trim());
-			if (m.find()) into.merge(m.group(1).trim(), Double.parseDouble(m.group(2)), Double::sum);
+			if (m.find()) { into.merge(m.group(1).trim(), Double.parseDouble(m.group(2)), Double::sum); continue; }
+			Matcher n = f.matcher(o.trim()); // 수치 옵션(기본 공격력 +570 등) -- 이름 뒤에 "#"
+			if (n.find()) into.merge(n.group(1).trim() + "#", Double.parseDouble(n.group(2).replace(",", "")), Double::sum);
 		}
 		return into;
 	}
@@ -163,7 +165,8 @@ public final class LoaEquipV2 {
 		Map<String, Double> enAll = new LinkedHashMap<>(phaseSum);
 		for (Map.Entry<String, Double> en : enchantSum.entrySet()) enAll.merge(en.getKey(), en.getValue(), Double::sum);
 		List<String> enL = new ArrayList<>();
-		for (Map.Entry<String, Double> en : enAll.entrySet()) enL.add(en.getKey().replace(" ", "") + " +" + pct(en.getValue()));
+		for (Map.Entry<String, Double> en : enAll.entrySet()) if (!en.getKey().endsWith("#")) enL.add(en.getKey().replace(" ", "") + " +" + pct(en.getValue()));
+		LAST_SUM.set(new Object[] { enAll, phases, ampSum, grindN > 0 ? grindSum / (double) grindN : -1.0, grindAtkSum, list }); // [2026-12-24] 새 /정보 요약(buildFull)이 쓴다
 
 		StringBuilder sum = new StringBuilder();
 		if (armorN > 0) sum.append(tab("장비평균", 0)).append(String.format("%.2f", armorLvSum / (double) armorN)).append(enter);
@@ -195,7 +198,7 @@ public final class LoaEquipV2 {
 	/** 스킬 보석 레벨 -- Level 필드, 없으면 이름/툴팁의 "N레벨". */
 	static int gemLv(Object g) {
 		Map<String, Object> m = mapOf(g);
-		if (m.get("Level") != null) return intOf(m.get("Level"));
+		if (intOf(m.get("Level")) > 0) return intOf(m.get("Level")); // [2026-12-24] Level이 0/빈 값으로 와서 레벨이 비어 나왔다 -- 그땐 이름 "9레벨 ..."에서
 		for (String k : new String[] { "Name", "Tooltip" }) { Matcher x = GEM_LV.matcher(txt(m.get(k))); if (x.find()) return Integer.parseInt(x.group(1)); }
 		Matcher x = GEM_LV.matcher(g instanceof Map ? "" : txt(g));
 		return x.find() ? Integer.parseInt(x.group(1)) : 0;
@@ -253,7 +256,7 @@ public final class LoaEquipV2 {
 		String[] eq = build(equips, enter);
 		StringBuilder top = new StringBuilder(), det = new StringBuilder();
 
-		// ---- 프로필
+		// ---- 프로필 (예전 요약 -- 아래에서 새 형식으로 바꿔 쓴다)
 		if (!prof.isEmpty()) {
 			top.append(tab("레벨", 5)).append(str(prof.get("ItemAvgLevel"))).append(enter);
 			top.append(tab("전투/원대", 5)).append(str(prof.get("CharacterLevel"))).append(" / ").append(str(prof.get("ExpeditionLevel"))).append(enter);
@@ -347,6 +350,69 @@ public final class LoaEquipV2 {
 		if (!str(prof.get("CombatPower")).isEmpty()) top.append(enter).append("⭐전투력 : ").append(str(prof.get("CombatPower"))).append(enter);
 		for (String ln : eq[0].split(java.util.regex.Pattern.quote(enter))) if (ln.startsWith("⭐")) top.append(ln).append(enter);
 
+		// ---- [2026-12-24] 새 요약(사용자 시안) -- 역할(딜러 ⚔️ / 서포터 🛡️) 머리줄, 공격력 · 생명력 · 특성, 장비 성장(연마 -> 재련 -> 마력주입), 보석 · 각인, 아크그리드,
+		//  서포터는 마력주입 지원 옵션(💚)과 아크그리드 젬 부과 효과(낙인력 · 아군 피해 강화 · 아군 공격 강화)를 따로. 예전 요약(top)은 버린다.
+		top.setLength(0);
+		boolean sup = isSupport(str(ap.get("Title")), str(prof.get("CharacterClassName")), engS);
+		final String IN = "　　　└ ";
+		top.append(sup ? "🛡️ " : "⚔️ ").append(str(prof.get("CharacterName"))).append(" (").append(str(ap.get("Title")).isEmpty() ? "" : str(ap.get("Title")) + "-").append(str(prof.get("CharacterClassName"))).append(")").append(enter);
+		top.append("Lv.").append(str(prof.get("ItemAvgLevel"))).append(str(prof.get("CombatPower")).isEmpty() ? "" : " · ⭐전투력 " + str(prof.get("CombatPower"))).append(enter);
+		top.append("━━━━━━━━━━").append(enter);
+		{
+			String atk = "", life = ""; List<String> spec = new ArrayList<>();
+			for (Map<String, Object> st0 : listOf(prof.get("Stats"))) { String t = str(st0.get("Type")), v = str(st0.get("Value")); if ("공격력".equals(t)) atk = fmt(intOf(v)); else if ("최대 생명력".equals(t)) life = fmt(intOf(v)); else if (intOf(v) >= 100) spec.add(t + " " + intOf(v)); }
+			top.append("공격력 ").append(atk).append(" · 생명력 ").append(life).append(enter);
+			if (!spec.isEmpty()) top.append(String.join(" · ", spec)).append(apPts.isEmpty() ? "" : " (" + String.join(" · ", apPts) + ")").append(enter);
+		}
+		top.append("━━━━━━━━━━").append(enter).append("🔧 장비 성장").append(enter);
+		Object[] ls = LAST_SUM.get();
+		if (ls != null) {
+			Map<String, Double> enAll = (Map<String, Double>) ls[0]; List<String> phases = (List<String>) ls[1]; int ampSum = (Integer) ls[2]; double gAvg = (Double) ls[3]; int gAtk = (Integer) ls[4]; List<Eq> list = (List<Eq>) ls[5];
+			if (gAvg >= 0) { top.append("연마　 평균 ").append(String.format("%.1f", gAvg)).append("단계").append(enter); if (gAtk > 0) top.append(IN).append("기본공격력 +").append(fmt(gAtk)).append(enter); }
+			int wpn = 0; for (Eq q : list) if ("무기".equals(q.type)) wpn = q.enhance;
+			StringBuilder rf = new StringBuilder();
+			for (String t : new String[] { "투구", "상의", "하의", "장갑", "견갑", "어깨" }) for (Eq q : list) if (t.equals(q.type)) rf.append(rf.length() > 0 ? "/" : "").append(q.enhance);
+			top.append("재련　 무기 ").append(wpn).append(" · 방어구 ").append(rf).append(enter);
+			if (ampSum > 0) top.append(IN).append("공격 증폭력 +").append(fmt(ampSum)).append(enter);
+			if (!phases.isEmpty()) {
+				top.append("마력주입 위상 ").append(String.join("/", phases)).append(enter);
+				Double bp = enAll.get("기본 공격력"), bf = enAll.get("기본 공격력#");
+				String base = (bp != null ? "기본공격력 +" + pct(bp) : "") + (bf != null ? (bp != null ? " · " : "기본공격력 ") + "+" + fmt(Math.round(bf)) : "");
+				if (!sup && !base.isEmpty()) top.append(IN).append(base).append(enter);
+				for (Map.Entry<String, Double> en : enAll.entrySet()) {
+					String k = en.getKey(); if (k.endsWith("#") || "기본 공격력".equals(k)) continue;
+					top.append(IN).append(sup ? (k.contains("지원") ? "💚 " : "") + k : "🗡️" + k.replace(" ", "")).append(" +").append(pct(en.getValue())).append(enter);
+				}
+				if (sup && !base.isEmpty()) top.append(IN).append(base).append(enter);
+			}
+		}
+		if (!dmgLv.isEmpty() || !hasteLv.isEmpty()) {
+			boolean first = true;
+			for (Object[] gk : new Object[][] { { "피해", dmgLv }, { "쿨감", hasteLv } }) {
+				List<Integer> gl = (List<Integer>) gk[1]; if (gl.isEmpty()) continue;
+				java.util.TreeMap<Integer, Integer> byLv = new java.util.TreeMap<>(java.util.Collections.reverseOrder());
+				for (int v : gl) byLv.merge(v, 1, Integer::sum);
+				List<String> l = new ArrayList<>(); for (Map.Entry<Integer, Integer> e : byLv.entrySet()) l.add(e.getKey() + "Lv " + e.getValue() + "개");
+				top.append(first ? "보석　 " : "　　　 ").append(gk[0]).append(" ").append(String.join(", ", l)).append(enter);
+				first = false;
+			}
+		}
+		if (!engS.isEmpty()) top.append("각인　 ").append(String.join(" ", engS)).append(enter);
+		if (!core.isEmpty()) {
+			top.append("━━━━━━━━━━").append(enter);
+			for (String side : new String[] { "질서", "혼돈" }) {
+				List<String> l = new ArrayList<>();
+				for (String k : new String[] { "해", "달", "별" }) l.add(core.getOrDefault(side + "-" + k, "X").replaceAll("^\\[.\\]", ""));
+				top.append("질서".equals(side) ? "🌀 아크그리드 " : "　　　　　　 ").append(side).append(" ").append(String.join("/", l)).append(enter);
+			}
+		}
+		if (sup) { // 젬 부과 효과 -- 서포터 지표만(낙인력 · 아군 피해 강화 · 아군 공격 강화)
+			List<String> ge = new ArrayList<>();
+			for (String[] k : new String[][] { { "낙인력", "낙인력" }, { "아군 피해량 강화", "아군 피해 강화" }, { "아군 공격력 강화", "아군 공격 강화" } })
+				for (Map<String, Object> e : listOf(grid.get("Effects"))) { String t = txt(e.get("Tooltip")).replace("\n", " "); if (t.startsWith(k[0])) { Matcher m = Pattern.compile("\\+([0-9.]+)%").matcher(t); if (m.find()) ge.add(k[1] + " +" + m.group(1) + "%"); } }
+			if (!ge.isEmpty()) { top.append("🌀 젬부과효과").append(enter); for (String g : ge) top.append("　└ ").append(g).append(enter); }
+		}
+
 		// ---- 상세
 		det.append(eq[1]).append(enter);
 		if (engD.length() > 0) det.append("§각인").append(enter).append(engD).append(enter);
@@ -375,6 +441,17 @@ public final class LoaEquipV2 {
 		return new String[] { top.toString(), det.toString() };
 	}
 
+	/** [2026-12-24] build()가 계산한 장비 요약값(같은 스레드의 buildFull이 바로 쓴다) -- {마력 주입 합, 위상 목록, 공격 증폭력 합, 연마 평균(-1 없음), 연마 기본 공격력 합, 장비 목록}. */
+	static final ThreadLocal<Object[]> LAST_SUM = new ThreadLocal<>();
+	static final java.util.Set<String> SUPPORT_TITLES = new java.util.HashSet<>(java.util.Arrays.asList("절실한 구원", "축복의 오라", "만개", "해방자"));
+	static final java.util.Set<String> SUPPORT_CLASSES = new java.util.HashSet<>(java.util.Arrays.asList("바드", "홀리나이트", "도화가", "발키리"));
+	/** 서포터인지 -- 아크패시브 깨달음(절실한 구원 · 축복의 오라 · 만개 · 해방자), 없으면 서포터 직업 + 전문의 각인. */
+	static boolean isSupport(String title, String cls, List<String> engShort) {
+		if (SUPPORT_TITLES.contains(title.trim())) return true;
+		if (!SUPPORT_CLASSES.contains(cls.trim())) return false;
+		for (String e : engShort) if (e.startsWith("전")) return true;
+		return false;
+	}
 	/** 시험용 -- java LoaEquipV2 응답.json (장비 배열만이어도, 전체 응답이어도), 두 번째 인자 gem이면 /보석 출력 */
 	public static void main(String[] a) throws Exception {
 		String js = new String(java.nio.file.Files.readAllBytes(new java.io.File(a[0]).toPath()), "UTF-8").trim();
