@@ -406,9 +406,10 @@ public final class LoaEquipV2 {
 				top.append("질서".equals(side) ? "🌀 아크그리드 " : "　　　　　　 ").append(side).append(" ").append(String.join("/", l)).append(enter);
 			}
 		}
-		if (sup) { // 젬 부과 효과 -- 서포터 지표만(낙인력 · 아군 피해 강화 · 아군 공격 강화)
+		{ // 젬 부과 효과 -- 서포터 = 낙인력 · 아군 피해 강화 · 아군 공격 강화, [2026-12-24] 딜러도 = 공격력 · 추가 피해 · 보스 피해
 			List<String> ge = new ArrayList<>();
-			for (String[] k : new String[][] { { "낙인력", "낙인력" }, { "아군 피해량 강화", "아군 피해 강화" }, { "아군 공격력 강화", "아군 공격 강화" } })
+			for (String[] k : sup ? new String[][] { { "낙인력", "낙인력" }, { "아군 피해량 강화", "아군 피해 강화" }, { "아군 공격력 강화", "아군 공격 강화" } }
+					: new String[][] { { "공격력", "공격력" }, { "추가 피해", "추가 피해" }, { "보스 등급 이상", "보스 피해" } })
 				for (Map<String, Object> e : listOf(grid.get("Effects"))) { String t = txt(e.get("Tooltip")).replace("\n", " "); if (t.startsWith(k[0])) { Matcher m = Pattern.compile("\\+([0-9.]+)%").matcher(t); if (m.find()) ge.add(k[1] + " +" + m.group(1) + "%"); } }
 			if (!ge.isEmpty()) { top.append("🌀 젬부과효과").append(enter); for (String g : ge) top.append("　└ ").append(g).append(enter); }
 		}
