@@ -13741,7 +13741,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // [2026-12-10] "진베히모스는 아직 출시 안 했다" -- 앞의 MINE_TWB_OPEN개(진 거룡의 이빨 · 피부조각)만 나오고 만들 수 있다. 진 베히모스 조각 · 장비는 출시 때 이 값을 6으로.
     static final int MINE_TWB_OPEN = 2;
     /** [2026-12-23] 지금 나오고 만들 수 있는 진 장비 수 -- 진 베히모스(2~5)는 MINE_TBH_OPEN부터. */
-    static int mineTwbOpenN() { return MINE_TBH_OPEN ? MINE_TWB_CODES.length : MINE_TWB_OPEN; }
+    static int mineTwbOpenN() { return MINE_TBH_OPEN ? S5MineMap.TWB_PIECE_CODES.length : MINE_TWB_OPEN; } // [2026-12-24] 클래스 초기화 중(유물 목록, MINE_TWB_CODES보다 먼저)에도 불려서 -- 배열 길이는 다른 클래스(S5MineMap)의 같은 6개로
     static final int MINE_TWB_GLOVE_SLOT = 17, MINE_TWB_NECK_SLOT = 16, MINE_TWB_DUP_PIECES = 10;
     static int mineTwbIdx(String code) { if (code != null) for (int i = 0; i < MINE_TWB_CODES.length; i++) if (MINE_TWB_CODES[i].equals(code)) return i; return -1; }
     static boolean mineTwbCode(String code) { return mineTwbIdx(code) >= 0; }
