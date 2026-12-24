@@ -36,7 +36,7 @@
           <c:forEach var="comment" items="${comments}">
             <tr onclick="location.href='<%=request.getContextPath()%>/newboard/freeView?commentNo=${comment.commentNo}'">
               <td class="ib-no">${comment.commentNo}</td>
-              <td class="ib-title"><c:if test="${comment.secretYn=='Y'}"><span class="ib-lock">🔒</span></c:if><a href="<%=request.getContextPath()%>/newboard/freeView?commentNo=${comment.commentNo}"><c:out value="${comment.commentName}"/></a><c:if test="${comment.replyCnt > 0}"><span class="ib-cnt">[${comment.replyCnt}]</span></c:if></td>
+              <td class="ib-title"><c:if test="${comment.doneYn=='Y'}"><span class="ib-done" style="color:#1f9d4c;font-weight:bold;margin-right:4px" title="완료">✅ 완료</span></c:if><c:if test="${comment.secretYn=='Y'}"><span class="ib-lock">🔒</span></c:if><a href="<%=request.getContextPath()%>/newboard/freeView?commentNo=${comment.commentNo}"><c:out value="${comment.commentName}"/></a><c:if test="${comment.replyCnt > 0}"><span class="ib-cnt">[${comment.replyCnt}]</span></c:if></td>
               <td class="ib-nick"><c:out value="${comment.userNick}"/></td>
               <td class="ib-date"><fmt:formatDate value="${comment.commentDate}" pattern="MM-dd"/></td>
               <td class="ib-hit">${comment.commentCount}</td>
@@ -93,7 +93,7 @@
         $(res).each(function(idx, item){
           var d = new Date(item.commentDate);
           var m = ('0'+(d.getMonth()+1)).slice(-2), day = ('0'+d.getDate()).slice(-2);
-          var lock = item.secretYn === 'Y' ? '<span class="ib-lock">🔒</span>' : '';
+          var lock = (item.doneYn === 'Y' ? '<span class="ib-done" style="color:#1f9d4c;font-weight:bold;margin-right:4px" title="완료">✅ 완료</span>' : '') + (item.secretYn === 'Y' ? '<span class="ib-lock">🔒</span>' : ''); // [2026-12-24] 완료
           var url = '<%=request.getContextPath()%>/newboard/freeView?commentNo=' + item.commentNo;
           var cnt = item.replyCnt > 0 ? '<span class="ib-cnt">[' + item.replyCnt + ']</span>' : '';
           $list.append(

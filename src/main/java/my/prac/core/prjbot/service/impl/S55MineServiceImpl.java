@@ -17616,6 +17616,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static volatile long mineGossipRbAt = 0;
     static String mineNick(String u) { int i = u == null ? -1 : u.indexOf('/'); return i > 0 ? u.substring(0, i) : u; }
     static void mineGossipAdd(String text) {
+        if (text != null && (text.contains("쓰러뜨렸대요") || text.contains("이겼대요") || text.contains("끌어내렸대요"))) return; // [2026-12-24] "처치했어요 소문도 없애도 돼" -- 보스 처치 소문은 싣지 않는다
         MINE_GOSSIP.addFirst(new Object[] { System.currentTimeMillis(), text });
         while (MINE_GOSSIP.size() > 30) MINE_GOSSIP.pollLast();
     }
@@ -17655,24 +17656,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         long now = System.currentTimeMillis();
         List<String> out = new ArrayList<>();
         for (Object[] g : MINE_GOSSIP) if (now - (Long) g[0] <= MINE_GOSSIP_TTL_MS && out.size() < 10 && !mineDkMoveSay((String) g[1])) out.add((String) g[1]); // [2026-12-02] 지난 "나타났대요/옮겨 갔대요"는 빼고 지금 위치는 mineGossipDk로
-        if (now - mineGossipRbAt > 120_000L) {
-            mineGossipRbAt = now;
-            List<String> rbl = new ArrayList<>();
-            try {
-                for (HashMap<String, Object> row : dao.selectAllMineUsers()) {
-                    String u = strVal(row.get("USER_NAME"), "");
-                    if (u == null || u.isEmpty() || isMineAdmin(u)) continue;
-                    int lv = mineLv(row);
-                    if (lv < 95) continue;
-                    int rb = mineRebirth(mineItems(u));
-                    if (rb >= MINE_REBIRTH_MAX) continue; // [2026-11-07] "5환생이 끝인데 NPC가 곧 6환생한다고 한다" -- 마지막 환생까지 한 사람은 빼기
-                    rbl.add(mineNick(u) + " 님이 곧 " + mineRbName(mineRbNext(rb)) + "을 한대요!");
-                }
-            } catch (Exception ignore) { }
-            mineGossipRb = rbl;
-        }
-        out.addAll(mineGossipRb);
-        out.add("환생을 하면 등 뒤에 날개가 돋아난다더라고요.");
+        // [2026-12-24] "환생 정보 소문 없애도 돼" -- 2분마다 광산 유저 전체의 아이템을 읽어 "곧 N환생을 한대요"를 만들던 것과 날개 소문을 뺐다(DB 조회도 함께 없어짐)
         return out;
     }
 
