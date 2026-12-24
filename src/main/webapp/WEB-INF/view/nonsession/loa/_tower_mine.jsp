@@ -5582,6 +5582,150 @@ var TowerMine = (function () {
     if (el < 2500) { var gl = 0.25 * (1 - el / 2500); ctx.fillStyle = 'rgba(255,90,20,' + gl + ')'; ctx.fillRect(0, 0, el ? ctx.canvas.width : 0, ctx.canvas.height); }
   }
 
+  // [2026-12-24] "베히모스 이미지도 더 리얼하게, 현재보다 해상도 올려서" -- 하늘고래 베히모스 160x160(예전 48x48 도트). 시안 2 승인 -- "더 사납고 크게, 색도 어둡게": 이빨 난 벌린 입 · 찡그린 눈두덩 · 세로 동공, 거의 검은 남색 몸 · 먹구름, 화면에서 1.3배.
+  //  혹등고래 같은 옆모습(왼쪽을 본다): 등은 짙은 청회색 -> 배는 밝은 회백(빛은 왼쪽 위), 턱 밑에서 배까지 이어진 주름, 머리 위 혹 · 따개비 · 흉터 · 피부 얼룩,
+  //  긴 가슴지느러미(앞 가장자리 울퉁불퉁 · 아래 흰빛), 톱니 꼬리지느러미, 등에 박힌 하늘 수정, 분수공 물보라, 발밑 구름 · 바람 줄기.
+  //  f 0/1 = 지느러미 · 꼬리 위/아래(몸이 2px 내려앉는다), pose = 머리를 살짝 들고 입을 벌린다. 뒤 구름 / 몸(테두리) / 앞 효과 세 겹.
+  var bhHdC = {};
+  function bhWhaleHD(f, pose) {
+    var key = (f | 0) + (pose ? 'p' : '');
+    if (bhHdC[key]) return bhHdC[key];
+    var S = 160, by = f ? 2 : 0, up = !f;
+    var back = mk(S, S), body = mk(S, S), front = mk(S, S), bg = back.getContext('2d'), g = body.getContext('2d'), fg = front.getContext('2d');
+    var sd = 7 + (f | 0) * 13; function rnd() { sd = (sd * 16807) % 2147483647; return (sd & 0xffff) / 65536; }
+    function bz(p0, p1, p2, p3, t) { var u = 1 - t; return [u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]; }
+    function cloud(c, x, y, r, a) { // 뭉게구름 -- 동그라미 여럿, 위는 희고 아래는 푸른 그늘
+      var parts = [[0, 0, 1], [-0.9, 0.25, 0.7], [0.9, 0.2, 0.75], [-0.45, -0.35, 0.65], [0.45, -0.3, 0.7], [1.6, 0.4, 0.5], [-1.6, 0.45, 0.45]];
+      c.save(); c.globalAlpha = a;
+      parts.forEach(function (p) { var cx = x + p[0] * r, cy = y + p[1] * r, rr = r * p[2], gr = c.createRadialGradient(cx - rr * 0.3, cy - rr * 0.5, rr * 0.1, cx, cy, rr); gr.addColorStop(0, '#d4dce8'); gr.addColorStop(0.55, '#8a98b0'); gr.addColorStop(1, 'rgba(60,72,96,0)'); c.fillStyle = gr; c.beginPath(); c.arc(cx, cy, rr, 0, 7); c.fill(); });
+      c.restore();
+    }
+    // ---- 뒤 구름(몸 뒤 -- 프레임마다 흘러간다)
+    var cs = f ? 4 : 0;
+    cloud(bg, 30 + cs, 128, 15, 0.95); cloud(bg, 82 + cs, 134, 18, 0.95); cloud(bg, 134 + cs, 126, 13, 0.9); cloud(bg, 120 - cs, 40, 9, 0.45); cloud(bg, 22 - cs, 30, 7, 0.35);
+
+    // ---- 몸
+    g.save(); g.translate(78, 84); g.scale(1.2, 1.2); g.translate(-72, -82); // 크게(칸을 꽉 채우게)
+    if (pose) { g.translate(70, 84); g.rotate(-0.12); g.translate(-70, -84); }
+    var B0 = [28, 60 + by], B1 = [50, 43 + by], B2 = [80, 42 + by], B3 = [100, 56 + by]; // 등 곡선(수정 자리 계산용)
+    // 꼬리지느러미(몸 뒤 -- 위/아래)
+    var tx = 117, ty = 75 + by, ta = up ? -0.42 : 0.36;
+    g.save(); g.translate(tx, ty); g.rotate(ta); g.scale(0.85, 0.9);
+    var flk = new Path2D(); flk.moveTo(-2, -4); flk.quadraticCurveTo(6, -14, 20, -27); flk.quadraticCurveTo(27, -26, 25, -19);
+    for (var i = 0; i < 4; i++) { flk.lineTo(22 - i * 2, -15 + i * 3.5); flk.lineTo(20 - i * 2, -13 + i * 3.5); }
+    flk.lineTo(14, 0);
+    for (i = 3; i >= 0; i--) { flk.lineTo(20 - i * 2, 13 - i * 3.5); flk.lineTo(22 - i * 2, 15 - i * 3.5); }
+    flk.quadraticCurveTo(27, 26, 20, 27); flk.quadraticCurveTo(6, 14, -2, 4); flk.closePath();
+    var fgr = g.createLinearGradient(0, -27, 0, 27); fgr.addColorStop(0, '#1a2c48'); fgr.addColorStop(0.5, '#0d1830'); fgr.addColorStop(1, '#34496a');
+    g.fillStyle = fgr; g.fill(flk);
+    g.strokeStyle = 'rgba(190,220,250,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-1, -4); g.quadraticCurveTo(6, -14, 20, -26); g.stroke();
+    g.fillStyle = 'rgba(225,236,246,.85)'; [[18, -20, 2.2], [21, 18, 2.6], [16, 21, 1.6]].forEach(function (q) { g.beginPath(); g.ellipse(q[0], q[1], q[2], q[2] * 0.7, 0.5, 0, 7); g.fill(); }); // 꼬리 무늬
+    g.restore();
+
+    // 몸통 실루엣 -- 머리가 크고 꼬리 자루로 가늘어진다
+    var bp = new Path2D();
+    bp.moveTo(8, 81 + by); bp.quadraticCurveTo(13, 66 + by, B0[0], B0[1]);
+    bp.bezierCurveTo(B1[0], B1[1], B2[0], B2[1], B3[0], B3[1]);
+    bp.quadraticCurveTo(108, 63 + by, 119, 71 + by); bp.lineTo(120, 80 + by);
+    bp.quadraticCurveTo(114, 83 + by, 110, 89 + by);
+    bp.bezierCurveTo(94, 108 + by, 62, 117 + by, 36, 108 + by);
+    bp.quadraticCurveTo(14, 102 + by, 8, 87 + by); bp.closePath();
+    var bgr = g.createLinearGradient(0, 46 + by, 0, 108 + by);
+    bgr.addColorStop(0, '#070e1e'); bgr.addColorStop(0.35, '#13233f'); bgr.addColorStop(0.62, '#233c62'); bgr.addColorStop(0.8, '#5c7392'); bgr.addColorStop(1, '#93a5bb');
+    g.fillStyle = bgr; g.fill(bp);
+    g.save(); g.clip(bp);
+    // 배(밝은 회백) -- 입선 아래에서 꼬리 자루까지
+    var bel = new Path2D(); bel.moveTo(4, 84 + by); bel.quadraticCurveTo(30, 92 + by, 58, 90 + by); bel.quadraticCurveTo(92, 88 + by, 118, 80 + by); bel.lineTo(140, 120); bel.lineTo(0, 120); bel.closePath();
+    var lgr = g.createLinearGradient(0, 86 + by, 0, 108 + by); lgr.addColorStop(0, '#6f839e'); lgr.addColorStop(0.5, '#a3b2c4'); lgr.addColorStop(1, '#5d6f88');
+    g.fillStyle = lgr; g.fill(bel);
+    // 턱 밑 ~ 배 주름(긴 홈이 여러 줄)
+    for (i = 0; i < 11; i++) {
+      var y0 = 88 + i * 1.6 + by, y1 = 92 + i * 1.25 + by;
+      g.strokeStyle = i % 2 ? 'rgba(30,44,66,.7)' : 'rgba(200,214,230,.55)'; g.lineWidth = i % 2 ? 1 : 0.8;
+      g.beginPath(); g.moveTo(10 + i * 1.2, y0); g.quadraticCurveTo(44, y0 + 9, 92 + i * 1.5, y1); g.stroke();
+    }
+    // 피부 얼룩 · 결(점점이 -- 어둡게/밝게)
+    for (i = 0; i < 150; i++) {
+      var sx = 8 + rnd() * 126, sy = 46 + rnd() * 62 + by, sr = 0.5 + rnd() * 1.3, dk = rnd() < 0.6;
+      g.fillStyle = dk ? 'rgba(10,22,44,' + (0.08 + rnd() * 0.14) + ')' : 'rgba(200,225,250,' + (0.06 + rnd() * 0.12) + ')';
+      g.beginPath(); g.ellipse(sx, sy, sr * 1.4, sr, 0.2, 0, 7); g.fill();
+    }
+    // 흉터(옅은 긁힌 자국)
+    g.strokeStyle = 'rgba(170,190,215,.55)'; g.lineWidth = 1;
+    [[62, 60, 74, 66, 84, 70], [66, 57, 78, 63, 88, 67], [70, 70, 84, 73, 96, 70], [96, 66, 104, 70, 112, 69], [36, 66, 42, 72, 46, 76], [80, 80, 88, 84, 98, 82]].forEach(function (q) { g.beginPath(); g.moveTo(q[0], q[1] + by); g.quadraticCurveTo(q[2], q[3] + by, q[4], q[5] + by); g.stroke(); });
+    // 빛(왼쪽 위에서) + 아래 그늘
+    var hl = g.createRadialGradient(46, 56 + by, 4, 52, 62 + by, 62); hl.addColorStop(0, 'rgba(120,170,230,.22)'); hl.addColorStop(1, 'rgba(180,215,255,0)');
+    g.fillStyle = hl; g.fillRect(0, 0, S, S);
+    var sh = g.createLinearGradient(0, 96 + by, 0, 110 + by); sh.addColorStop(0, 'rgba(20,40,70,0)'); sh.addColorStop(1, 'rgba(6,12,26,.5)');
+    g.fillStyle = sh; g.fillRect(0, 0, S, S);
+    g.restore();
+    // 등 테두리 빛
+    g.strokeStyle = 'rgba(110,190,240,.6)'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(14, 70 + by); g.quadraticCurveTo(18, 64 + by, B0[0], B0[1]); g.bezierCurveTo(B1[0], B1[1], B2[0], B2[1], B3[0], B3[1]); g.stroke();
+    // 입선 -- 주둥이 끝에서 눈 아래까지 휘어 올라간다 / pose = 벌린 입
+    if (pose) {
+      g.fillStyle = '#0a1426'; g.beginPath(); g.moveTo(8, 82 + by); g.quadraticCurveTo(26, 86 + by, 44, 85 + by); g.quadraticCurveTo(26, 96 + by, 9, 92 + by); g.closePath(); g.fill();
+      g.strokeStyle = '#c8d6e4'; g.lineWidth = 1; for (i = 0; i < 9; i++) { g.beginPath(); g.moveTo(12 + i * 3.4, 84.5 + by + i * 0.2); g.lineTo(12 + i * 3.4, 87.5 + by + i * 0.4); g.stroke(); } // 수염판
+    } else {
+      g.fillStyle = '#05080f'; g.beginPath(); g.moveTo(7, 82 + by); g.quadraticCurveTo(26, 87 + by, 46, 83 + by); g.quadraticCurveTo(26, 93 + by, 8, 88 + by); g.closePath(); g.fill(); // 벌어진 입
+      g.fillStyle = 'rgba(80,220,255,.35)'; g.beginPath(); g.moveTo(14, 86 + by); g.quadraticCurveTo(28, 89 + by, 40, 85.5 + by); g.quadraticCurveTo(28, 90 + by, 14, 87.5 + by); g.closePath(); g.fill(); // 입속 빛
+      g.fillStyle = '#e8eef4'; for (i = 0; i < 8; i++) { var qx = 10 + i * 4.3, qy = 83.2 + by + Math.sin(i / 7 * 2.6) * 2.6; g.beginPath(); g.moveTo(qx - 1.3, qy); g.lineTo(qx + 1.3, qy); g.lineTo(qx, qy + 2.6); g.closePath(); g.fill(); qy = 88.6 + by + Math.sin(i / 7 * 2.6) * 1.6 - i * 0.25; if (i < 7) { g.beginPath(); g.moveTo(qx + 0.9, qy); g.lineTo(qx + 3.3, qy); g.lineTo(qx + 2.1, qy - 2.2); g.closePath(); g.fill(); } } // 위아래 이빨
+    }
+    // 머리 위 혹(주둥이 등선 · 아래턱) + 따개비
+    for (i = 0; i < 7; i++) { var t = i / 6, hx = 11 + t * 22, hy = 77 - t * 13 + by + (i % 2) * 1.2; g.fillStyle = '#0b1628'; g.beginPath(); g.arc(hx, hy, 2.1, 0, 7); g.fill(); g.fillStyle = 'rgba(120,150,190,.75)'; g.beginPath(); g.arc(hx - 0.5, hy - 0.6, 0.8, 0, 7); g.fill(); }
+    function barn(cx, cy, n, r) { for (var k = 0; k < n; k++) { var a = rnd() * 6.28, d = rnd() * r, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * 0.7, br = 0.9 + rnd() * 1.1; g.fillStyle = '#9aa6b2'; g.beginPath(); g.arc(x, y, br, 0, 7); g.fill(); g.fillStyle = '#3a4652'; g.beginPath(); g.arc(x + 0.2, y + 0.2, br * 0.4, 0, 7); g.fill(); } }
+    barn(14, 92 + by, 7, 4); barn(23, 97 + by, 5, 3); barn(24, 71 + by, 5, 3); barn(112, 70 + by, 4, 2.5);
+    // 눈 -- 바람 속성(빛나는 하늘빛) + 눈 둘레 주름
+    var ex = 49, ey = 81 + by;
+    var eau = g.createRadialGradient(ex, ey, 1, ex, ey, 9); eau.addColorStop(0, 'rgba(90,230,255,.55)'); eau.addColorStop(1, 'rgba(90,230,255,0)'); g.fillStyle = eau; g.beginPath(); g.arc(ex, ey, 9, 0, 7); g.fill();
+    g.fillStyle = '#081222'; g.beginPath(); g.ellipse(ex, ey, 3.8, 3, 0, 0, 7); g.fill();
+    var eg = g.createRadialGradient(ex - 0.4, ey, 0.2, ex, ey, 2.7); eg.addColorStop(0, '#e8ffff'); eg.addColorStop(0.45, '#6ef0ff'); eg.addColorStop(1, '#1a7ab0');
+    g.fillStyle = eg; g.beginPath(); g.ellipse(ex, ey, 2.6, 2.2, 0, 0, 7); g.fill();
+    g.fillStyle = '#04070e'; g.beginPath(); g.ellipse(ex + 0.3, ey, 0.6, 2, 0, 0, 7); g.fill(); // 세로로 찢어진 동공
+    g.fillStyle = '#0a1222'; g.beginPath(); g.moveTo(ex - 9, ey - 1.5); g.lineTo(ex + 6, ey - 7); g.lineTo(ex + 7, ey - 3.2); g.lineTo(ex - 1, ey - 1); g.closePath(); g.fill(); // 찡그린 눈두덩(눈 위를 덮는다)
+    g.strokeStyle = 'rgba(120,180,230,.5)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(ex - 8, ey - 2.6); g.lineTo(ex + 6, ey - 7.6); g.stroke();
+    g.strokeStyle = 'rgba(4,8,16,.7)'; g.lineWidth = 0.8; [[-3, 3.5, 4, 5], [-1, 5, 5, 6.5]].forEach(function (q) { g.beginPath(); g.moveTo(ex + q[0], ey + q[1]); g.lineTo(ex + q[2], ey + q[3]); g.stroke(); }); // 눈 아래 주름
+    // 등의 하늘 수정(등 곡선을 따라 -- 앞에서 뒤로 작아진다)
+    [[0.24, 14, 0], [0.42, 19, 1], [0.6, 15, 0], [0.76, 10, 1], [0.9, 6, 0]].forEach(function (q, j) {
+      var p = bz(B0, B1, B2, B3, q[0]), x = p[0], y = p[1] + 2, h = q[1] + (f && j % 2 ? 2 : 0), w = 2.6 + h * 0.14, lean = -0.3; h = h * 1.1;
+      g.save(); g.translate(x, y); g.rotate(lean);
+      var cg = g.createLinearGradient(-w, 0, w, 0); cg.addColorStop(0, q[2] ? '#0e4a78' : '#135e8c'); cg.addColorStop(0.5, '#6ae8ff'); cg.addColorStop(1, q[2] ? '#0a3256' : '#0d4470');
+      g.fillStyle = cg; g.beginPath(); g.moveTo(-w, 2); g.lineTo(-w * 0.7, -h * 0.75); g.lineTo(0, -h); g.lineTo(w * 0.7, -h * 0.7); g.lineTo(w, 2); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(-w * 0.45, 0); g.lineTo(-w * 0.35, -h * 0.72); g.lineTo(0, -h * 0.95); g.lineTo(-w * 0.05, 0); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(10,40,70,.5)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(0, -h); g.lineTo(0.2 * w, 1); g.stroke();
+      g.fillStyle = 'rgba(30,50,80,.55)'; g.beginPath(); g.ellipse(0, 2, w + 1, 1.6, 0, 0, 7); g.fill(); // 박힌 자리 그늘
+      g.restore();
+    });
+    // 가슴지느러미 -- 혹등고래처럼 길고 앞 가장자리가 울퉁불퉁(위/아래)
+    var fx0 = 56, fy0 = 95 + by, fa = up ? 0.3 : 0.78, L = 50;
+    g.save(); g.translate(fx0, fy0); g.rotate(fa);
+    var fp = new Path2D(); fp.moveTo(0, -6); var knots = 7;
+    for (i = 1; i <= knots; i++) { var kx = i / knots * (L - 4), kw = 8 - i / knots * 5; fp.quadraticCurveTo(kx - 3, -kw - 2.2, kx, -kw); }
+    fp.quadraticCurveTo(L + 2, -1, L - 1, 1.5); fp.quadraticCurveTo(L * 0.5, 6.5, 0, 9); fp.closePath();
+    var pg = g.createLinearGradient(0, -7, 0, 7); pg.addColorStop(0, '#9fb0c4'); pg.addColorStop(0.35, '#5f7594'); pg.addColorStop(0.7, '#1c2f4e'); pg.addColorStop(1, '#0a1428');
+    g.fillStyle = pg; g.fill(fp);
+    g.strokeStyle = 'rgba(16,30,56,.5)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(4, 2); g.quadraticCurveTo(L * 0.5, 2.5, L - 4, 0.8); g.stroke(); // 뼈마디 결
+    g.restore();
+    g.save(); var fpx = fx0 + Math.cos(fa) * L * 0.8, fpy = fy0 + Math.sin(fa) * L * 0.8; barn(fpx, fpy, 4, 2.2); g.restore();
+    g.restore();
+    outline(body, '#03060c');
+
+    // ---- 앞 효과: 분수공 물보라(두 갈래 V) + 앞 구름 자락 + 바람 줄기
+    var sp = up ? 0 : 3;
+    for (i = 0; i < 26; i++) {
+      var t2 = i / 25, side = i % 2 ? 1 : -1, px = 30 + side * t2 * 9 + (rnd() - 0.5) * 3, py = 56 + by - t2 * (30 + sp * 2) + (rnd() - 0.5) * 2, pr = 1.2 + t2 * 3.2;
+      fg.fillStyle = 'rgba(200,220,240,' + (0.8 - t2 * 0.5) + ')'; fg.beginPath(); fg.arc(px, py, pr, 0, 7); fg.fill();
+    }
+    for (i = 0; i < 10; i++) { fg.fillStyle = 'rgba(190,230,255,.9)'; fg.fillRect(Math.round(22 + rnd() * 18), Math.round(20 + rnd() * 26 - sp), 1, 2); }
+    cloud(fg, 58 - cs, 118, 9, 0.75); cloud(fg, 112 - cs, 112, 7, 0.6);
+    fg.lineCap = 'round';
+    (f ? [[6, 40, 30, 34, 52, 40], [100, 22, 124, 16, 148, 22], [96, 142, 122, 136, 150, 142]] : [[10, 36, 34, 30, 56, 36], [104, 26, 128, 20, 152, 26], [92, 146, 118, 140, 146, 146]]).forEach(function (q, j) {
+      fg.strokeStyle = 'rgba(235,248,255,' + (j === 2 ? 0.6 : 0.75) + ')'; fg.lineWidth = 1.4; fg.beginPath(); fg.moveTo(q[0], q[1]); fg.quadraticCurveTo(q[2], q[3], q[4], q[5]); fg.stroke();
+      fg.strokeStyle = 'rgba(140,220,255,.6)'; fg.lineWidth = 0.8; fg.beginPath(); fg.moveTo(q[0] + 6, q[1] + 3); fg.quadraticCurveTo(q[2] + 4, q[3] + 3, q[4] - 6, q[5] + 3); fg.stroke();
+    });
+
+    bg.drawImage(body, 0, 0); bg.drawImage(front, 0, 0);
+    return (bhHdC[key] = back);
+  }
   // [2026-12-23] 진 베히모스(각성한 하늘고래 베히모스, 시안 2 승인) -- 96x96 그림(벡터로 그리고 폭풍 팔레트로 맞춤) + 바닥 그림 기술.
   var BHA_PAL = [[8, 10, 26], [20, 24, 56], [34, 42, 96], [54, 66, 142], [84, 104, 196], [126, 156, 234], [196, 228, 255], [255, 255, 255], [120, 70, 210], [176, 120, 255], [80, 220, 255], [255, 214, 90]];
   function bhaQuant(c, oc) {
@@ -5984,7 +6128,7 @@ var TowerMine = (function () {
     });
   }
   /** 진 베히모스 그림을 미리(게임 시작 로딩에서). */
-  function tbhPrep() { awkWhale96(0); awkWhale96(1); awkWhale96(0, true); awkWhale96(1, true); bhaShadowImg(); bhaEyeBuild(); bhaCloudImg(); bhaSpiritImg(0); bhaSpiritImg(1); bhaGlyphImg(0); bhaGlyphImg(1); bhaGlyphImg(2); bhaSeaTiles(); bhaPillarImg(0); bhaPillarImg(1); }
+  function tbhPrep() { bhWhaleHD(0); bhWhaleHD(1); bhWhaleHD(0, true); bhWhaleHD(1, true); /* [2026-12-24] 하늘고래 베히모스 */ awkWhale96(0); awkWhale96(1); awkWhale96(0, true); awkWhale96(1, true); bhaShadowImg(); bhaEyeBuild(); bhaCloudImg(); bhaSpiritImg(0); bhaSpiritImg(1); bhaGlyphImg(0); bhaGlyphImg(1); bhaGlyphImg(2); bhaSeaTiles(); bhaPillarImg(0); bhaPillarImg(1); }
 
   // [2026-12-10] "진 거룡은 비트 수를 올려 더 위압감 있게"(시안 승인) -- 각성 거룡 96x96 그림(벡터로 그리고 도트 팔레트로 맞춤), 불새 64x64.
   var AD_PAL = [[20, 6, 8], [42, 10, 10], [74, 16, 14], [120, 26, 16], [168, 40, 16], [222, 90, 26], [250, 150, 40], [255, 210, 110], [255, 244, 200]];
@@ -7144,7 +7288,7 @@ var TowerMine = (function () {
     var awkD = art === 'dragon' && !tyS.chaos && !!(wbInfo && wbInfo.awk); // [2026-12-10] 각성 거룡
     var tbhD = art === 'dragon' && !tyS.chaos && !!(wbInfo && wbInfo.tbh); // [2026-12-23] 진 베히모스(96x96)
     if (art === 'deathknight' && nbDk && nbDk.mounted) art = 'deathrider'; // [2026-12-01] 체력 60%부터 해골마를 탄다 // [2026-11-23] 거룡 칸에 두 번째 월드보스
-    if (art) { var bk = 'b' + k + (art === 'kingslime' ? 'k' : art === 'santaslime' ? 's' : art === 'behemoth' ? 'h' : art === 'deathrider' ? 'r' : art === 'catfish' && lakeSt && lakeSt.ph === 2 ? 'l' : '') + (awkD ? 'a' : '') + (tbhD ? 'w' : '') + (pose ? 'p' : '') + ((f | 0) % 2); if (!mobSprites[bk]) { mobSprites[bk] = tbhD ? awkWhale96((f | 0) % 2, !!pose) /* [2026-12-23] */ : bossArt(art, (f | 0) % 2, pose); if (awkD) mobSprites[bk] = awkDragon96((f | 0) % 2); /* [2026-12-10] 96x96 */ if (art === 'catfish' && bk.indexOf('l') > 0) mobSprites[bk].getContext('2d').clearRect(0, 38, 48, 10); /* [2026-12-01] 뭍에 끌려 나온 메기 -- 물결 없이 */ } return mobSprites[bk]; }
+    if (art) { var bk = 'b' + k + (art === 'kingslime' ? 'k' : art === 'santaslime' ? 's' : art === 'behemoth' ? 'h' : art === 'deathrider' ? 'r' : art === 'catfish' && lakeSt && lakeSt.ph === 2 ? 'l' : '') + (awkD ? 'a' : '') + (tbhD ? 'w' : '') + (pose ? 'p' : '') + ((f | 0) % 2); if (!mobSprites[bk]) { mobSprites[bk] = tbhD ? awkWhale96((f | 0) % 2, !!pose) /* [2026-12-23] */ : art === 'behemoth' ? bhWhaleHD((f | 0) % 2, !!pose) /* [2026-12-24] 160x160 */ : bossArt(art, (f | 0) % 2, pose); if (awkD) mobSprites[bk] = awkDragon96((f | 0) % 2); /* [2026-12-10] 96x96 */ if (art === 'catfish' && bk.indexOf('l') > 0) mobSprites[bk].getContext('2d').clearRect(0, 38, 48, 10); /* [2026-12-01] 뭍에 끌려 나온 메기 -- 물결 없이 */ } return mobSprites[bk]; }
     var ck = pose ? k + 'p' : k; // [2026-10-28] pose = 닌자 두목 분신술 중 진짜(인을 맺은 자세)
     var m48 = MOB48[(map.mobTypes[k] || {}).name]; // [2026-12-08] 신규 몬스터 48x48(고해상도 옵션과 상관없이)
     if (m48) { var ck48 = 'M' + (pose ? k + 'p' : k); if (!mobSprites[ck48]) { var c48 = mk(48, 48); m48.d(MOB48_PT(c48.getContext('2d'))); mobSprites[ck48] = outline(c48, '#140d0a'); } return mobSprites[ck48]; }
@@ -16600,7 +16744,7 @@ var TowerMine = (function () {
           if (!fo && !hopL && !flyL && !ty.sea) { ctx.fillStyle = 'rgba(255,40,40,' + (0.18 + 0.1 * Math.sin(now / 300)) + ')'; ctx.beginPath(); ctx.arc(mx + TS * bf / 2, my + TS * bf / 2, TS * 0.75 * bf, 0, Math.PI * 2); ctx.fill(); }
           else { var shq = fo || Math.max(hopL * 0.55, flyL * 0.6); ctx.fillStyle = 'rgba(0,0,0,' + (0.32 * (1 - shq)) + ')'; ctx.beginPath(); ctx.ellipse(mx + TS * bf / 2, my + TS * bf - TS * 0.2, TS * bf * 0.5 * (1 - 0.6 * shq), TS * 0.36 * (1 - 0.6 * shq), 0, 0, Math.PI * 2); ctx.fill(); } // 내려앉을 자리의 그림자가 점점 커진다
           if (awkOn() && !ty.sea) { try { awkSigil(mx, my, TS, bf, now, awkSt.rage); awkAuraBack(mx, my, TS, bf, now); } catch (e) { } } // [2026-12-06] 각성 기운 / 광폭화 // [2026-12-07] 마법진 · 빛기둥 · 번개
-          var bw = bf === 3 && ty.name === '심연의 거룡' && !ty.chaos && wbInfo && wbInfo.ks ? TS * 6.4 /* [2026-12-21] 킹슬라임 6x6 */ : TS * (ty.name === '최강다람쥐' ? 1.5 : 1.2) * bf * (bf === 3 && (wbAwk() || wbTbh()) && ty.name === '심연의 거룡' ? 1.3 : 1); // [2026-12-23] 진 베히모스도 // [2026-12-10] 각성 거룡 -- 더 크게 // [2026-10-29] 보스 2x2칸 -- [2026-11-23] 최강다람쥐는 변신해서 더 크게 -- 그림은 칸들 가운데, 발은 맨 아래 칸
+          var bw = bf === 3 && ty.name === '심연의 거룡' && !ty.chaos && wbInfo && wbInfo.ks ? TS * 6.4 /* [2026-12-21] 킹슬라임 6x6 */ : TS * (ty.name === '최강다람쥐' ? 1.5 : 1.2) * bf * (bf === 3 && (wbAwk() || wbTbh() || (!ty.chaos && (wbInfo ? wbInfo.bh : wbWasBh))) && ty.name === '심연의 거룡' ? 1.3 : 1); // [2026-12-24] 하늘고래 베히모스도(새 그림) // [2026-12-23] 진 베히모스도 // [2026-12-10] 각성 거룡 -- 더 크게 // [2026-10-29] 보스 2x2칸 -- [2026-11-23] 최강다람쥐는 변신해서 더 크게 -- 그림은 칸들 가운데, 발은 맨 아래 칸
           var bdx = Math.round(mx + TS * bf / 2 - bw / 2 + fo * TS * 8), bdy = Math.round(my + bf * TS - bw - bob - fo * TS * 14 - hopL * TS * 2.6 - flyL * TS * (2.6 + 0.3 * Math.sin(now / 260)));
           if (ty.name === '몰락한 용병왕') dkBossScr = { x: bdx + bw / 2, y: bdy + bw * 0.5, bw: bw, c: { x: (mx + camX) / TS + bf / 2, y: (my + camY) / TS + bf / 2 } }; // [2026-12-02] 공격 이펙트 기준
           if (ty.name === '최강다람쥐' && !sqCast()) { // [2026-11-23] "연타 모션 + 스웨이(복싱)" -- 때릴 땐 좌우 주먹을 0.07초마다 번갈아 내지르며 몸을 좌우로 흔들고(기울기 + 앞으로 살짝),
