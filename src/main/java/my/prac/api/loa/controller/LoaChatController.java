@@ -1659,43 +1659,10 @@ public class LoaChatController {
 				//val += "http://rgb-tns.dev-apc.com/in/202409";
 				break;
 			case "/모험섬": case "/ㅁㅎㅅ":
-				LocalDate now = LocalDate.now();
-				DayOfWeek dayOfWeek = now.getDayOfWeek();
-				
-				LocalTime time = LocalTime.now();
-				DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH");
-				String nowTime = time.format(formatter);
-				
-				switch(dayOfWeek.getValue()) {
-					case 2:
-						//화요일엔 다음날 정보 없음
-						val  = calendarSearch(0);
-						val += enterStr+enterStr;
-						val += shipSearch();
-						break;
-					case 3:
-						//수요일 오전엔 정보 없음
-						if( Integer.parseInt(nowTime) <= 6) {
-							val  = "정보없음" ;
-						}else {
-							val  = calendarSearch(0);
-							val += enterStr+enterStr;
-							val += shipSearch();
-							val += enterStr + enterStr+"내일의 모험섬 더보기..▼"+allSeeStr;
-							val += calendarSearch(1);
-						}
-						break;
-					default:
-						val  = calendarSearch(0);
-						val += enterStr + enterStr;
-						val += shipSearch();
-						val += enterStr + enterStr +"내일의 모험섬 더보기..▼"+allSeeStr;
-						val += calendarSearch(1);
-						break;
-				}
-				
+				// [2026-12-24] API V11.0.0에서 GET /gamecontents/calendar가 삭제됐다(변경 이력 "The Calendar API has been removed") -- 예전엔 JSON 대신 오류 페이지를 받아 아무 말 없이 실패했다. 예전 코드(calendarSearch · shipSearch)는 남겨 둠.
+				val = "📅 로스트아크 공식 API(V11)에서 일정 정보(모험섬 · 항해 협동) 제공이 중단됐어요." + enterStr + "게임 안 일정표(왼쪽 위 달력)에서 확인해 주세요.";
 				break;
-				
+
 			case "/각인":
 			case "/ㄱㅇ":
 				if (param1 != null && !param1.equals("")) {
@@ -2474,7 +2441,7 @@ public class LoaChatController {
 				break;
 				*/
 			case "/항협": case "/항해": case "/항해협동": case "/ㅎㅎ":
-				val = shipSearch();
+				val = "📅 로스트아크 공식 API(V11)에서 일정 정보(모험섬 · 항해 협동) 제공이 중단됐어요." + enterStr + "게임 안 일정표(왼쪽 위 달력)에서 확인해 주세요."; // [2026-12-24] 일정 API 삭제(V11)
 				break;
 				/*
 			case "/가방": case "/ㄱㅂ":

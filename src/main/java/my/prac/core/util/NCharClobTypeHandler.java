@@ -26,6 +26,8 @@ public class NCharClobTypeHandler extends BaseTypeHandler<String> {
 
     @Override
     public void setNonNullParameter(PreparedStatement ps, int i, String parameter, JdbcType jdbcType) throws SQLException {
+        // [2026-12-24] 빈 문자열("")이면 setNClob(…, 0)이 "0 char of CLOB data cannot be read"로 실패해 대화 기록 저장이 통째로 실패했다 -- 빈 값은 NULL로
+        if (parameter.isEmpty()) { ps.setNull(i, java.sql.Types.NCLOB); return; }
         ps.setNClob(i, new StringReader(parameter), parameter.length());
     }
 
