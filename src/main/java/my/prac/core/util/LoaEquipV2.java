@@ -112,6 +112,8 @@ public final class LoaEquipV2 {
 	}
 	static String pct(double v) { return String.format("%.2f%%", v); }
 	static String gradeShort(String g) { return g == null || g.isEmpty() ? "" : g.substring(0, 1); }
+	/** [2026-12-24] "고 -> 고대, 유 -> 유물, 애매하게 잘린 부분 늘려줘" -- 상세 줄은 등급 전체 이름 */
+	static String gradeFull(String g) { return g == null ? "" : g.trim(); }
 	static String fmt(long v) { return String.format("%,d", v); }
 
 	static final String[] ARMOR = { "무기", "투구", "상의", "하의", "장갑", "견갑", "어깨", "완갑" };
@@ -145,8 +147,8 @@ public final class LoaEquipV2 {
 				phases.add(String.valueOf(q.enchant));
 				sumOpts(q.enchantOpts, enchantSum);
 				sumOpts(java.util.Collections.singletonList(q.phaseBase), phaseSum);
-				accTxt.append(q.type).append(" : ").append(gradeShort(q.grade)).append(" 위상").append(q.enchant)
-						.append(q.grind > 0 ? " 연마" + q.grind : "").append(enter);
+				accTxt.append(q.type).append(" : ").append(gradeFull(q.grade)).append(" 위상 ").append(q.enchant)
+						.append(q.grind > 0 ? " 연마 " + q.grind : "").append(enter);
 				if (!q.phaseBase.isEmpty()) accTxt.append("　└ ").append(q.phaseBase).append(enter);
 				if (!q.enchantOpts.isEmpty()) accTxt.append("　└ ").append(String.join(", ", q.enchantOpts)).append(enter);
 				continue;
@@ -155,20 +157,20 @@ public final class LoaEquipV2 {
 				if (q.enchant > 0) phasesTail.add(String.valueOf(q.enchant));
 				sumOpts(q.enchantOpts, enchantSum);
 				if (!q.phaseBase.isEmpty()) sumOpts(java.util.Collections.singletonList(q.phaseBase), phaseSum);
-				accTail.append(q.type).append(" : ").append(gradeShort(q.grade)).append(q.enchant > 0 ? " 위상" + q.enchant : "").append(q.grind > 0 ? " 연마" + q.grind : "")
-						.append(q.grindAtk > 0 ? " 기본공격력+" + fmt(q.grindAtk) : "").append(enter);
+				accTail.append(q.type).append(" : ").append(gradeFull(q.grade)).append(q.enchant > 0 ? " 위상 " + q.enchant : "").append(q.grind > 0 ? " 연마 " + q.grind : "")
+						.append(q.grindAtk > 0 ? " 기본 공격력 +" + fmt(q.grindAtk) : "").append(enter);
 				if (!q.phaseBase.isEmpty()) accTail.append("　└ ").append(q.phaseBase).append(enter);
 				if (!q.enchantOpts.isEmpty()) accTail.append("　└ ").append(String.join(", ", q.enchantOpts)).append(enter);
 				continue;
 			}
 			// [2026-12-23] "팔찌 · 허리띠 · 성물도 장비 쪽으로" -- 무기 · 방어구 · 완갑 · 팔찌 · 허리띠 · 성물 모두 장비 칸에
 			if (in(q.type, ARMOR) && q.itemLv > 0 && !"완갑".equals(q.type)) { armorLvSum += q.itemLv; armorN++; }
-			armorTxt.append("허리띠".equals(q.type) ? "허리" /* [2026-12-24] "상세보기 허리띠 -> 허리" */ : q.type).append(" : ").append(gradeShort(q.grade))
+			armorTxt.append("허리띠".equals(q.type) ? "허리" /* [2026-12-24] "상세보기 허리띠 -> 허리" */ : q.type).append(" : ").append(gradeFull(q.grade))
 					.append(q.enhance > 0 ? " +" + q.enhance : "")
-					.append(q.enchant > 0 ? " 위상" + q.enchant : "")
-					.append(q.grind > 0 ? " 연마" + q.grind : "")
-					.append(q.amp > 0 ? " 증폭+" + fmt(q.amp) : "")
-					.append(q.grindAtk > 0 ? " 기본공격력+" + fmt(q.grindAtk) : "").append(enter);
+					.append(q.enchant > 0 ? " 위상 " + q.enchant : "")
+					.append(q.grind > 0 ? " 연마 " + q.grind : "")
+					.append(q.amp > 0 ? " 공격 증폭력 +" + fmt(q.amp) : "")
+					.append(q.grindAtk > 0 ? " 기본 공격력 +" + fmt(q.grindAtk) : "").append(enter);
 		}
 
 		phases.addAll(phasesTail);
