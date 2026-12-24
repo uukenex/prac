@@ -163,7 +163,7 @@ public final class LoaEquipV2 {
 			}
 			// [2026-12-23] "팔찌 · 허리띠 · 성물도 장비 쪽으로" -- 무기 · 방어구 · 완갑 · 팔찌 · 허리띠 · 성물 모두 장비 칸에
 			if (in(q.type, ARMOR) && q.itemLv > 0 && !"완갑".equals(q.type)) { armorLvSum += q.itemLv; armorN++; }
-			armorTxt.append(q.type).append(" : ").append(gradeShort(q.grade))
+			armorTxt.append("허리띠".equals(q.type) ? "허리" /* [2026-12-24] "상세보기 허리띠 -> 허리" */ : q.type).append(" : ").append(gradeShort(q.grade))
 					.append(q.enhance > 0 ? " +" + q.enhance : "")
 					.append(q.enchant > 0 ? " 위상" + q.enchant : "")
 					.append(q.grind > 0 ? " 연마" + q.grind : "")
