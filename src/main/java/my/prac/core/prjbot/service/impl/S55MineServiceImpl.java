@@ -2846,7 +2846,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  기믹 실패(폭풍의 눈 · 수정 공명 · 회로 방전) = 160레벨 기준 최대 체력 20% x 2(진 보로네오와 같은 정해진 피해 -- MINE_AWK_FIXED_KEY).
     //  MINE_TBH_OPEN 전에는 진 거룡을 쓰러뜨려도 그 주기는 끝(예전 그대로)이고, 관리자 시험 회차(월드보스 action=tbh)로만 -- 시험 체력은 따로, 보상 없음, 관리자에게만 보인다.
     static final String MINE_TBH_NAME = "각성한 하늘고래 베히모스";
-    static final boolean MINE_TBH_OPEN = false;
+    static final boolean MINE_TBH_OPEN = true; // [2026-12-24] "진 베히모스 유저들에게 오픈"
     static boolean mineWbTbh() { return (MINE_WB_POOL.stage >= 3 && !mineWbKs()) || mineTbhTrial(); }
     /** 진 월드보스(진 거룡 · 진 베히모스) -- 체력 · 피해 배율 · 보상 틀이 같다. */
     static boolean mineWbTrue() { return mineWbAwk() || mineWbTbh(); }
@@ -3271,7 +3271,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         HashMap<String, Object> out = new HashMap<>();
         List<String> codes = java.util.Arrays.asList(MINE_ITEM_WBS + cur, MINE_ITEM_WBR + cur, MINE_ITEM_WBS + (cur - 1), MINE_ITEM_WBR + (cur - 1), MINE_ITEM_WB_SHARE, MINE_ITEM_WB_SHARE_CYC, MINE_ITEM_WB_CYCLE,
             MINE_ITEM_WBC + cur, MINE_ITEM_WBC + (cur - 1), MINE_ITEM_WB_COM, MINE_ITEM_WBK + cur, MINE_ITEM_WBK + (cur - 1), MINE_ITEM_WBG + cur, MINE_ITEM_WBG + (cur - 1), MINE_ITEM_BHS + cur, MINE_ITEM_BHS + (cur - 1),
-            MINE_ITEM_BHR + cur, MINE_ITEM_BHR + (cur - 1), MINE_ITEM_BHG + cur, MINE_ITEM_BHG + (cur - 1), MINE_ITEM_WBM + cur, MINE_ITEM_WBM + (cur - 1), MINE_ITEM_BHM + cur, MINE_ITEM_BHM + (cur - 1), MINE_ITEM_WBP + cur, MINE_ITEM_WBP + (cur - 1), MINE_ITEM_AWS + cur, MINE_ITEM_AWS + (cur - 1)); // [2026-12-10] 각성 거룡 몫 // [2026-11-27] 거룡 구간 보상 // [2026-11-26] 베히모스 보상, 용병 장비 // [2026-11-23] 공통 보상, 심장 조각, [2026-11-24] 장비, [2026-11-25] 베히모스 몫
+            MINE_ITEM_BHR + cur, MINE_ITEM_BHR + (cur - 1), MINE_ITEM_BHG + cur, MINE_ITEM_BHG + (cur - 1), MINE_ITEM_WBM + cur, MINE_ITEM_WBM + (cur - 1), MINE_ITEM_BHM + cur, MINE_ITEM_BHM + (cur - 1), MINE_ITEM_WBP + cur, MINE_ITEM_WBP + (cur - 1), MINE_ITEM_AWS + cur, MINE_ITEM_AWS + (cur - 1), MINE_ITEM_TBS + cur, MINE_ITEM_TBS + (cur - 1)); // [2026-12-24] 진 베히모스 // [2026-12-10] 각성 거룡 몫 // [2026-11-27] 거룡 구간 보상 // [2026-11-26] 베히모스 보상, 용병 장비 // [2026-11-23] 공통 보상, 심장 조각, [2026-11-24] 장비, [2026-11-25] 베히모스 몫
         List<HashMap<String, Object>> rows;
         try { rows = dao.selectMineItemsByCodes(codes); } catch (Exception e) { rows = new ArrayList<>(); }
         for (int k = 0; k < 2; k++) {
@@ -3280,6 +3280,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             Map<String, Integer> rw = new HashMap<>(), kit = new HashMap<>(), gear = new HashMap<>();
             Map<String, Integer> bsun = new HashMap<>(), bgear = new HashMap<>(), wmg = new HashMap<>(), bmg = new HashMap<>(); // [2026-11-26]
             Map<String, Integer> wmile = new HashMap<>(); // [2026-11-27] 거룡 구간 보상
+            Map<String, Double> tsh = new HashMap<>(); // [2026-12-24] 진 베히모스 몫
             Map<String, Double> ash = new HashMap<>(); // [2026-12-10] "게시판에 진거룡 체력 상황도" -- 각성 거룡 몫
             Map<String, Integer> oldSh = new HashMap<>(), oldCyc = new HashMap<>(), oldRw = new HashMap<>();
             java.util.Set<String> com = new java.util.TreeSet<>(); // [2026-11-23] 공통 보상 받은 사람
@@ -3297,6 +3298,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 else if ((MINE_ITEM_BHM + c).equals(code)) bmg.put(u, v);
                 else if ((MINE_ITEM_WBP + c).equals(code)) wmile.put(u, v); // [2026-11-27]
                 else if ((MINE_ITEM_AWS + c).equals(code)) ash.put(u, (double) v); // [2026-12-10]
+                else if ((MINE_ITEM_TBS + c).equals(code)) tsh.put(u, (double) v); // [2026-12-24]
                 else if (MINE_ITEM_WB_SHARE.equals(code)) oldSh.put(u, v);
                 else if (MINE_ITEM_WB_SHARE_CYC.equals(code)) oldCyc.put(u, v);
                 else if (MINE_ITEM_WB_CYCLE.equals(code)) oldRw.put(u, v);
@@ -3320,7 +3322,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                         for (Map.Entry<String, Double> e : MINE_AWK_SHARE.entrySet()) ash.merge(e.getKey(), e.getValue(), Math::max);
                         HashMap<String, Object> ab = new HashMap<>();
                         if (MINE_WB_POOL.stage >= 3) { ab.put("hp", 0); ab.put("max", Math.round(max * MINE_BH_HP_MUL * MINE_AWK_HP_X)); ab.put("killed", true); ab.put("killedAt", MINE_WB_POOL.aKilledAt); // [2026-12-23] 진 베히모스 단계면 진 거룡은 쓰러짐
-                            HashMap<String, Object> tb = new HashMap<>(); tb.put("hp", Math.round(Math.max(0, MINE_WB_POOL.hp) * MINE_BH_HP_MUL * MINE_AWK_HP_X)); tb.put("max", Math.round(max * MINE_BH_HP_MUL * MINE_AWK_HP_X)); tb.put("killed", MINE_WB_POOL.killed); tb.put("killedAt", MINE_WB_POOL.killedAt); b.put("tbh", tb); }
+                            HashMap<String, Object> tb = new HashMap<>(); tb.put("hp", Math.round(Math.max(0, MINE_WB_POOL.hp) * MINE_BH_HP_MUL * MINE_AWK_HP_X)); tb.put("max", Math.round(max * MINE_BH_HP_MUL * MINE_AWK_HP_X)); tb.put("killed", MINE_WB_POOL.killed); tb.put("killedAt", MINE_WB_POOL.killedAt); b.put("tbh", tb); for (Map.Entry<String, Double> e : MINE_TBH_SHARE.entrySet()) tsh.merge(e.getKey(), e.getValue(), Math::max); }
                         else { ab.put("hp", Math.round(Math.max(0, MINE_WB_POOL.hp) * MINE_BH_HP_MUL * MINE_AWK_HP_X)); ab.put("max", Math.round(max * MINE_BH_HP_MUL * MINE_AWK_HP_X)); ab.put("killed", MINE_WB_POOL.killed); } // [2026-12-10] "게시판에 진거룡 데미지 · 남은 체력" -- 풀 체력은 거룡 기준이라 실제 체력(x 각성 배율)으로 ab.put("killedAt", MINE_WB_POOL.killedAt);
                         b.put("awk", ab);
                     }
@@ -3398,12 +3400,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 bp.sort((p1, p2) -> Long.compare((Long) p2.get("share"), (Long) p1.get("share")));
                 bb.put("players", bp);
             }
-            if (b.get("awk") != null) { // [2026-12-10] 각성 거룡과 싸운 사람(몫 순)
-                @SuppressWarnings("unchecked") HashMap<String, Object> ab = (HashMap<String, Object>) b.get("awk");
+            for (String bk : new String[] { "awk", "tbh" }) if (b.get(bk) != null) { // [2026-12-24] 진 베히모스도 // [2026-12-10] 각성 거룡과 싸운 사람(몫 순)
+                Map<String, Double> xsh = "tbh".equals(bk) ? tsh : ash;
+                @SuppressWarnings("unchecked") HashMap<String, Object> ab = (HashMap<String, Object>) b.get(bk);
                 double am = ab.get("max") instanceof Number ? ((Number) ab.get("max")).doubleValue() : max * MINE_BH_HP_MUL * MINE_AWK_HP_X; // 실제 최대 체력
-                double at = 0; for (double d : ash.values()) at += d;
+                double at = 0; for (double d : xsh.values()) at += d;
                 List<HashMap<String, Object>> ap = new ArrayList<>();
-                for (Map.Entry<String, Double> e : ash.entrySet()) {
+                for (Map.Entry<String, Double> e : xsh.entrySet()) {
                     if (e.getValue() <= 0) continue;
                     HashMap<String, Object> q = new HashMap<>();
                     q.put("nick", mineNick(e.getKey()));
