@@ -2827,6 +2827,28 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  못 하면 날아올라 다른 자리에 내려앉으며 둘레에 불기둥.
     static final String MINE_AWK_NAME = "각성한 심연의 거룡";
     static final double MINE_AWK_HP_X = 20, MINE_AWK_DMG_MUL = 1.5;
+    // [2026-12-24] "슬라임 · 진거룡 최대 체력 30%씩 줄여줘, 다음 맵 초기화부터" -- 처음 켜질 때 정한 주기(설정 MINE_HP70_CYC = 그때 주기 + 1)부터 체력 배율 x0.7(진 베히모스는 그대로).
+    //  체력은 거룡 기준으로 저장하고 피해를 배율로 나눠 깎으니, 배율만 바꾸면 남은 체력 비율은 그대로 -- 지금 주기는 예전 배율.
+    static final double MINE_HP70 = 0.7;
+    static final String MINE_HP70_KEY = "MINE_HP70_CYC";
+    static volatile int MINE_HP70_CYC = Integer.MAX_VALUE;
+    static volatile boolean MINE_HP70_LOADED = false;
+    void mineHp70Load(long now) {
+        if (MINE_HP70_LOADED) return;
+        synchronized (MINE_HP70_KEY) {
+            if (MINE_HP70_LOADED) return;
+            try {
+                String v = dao.selectConfigValue(MINE_HP70_KEY);
+                if (v != null && !v.trim().isEmpty()) MINE_HP70_CYC = Integer.parseInt(v.trim());
+                else { MINE_HP70_CYC = S5MineMap.cycleAt(now) + 1; dao.upsertConfigValue(MINE_HP70_KEY, String.valueOf(MINE_HP70_CYC), "king slime / awakened wyrm max hp x0.7 from this map cycle (set by app)"); }
+                MINE_HP70_LOADED = true;
+            } catch (Exception ex) { System.out.println("[광산] 체력 30% 줄임 주기 읽기 실패: " + ex.getMessage()); }
+        }
+    }
+    /** 진 거룡 체력 배율 -- 그 맵 주기 기준. */
+    static double mineAwkHpXc(int cyc) { return MINE_AWK_HP_X * (cyc >= MINE_HP70_CYC ? MINE_HP70 : 1); }
+    /** 킹슬라임 체력 배율 -- 지금 킹슬라임 주기 기준. */
+    static double mineKsHpX() { return MINE_AWK_HP_X * (MINE_KS_POOL.cycle >= MINE_HP70_CYC ? MINE_HP70 : 1); }
     static final int MINE_AWK_VORTEX_D = 6; // [2026-12-11] 반경이 커져 5 -> 6 // [2026-12-11] 소용돌이 -- 거룡 가운데에서 떨어진 칸
     // [2026-12-11] "사슬 4군데, 성공한 사슬 수에 따라" -- 잡은 고리 수(2 · 3 · 4) -> 기절 초 / 받는 피해 증가(%). 하나 이하면 실패(날아오른다).
     static final int[] MINE_AWK_CHAIN_STUN_S = { 0, 0, 4, 7, 12 }, MINE_AWK_CHAIN_BONUS = { 0, 0, 20, 100, 200 };
@@ -2920,7 +2942,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         double units = dealt / (double) atk * mineWbPartyMul(mineWbActive(st, now));
         MINE_KS_SHARE.merge(userName, units, Double::sum);
         int max = mineWbMax();
-        long after = hpBefore - Math.max(1, Math.round(max * units / (MINE_WB_TOTAL * MINE_BH_HP_MUL * MINE_AWK_HP_X)));
+        long after = hpBefore - Math.max(1, Math.round(max * units / (MINE_WB_TOTAL * MINE_BH_HP_MUL * mineKsHpX()))); // [2026-12-24] 30% 줄임(다음 맵 초기화부터)
         if (dealt >= hpBefore) after = 0;
         if (!canKill) after = Math.max(1, after);
         after = Math.min(hpBefore, Math.max(0, after));
@@ -2976,7 +2998,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         } finally { mineWbBagSend(own, mineKsIc() + " " + mineKsName() + (kill ? " 처치 보상" : " 구간 보상 (체력 " + ml * 5 + "% 깎음)"), (mineKsXmas() ? "크리스마스 " : "") + "킹슬라임의 체력을 5% 깎을 때마다 그 구간에 함께 싸운 용사에게 주는 보상이에요."); }
     }
     static double mineWbDmgMul() { return mineWbKs() ? 1 : mineWbTrue() ? MINE_AWK_DMG_MUL : mineWbBh() ? MINE_BH_DMG_MUL : 1; }
-    static double mineWbHpMul() { return mineWbKs() ? MINE_BH_HP_MUL * MINE_AWK_HP_X : mineWbTrue() ? MINE_BH_HP_MUL * MINE_AWK_HP_X : mineWbBh() ? MINE_BH_HP_MUL : 1; }
+    static double mineWbHpMul() { return mineWbKs() ? MINE_BH_HP_MUL * mineKsHpX() : mineWbAwk() ? MINE_BH_HP_MUL * mineAwkHpXc(MINE_WB_POOL.cycle) /* [2026-12-24] */ : mineWbTrue() ? MINE_BH_HP_MUL * MINE_AWK_HP_X : mineWbBh() ? MINE_BH_HP_MUL : 1; }
     static final java.util.concurrent.ConcurrentHashMap<String, Double> MINE_AWK_SHARE = new java.util.concurrent.ConcurrentHashMap<>(); // 각성 거룡과 싸운 몫
     static final java.util.concurrent.ConcurrentHashMap<String, Long> MINE_AWK_SHARE_SAVED = new java.util.concurrent.ConcurrentHashMap<>();
     static final java.util.Set<String> MINE_AWK_SEG = java.util.concurrent.ConcurrentHashMap.newKeySet(); // 지금 50% 구간에 때린 사람
@@ -3321,9 +3343,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     if (MINE_WB_POOL.stage >= 2) { // [2026-12-10] 각성 거룡(진거룡) -- 베히모스가 쓰러진 뒤
                         for (Map.Entry<String, Double> e : MINE_AWK_SHARE.entrySet()) ash.merge(e.getKey(), e.getValue(), Math::max);
                         HashMap<String, Object> ab = new HashMap<>();
-                        if (MINE_WB_POOL.stage >= 3) { ab.put("hp", 0); ab.put("max", Math.round(max * MINE_BH_HP_MUL * MINE_AWK_HP_X)); ab.put("killed", true); ab.put("killedAt", MINE_WB_POOL.aKilledAt); // [2026-12-23] 진 베히모스 단계면 진 거룡은 쓰러짐
+                        if (MINE_WB_POOL.stage >= 3) { ab.put("hp", 0); ab.put("max", Math.round(max * MINE_BH_HP_MUL * mineAwkHpXc(c))); ab.put("killed", true); ab.put("killedAt", MINE_WB_POOL.aKilledAt); // [2026-12-23] 진 베히모스 단계면 진 거룡은 쓰러짐
                             HashMap<String, Object> tb = new HashMap<>(); tb.put("hp", Math.round(Math.max(0, MINE_WB_POOL.hp) * MINE_BH_HP_MUL * MINE_AWK_HP_X)); tb.put("max", Math.round(max * MINE_BH_HP_MUL * MINE_AWK_HP_X)); tb.put("killed", MINE_WB_POOL.killed); tb.put("killedAt", MINE_WB_POOL.killedAt); b.put("tbh", tb); for (Map.Entry<String, Double> e : MINE_TBH_SHARE.entrySet()) tsh.merge(e.getKey(), e.getValue(), Math::max); }
-                        else { ab.put("hp", Math.round(Math.max(0, MINE_WB_POOL.hp) * MINE_BH_HP_MUL * MINE_AWK_HP_X)); ab.put("max", Math.round(max * MINE_BH_HP_MUL * MINE_AWK_HP_X)); ab.put("killed", MINE_WB_POOL.killed); } // [2026-12-10] "게시판에 진거룡 데미지 · 남은 체력" -- 풀 체력은 거룡 기준이라 실제 체력(x 각성 배율)으로 ab.put("killedAt", MINE_WB_POOL.killedAt);
+                        else { ab.put("hp", Math.round(Math.max(0, MINE_WB_POOL.hp) * MINE_BH_HP_MUL * mineAwkHpXc(c))); ab.put("max", Math.round(max * MINE_BH_HP_MUL * mineAwkHpXc(c))); ab.put("killed", MINE_WB_POOL.killed); } // [2026-12-10] "게시판에 진거룡 데미지 · 남은 체력" -- 풀 체력은 거룡 기준이라 실제 체력(x 각성 배율)으로 ab.put("killedAt", MINE_WB_POOL.killedAt);
                         b.put("awk", ab);
                     }
                 }
@@ -3341,7 +3363,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 String av = null; // [2026-12-10] 그 주기 각성 거룡
                 try { av = dao.selectConfigValue(MINE_AWK_CYC_KEY + c); } catch (Exception ignore) { }
                 String[] aa = av == null ? new String[0] : av.trim().split("\\|");
-                if (aa.length >= 4) { HashMap<String, Object> ab = new HashMap<>(); ab.put("hp", Math.round(Integer.parseInt(aa[0]) * MINE_BH_HP_MUL * MINE_AWK_HP_X)); ab.put("max", Math.round(Integer.parseInt(aa[1]) * MINE_BH_HP_MUL * MINE_AWK_HP_X)); ab.put("killed", "1".equals(aa[2])); ab.put("killedAt", Long.parseLong(aa[3])); b.put("awk", ab); }
+                if (aa.length >= 4) { HashMap<String, Object> ab = new HashMap<>(); ab.put("hp", Math.round(Integer.parseInt(aa[0]) * MINE_BH_HP_MUL * mineAwkHpXc(c))); ab.put("max", Math.round(Integer.parseInt(aa[1]) * MINE_BH_HP_MUL * mineAwkHpXc(c))); ab.put("killed", "1".equals(aa[2])); ab.put("killedAt", Long.parseLong(aa[3])); b.put("awk", ab); }
                 String tv = null; // [2026-12-23] 그 주기 진 베히모스
                 try { tv = dao.selectConfigValue(MINE_TBH_CYC_KEY + c); } catch (Exception ignore) { }
                 String[] ta = tv == null ? new String[0] : tv.trim().split("\\|");
@@ -3403,7 +3425,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             for (String bk : new String[] { "awk", "tbh" }) if (b.get(bk) != null) { // [2026-12-24] 진 베히모스도 // [2026-12-10] 각성 거룡과 싸운 사람(몫 순)
                 Map<String, Double> xsh = "tbh".equals(bk) ? tsh : ash;
                 @SuppressWarnings("unchecked") HashMap<String, Object> ab = (HashMap<String, Object>) b.get(bk);
-                double am = ab.get("max") instanceof Number ? ((Number) ab.get("max")).doubleValue() : max * MINE_BH_HP_MUL * MINE_AWK_HP_X; // 실제 최대 체력
+                double am = ab.get("max") instanceof Number ? ((Number) ab.get("max")).doubleValue() : max * MINE_BH_HP_MUL * ("tbh".equals(bk) ? MINE_AWK_HP_X : mineAwkHpXc(c)); // 실제 최대 체력
                 double at = 0; for (double d : xsh.values()) at += d;
                 List<HashMap<String, Object>> ap = new ArrayList<>();
                 for (Map.Entry<String, Double> e : xsh.entrySet()) {
@@ -3412,7 +3434,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     q.put("nick", mineNick(e.getKey()));
                     q.put("share", (long) mineWbShareInt(e.getValue()));
                     q.put("pct", at > 0 ? Math.round(e.getValue() * 1000 / at) / 10.0 : 0);
-                    q.put("dmg", Math.round(e.getValue() * am / (MINE_WB_TOTAL * MINE_BH_HP_MUL * MINE_AWK_HP_X))); // 몫 하나 = 실제 최대 체력 / (MINE_WB_TOTAL x 각성 체력 배율) = 거룡 체력 / MINE_WB_TOTAL
+                    q.put("dmg", Math.round(e.getValue() * am / (MINE_WB_TOTAL * MINE_BH_HP_MUL * ("tbh".equals(bk) ? MINE_AWK_HP_X : mineAwkHpXc(c))))); // 몫 하나 = 실제 최대 체력 / (MINE_WB_TOTAL x 각성 체력 배율) = 거룡 체력 / MINE_WB_TOTAL
                     ap.add(q);
                 }
                 ap.sort((p1, p2) -> Long.compare((Long) p2.get("share"), (Long) p1.get("share")));
@@ -3444,6 +3466,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static double mineWbMinShare() { return MINE_WB_POOL.test ? MINE_WB_TEST_MIN_SHARE : MINE_WB_MIN_SHARE; }
     /** 이번 주기의 거룡 체력을 준비한다 -- 주기가 바뀌었으면 가득, 서버가 막 켜졌으면 저장된 값에서. */
     void mineWbPool(long now) {
+        mineHp70Load(now); // [2026-12-24]
         int cyc = S5MineMap.cycleAt(now);
         WbPool p = MINE_WB_POOL;
         if (p.cycle == cyc && p.test == !MINE_WB_OPEN) return;
