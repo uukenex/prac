@@ -4107,8 +4107,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 mineTakeCost(userName, tc, 1);
                 if (!tsPick && !miss.contains(p)) {
                     String dn = mineTsName(p, e);
-                    S5MineSessionLog.gear(userName, "공방장", dn + " (이미 있음)", "⚜️ " + dn + " -- 진 속성 장비 파편 " + cost + "개, 이미 가진 부위라 꽝");
-                    return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: 이런, " + dn + "이(가) 나왔는데 이미 가지고 있구먼. (파편 " + cost + "개만 쓰였네)"));
+                    String dm = mineTsDupGive(userName, p, e, "공방장"); // [2026-12-24] 꽝 대신 파편 6개
+                    return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: 이런, " + dn + "이(가) 나왔는데 이미 가지고 있구먼. " + dm));
                 }
                 if (!mineTsGive(userName, p, e)) { dao.addUserOre(userName, S5MineMap.TS_PIECE_CODES[k], cost); return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: 다시 한 번 말해 주게.")); }
                 String nm = mineTsName(p, e);
@@ -4123,7 +4123,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 int t = i - MINE_WB_PIECE_GEAR.length;
                 if (t >= mineTwbOpenN() && !isMineAdmin(userName)) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: 그건 아직 만들 수 없구먼.")); // [2026-12-10] 출시 전
                 Map<String, Integer> it0 = mineItems(userName);
-                if (mineTwbHas(it0, MINE_TWB_CODES[t])) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: " + MINE_TWB_NAMES[t] + "은(는) 이미 가지고 있구먼."));
+                if (mineTwbOwned(it0, MINE_TWB_CODES[t])) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: " + MINE_TWB_NAMES[t] + "은(는) 이미 가지고 있구먼."));
                 String[][] tc = { { S5MineMap.TWB_PIECE_CODES[t], String.valueOf(MINE_WB_PIECE_NEED) } };
                 if (!mineCostOk(tc, mineOreHave(userName))) return mineWbCraftInfo(userName, mineGearResult(userName, false, "🔨 공방장: 조각이 모자라네. (" + mineCostText(tc) + " 필요" + mineLackText(tc, userName) + ")"));
                 mineTakeCost(userName, tc, 1);
@@ -4155,7 +4155,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         for (int t = 0; t < (isMineAdmin(userName) ? MINE_TWB_CODES.length : mineTwbOpenN()); t++) { // [2026-12-10] 진 월드보스 장비(번호 6~11) -- 진 베히모스는 출시 전이라 관리자만
             HashMap<String, Object> m = new HashMap<>();
             m.put("i", MINE_WB_PIECE_GEAR.length + t); m.put("piece", S5MineMap.TWB_PIECE_NAMES[t]); m.put("grade", S5MineMap.TWB_PIECE_GRADE_BASE + t); m.put("tw", true);
-            m.put("gear", MINE_TWB_NAMES[t]); m.put("have", have.getOrDefault(S5MineMap.TWB_PIECE_CODES[t], 0)); m.put("owned", mineTwbHas(it, MINE_TWB_CODES[t]));
+            m.put("gear", MINE_TWB_NAMES[t]); m.put("have", have.getOrDefault(S5MineMap.TWB_PIECE_CODES[t], 0)); m.put("owned", mineTwbOwned(it, MINE_TWB_CODES[t]));
             l.add(m);
         }
         for (int k = 0; k < S5MineMap.TS_PIECE_CODES.length; k++) { // [2026-12-11] 진 속성 장비 파편(번호 100 + k) -- 30개 = 그 속성 진 장비 중 없는 부위 하나
@@ -4238,7 +4238,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int i = mineTwbIdx(code);
         String nm = MINE_TWB_NAMES[i];
         MineWeapon w = mineWeaponOf(code); if (w == null) w = mineArmorOf(code);
-        boolean has = w != null ? (mineWeaponMask(it, w) & (1 << 7)) != 0 : it.getOrDefault(code, 0) > 0;
+        boolean has = mineTwbOwned(it, code); // [2026-12-24] 조화 장비에 각인한 것도
         if (has) { dao.addUserOre(u, S5MineMap.TWB_PIECE_CODES[i], MINE_TWB_DUP_PIECES); S5MineSessionLog.gear(u, boss, nm + " (이미 있어 조각 " + MINE_TWB_DUP_PIECES + "개)", "🔥 " + nm + " -- " + boss + " (이미 있어 " + S5MineMap.TWB_PIECE_NAMES[i] + " " + MINE_TWB_DUP_PIECES + "개로)"); return "🧩 " + boss + "에게서 " + nm + "이(가) 또 나와 " + S5MineMap.TWB_PIECE_NAMES[i] + " " + MINE_TWB_DUP_PIECES + "개로 바꿨어요"; }
         if (w != null) { dao.upsertMineItem(u, w.code + "_M", mineWeaponMask(it, w) | (1 << 7)); if (mineWeaponGrade(it, w) < 0) dao.upsertMineItem(u, w.code, 8); mineMythLog(u, nm, boss); }
         else dao.upsertMineItem(u, code, 1);
@@ -11007,6 +11007,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         HashMap<String, Object> row = mineRow(userName, false);
         S5MineMap map = mineMapOf(row);
         HashMap<String, Object> out = new HashMap<>();
+        String dupFix = null; try { dupFix = mineDupFix(userName); } catch (Exception ex) { System.out.println("[광산] 조화 장비 정리 실패 " + userName + ": " + ex.getMessage()); } // [2026-12-24]
         { // [2026-10-29] 무기 장착 레벨 -- 들고 있는 무기보다 레벨이 낮으면(환생 직후 등) 칼로 바꿔 든다
             Map<String, Integer> gi = mineItems(userName);
             MineWeapon hw = mineWeaponOn(gi);
@@ -11023,6 +11024,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 if (MINE_ITEM_BH_PEARL.equals(mineWbBase(mineNeckCode(gi)))) { dao.upsertMineItem(userName, MINE_ITEM_NECK_OFF, 1); out.put("weaponOffMsg", "📿 베히모스의 진주목걸이는 Lv." + MINE_WB_ACC_LV + "부터라 벗었어요."); }
             }
         }
+        if (dupFix != null) out.put("weaponOffMsg", out.get("weaponOffMsg") != null ? out.get("weaponOffMsg") + " / " + dupFix : dupFix); // [2026-12-24] 조화 장비와 겹친 장비 -> 재화
         putMinePick(out, minePickDur(row), minePickMax(row));
         putMineFishDur(out, mineFishDurLeft(mineItems(userName))); // [2026-11-20] 낚시 내구도(따로)
         out.put("fishGear", mineFishGear(userName)); // [2026-11-20] 장비창 낚시용품
@@ -12080,7 +12082,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 if (slot == 1) { // 진 속성 장비(아무 속성 · 부위, 신화)
                     int e = 1 + RND.nextInt(8), p = MINE_TS_PARTS[RND.nextInt(MINE_TS_PARTS.length)];
                     String tc = mineTsCode(p, e); MineWeapon tw = p == 0 ? mineWeaponOf(tc) : p == 1 ? mineArmorOf(tc) : null;
-                    if (tw != null) { int mask = mineWeaponMask(gi, tw); if ((mask & (1 << 7)) == 0) { dao.upsertMineItem(userName, tw.code + "_M", mask | (1 << 7)); if (mineWeaponGrade(gi, tw) < 0) dao.upsertMineItem(userName, tw.code, 8); } }
+                    if (mineTsOwned(gi, p, e)) out.put("relicGear", mineTsDupGive(userName, p, e, "유물 감정")); // [2026-12-24] 겹치면 파편 6개
+                    else if (tw != null) { int mask = mineWeaponMask(gi, tw); if ((mask & (1 << 7)) == 0) { dao.upsertMineItem(userName, tw.code + "_M", mask | (1 << 7)); if (mineWeaponGrade(gi, tw) < 0) dao.upsertMineItem(userName, tw.code, 8); } }
                     else if (gi.getOrDefault(tc, 0) < 1) dao.upsertMineItem(userName, tc, 1);
                     name = mineTsName(p, e); gearHit = true; jack = true;
                     S5MineSessionLog.gear(userName, "유물 감정", name, "⚜️ " + name + " -- 엘프 고고학자의 감정");
@@ -13760,6 +13763,58 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     /** 지금 낀 조화 장비의 켜진 속성(그 부위를 낀 때만). */
     static int mineHarmonyWornMask(Map<String, Integer> it, int p) { return mineHarmonyWorn(it, p) ? mineHarmonyMaskOf(it, p) : 0; }
+    // ---- [2026-12-24] "조화 장비로 합치거나 이미 있는 중복 진 속성(+진 월드보스) 장비가 나오면 랜덤 · 확정 뽑기에 쓸 재화를(6개 -- 보스가 2개씩 드랍하니),
+    //  조화 장비에 넣은 것도 가진 것으로(또 얻지 못하게), 지금 둘 다 가지고 있으면 그 재화로 바꿔 준다" --
+    //  진 속성 장비: 가짐 = 그 장비가 있거나 조화 장비에 그 속성이 켜짐(mineTsOwned). 겹치면 그 속성 진 장비 파편 MINE_TS_DUP_PIECES개(공방장 15개 무작위 · 30개 고르기).
+    //  진 월드보스 장비: 가짐 = 그 장비가 있거나 조화 장비에 각인(mineTwbOwned). 겹치면 예전처럼 그 부위 진 조각 MINE_TWB_DUP_PIECES개(공방장 50개 제작).
+    //  지금 둘 다 가진 사람은 광산에 들어올 때(mineDupFix) 따로 가진 장비를 빼고(끼고 있으면 조화 장비로 바꿔 낀다) 같은 재화로 바꿔 준다.
+    static final int MINE_TS_DUP_PIECES = 6;
+    static int mineTsPieceIdx(int e) { for (int k = 0; k < S5MineMap.TS_PIECE_EL.length; k++) if (S5MineMap.TS_PIECE_EL[k] == e) return k; return -1; }
+    static boolean mineTsOwned(Map<String, Integer> it, int p, int e) { return mineTsHas(it, p, e) || (mineHarmonyMaskOf(it, p) & (1 << e)) != 0; }
+    static int[] mineHwbPos(String code) { for (int p = 0; p < MINE_HWB_PART.length; p++) for (int i = 0; i < MINE_HWB_PART[p].length; i++) if (MINE_HWB_PART[p][i].equals(code)) return new int[] { p, i }; return null; }
+    static boolean mineTwbOwned(Map<String, Integer> it, String code) { if (mineTwbHas(it, code)) return true; int[] hp = mineHwbPos(code); return hp != null && (mineHwbMask(it, hp[0]) & (1 << hp[1])) != 0; }
+    /** 겹친 진 속성 장비 -- 그 속성 진 장비 파편 MINE_TS_DUP_PIECES개. 안내 문구. */
+    String mineTsDupGive(String u, int p, int e, String from) {
+        int k = mineTsPieceIdx(e); String nm = mineTsName(p, e);
+        if (k < 0) return "🧩 " + nm + "은(는) 이미 가지고 있어요.";
+        dao.addUserOre(u, S5MineMap.TS_PIECE_CODES[k], MINE_TS_DUP_PIECES);
+        S5MineSessionLog.gear(u, from, nm + " (이미 있어 파편 " + MINE_TS_DUP_PIECES + "개)", "⚜️ " + nm + " -- 이미 있어 " + S5MineMap.TS_PIECE_NAMES[k] + " " + MINE_TS_DUP_PIECES + "개로");
+        return "🧩 " + nm + "은(는) 이미 가지고 있어서 " + S5MineMap.TS_PIECE_NAMES[k] + " " + MINE_TS_DUP_PIECES + "개로 받았어요 (왕도 공방장 -- 15개 무작위 · 30개 고르기)";
+    }
+    /** 지금 조화 장비에도 있고 따로도 가진 진 장비 -- 따로 가진 것을 빼고 재화로. 안내 문구(없으면 null). */
+    String mineDupFix(String u) {
+        Map<String, Integer> it = mineItems(u);
+        StringBuilder m = new StringBuilder();
+        for (int p : MINE_TS_PARTS) {
+            int mask = mineHarmonyMaskOf(it, p);
+            if (mask == 0) continue;
+            for (int e = 1; e <= 8; e++) {
+                if ((mask & (1 << e)) == 0 || !mineTsHas(it, p, e)) continue;
+                String tc = mineTsCode(p, e);
+                boolean worn = p == 0 ? (mineWeaponOn(it) != null && tc.equals(mineWeaponOn(it).code)) : p == 1 ? (mineArmorOn(it) != null && tc.equals(mineArmorOn(it).code)) : p == 2 ? tc.equals(mineGloveCode(it)) : it.getOrDefault(MINE_ITEM_RING_SLOT, 0) == 20 + e;
+                dao.upsertMineItem(u, tc, 0); if (p <= 1) dao.upsertMineItem(u, tc + "_M", 0);
+                if (worn) dao.upsertMineItem(u, p == 0 ? MINE_ITEM_WEAPON_SLOT : p == 1 ? MINE_ITEM_ARMOR_SLOT : p == 2 ? MINE_ITEM_GLOVE_SLOT : MINE_ITEM_RING_SLOT, p == 0 ? MINE_HARMONY_W_SLOT : p == 1 ? MINE_HARMONY_A_SLOT : p == 2 ? MINE_HARMONY_SLOT : MINE_HARMONY_RING_SLOT);
+                int k = mineTsPieceIdx(e); if (k >= 0) dao.addUserOre(u, S5MineMap.TS_PIECE_CODES[k], MINE_TS_DUP_PIECES);
+                S5MineSessionLog.gear(u, "조화 장비 정리", mineTsName(p, e) + " (조화 장비와 겹쳐 파편 " + MINE_TS_DUP_PIECES + "개)", "⚜️ " + mineTsName(p, e) + " -- 조화 장비와 겹쳐 파편으로");
+                m.append(m.length() > 0 ? " · " : "").append(mineTsName(p, e)).append(k >= 0 ? " → " + S5MineMap.TS_PIECE_NAMES[k] + " " + MINE_TS_DUP_PIECES : "");
+            }
+        }
+        for (int p = 0; p < MINE_HWB_PART.length; p++) {
+            int hm = mineHwbMask(it, p);
+            for (int i = 0; i < MINE_HWB_PART[p].length; i++) {
+                String tc = MINE_HWB_PART[p][i];
+                if ((hm & (1 << i)) == 0 || !mineTwbHas(it, tc)) continue;
+                MineWeapon w = mineWeaponOf(tc); if (w == null) w = mineArmorOf(tc);
+                boolean worn = p == 0 ? (mineWeaponOn(it) != null && tc.equals(mineWeaponOn(it).code)) : p == 1 ? (mineArmorOn(it) != null && tc.equals(mineArmorOn(it).code)) : tc.equals(mineGloveCode(it));
+                if (w != null) { dao.upsertMineItem(u, tc, 0); dao.upsertMineItem(u, tc + "_M", 0); } else dao.upsertMineItem(u, tc, 0);
+                if (worn) dao.upsertMineItem(u, p == 0 ? MINE_ITEM_WEAPON_SLOT : p == 1 ? MINE_ITEM_ARMOR_SLOT : MINE_ITEM_GLOVE_SLOT, p == 0 ? MINE_HARMONY_W_SLOT : p == 1 ? MINE_HARMONY_A_SLOT : MINE_HARMONY_SLOT);
+                int ti = mineTwbIdx(tc); dao.addUserOre(u, S5MineMap.TWB_PIECE_CODES[ti], MINE_TWB_DUP_PIECES);
+                S5MineSessionLog.gear(u, "조화 장비 정리", MINE_TWB_NAMES[ti] + " (조화 장비 각인과 겹쳐 조각 " + MINE_TWB_DUP_PIECES + "개)", "🔥 " + MINE_TWB_NAMES[ti] + " -- 조화 장비 각인과 겹쳐 조각으로");
+                m.append(m.length() > 0 ? " · " : "").append(MINE_TWB_NAMES[ti]).append(" → ").append(S5MineMap.TWB_PIECE_NAMES[ti]).append(' ').append(MINE_TWB_DUP_PIECES);
+            }
+        }
+        return m.length() == 0 ? null : "🌈 조화 장비에 이미 들어 있는 장비를 재화로 바꿨어요: " + m;
+    }
     static boolean mineTsHas(Map<String, Integer> it, int p, int e) {
         String c = mineTsCode(p, e);
         if (p <= 1) { MineWeapon w = p == 0 ? mineWeaponOf(c) : mineArmorOf(c); return w != null && mineWeaponMask(it, w) != 0; }
@@ -13993,7 +14048,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (g >= S5MineMap.TWB_PIECE_GRADE_BASE && g < S5MineMap.TWB_PIECE_GRADE_BASE + MINE_TWB_CODES.length) { // 진 월드보스 장비 파편
             int t = g - S5MineMap.TWB_PIECE_GRADE_BASE, n = have.getOrDefault(S5MineMap.TWB_PIECE_CODES[t], 0);
             if (t >= MINE_TWB_OPEN && !isMineAdmin(userName)) add.accept("공방장이 아직 " + MINE_TWB_NAMES[t] + "을(를) 만들 줄 몰라요 -- 모아 두세요 (" + nf.format(n) + " / " + MINE_WB_PIECE_NEED + "개)", null);
-            else if (mineTwbHas(it, MINE_TWB_CODES[t])) add.accept("이미 가진 장비예요 -- 진 장비는 하나만 가질 수 있고 재련은 없어요", null);
+            else if (mineTwbOwned(it, MINE_TWB_CODES[t])) add.accept("이미 가진 장비예요 -- 진 장비는 하나만 가질 수 있고 재련은 없어요", null);
             else add.accept(MINE_TWB_NAMES[t] + " 만들기 <b>" + nf.format(n) + " / " + MINE_WB_PIECE_NEED + "</b>개" + (n < MINE_WB_PIECE_NEED ? " · " + (MINE_WB_PIECE_NEED - n) + "개 더" : ""), n >= MINE_WB_PIECE_NEED);
             return out;
         }
@@ -14048,13 +14103,14 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** [2026-12-11] 그 속성 진 장비 중 아직 없는 부위(MINE_TS_PARTS 순서, 없으면 빈 목록). */
     static List<Integer> mineTsMissing(Map<String, Integer> it, int e) {
         List<Integer> l = new ArrayList<>();
-        for (int p : MINE_TS_PARTS) { String c = mineTsCode(p, e); MineWeapon w = p == 0 ? mineWeaponOf(c) : p == 1 ? mineArmorOf(c) : null; boolean has = w != null ? (mineWeaponMask(it, w) & (1 << 7)) != 0 : it.getOrDefault(c, 0) > 0; if (!has) l.add(p); }
+        for (int p : MINE_TS_PARTS) { String c = mineTsCode(p, e); MineWeapon w = p == 0 ? mineWeaponOf(c) : p == 1 ? mineArmorOf(c) : null; boolean has = (w != null ? (mineWeaponMask(it, w) & (1 << 7)) != 0 : it.getOrDefault(c, 0) > 0) || (mineHarmonyMaskOf(it, p) & (1 << e)) != 0 /* [2026-12-24] 조화 장비에 넣은 것도 */; if (!has) l.add(p); }
         return l;
     }
     /** 진 장비 한 부위 넣기(이미 있으면 false, 아무것도 안 함). */
     boolean mineTsGive(String userName, int p, int e) {
         String code = mineTsCode(p, e);
         Map<String, Integer> it = mineItems(userName);
+        if ((mineHarmonyMaskOf(it, p) & (1 << e)) != 0) return false; // [2026-12-24] 조화 장비에 넣은 것도 가진 것
         MineWeapon w = p == 0 ? mineWeaponOf(code) : p == 1 ? mineArmorOf(code) : null;
         if (w != null) {
             int mask = mineWeaponMask(it, w);
@@ -14072,9 +14128,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         int p = MINE_TS_PARTS[RND.nextInt(MINE_TS_PARTS.length)]; // [2026-12-07] 목걸이 없음
         String code = mineTsCode(p, e), nm = mineTsName(p, e);
         Map<String, Integer> it = mineItems(userName);
-        boolean dup;
+        boolean dup = (mineHarmonyMaskOf(it, p) & (1 << e)) != 0; // [2026-12-24] 조화 장비에 넣은 것도 가진 것
         MineWeapon w = p == 0 ? mineWeaponOf(code) : p == 1 ? mineArmorOf(code) : null;
-        if (w != null) {
+        if (dup) { }
+        else if (w != null) {
             int mask = mineWeaponMask(it, w);
             dup = (mask & (1 << 7)) != 0;
             if (!dup) { dao.upsertMineItem(userName, w.code + "_M", mask | (1 << 7)); if (mineWeaponGrade(it, w) < 0) dao.upsertMineItem(userName, w.code, 8); }
@@ -14085,8 +14142,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (!isMineAdmin(userName)) try { my.prac.core.util.S55AdminPush.notify("⚜️ 진 보스 장비", mineNick(userName) + " -- " + nm + (dup ? " (이미 있음)" : "")); } catch (Exception ignore) { } // [2026-12-08] "진보스 장비 획득 시 알림도"
         if (dup) {
             String hc = e == S5MineMobs.EL_DARK ? S5MineMap.TRUE_DARK_HEART_CODE : e == S5MineMobs.EL_ICE ? S5MineMap.TRUE_ICE_HEART_CODE : e == S5MineMobs.EL_FIRE ? S5MineMap.TRUE_VOLCANO_HEART_CODE : null;
-            msg.append(" · 🧩 ").append(nm).append("이(가) 또 나왔지만 이미 가지고 있어요");
-            S5MineSessionLog.gear(userName, "각성 보스", nm + " (이미 있음)", "⚜️ " + nm + " -- 이미 가지고 있어요"); // [2026-12-10] // [2026-12-07] "보상 심장 2개는 안 나오게" -- 겹친 부위를 진 심장으로 바꿔 주던 것 뺌(hc 안 씀)
+            msg.append(" · ").append(mineTsDupGive(userName, p, e, "각성 보스")); // [2026-12-24] 겹치면 파편 6개 // [2026-12-10] // [2026-12-07] "보상 심장 2개는 안 나오게" -- 겹친 부위를 진 심장으로 바꿔 주던 것 뺌(hc 안 씀)
             return;
         }
         msg.append(" · ⚜️ ").append(nm).append("!!! (인벤토리 장비 칸에서 장착)");
