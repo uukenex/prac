@@ -48,6 +48,15 @@ public class ShareServiceImpl implements ShareService {
 	}
 
 	@Override
+	public int updateShareDone(int shareNo, String doneYn, String userId) { // [2026-12-24]
+		java.util.HashMap<String, Object> map = new java.util.HashMap<>();
+		map.put("shareNo", shareNo);
+		map.put("doneYn", "Y".equals(doneYn) ? "Y" : "N");
+		map.put("doneId", userId);
+		return shareDAO.updateShareDone(map);
+	}
+
+	@Override
 	public int updateShareTx(Shareboard share) {
 		int rtn = 0;
 		rtn = shareDAO.insertShareHist(shareDAO.selectShare(share.getShareNo()));

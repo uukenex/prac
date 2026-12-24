@@ -24,6 +24,9 @@ public interface ShareService {
 
 	// 게시글 수정
 	public int updateShareTx(Shareboard share);
+
+	/** [2026-12-24] 완료 표시(Y/N) -- 누가 했는지 함께 */
+	public int updateShareDone(int shareNo, String doneYn, String userId);
 	// 게시글수정시 버전체크
 	public int selectVersionCheck(HashMap<String, Object> paramMap);
 

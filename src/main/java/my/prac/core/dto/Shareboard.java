@@ -13,6 +13,16 @@ public class Shareboard extends AbstractModel {
 
 	/** VO */
 	String userNick;
+	/** [2026-12-24] 완료 표시(Y/N) */
+	String doneYn;
+
+	public String getDoneYn() {
+		return doneYn;
+	}
+
+	public void setDoneYn(String doneYn) {
+		this.doneYn = doneYn;
+	}
 
 	public String getUserNick() {
 		return userNick;

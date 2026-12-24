@@ -89,6 +89,19 @@ public class ShareController {
 		return "nonsession/share/shareboard_view";
 	}
 
+	// [2026-12-24] 완료 처리(로그인한 사람, ajax) -- done=Y 완료 / N 취소
+	@RequestMapping(value = "/shareDone", method = RequestMethod.POST)
+	public @org.springframework.web.bind.annotation.ResponseBody String shareDone(@RequestParam int shareNo, @RequestParam String done, javax.servlet.http.HttpSession session) {
+		my.prac.core.dto.Users su = (my.prac.core.dto.Users) session.getAttribute("Users");
+		if (su == null) return "LOGIN";
+		try {
+			return shareService.updateShareDone(shareNo, done, su.getUserId()) == 1 ? "OK" : "NONE";
+		} catch (Exception e) {
+			log.info("shareService.updateShareDone DB none Connect");
+			return "ERROR";
+		}
+	}
+
 	@RequestMapping(value = "/session/sharesign", method = RequestMethod.GET)
 	public String noticeWrtie(Model model) {
 		return "session/share/shareboard_sign";

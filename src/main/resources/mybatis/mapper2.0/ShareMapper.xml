@@ -14,6 +14,7 @@
 			   X.MODIFY_ID,
 			   X.MODIFY_DATE,
 			   X.USER_NICK,
+			   X.DONE_YN,
 			   X.RNUM
 		  FROM (SELECT SUB.*
 				     , ROWNUM RNUM
@@ -43,6 +44,7 @@
 			 , MODIFY_DATE
 			 , U.USER_NICK
 			 , SB.IP_ADDR
+			 , SB.DONE_YN
 		  FROM TSHAREBOARD SB,TBOARD_USER_V U
 		 WHERE SB.SHARE_NO = #{shareNo, jdbcType=NUMERIC}
 		   AND SB.MODIFY_ID = U.USER_ID
@@ -100,6 +102,15 @@
 		 WHERE SHARE_NO = #{shareNo, jdbcType=NUMERIC} 			 
     </update>
     
+    <!-- [2026-12-24] 완료 표시(로그인한 사람) -->
+    <update id="updateShareDone" parameterType="HashMap">
+        UPDATE TSHAREBOARD /* ShareMapper.xml : updateShareDone */
+		   SET DONE_YN = #{doneYn, jdbcType=CHAR}
+		     , DONE_ID = #{doneId, jdbcType=VARCHAR}
+		     , DONE_DATE = SYSDATE
+		 WHERE SHARE_NO = #{shareNo, jdbcType=NUMERIC}
+    </update>
+
     <insert id="insertShareHist" parameterType="my.prac.core.dto.Shareboard">
         INSERT INTO TSHAREBOARD_HIST /* ShareMapper.xml : insertShareHist */ 
 					 (SHARE_NO

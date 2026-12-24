@@ -43,6 +43,17 @@ public class Comments extends AbstractModel {
 	/** 비밀글 여부(Y/N) -- 자유게시판 전용, Y면 로그인한 유저만 상세 내용을 볼 수 있다. */
 	private String secretYn;
 
+	/** [2026-12-24] 완료 표시(Y/N) -- 로그인한 사람이 상세 화면에서 완료 처리, 목록 제목 앞에 초록 체크. */
+	private String doneYn;
+
+	public String getDoneYn() {
+		return doneYn;
+	}
+
+	public void setDoneYn(String doneYn) {
+		this.doneYn = doneYn;
+	}
+
 	public String getSecretYn() {
 		return secretYn;
 	}

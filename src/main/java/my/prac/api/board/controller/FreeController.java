@@ -177,6 +177,19 @@ public class FreeController {
 		return "redirect:/free?page=1";
 	}
 
+	// [2026-12-24] "공유 · 자유게시판에 로그인되어 있으면 완료 처리" -- 상세 화면 버튼(ajax). done=Y 완료 / N 취소. 로그인 안 했으면 LOGIN.
+	@RequestMapping(value = "/freeDone", method = RequestMethod.POST)
+	public @ResponseBody String freeDone(@RequestParam int commentNo, @RequestParam String done, HttpSession session) {
+		Users su = (Users) session.getAttribute("Users");
+		if (su == null) return "LOGIN";
+		try {
+			return commentService.updateCommentDone(commentNo, done, su.getUserId()) == 1 ? "OK" : "NONE";
+		} catch (Exception e) {
+			log.info("commentService.updateCommentDone DB none Connect");
+			return "ERROR";
+		}
+	}
+
 	// 댓글달기 ajax
 	@RequestMapping(value = "/session/replyRegist", method = RequestMethod.POST)
 	public @ResponseBody String ajaxreply(@RequestParam(required = false) String userId, @RequestParam String replyContent,

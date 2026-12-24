@@ -55,6 +55,10 @@
 									<div>
 										<section>
 											<input type="button" value="목록" id="listview" class="boardButtonStyle2">
+											<%-- [2026-12-24] 로그인하면 완료 처리 / 완료 취소(목록 제목 앞에 초록 체크) --%>
+											<c:if test="${Users != null}">
+											<input type="button" id="doneToggle" value="${comment.doneYn == 'Y' ? '↩️ 완료 취소' : '✅ 완료 처리'}" style="${comment.doneYn == 'Y' ? '' : 'background:#1f9d4c;color:#fff'}">
+											</c:if>
 											<c:if test="${comment.userId==Users.userId }">
 											<input type="submit" value="수정하기" formaction="/session/freeUpdate" formmethod="post">
 											</c:if>
@@ -69,7 +73,7 @@
 											</c:if>
 										</section>
 										<hr id="boardTitleHrStyle1">
-										<h3 id="boardTitleSytle1"><c:out value="${comment.commentName}"/></h3>
+										<h3 id="boardTitleSytle1"><c:if test="${comment.doneYn == 'Y'}"><span style="color:#1f9d4c;font-weight:bold" title="완료">✅ 완료</span> </c:if><c:out value="${comment.commentName}"/></h3>
 										<input type="hidden" name="commentNo" value="${comment.commentNo }" />
 										<hr id="boardTitleHrStyle1">
 										<table style="border:2px solid #1DDB16">
@@ -236,6 +240,14 @@
 	
 		$("#listview").on("click", function() {
 			location.href = "free?page=1";
+		});
+		// [2026-12-24] 완료 처리 / 취소
+		$("#doneToggle").on("click", function () {
+			$.post("<%=request.getContextPath()%>/freeDone", { commentNo: "${comment.commentNo}", done: "${comment.doneYn}" == "Y" ? "N" : "Y" }, function (r) {
+				if (r == "OK") location.reload();
+				else if (r == "LOGIN") alert("로그인 후 완료 처리할 수 있어요.");
+				else alert("완료 처리에 실패했어요. 다시 시도해 주세요.");
+			});
 		});
 		
 		<c:url value="/session/replyRegist" var="replyRegist" />

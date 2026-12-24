@@ -60,6 +60,11 @@
 										<section>
 											<input type="button" value="목록" id="listview" class="boardButtonStyle2">
 											<input type="submit" value="수정하기" formaction="/s/shareUpdate" formmethod="post">
+											<%-- [2026-12-24] 로그인하면 완료 처리 / 완료 취소(목록 제목 앞에 초록 체크) --%>
+											<c:if test="${Users != null and empty param.version}">
+											<input type="button" id="doneToggle" value="${share.doneYn == 'Y' ? '↩️ 완료 취소' : '✅ 완료 처리'}" style="${share.doneYn == 'Y' ? '' : 'background:#1f9d4c;color:#fff'}">
+											</c:if>
+
 											<%-- [2026-09-16 신설] thjeon 전용: 이 글을 비밀게시판으로 복사 이동(공유게시판
 												 원본과 버전 이력은 삭제됨). --%>
 											<c:if test="${'THJEON'==Users.userId }">
@@ -68,7 +73,7 @@
 											</c:if>
 										</section>
 										<hr id="boardTitleHrStyle1">
-										<h3 id="boardTitleSytle1"><c:out value="${share.shareName}"/> ver.${share.version}</h3>
+										<h3 id="boardTitleSytle1"><c:if test="${share.doneYn == 'Y'}"><span style="color:#1f9d4c;font-weight:bold" title="완료">✅ 완료</span> </c:if><c:out value="${share.shareName}"/> ver.${share.version}</h3>
 										<input type="hidden" name="shareNo" value="${share.shareNo }" />
 										
 										<hr id="boardTitleHrStyle1">
@@ -128,6 +133,14 @@
 	
 		$("#listview").on("click", function() {
 			location.href = "share?page=1";
+		});
+		// [2026-12-24] 완료 처리 / 취소
+		$("#doneToggle").on("click", function () {
+			$.post("<%=request.getContextPath()%>/shareDone", { shareNo: "${share.shareNo}", done: "${share.doneYn}" == "Y" ? "N" : "Y" }, function (r) {
+				if (r == "OK") location.reload();
+				else if (r == "LOGIN") alert("로그인 후 완료 처리할 수 있어요.");
+				else alert("완료 처리에 실패했어요. 다시 시도해 주세요.");
+			});
 		});
 		
 		

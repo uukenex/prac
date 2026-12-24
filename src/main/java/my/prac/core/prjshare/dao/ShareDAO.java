@@ -22,6 +22,9 @@ public interface ShareDAO {
 
 	public int updateShare(Shareboard share);
 
+	// [2026-12-24] 완료 표시
+	public int updateShareDone(HashMap<String, Object> paramMap);
+
 	public int insertShareHist(Shareboard share);
 
 	public Shareboard selectShareHist(HashMap<String, Object> shareMap);

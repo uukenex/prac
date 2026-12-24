@@ -40,6 +40,9 @@ public interface CommentService {
 	// 게시글 수정 - 비밀글 여부 포함
 	public int updateComment(int commentNo, String commentName, String commentContent, String secretYn);
 
+	/** [2026-12-24] 완료 표시(Y/N) -- 누가 했는지 함께 */
+	public int updateCommentDone(int commentNo, String doneYn, String userId);
+
 	// 게시글 삭제 --댓글까지 지워야함
 	public int deleteComment(int commentNo);
 

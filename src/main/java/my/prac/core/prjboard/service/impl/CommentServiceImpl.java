@@ -82,6 +82,15 @@ public class CommentServiceImpl implements CommentService {
 
 	// 게시글 수정 - 비밀글 여부 포함
 	@Override
+	public int updateCommentDone(int commentNo, String doneYn, String userId) { // [2026-12-24]
+		java.util.HashMap<String, Object> map = new java.util.HashMap<>();
+		map.put("commentNo", commentNo);
+		map.put("doneYn", "Y".equals(doneYn) ? "Y" : "N");
+		map.put("doneId", userId);
+		return crepo.updateCommentDone(map);
+	}
+
+	@Override
 	public int updateComment(int commentNo, String commentName, String commentContent, String secretYn) {
 		HashMap<String, Object> map = new HashMap<>();
 		map.put("commentName", commentName);
