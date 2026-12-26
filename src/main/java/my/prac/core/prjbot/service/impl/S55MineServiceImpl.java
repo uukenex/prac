@@ -3591,6 +3591,49 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             dao.upsertMineItem(userName, MINE_ITEM_WBS + p.cycle, mineWbShareInt(share)); // [2026-11-17] 게시판 -- 주기별 몫(지난 주기도 남는다)
         } catch (Exception e) { /* 다음 저장 때 */ }
     }
+    /** [2026-12-26] "다음부턴 갱신으로도 처리" -- 보스 단계를 서버 재시작 없이 바꾼다. 설정 MINE_WB_SET = "주기|단계"(0 거룡 / 1 베히모스 / 2 각성 거룡 / 3 진 베히모스)를 넣고 채팅 /갱신.
+     *  지금 주기 것만 따르고 이미 그 단계면 그대로. 바꾸면 그 단계를 가득 찬 체력으로, 진행 중이던 회차는 끝낸다(싸운 몫은 저장). 한 번 읽으면 "-"로 비운다.
+     *  풀(MINE_WB_POOL)을 직접 고치면 실행 중인 서버가 덮어써서 명령 칸을 따로 둔다. 킹슬라임이 살아 있으면 그대로 두고(0 · 1을 골라도 처치 뒤에는 각성 거룡부터). @return /갱신 응답에 덧붙일 말 */
+    static final String MINE_WB_SET_KEY = "MINE_WB_SET";
+    String mineWbSetApply() {
+        try {
+            String v = dao.selectConfigValue(MINE_WB_SET_KEY);
+            String[] a = v == null ? new String[0] : v.trim().split("\\|");
+            if (a.length < 2) return "";
+            int cyc = Integer.parseInt(a[0].trim()), stage = Integer.parseInt(a[1].trim());
+            long now = System.currentTimeMillis();
+            mineWbPool(now);
+            WbPool p = MINE_WB_POOL;
+            dao.upsertConfigValue(MINE_WB_SET_KEY, "-", "world boss stage command: cycle|stage (0 dragon 1 behemoth 2 awk dragon 3 awk behemoth), applied by /refresh, then set to -");
+            if (p.test || cyc != p.cycle || stage < 0 || stage > 3) return "\n⚠️ 월드보스 단계 지정을 건너뛰었어요(지금 맵 주기 " + p.cycle + ", 단계 0~3).";
+            String name = stage == 3 ? MINE_TBH_NAME : stage == 2 ? MINE_AWK_NAME : stage == 1 ? MINE_BH_NAME : MINE_WB_NAME;
+            if (p.stage == stage && !p.killed) return "\n⚔️ 월드보스는 이미 " + name + " 단계예요.";
+            WbState st = MINE_WB;
+            boolean ended = false;
+            synchronized (st) { if (st.start > 0 && !st.done && !st.killed) { st.done = true; ended = true; } }
+            if (ended) {
+                for (Map.Entry<String, Double> e : MINE_WB_SHARE.entrySet()) mineWbShareSave(e.getKey(), e.getValue(), now);
+                for (Map.Entry<String, Double> e : MINE_BH_SHARE.entrySet()) mineBhShareSave(e.getKey(), e.getValue(), now);
+                for (Map.Entry<String, Double> e : MINE_AWK_SHARE.entrySet()) mineAwkShareSave(e.getKey(), e.getValue(), now, false);
+                for (Map.Entry<String, Double> e : MINE_TBH_SHARE.entrySet()) mineAwkShareSave(e.getKey(), e.getValue(), now, true);
+                MINE_WB_DOWN.clear();
+                mineWbGoneAt = now;
+                mineWbVanish(now);
+            }
+            synchronized (p) {
+                if (stage >= 1 && p.dKilledAt == 0) p.dKilledAt = now;
+                if (stage >= 2 && p.bKilledAt == 0) p.bKilledAt = now;
+                if (stage < 3) p.aKilledAt = 0;
+                p.stage = stage; p.hp = mineWbMax(); p.killed = false; p.killedAt = 0; p.mile = 0;
+                MINE_WB_SEG.clear(); MINE_BH_SEG.clear(); MINE_AWK_SEG.clear(); MINE_TBH_SEG.clear();
+                mineWbPoolSave(now);
+            }
+            return "\n⚔️ 월드보스를 " + name + "(체력 가득)(으)로 바꿨어요 -- " + (mineWbKs() ? mineKsName() + " 다음부터" : "다음 회차부터") + (ended ? " (진행 중이던 회차는 끝냈어요)" : "");
+        } catch (Exception e) {
+            System.out.println("[광산] 월드보스 단계 지정 실패: " + e.getMessage());
+            return "\n⚠️ 월드보스 단계 지정에 실패했어요.";
+        }
+    }
     static boolean mineWbOn(long now) {
         long s = mineWbStart(now);
         WbState st = MINE_WB;

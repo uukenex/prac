@@ -506,11 +506,12 @@ public class BotS5ServiceImpl extends S55MineServiceImpl implements BotS5Service
         MINE_SQ_LV_CYC = Integer.MIN_VALUE; // [2026-11-30] 최강다람쥐 레벨도 설정(MINE_SQ_LV)에서 다시 읽게 -- DB로 레벨을 고친 뒤 /갱신
         loadConfig();
         loadBalanceV2();
+        String wbSet = mineWbSetApply(); // [2026-12-26] 월드보스 단계 지정(MINE_WB_SET)
         return "🗼 시즌5 설정 갱신 완료 (칸이동 " + MOVE_COOLDOWN_SEC + "초 / 전투중 " + COMBAT_COOLDOWN_SEC
                 + "초 / 전투종료 " + COMBAT_END_COOLDOWN_SEC + "초 / 하루 이동 한도 "
                 + (DAILY_MOVE_LIMIT > 0 ? "웹 " + DAILY_MOVE_LIMIT + "회·카톡 " + (DAILY_MOVE_LIMIT + KAKAO_BONUS_MOVE) + "회" : "없음")
                 + " / 자동사냥 시간당 "
-                + AUTO_HUNT_KILLS_PER_HOUR + "마리, 최대 " + AUTO_HUNT_MAX_HOURS + "시간)";
+                + AUTO_HUNT_KILLS_PER_HOUR + "마리, 최대 " + AUTO_HUNT_MAX_HOURS + "시간)" + wbSet;
     }
 
     @Override
