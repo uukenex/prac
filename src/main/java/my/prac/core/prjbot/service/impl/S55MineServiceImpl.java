@@ -12001,7 +12001,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // [2026-12-09] 유물 감정 확률(100만 분율) -- 태초의 보석 1(0.0001%) · 좋은 장비 10(0.001%) · 보통 장비 2만(2%) · 금괴/보석/물고기/나무 80만(80%) · 나머지 기타 목록
     // [2026-12-09] 같은 날 "기타 1%, 보통 장비 17%" -- 금괴/보석/물고기/나무는 나머지(약 82%)
     // [2026-12-18] 유물 감정 확률(100만 분율) -- 태초의 보석 · 진 속성 장비 · 진 월드보스 장비 · 월드보스 장비 · 일반 장비 · 미스릴괴 · 금괴 · 은괴 · 철괴 · 나무 1000 · 100 · 20 (나머지 = 나무 10개)
-    static final int[] MINE_RELIC_T = { 100, 5_000, 1_000, 20_000, 300_000, 50_000, 50_000, 50_000, 50_000, 10_000, 50_000, 100_000 };
+    // [2026-12-26] "용의 반지를 유물 감정 확률에" -- 끝 칸 0.5%(그만큼 나머지 나무 10개가 준다). 이미 있으면 은하수 조각 1개
+    static final int[] MINE_RELIC_T = { 100, 5_000, 1_000, 20_000, 300_000, 50_000, 50_000, 50_000, 50_000, 10_000, 50_000, 100_000, 5_000 };
     static final int MINE_RELIC_PRIMAL_P1M = 2 /* [2026-12-11] 태초의 보석 I · II 따로 0.0001%씩 */, MINE_RELIC_TOPGEAR_P1M = 10, MINE_RELIC_GEAR_P1M = 170_000, MINE_RELIC_OTHER_P1M = 10_000;
     // [2026-12-09] 보통 장비 17% 안(10만 분율): 진 속성 1(0.001%) · 베히모스 100(0.1%) · 신화 1,000(1%) · 나머지는 일반~고대(천분율 MINE_RELIC_GRADE_W)
     static final int MINE_RELIC_TS_P100K = 1, MINE_RELIC_BH_P100K = 100, MINE_RELIC_MYTH_P100K = 1_000;
@@ -12242,6 +12243,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 int bi = slot == 5 ? 4 : slot == 6 ? 3 : slot == 7 ? 2 : 1;
                 code = S5MineMap.BAR_CODES[bi]; qty = bi == 4 ? 1 + RND.nextInt(2) : 2 + RND.nextInt(3);
                 dao.addUserOre(userName, code, qty); name = mineCodeName(code);
+            } else if (slot == 12) { // [2026-12-26] 용의 반지 Lv.1
+                if (mineItems(userName).getOrDefault(MINE_ITEM_WYRM_RING, 0) > 0) { dao.addUserOre(userName, S5MineMap.GALAXY_CODE, 1); name = "용의 반지(이미 있어 " + S5MineMap.GALAXY_NAME + " 1개)"; }
+                else { dao.upsertMineItem(userName, MINE_ITEM_WYRM_RING, 1); name = "용의 반지 Lv.1"; jack = true; S5MineSessionLog.gear(userName, "유물 감정", name, "💍 " + name + " -- 엘프 고고학자의 감정"); }
+                gearHit = true;
             } else { // 나무 1000 · 100 · 20 · 10개
                 code = S5MineMap.WOOD_CODE; qty = slot == 9 ? 1000 : slot == 10 ? 100 : slot == 11 ? 20 : 10;
                 dao.addUserOre(userName, code, qty); name = mineCodeName(code);
