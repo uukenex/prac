@@ -3760,6 +3760,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     MINE_SHRINE_REWARD_MSG.merge(u, mineTwbBoss(tbh) + "에게서 " + MINE_TWB_NAMES[mineTwbIdx(MINE_TWB_CODES[ti])] + "이(가) 나왔어요!!", (a, b) -> a + " / " + b);
                     MINE_REWARD_FX.add(u);
                 }
+                if (!tbh) { // [2026-12-28] 진 거룡 -- 진 용의 반지
+                    Map<String, Integer> it = mineItems(u); HashMap<String, Object> row = dao.selectMineUser(u);
+                    if (mineAwkRwOk(u, it, row == null ? 0 : mineLv(row))) mineWyrmTrueRoll(u, mineTwbBoss(false), it);
+                }
             } catch (Exception e) { System.out.println("[광산] 월드보스 처치 보상 실패 " + u + ": " + e.getMessage()); }
         }
         if (slime) for (String u : round) {
@@ -3771,7 +3775,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
     // [2026-12-28] "슬라임 5%마다 뭐줄까" -> "진 보스 장비, 진 월드보스 장비 랜덤하게 나오게 하자. 진 용의 반지도" -- 은하수 조각 1 · 햇빛석 · 진 장비 조각(6부위 중 무작위) +
     //  낮은 확률로 진 속성 장비 / 진 월드보스 장비 / 진 용의 반지(각각 따로 굴림). 장비를 받는 조건은 그 장비를 주는 보스와 같다(진환생, 진 속성 · 반지는 Lv.125+).
-    static final int MINE_KS_KILL_PIECES = 5, MINE_KS_TS_PCT = 1, MINE_KS_TWB_PCT = 1, MINE_KS_RING_PERMIL = 5;
+    static final int MINE_KS_KILL_PIECES = 5, MINE_KS_TS_PCT = 1, MINE_KS_TWB_PCT = 1, MINE_WYRM_TRUE_PERMIL = 5;
     void mineKsKillReward(String u) {
         mineWbdAdd(u, S5MineMap.GALAXY_CODE, 1); mineWbdAdd(u, S5MineMap.SUN_STONE_CODE, MINE_AWK_KILL_SUN);
         for (int i = 0; i < MINE_KS_KILL_PIECES; i++) mineWbdAdd(u, S5MineMap.TWB_PIECE_CODES[RND.nextInt(mineTwbOpenN())], 1);
@@ -3791,14 +3795,21 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             mineTsGive(u, 1 + RND.nextInt(8), boss, m);
             if (m.length() > 3) MINE_SHRINE_REWARD_MSG.merge(u, boss + "에게서 " + m.substring(3), (a, b) -> a + " / " + b);
         }
-        if (!mineWyrmTrue(it) && RND.nextInt(1000) < MINE_KS_RING_PERMIL) { // 진 용의 반지(용의 반지가 있으면 강화)
-            dao.upsertMineItem(u, MINE_ITEM_WYRM_RING, MINE_WYRM_TRUE_LV);
-            MINE_SHRINE_REWARD_MSG.merge(u, "💍 " + boss + "에게서 진 용의 반지를 얻었어요!! (전체 지도 이동이 10분에 한 번)", (a, b) -> a + " / " + b);
-            S5MineSessionLog.gear(u, boss, "진 용의 반지", "💍 진 용의 반지 -- " + boss);
-            mineGossipAdd(mineNick(u) + " 님이 " + boss + "에게서 진 용의 반지를 얻었대요!");
-            MINE_REWARD_FX.add(u);
-            if (!isMineAdmin(u)) try { my.prac.core.util.S55AdminPush.notify("💍 진 용의 반지", mineNick(u) + " -- " + boss); } catch (Exception ignore) { }
-        }
+        mineWyrmTrueRoll(u, boss, it);
+    }
+    /** [2026-12-28] 진 거룡 · 슬라임의 5% 처치 보상 -- 진 용의 반지(MINE_WYRM_TRUE_PERMIL / 1000, 이미 있으면 굴리지 않는다). 받는 조건(진환생 Lv.125+)은 부른 쪽에서 확인. */
+    void mineWyrmTrueRoll(String u, String boss, Map<String, Integer> it) {
+        if (mineWyrmTrue(it) || RND.nextInt(1000) >= MINE_WYRM_TRUE_PERMIL) return;
+        mineWyrmTrueGive(u, boss);
+        MINE_SHRINE_REWARD_MSG.merge(u, "💍 " + boss + "에게서 진 용의 반지를 얻었어요!! (전체 지도 이동이 10분에 한 번)", (a, b) -> a + " / " + b);
+        mineGossipAdd(mineNick(u) + " 님이 " + boss + "에게서 진 용의 반지를 얻었대요!");
+        MINE_REWARD_FX.add(u);
+    }
+    /** 진 용의 반지를 넣는다(용의 반지가 있으면 Lv.2로 강화). */
+    void mineWyrmTrueGive(String u, String from) {
+        dao.upsertMineItem(u, MINE_ITEM_WYRM_RING, MINE_WYRM_TRUE_LV);
+        S5MineSessionLog.gear(u, from, "진 용의 반지", "💍 진 용의 반지 -- " + from);
+        if (!isMineAdmin(u)) try { my.prac.core.util.S55AdminPush.notify("💍 진 용의 반지", mineNick(u) + " -- " + from); } catch (Exception ignore) { }
     }
     /** [2026-12-11] 처치 알림을 기다리지 않고 쌓인 우편 알림을 지금 관리자에게 한 통으로. */
     void mineWbAlertNow() {
@@ -11841,7 +11852,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // [2026-12-09] 같은 날 "기타 1%, 보통 장비 17%" -- 금괴/보석/물고기/나무는 나머지(약 82%)
     // [2026-12-18] 유물 감정 확률(100만 분율) -- 태초의 보석 · 진 속성 장비 · 진 월드보스 장비 · 월드보스 장비 · 일반 장비 · 미스릴괴 · 금괴 · 은괴 · 철괴 · 나무 1000 · 100 · 20 (나머지 = 나무 10개)
     // [2026-12-26] "용의 반지를 유물 감정 확률에" -- 끝 칸 0.5%(그만큼 나머지 나무 10개가 준다). 이미 있으면 은하수 조각 1개
-    static final int[] MINE_RELIC_T = { 100, 5_000, 1_000, 20_000, 300_000, 50_000, 50_000, 50_000, 50_000, 10_000, 50_000, 100_000, 5_000 };
+    static final int[] MINE_RELIC_T = { 100, 5_000, 1_000, 20_000, 300_000, 50_000, 50_000, 50_000, 50_000, 10_000, 50_000, 100_000, 5_000, 1_000 /* [2026-12-28] 진 용의 반지 0.1% */ };
     static final int MINE_RELIC_PRIMAL_P1M = 2 /* [2026-12-11] 태초의 보석 I · II 따로 0.0001%씩 */, MINE_RELIC_TOPGEAR_P1M = 10, MINE_RELIC_GEAR_P1M = 170_000, MINE_RELIC_OTHER_P1M = 10_000;
     // [2026-12-09] 보통 장비 17% 안(10만 분율): 진 속성 1(0.001%) · 베히모스 100(0.1%) · 신화 1,000(1%) · 나머지는 일반~고대(천분율 MINE_RELIC_GRADE_W)
     static final int MINE_RELIC_TS_P100K = 1, MINE_RELIC_BH_P100K = 100, MINE_RELIC_MYTH_P100K = 1_000;
@@ -12085,6 +12096,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             } else if (slot == 12) { // [2026-12-26] 용의 반지 Lv.1
                 if (mineItems(userName).getOrDefault(MINE_ITEM_WYRM_RING, 0) > 0) { dao.addUserOre(userName, S5MineMap.GALAXY_CODE, 1); name = "용의 반지(이미 있어 " + S5MineMap.GALAXY_NAME + " 1개)"; }
                 else { dao.upsertMineItem(userName, MINE_ITEM_WYRM_RING, 1); name = "용의 반지 Lv.1"; jack = true; S5MineSessionLog.gear(userName, "유물 감정", name, "💍 " + name + " -- 엘프 고고학자의 감정"); }
+                gearHit = true;
+            } else if (slot == 13) { // [2026-12-28] 진 용의 반지
+                if (mineWyrmTrue(mineItems(userName))) { dao.addUserOre(userName, S5MineMap.GALAXY_CODE, 1); name = "진 용의 반지(이미 있어 " + S5MineMap.GALAXY_NAME + " 1개)"; }
+                else { mineWyrmTrueGive(userName, "유물 감정"); name = "진 용의 반지"; jack = true; }
                 gearHit = true;
             } else { // 나무 1000 · 100 · 20 · 10개
                 code = S5MineMap.WOOD_CODE; qty = slot == 9 ? 1000 : slot == 10 ? 100 : slot == 11 ? 20 : 10;
@@ -18754,7 +18769,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_RING_WYRM = 4;
     static final String MINE_ITEM_WYRM_RING = "WYRM_RING", MINE_ITEM_WYRM_WARP = "WYRM_WARP_AT";
     static final long MINE_WYRM_CD_MS = 3_600_000L;
-    // [2026-12-28] 진 용의 반지 = 용의 반지 Lv.2(같은 아이템의 강화판) -- 지도 이동을 10분에 한 번. 일요일 슬라임 처치 보상에서만 나온다.
+    // [2026-12-28] 진 용의 반지 = 용의 반지 Lv.2(같은 아이템의 강화판) -- 지도 이동을 10분에 한 번. 진 거룡 · 슬라임 5% 처치 보상(0.5%), 유물 감정(0.1%).
     static final int MINE_WYRM_TRUE_LV = 2;
     static final long MINE_WYRM_TRUE_CD_MS = 10 * 60_000L;
     static boolean mineWyrmTrue(Map<String, Integer> items) { return items.getOrDefault(MINE_ITEM_WYRM_RING, 0) >= MINE_WYRM_TRUE_LV; }
