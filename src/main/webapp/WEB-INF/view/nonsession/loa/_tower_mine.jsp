@@ -5800,7 +5800,7 @@ var TowerMine = (function () {
     if (nbDk && nbDk.on && map && map.id === nbDk.host) { } else if (nbGroundHere()) band('💀 언데드 땅 -- 초당 체력 1% + 3만 · 모든 회복 -50% · 용병 공격 속도 -50% · ' + nbClock(nbGround()[3] - tn) + ' 뒤 사라져요', '#b8ffe8', top); // [2026-12-02]
     if (wbInfo && wbInfo.on && map && map.id === (wbInfo.map || 'castle') && tn < wbInfo.end) { // [2026-12-10] "진거룡 맵에서 체력이 안 보여" -- 🔔를 없앨 때 함께 사라진 체력(띠)을 월드보스 맵 위쪽 막대로(늘 보이게)
       var wv = wbInfo, wp = Math.max(0, Math.min(1000, wv.hp | 0));
-      setGauge({ yk: false, p: wp / 10, col: wv.ks ? '#4cd85a' : wv.tbh ? '#7ae8ff' : wv.awk ? '#ff7a2a' : wv.bh ? '#4fc3f7' : '#b46cff', text: (wv.ks ? ksIc() + ' ' : wv.tbh ? '⚡ ' : wv.awk ? '🔥 ' : wv.bh ? '🐋 ' : '🐉 ') + wv.name + ' 체력 ' + (wp > 0 && wp < 10 ? '1' : Math.round(wp / 10)) + '%' + (wv.act ? ' · ' + wv.act + '명 싸우는 중' : '') + (wv.share != null ? (wv.share >= 100 ? ' · ✅ 보상 조건' : ' · 내 참여 ' + wv.share + '%') : '') + ' · 남은 ' + nbClock(wv.end - tn) });
+      setGauge({ yk: false, p: wp / 10, col: wv.ks ? '#4cd85a' : wv.tbh ? '#7ae8ff' : wv.awk ? '#ff7a2a' : wv.bh ? '#4fc3f7' : '#b46cff', text: (wv.ks ? ksIc() + ' ' : wv.tbh ? '⚡ ' : wv.awk ? '🔥 ' : wv.bh ? '🐋 ' : '🐉 ') + wv.name + ' 체력 ' + (wp > 0 && wp < 10 ? '1' : Math.round(wp / 10)) + '%' + (wv.act ? ' · ' + wv.act + '명 싸우는 중' : '') + (wv.share != null ? (wv.share >= 100 ? ' · ✅ 보상 조건' : ' · 내 참여 ' + wv.share + '%') : '') + (wv.need ? ' · ' + wv.need + '% 더 깎으면 물러나요' : '') });
     }
     if (!lakeOn()) return;
     var L = lakeSt;
@@ -7816,7 +7816,7 @@ var TowerMine = (function () {
     if (bound) return;
     bound = true;
     el.ov = $('mineOverlay'); el.cv = $('mineCanvas'); el.coord = $('mineCoord'); el.terr = $('mineTerr'); el.ping = $('minePing');
-    el.sta = $('mineSta'); el.regen = $('mineRegen'); el.mini = $('mineMini'); el.dig = $('mineDigBtn'); el.atk = $('mineAtkBtn'); el.ult = $('mineUlt'); el.ultCd = $('mineUltCd'); el.ultRst = $('mineUltRst'); el.menu = $('mineMenu'); el.menuBtn = $('mineMenuBtn'); // [2026-10-28] 공격 버튼 분리, ☰ 메뉴
+    el.sta = $('mineSta'); el.regen = $('mineRegen'); el.wbLine = $('mineWbLine'); el.mini = $('mineMini'); el.dig = $('mineDigBtn'); el.atk = $('mineAtkBtn'); el.ult = $('mineUlt'); el.ultCd = $('mineUltCd'); el.ultRst = $('mineUltRst'); el.menu = $('mineMenu'); el.menuBtn = $('mineMenuBtn'); // [2026-10-28] 공격 버튼 분리, ☰ 메뉴
     el.msg = $('mineMsg'); el.load = $('mineLoading'); el.log = $('mineLog'); el.smith = $('mineSmith');
     el.hp = $('mineHp'); el.auto = $('mineAutoBtn'); // [2026-10-24] 광산 레벨/체력, 자동채광
     el.cold = $('mineCold'); // [2026-10-26] 한기/안전지대/눈바람 남은 시간
@@ -8987,7 +8987,8 @@ var TowerMine = (function () {
     var d = wbBoard, h = npcHead('📜 ' + n.name, false);
     if (!d) return h + '<div class="mine-smith-say">게시판을 읽는 중...</div>';
     var lv = d.live || {}, now = nowSrv();
-    h += '<div class="mine-smith-say" style="border:1px solid #ff8a5a"><b>' + (lv.ks ? ksIc() + ' ' : lv.tbh ? '⚡ ' : lv.awk ? '🔥 ' : lv.bh ? '🐋 ' : '🐉 ') + escAttr(lv.name || '심연의 거룡') + '</b> · ' + (lv.closed ? '아직 나타나지 않아요' : lv.on ? '<b style="color:#ff6a5a">지금 동쪽 성곽에 출현 중!</b> (' + Math.max(1, Math.ceil((lv.end - now) / 60000)) + '분 남음)' : '다음 출현 <b>' + wbWhen(lv.next) + '</b>' + (lv.nextCycle ? ' <small>(이번 맵 주기엔 이미 쓰러짐 -- 맵 초기화 뒤)</small>' : '')) + '</div>';
+    h += '<div class="mine-smith-say" style="border:1px solid #ff8a5a"><b>' + (lv.ks ? ksIc() + ' ' : lv.tbh ? '⚡ ' : lv.awk ? '🔥 ' : lv.bh ? '🐋 ' : '🐉 ') + escAttr(lv.name || '심연의 거룡') + '</b> · ' + (lv.closed ? '아직 나타나지 않아요' : lv.on ? '<b style="color:#ff6a5a">지금 동쪽 성곽에 출현 중!</b>' + (lv.need ? ' (' + lv.need + '% 더 깎으면 물러나요)' : '') : '다음 출현 <b>' + wbWhen(lv.next) + '</b>' + (lv.nextDay ? ' <small>(오늘 보스는 이미 쓰러짐)</small>' : ''))
+      + '<br><small>월·수·금 진거룡 · 화·목·토 진베히모스 · 일 ' + ksNm() + ' -- 0시에 나와 체력 5%가 닳으면 물러났다가 30분 뒤 다시</small></div>';
     function rwList(r) { // [2026-11-17] "보상 설명 말고 사람별로" -- 그 사람이 실제로 받은 것
       if (!r) return '';
       var a = ['⭐ 별빛석 ' + d.star, '🔮 칠요석 ' + d.seven];
@@ -8998,9 +8999,9 @@ var TowerMine = (function () {
     function rwTxt(r) { if (!r) return ''; if (r < 0) return '보상 받음'; var s = '⭐' + d.star + ' 🔮' + d.seven, g = Math.floor(r / 10) % 10; if (g) s += ' 🌌' + g; if (r >= 100) s += ' 💍용의 반지'; return s; }
     // [2026-12-25] "이전 보스가 잘 안 나와" -- 주기 둘을 한 목록에 이어 붙이니 제목이 진 보스 칸 아래에 있어 섞여 보였다 -> 탭으로 나누고, 주기 안에서는 나중 보스부터 한 칸씩.
     var cur = wbTabSel !== 'prev', b = d[cur ? 'cur' : 'prev'];
-    h += '<div style="display:flex;gap:6px;margin:6px 0">' + [['cur', '🔥 이번 주기'], ['prev', '🕰️ 지난 주기']].map(function (t) { return '<button type="button" style="flex:1;' + ((t[0] === 'cur') === cur ? 'outline:2px solid #ff8a5a' : 'opacity:.65') + '" onclick="TowerMine.wbTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div>';
+    h += '<div style="display:flex;gap:6px;margin:6px 0">' + [['cur', '🔥 오늘'], ['prev', '🕰️ 어제']].map(function (t) { return '<button type="button" style="flex:1;' + ((t[0] === 'cur') === cur ? 'outline:2px solid #ff8a5a' : 'opacity:.65') + '" onclick="TowerMine.wbTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div>';
     if (!b) return h;
-    h += '<div style="margin:2px 4px"><small>맵 주기 ' + b.cycle + ' (' + wbWhen(b.from) + ' ~)</small></div>';
+    h += '<div style="margin:2px 4px"><small>' + (new Date(b.from + 3600000).getMonth() + 1) + '월 ' + new Date(b.from + 3600000).getDate() + '일</small></div>';
     function medal(i) { return i < 3 ? ['🥇', '🥈', '🥉'][i] : (i + 1) + '.'; }
     function row(i, p, extra, col) { return '<div class="mine-smith-row"><span class="nm">' + medal(i) + ' ' + escAttr(p.nick) + ' <b>' + p.pct + '%</b><small>피해 약 ' + fmtN(p.dmg) + (extra && extra[0] || '') + '</small>' + (extra && extra[1] ? '<small style="color:' + col + '">' + extra[1] + '</small>' : '') + '</span></div>'; }
     function head(o, border, title, bar) {
@@ -10184,75 +10185,22 @@ var TowerMine = (function () {
   function ksXmas() { return (typeof nowSrv === 'function' ? nowSrv() : Date.now()) < KS_XMAS_END; }
   function ksIc() { return ksXmas() ? '🎄' : '👑'; }
   function ksNm() { return ksXmas() ? '산타슬라임' : '킹슬라임'; } // [2026-12-22] 1/1까지 산타슬라임
-  var wbInfo = null, wbBar = null, wbDownUntil = 0, wbDownEl = null, wbDownTimer = 0, wbWasBh = false, wbWasKs = false; // [2026-11-23] wbWasBh = 마지막으로 본 월드보스가 베히모스였는지(퇴장 연출)
+  var wbInfo = null, wbDownUntil = 0, wbDownEl = null, wbDownTimer = 0, wbWasBh = false, wbWasKs = false; // [2026-11-23] wbWasBh = 마지막으로 본 월드보스가 베히모스였는지(퇴장 연출)
   // [2026-11-16] "월드보스 등장/퇴장 이펙트 -- 날아서 오고 날아서 간다" -- 정각에 오른쪽 위 하늘에서 날아와 내려앉고(WB_FLY_MS), 시간이 다 되면 왼쪽 위 하늘로 날아간다(wbLeave).
   var WB_FLY_MS = 2800, wbLandAt = 0, wbGoneSeen = 0, wbLeave = null;
+  // [2026-12-28] "월드보스 알림은 기존 종 없애주고, 몇 명 접속했는지 정도의 크기 글씨로" -- 🔔와 알림 띠 · 큰 알림창을 없애고 오른쪽 위 접속 인원 아래에 한 줄. 누르면 참여(이동).
   function wbRender() {
     if (!el.ov) return;
-    if (!wbBar) { wbBar = document.createElement('div'); wbBar.className = 'mine-wb-bar'; el.ov.appendChild(wbBar); }
-    var w = wbInfo, tn = nowSrv();
+    var w = wbInfo, tn = nowSrv(), t = '';
     if (w && w.down && w.down > wbDownUntil) { wbDownUntil = w.down; wbDownShow(); }
-    if (!w || !map || tn >= w.end) { wbBar.style.display = 'none'; wbBarOpen = false; if (!noteQ && noteBtn) noteBtn.style.display = 'none'; return; }
-    if (map.id === (w.map || 'castle')) { wbBar.style.display = 'none'; wbBarOpen = false; noteQ = null; if (noteBtn) noteBtn.style.display = 'none'; return; } // [2026-12-10] "월드보스 맵에선 종 모양 알림 안 나오게"
-    // [2026-11-20] "심연의 거룡이 나와 있을 때도 오른쪽 알림 버튼을 눌러야만 나오게, 너무 불편해" -- 띠는 🔔를 눌렀을 때만(누를 때마다 열고 닫기), 그동안 🔔는 늘 보인다(새 알림 없으면 반짝이지 않게)
-    noteBtnMake();
-    noteBtn.style.display = '';
-    noteBtn.classList.toggle('quiet', !noteQ);
-    if (!wbBarOpen) { wbBar.style.display = 'none'; return; } // [2026-11-16] "테스트 버튼은 없애도" -- 띠의 관리자 시험 버튼 없앰(보스 창의 관리자 버튼은 남김)
-    var inWb = map.id === (w.map || 'castle'), mins = function (ms) { return Math.max(1, Math.ceil(ms / 60000)) + '분'; };
-    var h;
-    if (!w.on) h = '🐉 월드보스 「' + escAttr(w.name) + '」 ' + callHhmm(w.at) + ' 동쪽 성곽에 등장 (' + mins(w.at - tn) + ' 뒤)' + (w.hp != null && w.hp < 1000 ? ' · 남은 체력 ' + Math.max(1, Math.round(w.hp / 10)) + '%' : '');
-    else h = (w.ks ? ksIc() + ' ' : w.bh ? '🐋 ' : '🐉 ') + escAttr(w.name) + ' <span class="wb-hp"><i style="width:' + ((w.hp | 0) / 10) + '%"></i></span> ' + Math.round((w.hp | 0) / 10) + '%'
-        + (w.act ? ' · ' + w.act + '명 싸우는 중' : w.n ? ' · ' + w.n + '명 참여' : '') + (w.buff ? ' · <b style="color:#ffb04a">💪 공격력 +' + w.buff + '%</b>' : '') /* [2026-11-17] 인원 버프 */
-        + (w.share != null ? (w.share >= 100 ? ' · ✅ 보상 조건 달성' : ' · 내 참여 ' + w.share + '%') : '') + ' · ' + mins(w.end - tn) + ' 남음';
-    wbBar.innerHTML = h;
-    wbBar.style.display = '';
+    if (w && map && map.id !== (w.map || 'castle') && tn < w.end) { // 월드보스 맵에선 위쪽 체력 막대가 있다
+      var nm = w.ks ? ksIc() + ' ' + ksNm() : w.tbh ? '⚡ 진베히모스' : w.awk ? '🔥 진거룡' : '🐉 월드보스';
+      t = w.on ? nm + ' ' + Math.max(1, Math.round((w.hp | 0) / 10)) + '% · 참여 ▶' : nm + ' ' + callHhmm(w.at) + ' 등장';
+    }
+    if (el.wbLine) { if (el.wbLine.textContent !== t) el.wbLine.textContent = t; el.wbLine.style.display = t ? '' : 'none'; }
   }
-  // [2026-11-16] "월드보스 생성 시 인게임 알림" -- 어느 맵에 있든 화면 가운데 위에 큰 알림(예고 때 한 번, 나타난 순간 한 번 + [참여하기]). 7초 뒤 사라지고 누르면 닫힌다.
-  var wbAlertEl = null, wbAlertT = 0, wbPreSeen = 0, wbOnSeen = 0, mapZones = [];
-  // [2026-11-18] "보스 알림과 이동 알림 문구를 필살 버튼 위쪽에 반짝이는 버튼 하나로, 누르면 멘트가 나오게" -- 알림이 오면 창을 띄우지 않고 🔔 버튼만 반짝인다.
-  //  누르면 그때 마지막 알림을 창(참여하기 버튼 포함)으로 보여 주고 버튼은 사라진다. 10분이 지난 알림은 버튼도 저절로 사라진다.
-  var noteQ = null, noteBtn = null, wbBarOpen = false;
-  function noteBtnMake() { if (!noteBtn && el.ov) { noteBtn = document.createElement('button'); noteBtn.type = 'button'; noteBtn.className = 'mine-note-btn'; noteBtn.setAttribute('aria-label', '알림'); noteBtn.textContent = '🔔'; noteBtn.onclick = noteOpen; el.ov.appendChild(noteBtn); } }
-  function wbAlert(title, sub, join) {
-    if (!el.ov) return;
-    if (wbInfo && map && map.id === (wbInfo.map || 'castle')) { killFeed(title + ' -- ' + sub, '#d8a8ff'); return; } // [2026-12-10] 월드보스 맵에선 🔔 없이
-    noteQ = { title: title, sub: sub, join: join, at: Date.now() };
-    noteBtnMake();
-    noteBtn.style.display = '';
-    noteBtn.classList.remove('quiet');
-    noteBtn.classList.remove('ring'); void noteBtn.offsetWidth; noteBtn.classList.add('ring');
-    killFeed(title + ' -- ' + sub, '#d8a8ff');
-  }
-  function wbActive() { return !!(wbInfo && map && nowSrv() < wbInfo.end); }
-  function noteOpen() {
-    var q = noteQ; noteQ = null;
-    if (q && Date.now() - q.at < 600000) { wbAlertShow(q.title, q.sub, q.join); wbBarOpen = true; }
-    else wbBarOpen = !wbBarOpen; // [2026-11-20] 거룡 띠 열고 닫기
-    if (noteBtn) { noteBtn.style.display = wbActive() ? '' : 'none'; noteBtn.classList.add('quiet'); }
-    wbRender();
-  }
-  function noteExpire() { if (noteQ && Date.now() - noteQ.at >= 600000) { noteQ = null; if (noteBtn && !wbActive()) noteBtn.style.display = 'none'; } }
-  function wbAlertShow(title, sub, join) {
-    if (!el.ov) return;
-    if (!wbAlertEl) { wbAlertEl = document.createElement('div'); wbAlertEl.className = 'mine-wb-alert'; wbAlertEl.onclick = function (e) { if (!e.target || e.target.tagName !== 'BUTTON') wbAlertEl.style.display = 'none'; }; el.ov.appendChild(wbAlertEl); }
-    wbAlertEl.innerHTML = '<b>' + title + '</b><span>' + sub + '</span>' + (join ? '<button type="button" class="mine-mini-btn" onclick="TowerMine.wbJoin()">⚔️ 참여하기</button>' : '');
-    wbAlertEl.style.display = '';
-    wbAlertEl.classList.remove('go'); void wbAlertEl.offsetWidth; wbAlertEl.classList.add('go');
-    clearTimeout(wbAlertT);
-    wbAlertT = setTimeout(function () { if (wbAlertEl) wbAlertEl.style.display = 'none'; }, 9000);
-  }
-  function wbNotice() {
-    noteExpire();
-    var w = wbInfo, tn = nowSrv();
-    if (!w || !map) return;
-    if (w.tbh && w.on && wbOnSeen !== w.at) { wbOnSeen = w.at; if (tn - w.at < 45000) { flashT0 = performance.now(); wbAlert('⚡ 각성한 하늘고래 출현!', '동쪽 성곽이 전기 바다가 되었어요!', map.id !== (w.map || 'castle')); } return; } // [2026-12-23]
-    if (w.awk && w.on && wbOnSeen !== w.at) { wbOnSeen = w.at; if (tn - w.at < 45000) { flashT0 = performance.now(); wbAlert('🔥 각성한 거룡 출현!', '동쪽 성곽이 불바다가 되었어요! 불바다 위에서는 배를 타고 싸워요', map.id !== (w.map || 'castle')); } return; } // [2026-12-10]
-    if (!w.on && wbPreSeen !== w.at) { wbPreSeen = w.at; wbAlert(w.tbh ? '⚡ 각성한 하늘고래 예고' : w.awk ? '🔥 각성한 거룡 예고' : '🐉 월드보스 예고', '「' + escAttr(w.name) + '」이(가) ' + callHhmm(w.at) + '에 동쪽 성곽에 나타나요', false); }
-    else if (w.on && wbOnSeen !== w.at) { wbOnSeen = w.at; if (tn - w.at < 45000) { flashT0 = performance.now(); wbAlert(w.ks ? ksIc() + ' ' + ksNm() + ' 출현!' : (w.bh ? '🐋' : '🐉') + ' 월드보스 출현!', '「' + escAttr(w.name) + '」이(가) 동쪽 성곽 내성에 나타났어요', map.id !== (w.map || 'castle')); } } /* [2026-11-25] 베히모스 아이콘 */
-  }
+  var mapZones = [];
   function wbJoin() {
-    if (wbAlertEl) wbAlertEl.style.display = 'none';
     if (!opened || !map || busy) return;
     setAuto(false);
     travel('/api/tower-mine-wb?action=join', '동쪽 성곽에 가지 못했어요.');
@@ -10362,7 +10310,7 @@ var TowerMine = (function () {
   function worldBossHtml() {
     var L = (st && st.bosses) || [], tn = nowSrv();
     var rows = L.map(function (b) {
-      var sub = b.wbTest ? '🛠️ 일반 공개 전(관리자만) -- 아래 버튼으로 시험 회차를 열어요' : b.wbKilled ? '✅ 이번 맵 주기엔 쓰러졌어요 -- 맵이 초기화되면 다시 나타나요' : b.wbAt ? '⏰ 매시 정각부터 10분 -- 남은 체력 ' + Math.max(1, Math.round((b.wbHp == null ? 1000 : b.wbHp) / 10)) + '%(맵 초기화 때까지 이어져요) · 쓰러뜨리면 싸운 모두에게 같은 보상' + (b.alive ? '' : ' · 다음 ' + callHhmm(b.wbAt)) // [2026-11-15] 월드보스
+      var sub = b.wbTest ? '🛠️ 일반 공개 전(관리자만) -- 아래 버튼으로 시험 회차를 열어요' : b.wbKilled ? '✅ 오늘 보스는 쓰러졌어요 -- 자정에 다음 보스가 나와요' : b.wbAt ? '⏰ 0시부터, 5%가 닳을 때마다 30분 뒤 다시 -- 남은 체력 ' + Math.max(1, Math.round((b.wbHp == null ? 1000 : b.wbHp) / 10)) + '%(오늘 안에 이어져요) · 1%마다 함께 싸운 보상' + (b.alive ? '' : ' · 다음 ' + callHhmm(b.wbAt)) // [2026-11-15] 월드보스
           : b.need ? '⚔️ 마물 처치 ' + (b.kills | 0) + '/' + b.need + ' -- 다 차면 나타나요'
           : (b.callAt > tn ? '🔒 ' + callHhmm(b.callAt) + '부터 소환 가능 (' + callLeftTxt(b.callAt - tn) + ' 뒤)' : '✅ 지금 소환할 수 있어요');
       return '<div class="mine-smith-row" style="display:block"><b>' + escAttr(b.name) + '</b> <small>' + escAttr(b.mapName || '') + '</small> · '
@@ -15331,8 +15279,8 @@ var TowerMine = (function () {
       seaSt = d.sea || null; if (krkShown() !== krkShownWas) { krkShownWas = krkShown(); if (krkShownWas) { flashT0 = performance.now(); msg('🐙 바닷속에서 크라켄이 솟아올랐어요!', 2600); } } if (seaSt && seaSt.msg && seaSt.msgAt !== seaMsgSeen) { seaMsgSeen = seaSt.msgAt; flashT0 = performance.now(); msg(seaSt.msg, 3200); } // [2026-11-18] 크라켄 해역 소식
       nbDk = d.dk || null; lakeSt = d.lake || null; try { nbNotice(); } catch (e) { }
       awkSt = d.awk || null; try { awkNotice(); } catch (e) { } // [2026-12-06] 각성 보스 // [2026-12-01] 신규 보스
-      mapZones = d.zones || []; wbInfo = d.wb || null; if (wbInfo) { wbWasBh = !!wbInfo.bh; wbWasKs = !!wbInfo.ks; } wbRender(); wbNotice(); // [2026-11-15] 월드보스, [2026-11-16] 등장 알림
-      if (d.wbGone && d.wbGone !== wbGoneSeen) { wbGoneSeen = d.wbGone; if (map && map.id === 'castle' && nowSrv() - d.wbGone < 6000) { wbLeave = { t0: performance.now() }; msg(wbWasBh ? '🐋 하늘고래 베히모스가 구름 너머로 헤엄쳐 갔어요...' : '🐉 심연의 거룡이 날개를 펴고 하늘로 날아올랐어요...', 2800); } } // [2026-11-16] 퇴장 연출
+      mapZones = d.zones || []; wbInfo = d.wb || null; if (wbInfo) { wbWasBh = !!wbInfo.bh; wbWasKs = !!wbInfo.ks; } wbRender(); // [2026-11-15] 월드보스
+      if (d.wbGone && d.wbGone !== wbGoneSeen) { wbGoneSeen = d.wbGone; if (map && map.id === 'castle' && nowSrv() - d.wbGone < 6000) { wbLeave = { t0: performance.now() }; msg('🌫️ 월드보스가 물러갔어요...', 2800); } } // [2026-11-16] 퇴장 연출
       twRender(); // [2026-11-15] 탑
       if (d.bossFx && d.bossFx.at !== bossFxSeen) { bossFxSeen = d.bossFx.at; bossLoot(d.bossFx); } // [2026-11-16] 보스가 막 쓰러졌다 -- 전리품이 쏟아진다
       bossNpc = d.bossCall ? { m: mid, x: d.bossCall.x, y: d.bossCall.y, at: d.bossCall.at || (bossNpc && bossNpc.m === mid && bossNpc.at > nowSrv() ? bossNpc.at : 0) } : null; // [2026-11-13] 보스 소환사(at = 카운트가 끝나 보스가 나오는 시각)

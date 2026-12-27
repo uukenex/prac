@@ -891,7 +891,6 @@
     .minv-card .dyn{ margin-top:6px; padding:5px 7px; border-radius:5px; background:rgba(120,255,160,.08); border:1px solid rgba(120,255,160,.35); }
     .minv-card .dyn.no{ background:rgba(255,120,90,.08); border-color:rgba(255,140,110,.35); } .minv-card .ok{ color:#8affb0; font-weight:800; white-space:nowrap; } .minv-card .ng{ color:#ffb0a0; font-weight:800; white-space:nowrap; }
     .minv-item .wnm{ white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; font-size:10px; line-height:1.15; word-break:keep-all; } /* [2026-12-11] 장비 파편처럼 긴 이름은 두 줄로 */
-    .mine-overlay.npc-open .mine-note-btn{ display:none; } /* [2026-12-16] 고침: 알림 종 버튼(z-index 6)이 인벤토리 · NPC 창(2) 위에 떠 있었다 */
     .ts-badges{ display:flex; flex-wrap:wrap; gap:3px; margin-top:4px; }
     /* [2026-12-16] 장비창 B안 -- 위: 캐릭터 + 켜진 세트, 가운데: 세트 장비 넷(무기 · 갑옷 · 장갑 · 반지) 한 줄, 아래: 장신구 · 생활 */
     .dollb-top{ display:flex; gap:8px; margin:4px 0 4px; align-items:stretch; }
@@ -915,7 +914,6 @@
     .dollb-row4 .doll-slot .dt{ font-size:10px; color:#a8a0c0; font-weight:700; }
     .dollb-row4 .doll-slot b{ font-size:12px; line-height:1.25; word-break:keep-all; overflow-wrap:anywhere; }
     .ts-badges em{ font-style:normal; font-size:11px; font-weight:800; line-height:1; padding:2px 4px; border-radius:7px; white-space:nowrap; }
-    .mine-note-btn.quiet, .mine-note-btn.quiet::after{ animation:none; } /* [2026-11-20] 새 알림 없으면 반짝이지 않게(거룡 띠 열기 버튼으로 남을 때) */
     .eq-tabs button{ flex:1; min-width:0; white-space:nowrap; letter-spacing:-.5px; padding:7px 0; font-size:12px; font-weight:800; /* [2026-11-06] 탭 5개(강화) -- 한 줄로 */ background:#2a2340; color:#fff; border:2px solid rgba(244,240,230,.4); cursor:pointer; }
     .eq-tabs button.on{ background:#ffcf4a; color:#2a1d10; border-color:#ffcf4a; }
     .cos-card.worn{ border-color:#ffe14d; background:rgba(255,225,77,.12); }
@@ -948,19 +946,6 @@
     .mine-wb-bar{ position:absolute; left:50%; top:calc(6px + var(--sat, 0px)); transform:translateX(-50%); z-index:30; max-width:94%; padding:5px 10px; border-radius:8px; background:rgba(26,8,40,.9); border:1px solid #b06aff; color:#f0e0ff; font:700 12px sans-serif; text-align:center; pointer-events:auto; white-space:normal; } /* [2026-11-15] 월드보스 띠 */
     .mine-wb-bar .wb-hp{ display:inline-block; vertical-align:middle; width:90px; height:8px; border-radius:4px; background:#3a2050; overflow:hidden; }
     .mine-wb-bar .wb-hp i{ display:block; height:100%; background:linear-gradient(90deg,#ff4a6a,#b06aff); }
-    .mine-wb-alert{ position:absolute; left:50%; top:20%; transform:translateX(-50%); z-index:32; width:min(340px, 88%); padding:10px 14px 12px; border-radius:10px; background:linear-gradient(180deg, rgba(52,16,80,.96), rgba(22,6,36,.96)); border:2px solid #c98aff; box-shadow:0 0 18px rgba(176,106,255,.55); color:#f6e8ff; text-align:center; font:700 13px sans-serif; pointer-events:auto; display:flex; flex-direction:column; gap:6px; align-items:center; cursor:pointer; } /* [2026-11-16] 월드보스 등장 알림 */
-    .mine-wb-alert b{ font-size:17px; color:#ffd27a; }
-    /* [2026-11-18] 알림 버튼(필살 버튼 위) -- 반짝이는 금빛 동그라미, 누르면 알림 창 */
-    .mine-note-btn{ position:absolute; right:35px; bottom:calc(326px + env(safe-area-inset-bottom)); z-index:6; width:52px; height:52px; border-radius:50%; border:3px solid #ffe14d; background:radial-gradient(circle at 35% 30%, #fff6c0 0 12%, #ffb830 45%, #a85a10 100%); font-size:24px; line-height:1; cursor:pointer; box-shadow:0 0 0 0 rgba(255,225,77,.7), 0 4px 10px rgba(0,0,0,.45); animation:mineNoteGlow 1.2s ease-in-out infinite; }
-    .mine-note-btn::after{ content:''; position:absolute; inset:-6px; border-radius:50%; background:conic-gradient(from 0deg, transparent 0 70%, rgba(255,255,255,.85) 78%, transparent 86%); animation:mineNoteSpin 1.6s linear infinite; pointer-events:none; mix-blend-mode:screen; }
-    .mine-note-btn.ring{ animation:mineNoteGlow 1.2s ease-in-out infinite, mineNoteRing .6s ease-in-out 2; }
-    @keyframes mineNoteGlow{ 50%{ box-shadow:0 0 18px 6px rgba(255,225,77,.75), 0 4px 10px rgba(0,0,0,.45); filter:brightness(1.18); } }
-    @keyframes mineNoteSpin{ to{ transform:rotate(360deg); } }
-    @keyframes mineNoteRing{ 20%{ transform:rotate(-14deg); } 40%{ transform:rotate(12deg); } 60%{ transform:rotate(-8deg); } 80%{ transform:rotate(5deg); } }
-    @media (prefers-reduced-motion: reduce){ .mine-note-btn, .mine-note-btn::after{ animation:none; } }
-    .mine-wb-alert span{ font-weight:600; line-height:1.4; word-break:keep-all; }
-    .mine-wb-alert.go{ animation:mineWbAlert .5s ease-out; }
-    @keyframes mineWbAlert{ from{ opacity:0; transform:translateX(-50%) translateY(-14px) scale(.92); } to{ opacity:1; transform:translateX(-50%) translateY(0) scale(1); } }
     .mine-wb-down{ position:absolute; left:50%; top:40%; transform:translate(-50%,-50%); z-index:31; padding:4px 10px; border-radius:8px; background:rgba(18,18,22,.72); color:#e6e6ee; font:700 12px sans-serif; white-space:nowrap; pointer-events:none; }
     .mine-world .wn-here{ fill:#ffe14d; }
     .mine-world .wlv{ fill:#9fe0ff; font-size:10px; } /* [2026-10-30] 맵별 접속 인원 -- 가장 크게 확대했을 때만 */

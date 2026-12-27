@@ -8,6 +8,7 @@
   <div class="mine-hud-tr">
     <div class="mine-cold mpx" id="mineCold"></div>
     <div class="mine-regen" id="mineRegen"></div>
+    <div class="mine-regen" id="mineWbLine" role="button" style="display:none;cursor:pointer;pointer-events:auto;color:#ffd9a0" onclick="TowerMine.wbJoin()"></div><%-- [2026-12-28] 월드보스 알림(작은 글씨, 누르면 참여) --%>
     <canvas id="mineMini" width="255" height="255" onclick="TowerMine.toggleMini()"></canvas>
     <div class="mine-coord mpx" id="mineCoord" onclick="TowerMine.openWarp()">📍 0, 0</div>
     <button type="button" class="mine-world-btn mpx" onclick="TowerMine.openWorld()">🗺️ 전체 지도</button><%-- [2026-11-05] 지도를 크게 했을 때만 보인다(CSS) --%>
