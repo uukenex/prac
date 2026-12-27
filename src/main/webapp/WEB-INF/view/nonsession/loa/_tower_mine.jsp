@@ -4246,7 +4246,7 @@ var TowerMine = (function () {
       if (zl <= 0 && zl > -700 && awkZeroFlash !== z[4]) awkZeroFlash = z[4];
     }
     if (A.surge) awkSurgeDraw(A.surge, tn, now, TS, camX, camY);
-    if (A.wall && mapBase() === 'snowpeak') awkWallDraw(A.wall, tn, now, TS, camX, camY); // [2026-12-07] 얼음 장막
+    if (A.wall && mapBase() === 'snowpeak') awkIceWallDraw(A.wall, tn, now, TS, camX, camY); // [2026-12-07] 얼음 장막
     if (A.bliz > tn && A.fires) A.fires.forEach(function (f, i) { awkFireDraw(f[0] * TS - camX, f[1] * TS - camY, TS, now + i * 137); });
     (A.pil || []).forEach(function (p) { awkPillarDraw(p, TS, camX, camY, now); });
     try { phFloorDraw(A, tn, now, TS, camX, camY); } catch (e) { } // [2026-12-16] 각성 파라오 미라
@@ -4293,7 +4293,7 @@ var TowerMine = (function () {
     if (Math.abs(p[0] - P.x) + Math.abs(p[1] - P.y) <= 5) drawTextImg(textImg('🕯️ ' + (p[3] - p[2]) + (awkSt.pilUntil ? ' · ' + Math.max(0, Math.ceil((awkSt.pilUntil - nowSrv()) / 1000)) + '초' : '') + (Math.abs(p[0] - P.x) + Math.abs(p[1] - P.y) === 1 ? ' ⛏️⚔️ 치기!' : ''), 'bold ' + Math.round(10 * dpr) + 'px sans-serif', '#e8c8ff', 3 * dpr, true), x + TS / 2, by - TS * 0.7);
   }
   /** [2026-12-07] 얼음 장막(둥근 벽) -- 거리(awkWallD)가 r인 칸마다 얼음 덩어리(위로 솟은 블록, 윗면 · 그늘 · 반짝임), 친 만큼 금, 좁혀지기 직전엔 하얗게 깜빡. 가까우면 남은 수. */
-  function awkWallDraw(w, tn, now, TS, camX, camY) {
+  function awkIceWallDraw(w, tn, now, TS, camX, camY) { // [2026-12-27] awkWallDraw(불의 파도 방벽)와 이름이 겹쳐 덮어써지던 것
     var r = w[4], q = (w[6] || 0) / (w[7] || 30), left = w[5] - tn, warn = left < 2500 ? 0.35 * Math.abs(Math.sin(now / 110)) : 0;
     var ccx = (w[0] + w[2] + 1) / 2, ccy = (w[1] + w[3] + 1) / 2, cw = el.cv.width, chh = el.cv.height;
     var vx0 = Math.floor(camX / TS) - 1, vy0 = Math.floor(camY / TS) - 1, vx1 = vx0 + Math.ceil(cw / TS) + 2, vy1 = vy0 + Math.ceil(chh / TS) + 3;
@@ -6211,7 +6211,7 @@ var TowerMine = (function () {
     return (BHA_CLOUD[f] = outline(c, '#070912'));
   }
   /** 갈래 번개 -- (x0, y0)에서 (x1, y1)까지 몸통 + 곁가지 둘. seed로 모양이 정해진다(같은 낙뢰 동안 그대로). */
-  function bhaBolt(g, x0, y0, x1, y1, w, seed, a) {
+  function bhaForkBolt(g, x0, y0, x1, y1, w, seed, a) { // [2026-12-27] 이름이 아래 bhaBolt(번개 한 줄)와 같으면 덮어써져서 굵기가 수천 px이 됐다
     var sd = seed | 1; function r() { sd = (sd * 16807) % 2147483647; return (sd & 0xffff) / 65536 - 0.5; }
     var n = 7, pts = [[x0, y0]], dx = x1 - x0, dy = y1 - y0, L = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / L, ny = dx / L;
     for (var i = 1; i < n; i++) { var t = i / n, j = r() * L * 0.16; pts.push([x0 + dx * t + nx * j, y0 + dy * t + ny * j]); }
@@ -6237,7 +6237,7 @@ var TowerMine = (function () {
     g.globalAlpha = 1; g.drawImage(cl, Math.round(cx - w / 2), Math.round(cy - h / 2 - s * 1.2 + bob), Math.round(w), Math.round(h));
     if (strikeE >= 0 && strikeE < 1) { // 낙뢰 -- 구름 바닥에서 땅까지 갈래 번개 + 바닥 번쩍
       var a = 1 - strikeE, sy0 = cy - s * 0.95 + bob;
-      bhaBolt(g, cx, sy0, cx + s * 0.05, cy + s * 0.2, Math.max(2.5, s / 6.5), Math.floor(cx * 7 + cy * 13), a);
+      bhaForkBolt(g, cx, sy0, cx + s * 0.05, cy + s * 0.2, Math.max(2.5, s / 6.5), Math.floor(cx * 7 + cy * 13), a);
       g.globalAlpha = a; g.globalCompositeOperation = 'lighter';
       var gl = g.createRadialGradient(cx, cy + s * 0.2, 0, cx, cy + s * 0.2, s * 1.3); gl.addColorStop(0, 'rgba(210,235,255,.9)'); gl.addColorStop(0.4, 'rgba(120,170,255,.45)'); gl.addColorStop(1, 'rgba(80,120,255,0)'); g.fillStyle = gl; g.beginPath(); g.arc(cx, cy + s * 0.2, s * 1.3, 0, 7); g.fill();
       g.globalCompositeOperation = 'source-over';
