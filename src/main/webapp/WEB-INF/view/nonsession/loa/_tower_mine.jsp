@@ -11635,7 +11635,7 @@ var TowerMine = (function () {
       if (rleft > 0) { msg('💍 용의 반지의 힘이 아직 돌아오지 않았어요. (' + callLeftTxt(rleft) + ' 뒤)'); return; }
       if (map && map.id === id) { msg('이미 그곳에 있어요.'); return; }
       // [2026-11-20] "용의 반지 사용자가 안 된다" -- confirm()은 카카오톡 등 앱 안 브라우저에서 창 없이 '취소'가 되는 일이 있어 게임 확인 창(ask)으로
-      ask('💍 용의 반지', '「' + e.name + '」(으)로 갈까요? (한 시간에 한 번)', '이동', function () { setAuto(false); travel('/api/tower-mine-admin-warp?mapId=' + encodeURIComponent(id) + '&x=' + (e.sx != null ? e.sx : 0) + '&y=' + (e.sy != null ? e.sy : 0), '이동하지 못했어요.'); });
+      ask('💍 용의 반지', '「' + e.name + '」(으)로 갈까요? (' + (st.ringWait || '한 시간에 한 번') + ')', '이동', function () { setAuto(false); travel('/api/tower-mine-admin-warp?mapId=' + encodeURIComponent(id) + '&x=' + (e.sx != null ? e.sx : 0) + '&y=' + (e.sy != null ? e.sy : 0), '이동하지 못했어요.'); });
       return;
     }
     closeSmith();
@@ -13426,7 +13426,7 @@ var TowerMine = (function () {
   // [2026-10-24] 장비/합성/선장 응답 -- 서버가 장비 목록·광석·이동 속도·물 위 걷기를 함께 돌려준다.
   function applyGear(d) {
     if (!d) return;
-    ['preset', 'gear', 'equip', 'wenh', 'aenh', 'wbr', 'armorRegen', 'gloveCode', 'twinDrain', 'archiShop', 'archi', 'dragon', 'sevenMax', 'galaxyMax', 'sevenDayNeed', 'deliverDone', 'ores', 'waterWalk', 'stepMs', 'step', 'regen', 'ult', 'mgs', 'look', 'cosShop', 'genderCosts', 'genderCan', 'durability', 'durabilityMax', 'ringMaps', 'ringReadyAt', 'hairStyles', 'hairDyes', 'hairStyleCur', 'hairDyeCur', 'barber', 'whirl'].forEach(function (k) { if (d[k] != null) st[k] = d[k]; });
+    ['preset', 'gear', 'equip', 'wenh', 'aenh', 'wbr', 'armorRegen', 'gloveCode', 'twinDrain', 'archiShop', 'archi', 'dragon', 'sevenMax', 'galaxyMax', 'sevenDayNeed', 'deliverDone', 'ores', 'waterWalk', 'stepMs', 'step', 'regen', 'ult', 'mgs', 'look', 'cosShop', 'genderCosts', 'genderCan', 'durability', 'durabilityMax', 'ringMaps', 'ringReadyAt', 'ringWait', 'hairStyles', 'hairDyes', 'hairStyleCur', 'hairDyeCur', 'barber', 'whirl'].forEach(function (k) { if (d[k] != null) st[k] = d[k]; });
     if (d.ringOff) { st.ringMaps = null; st.ringReadyAt = 0; } // [2026-11-20] 용의 반지를 빼면 지도 이동도 끝
     if (d.durability != null) showStamina(); // [2026-10-28] 구리 납품 -- 곡괭이 내구도 표시
     STEP_MS = st.stepMs || 140;

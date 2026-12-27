@@ -3729,7 +3729,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         synchronized (MINE_WBD_PEND) { if (MINE_WBD_PEND.isEmpty()) mineWbdSentAt = now; }
         String name = slime ? mineKsName() : tbh ? MINE_TBH_NAME : MINE_AWK_NAME;
         mineWbdTitle = (slime ? mineKsIc() : tbh ? "⚡" : "🔥") + " " + name + " 보상 (체력 " + pct + "% 깎음)";
-        mineWbdBody = name + "의 체력을 깎을 때 함께 싸운 용사에게 주는 보상이에요(1%마다 구간 보상" + (slime ? "" : ", 5%마다 처치 보상") + ").";
+        mineWbdBody = name + "의 체력을 깎을 때 함께 싸운 용사에게 주는 보상이에요(1%마다 구간 보상, 5%마다 처치 보상).";
         String day = S5MineMap.DAY_STONE_CODES[S5MineMap.dayIndex(now)];
         for (String u : seg) {
             if (MINE_WB_POOL.test && !isMineAdmin(u)) continue;
@@ -3762,8 +3762,43 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 }
             } catch (Exception e) { System.out.println("[광산] 월드보스 처치 보상 실패 " + u + ": " + e.getMessage()); }
         }
+        if (slime) for (String u : round) {
+            if (p.test && !isMineAdmin(u)) continue;
+            try { mineKsKillReward(u); } catch (Exception e) { System.out.println("[광산] 슬라임 처치 보상 실패 " + u + ": " + e.getMessage()); }
+        }
         mineWbdFlush(now);
         MINE_WB_BOARD_AT = 0;
+    }
+    // [2026-12-28] "슬라임 5%마다 뭐줄까" -> "진 보스 장비, 진 월드보스 장비 랜덤하게 나오게 하자. 진 용의 반지도" -- 은하수 조각 1 · 햇빛석 · 진 장비 조각(6부위 중 무작위) +
+    //  낮은 확률로 진 속성 장비 / 진 월드보스 장비 / 진 용의 반지(각각 따로 굴림). 장비를 받는 조건은 그 장비를 주는 보스와 같다(진환생, 진 속성 · 반지는 Lv.125+).
+    static final int MINE_KS_KILL_PIECES = 5, MINE_KS_TS_PCT = 1, MINE_KS_TWB_PCT = 1, MINE_KS_RING_PERMIL = 5;
+    void mineKsKillReward(String u) {
+        mineWbdAdd(u, S5MineMap.GALAXY_CODE, 1); mineWbdAdd(u, S5MineMap.SUN_STONE_CODE, MINE_AWK_KILL_SUN);
+        for (int i = 0; i < MINE_KS_KILL_PIECES; i++) mineWbdAdd(u, S5MineMap.TWB_PIECE_CODES[RND.nextInt(mineTwbOpenN())], 1);
+        if (MINE_WB_POOL.test) return;
+        String boss = mineKsName();
+        if (RND.nextDouble() * 100 < MINE_KS_TWB_PCT * mineWbDropMul(u)) { // 진 월드보스 장비 -- 우편으로(겹치면 조각)
+            String tc = MINE_TWB_CODES[RND.nextInt(mineTwbOpenN())];
+            mineWbdAdd(u, tc, 1);
+            MINE_SHRINE_REWARD_MSG.merge(u, boss + "에게서 " + MINE_TWB_NAMES[mineTwbIdx(tc)] + "이(가) 나왔어요!!", (a, b) -> a + " / " + b);
+            MINE_REWARD_FX.add(u);
+        }
+        Map<String, Integer> it = mineItems(u);
+        HashMap<String, Object> row = dao.selectMineUser(u);
+        if (!mineAwkRwOk(u, it, row == null ? 0 : mineLv(row))) return;
+        if (RND.nextInt(100) < MINE_KS_TS_PCT) { // 진 속성 장비 -- 바로(겹치면 파편)
+            StringBuilder m = new StringBuilder();
+            mineTsGive(u, 1 + RND.nextInt(8), boss, m);
+            if (m.length() > 3) MINE_SHRINE_REWARD_MSG.merge(u, boss + "에게서 " + m.substring(3), (a, b) -> a + " / " + b);
+        }
+        if (!mineWyrmTrue(it) && RND.nextInt(1000) < MINE_KS_RING_PERMIL) { // 진 용의 반지(용의 반지가 있으면 강화)
+            dao.upsertMineItem(u, MINE_ITEM_WYRM_RING, MINE_WYRM_TRUE_LV);
+            MINE_SHRINE_REWARD_MSG.merge(u, "💍 " + boss + "에게서 진 용의 반지를 얻었어요!! (전체 지도 이동이 10분에 한 번)", (a, b) -> a + " / " + b);
+            S5MineSessionLog.gear(u, boss, "진 용의 반지", "💍 진 용의 반지 -- " + boss);
+            mineGossipAdd(mineNick(u) + " 님이 " + boss + "에게서 진 용의 반지를 얻었대요!");
+            MINE_REWARD_FX.add(u);
+            if (!isMineAdmin(u)) try { my.prac.core.util.S55AdminPush.notify("💍 진 용의 반지", mineNick(u) + " -- " + boss); } catch (Exception ignore) { }
+        }
     }
     /** [2026-12-11] 처치 알림을 기다리지 않고 쌓인 우편 알림을 지금 관리자에게 한 통으로. */
     void mineWbAlertNow() {
@@ -11107,7 +11142,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 final Map<String, Integer> rit = items;
                 maps.removeIf(mm -> { String mid = (String) mm.get("id"); return S5MineMap.ABYSS_GATE.equals(mid) || !mineWarpListed(mid) || mineMapBlock(S5MineMap.get(mid), rit, 0) != null; }); // [2026-11-20] 마계 입구 / 혼돈·마계 마을은 반지로 못 간다
                 out.put("ringMaps", maps);
-                out.put("ringReadyAt", items.getOrDefault(MINE_ITEM_WYRM_WARP, 0) * 60_000L + MINE_WYRM_CD_MS);
+                out.put("ringReadyAt", items.getOrDefault(MINE_ITEM_WYRM_WARP, 0) * 60_000L + mineWyrmCd(items));
+                out.put("ringWait", mineWyrmWait(items)); // [2026-12-28] 진 용의 반지는 10분
             }
         }
         HashMap<String, Object> wi = mineWhirlInfo(items); // [2026-11-07] 3환생 스킬 -- 돌개베기(배운 게 있거나 배울 수 있으면), 필살기
@@ -12547,7 +12583,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (!isMineAdmin(userName)) { // [2026-11-15] 용의 반지 -- 끼고 있으면 전체 지도 이동(지역 시작점으로)을 한 시간에 한 번
             Map<String, Integer> rit = mineItems(userName);
             if (!mineWyrmOn(rit)) { out.put("message", "권한이 없습니다."); return out; }
-            long nowR = System.currentTimeMillis(), ready = rit.getOrDefault(MINE_ITEM_WYRM_WARP, 0) * 60_000L + MINE_WYRM_CD_MS;
+            long nowR = System.currentTimeMillis(), ready = rit.getOrDefault(MINE_ITEM_WYRM_WARP, 0) * 60_000L + mineWyrmCd(rit);
             if (nowR < ready) { out.put("message", "💍 용의 반지의 힘이 아직 돌아오지 않았어요. (" + mineCallLeft(ready - nowR) + " 뒤)"); return out; }
             if (S5MineMap.ABYSS_GATE.equals(mapId)) { out.put("message", MINE_RING_ABYSS_MSG); return out; } // [2026-11-20] "마계 입구는 안 된다고 띄우든지"
             if (!mineWarpListed(mapId)) { out.put("message", "💍 용의 반지로는 갈 수 없는 곳이에요."); return out; }
@@ -12587,7 +12623,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (ringWarp) {
             mineDisengageAll(userName);
             dao.upsertMineItem(userName, MINE_ITEM_WYRM_WARP, (int) (System.currentTimeMillis() / 60_000L));
-            out.put("message", "💍 용의 반지의 힘으로 " + map.name + "에 왔어요. (다음은 한 시간 뒤)");
+            { Map<String, Integer> ri = mineItems(userName); out.put("message", "💍 " + mineWyrmName(ri) + "의 힘으로 " + map.name + "에 왔어요. (다음은 " + (mineWyrmTrue(ri) ? "10분" : "한 시간") + " 뒤)"); }
         }
         out.put("state", mineState(userName));
         return out;
@@ -14060,6 +14096,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** 각성 보스 처치 -- MINE_TS_DROP_PCT%(3%)로 그 속성 진 장비 한 부위. 이미 가진 부위면 없음([2026-12-07] 진 심장 2개 안 나오게). */
     void mineTsDrop(String userName, int e, List<HashMap<String, Object>> drops, StringBuilder msg) {
         if (RND.nextInt(100) >= MINE_TS_DROP_PCT) return; // [2026-12-07] 관리자 x10 뺌(시험 때 여러 개 나와 보였다)
+        mineTsGive(userName, e, "각성 보스", msg);
+    }
+    /** 진 속성 장비 하나(속성 e, 부위 무작위) -- 겹치면 파편. from = 어디서 났는지. */
+    void mineTsGive(String userName, int e, String from, StringBuilder msg) {
         int p = MINE_TS_PARTS[RND.nextInt(MINE_TS_PARTS.length)]; // [2026-12-07] 목걸이 없음
         String code = mineTsCode(p, e), nm = mineTsName(p, e);
         Map<String, Integer> it = mineItems(userName);
@@ -14077,13 +14117,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (!isMineAdmin(userName)) try { my.prac.core.util.S55AdminPush.notify("⚜️ 진 보스 장비", mineNick(userName) + " -- " + nm + (dup ? " (이미 있음)" : "")); } catch (Exception ignore) { } // [2026-12-08] "진보스 장비 획득 시 알림도"
         if (dup) {
             String hc = e == S5MineMobs.EL_DARK ? S5MineMap.TRUE_DARK_HEART_CODE : e == S5MineMobs.EL_ICE ? S5MineMap.TRUE_ICE_HEART_CODE : e == S5MineMobs.EL_FIRE ? S5MineMap.TRUE_VOLCANO_HEART_CODE : null;
-            msg.append(" · ").append(mineTsDupGive(userName, p, e, "각성 보스")); // [2026-12-24] 겹치면 파편 6개 // [2026-12-10] // [2026-12-07] "보상 심장 2개는 안 나오게" -- 겹친 부위를 진 심장으로 바꿔 주던 것 뺌(hc 안 씀)
+            msg.append(" · ").append(mineTsDupGive(userName, p, e, from)); // [2026-12-24] 겹치면 파편 6개 // [2026-12-10] // [2026-12-07] "보상 심장 2개는 안 나오게" -- 겹친 부위를 진 심장으로 바꿔 주던 것 뺌(hc 안 씀)
             return;
         }
         msg.append(" · ⚜️ ").append(nm).append("!!! (인벤토리 장비 칸에서 장착)");
         MINE_ANGEL.put(userName, new Object[] { p, e, nm, System.currentTimeMillis() }); // [2026-12-11] 천사 강림
-        S5MineSessionLog.gear(userName, "각성 보스", nm, "⚜️ " + nm + " -- 각성 보스"); // [2026-12-10]
-        mineGossipAdd(mineNick(userName) + " 님이 각성 보스에게서 " + nm + "을(를) 손에 넣었대요!");
+        S5MineSessionLog.gear(userName, from, nm, "⚜️ " + nm + " -- " + from); // [2026-12-10]
+        mineGossipAdd(mineNick(userName) + " 님이 " + from + "에게서 " + nm + "을(를) 손에 넣었대요!");
     }
     static final MineWeapon[] MINE_ARMORS = mineTsJoin(new MineWeapon[] { // [2026-12-06] 끝에 진 속성 갑주 8개
         new MineWeapon("ARMOR_CHAIN", "사슬 갑옷", 1, 20, 150, 0.2, 7, -1, 0, S5MineMap.ARMOR_SHARD_CODES[0], true),
@@ -18714,6 +18754,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_RING_WYRM = 4;
     static final String MINE_ITEM_WYRM_RING = "WYRM_RING", MINE_ITEM_WYRM_WARP = "WYRM_WARP_AT";
     static final long MINE_WYRM_CD_MS = 3_600_000L;
+    // [2026-12-28] 진 용의 반지 = 용의 반지 Lv.2(같은 아이템의 강화판) -- 지도 이동을 10분에 한 번. 일요일 슬라임 처치 보상에서만 나온다.
+    static final int MINE_WYRM_TRUE_LV = 2;
+    static final long MINE_WYRM_TRUE_CD_MS = 10 * 60_000L;
+    static boolean mineWyrmTrue(Map<String, Integer> items) { return items.getOrDefault(MINE_ITEM_WYRM_RING, 0) >= MINE_WYRM_TRUE_LV; }
+    static long mineWyrmCd(Map<String, Integer> items) { return mineWyrmTrue(items) ? MINE_WYRM_TRUE_CD_MS : MINE_WYRM_CD_MS; }
+    static String mineWyrmName(Map<String, Integer> items) { return mineWyrmTrue(items) ? "진 용의 반지" : "용의 반지"; }
+    static String mineWyrmWait(Map<String, Integer> items) { return mineWyrmTrue(items) ? "10분에 한 번" : "한 시간에 한 번"; }
     static boolean mineWyrmOn(Map<String, Integer> items) { return items.getOrDefault(MINE_ITEM_WYRM_RING, 0) > 0 && items.getOrDefault(MINE_ITEM_RING_SLOT, 0) == MINE_RING_WYRM; }
     static final String MINE_ITEM_GLOVES_OFF = "GLOVES_OFF";
 
@@ -19470,7 +19517,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (items.getOrDefault(MINE_ITEM_HARMONY_RING, 0) > 0) { HashMap<String, Object> hrr = mineEquipRow("ring", MINE_ITEM_HARMONY_RING, "조화의 반지", mineHarmonyEffect(4, mineHarmonyMaskOf(items, 4)), ring == MINE_HARMONY_RING_SLOT); hrr.put("grade", MINE_HARMONY_SHOW_GRADE); out.add(hrr); } // [2026-12-11] 희귀 // [2026-12-09]
         if (items.getOrDefault(MINE_ITEM_FARMER_RING, 0) > 0) out.add(mineEquipRow("ring", MINE_ITEM_FARMER_RING, mineFarmerName(items), mineFarmerEffect(items) + " · 왕도 반지 세공사에게서 세공된 진주 · 흑진주로 +" + MINE_FARMER_MAX_ENH + "강(최대 " + (MINE_FARMER_BASE + MINE_FARMER_MAX_ENH) + "%)까지", ring == MINE_RING_FARMER)); // [2026-12-09]
         if (mineHasDragonRing(items)) out.add(mineEquipRow("boots", MINE_ITEM_DRAGON_RING, MINE_DRAGON_NAME, "물 위를 걸을 수 있음", mineDragonBootsOn(items))); // [2026-12-09] 신발 칸
-        if (items.getOrDefault(MINE_ITEM_WYRM_RING, 0) > 0) out.add(mineEquipRow("ring", MINE_ITEM_WYRM_RING, "용의 반지 Lv." + items.get(MINE_ITEM_WYRM_RING), "전체 지도에서 누른 곳으로 이동 (한 시간에 한 번)", ring == MINE_RING_WYRM)); // [2026-11-15]
+        if (items.getOrDefault(MINE_ITEM_WYRM_RING, 0) > 0) out.add(mineEquipRow("ring", MINE_ITEM_WYRM_RING, mineWyrmName(items) + " Lv." + items.get(MINE_ITEM_WYRM_RING), "전체 지도에서 누른 곳으로 이동 (" + mineWyrmWait(items) + ")", ring == MINE_RING_WYRM)); // [2026-11-15]
         int coat = mineCoatDef(items);
         if (false) out.add(mineEquipRow("coat", MINE_ITEM_COAT1, "방한 외투", "한기 방어 1 · 받는 피해 2배", coat == 1));
         for (String bc : new String[] { MINE_ITEM_SAND_NECKLACE, MINE_ITEM_MIND_NECKLACE, MINE_ITEM_ASSASSIN_NECKLACE, MINE_ITEM_HUNT_NECKLACE, MINE_ITEM_MERC_DMG_NECK, MINE_ITEM_MERC_CD_NECK }) { // [2026-12-09] 신속의 장화는 스킬(다람쥐의 발걸음)로 // [2026-11-23] 용병 목걸이 둘 // [2026-10-28] 목걸이 / 신발 칸
@@ -20022,7 +20069,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         boolean dragon = MINE_ITEM_DRAGON_RING.equals(code), wyrm = MINE_ITEM_WYRM_RING.equals(code); // [2026-11-15] 용의 반지
         if (!dragon && !wyrm && (g == null || !"ring".equals(g.kind))) return mineGearResult(userName, false, "낄 수 없는 물건이에요.");
-        String nm = dragon ? "용왕의 반지" : wyrm ? "용의 반지" : g.name;
+        String nm = dragon ? "용왕의 반지" : wyrm ? mineWyrmName(it) : g.name;
         if (it.getOrDefault(code, 0) < 1) return mineGearResult(userName, false, nm + "이(가) 없어요. " + (dragon ? "바닷가 늙은 선장에게 받을 수 있어요." : wyrm ? "월드보스 " + MINE_WB_NAME + "이(가) 드물게 떨어뜨려요." : "먼저 만들어 주세요."));
         int want = dragon ? MINE_RING_DRAGON : wyrm ? MINE_RING_WYRM : MINE_ITEM_PLENTY_RING.equals(code) ? 1 : 2, cur = it.getOrDefault(MINE_ITEM_RING_SLOT, 0);
         int next = cur == want ? 0 : want;
@@ -20035,8 +20082,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         dao.upsertMineItem(userName, MINE_ITEM_RING_SLOT, next);
         if (!isMineAdmin(userName) && (wyrm || cur == MINE_RING_WYRM)) { // [2026-11-20] "용의 반지 사용자가 안 된다" -- 끼는 순간엔 이동 목록(ringMaps)이 화면에 안 가서 다시 들어오기 전까지 지도를 눌러도 아무 일이 없었다
-            HashMap<String, Object> ro = mineGearResult(userName, true, next == 0 ? "💍 " + nm + "을(를) 해제했어요." : "💍 " + nm + "을(를) 장착했어요. 전체 지도에서 가고 싶은 지역을 누르면 그곳으로 가요(한 시간에 한 번).");
-            if (next == MINE_RING_WYRM) { HashMap<String, Object> s2 = mineState(userName); ro.put("ringMaps", s2.get("ringMaps")); ro.put("ringReadyAt", s2.get("ringReadyAt")); }
+            HashMap<String, Object> ro = mineGearResult(userName, true, next == 0 ? "💍 " + nm + "을(를) 해제했어요." : "💍 " + nm + "을(를) 장착했어요. 전체 지도에서 가고 싶은 지역을 누르면 그곳으로 가요(" + mineWyrmWait(it) + ").");
+            if (next == MINE_RING_WYRM) { HashMap<String, Object> s2 = mineState(userName); ro.put("ringMaps", s2.get("ringMaps")); ro.put("ringReadyAt", s2.get("ringReadyAt")); ro.put("ringWait", s2.get("ringWait")); }
             else ro.put("ringOff", true);
             return ro;
         }
