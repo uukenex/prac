@@ -17795,6 +17795,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         final long id, until; final String mapId, cook, fish; final int x, y, ef, pct; final boolean great;
         final java.util.Set<String> ate = java.util.concurrent.ConcurrentHashMap.newKeySet();
         int left = MINE_FEAST_SERVE;
+        long ms = MINE_FEAST_MS; // 놓여 있는 시간(화면 게이지)
         Feast(long id, String mapId, int x, int y, int ef, int pct, boolean great, long until, String cook, String fish) { this.id = id; this.mapId = mapId; this.x = x; this.y = y; this.ef = ef; this.pct = pct; this.great = great; this.until = until; this.cook = cook; this.fish = fish; }
     }
     static final java.util.concurrent.ConcurrentHashMap<Long, Feast> MINE_FEASTS = new java.util.concurrent.ConcurrentHashMap<>();
@@ -17814,6 +17815,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         m.put("ef", ef); m.put("name", MINE_FEAST_NAME[ef]); m.put("icon", MINE_FEAST_ICON[ef]); m.put("pct", items.getOrDefault(MINE_ITEM_FEAST_PCT, 0)); m.put("until", until);
         return m;
     }
+    static final long MINE_FEAST_BOOT_MS = 60 * 60_000L; // [2026-12-28] "정기점검 때 마을에 깔리는 만찬은 1시간, 대성공 50%"
+    static final int MINE_FEAST_BOOT_GREAT_PCT = 50;
     /** [2026-12-09] "패치로 만찬이 없어지니, 패치가 끝나면 왕도 워프 게이트 둘레에 만찬 4개" -- 서버가 켜진 뒤 처음 만찬 목록을 볼 때 한 번(네 가지 효과 하나씩). */
     static volatile boolean MINE_FEAST_BOOT = false;
     static void mineFeastBoot(long now) {
@@ -17831,8 +17834,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 for (int[] dg : new int[][] { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) for (int r = 3; r <= 7; r++) {
                     int tx = wp.x + dg[0] * r, ty = wp.y + dg[1] * r;
                     if (!mineFeastFits(c, tx, ty, -1, -1)) continue;
-                    boolean gr = RND.nextInt(100) < MINE_FEAST_GREAT_PCT; // [2026-12-09] 같은 날 "각자 랜덤 -- 겹쳐도 되고 대성공도"
-                    Feast f = new Feast(MINE_FEAST_SEQ.incrementAndGet(), c.id, tx, ty, 1 + RND.nextInt(4), gr ? MINE_FEAST_PCT * 3 / 2 : MINE_FEAST_PCT, gr, now + MINE_FEAST_MS, "왕도 주방장", "패치 기념");
+                    boolean gr = RND.nextInt(100) < MINE_FEAST_BOOT_GREAT_PCT; // [2026-12-09] 같은 날 "각자 랜덤 -- 겹쳐도 되고 대성공도"
+                    Feast f = new Feast(MINE_FEAST_SEQ.incrementAndGet(), c.id, tx, ty, 1 + RND.nextInt(4), gr ? MINE_FEAST_PCT * 3 / 2 : MINE_FEAST_PCT, gr, now + MINE_FEAST_BOOT_MS, "왕도 주방장", "패치 기념");
+                    f.ms = MINE_FEAST_BOOT_MS;
                     MINE_FEASTS.put(f.id, f);
                     made++;
                     break;
@@ -17851,7 +17855,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             if (!f.mapId.equals(mapId)) continue;
             HashMap<String, Object> m = new HashMap<>();
             m.put("id", f.id); m.put("x", f.x); m.put("y", f.y); m.put("ef", f.ef); m.put("name", MINE_FEAST_NAME[f.ef]); m.put("icon", MINE_FEAST_ICON[f.ef]);
-            m.put("pct", f.pct); m.put("great", f.great); m.put("left", f.left); m.put("until", f.until); m.put("ms", MINE_FEAST_MS); m.put("cook", f.cook); m.put("fish", f.fish);
+            m.put("pct", f.pct); m.put("great", f.great); m.put("left", f.left); m.put("until", f.until); m.put("ms", f.ms); m.put("cook", f.cook); m.put("fish", f.fish);
             if (userName != null && f.ate.contains(userName)) m.put("ate", true);
             l.add(m);
         }
