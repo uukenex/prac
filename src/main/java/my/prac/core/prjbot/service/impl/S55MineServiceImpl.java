@@ -8315,6 +8315,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         out.put("mobs", mobs);
         out.put("pStealth", minePStealthOf(userName, now)); // [2026-10-30] 자객의 목걸이 -- 남은 회피/끝나는 시각(없으면 null)
         if (S5MineMap.ISLE7.equals(map.baseId())) out.put("lava", mineLavaCells(map, now)); // [2026-10-28] 용암 칸
+        if (S5MineSessionLog.gearFresh(userName)) out.put("equip", mineEquipList(mineItems(userName))); // [2026-12-28] "획득 후 갱신이 안 된다" -- 새로 얻은 장비가 바로 인벤토리에 보이게
         String rwMsg = MINE_SHRINE_REWARD_MSG.remove(userName); // [2026-10-28] 다른 사람이 닌자 두목을 쓰러뜨렸을 때 함께 싸운 보상 소식
         if (rwMsg != null) { out.put("rewardMsg", rwMsg); out.put("ores", mineOreList(userName)); if (MINE_REWARD_FX.remove(userName)) out.put("rewardFx", true); } // [2026-11-26] 전설 이상 -- 빛줄기
         boolean fight = !e.mobs.isEmpty();
@@ -20807,6 +20808,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             out.put("wn", wn);
         }
         if (minePatchId > 0) { out.put("patchId", minePatchId); out.put("patchText", minePatchText); if (minePatchDownAt > 0) { out.put("patchDownAt", minePatchDownAt); out.put("patchDownMs", MINE_PATCH_DOWN_MS); } } // [2026-10-28] 패치 전 공지 // [2026-12-09] 다운 시각
+        if (S5MineSessionLog.gearFresh(userName)) out.put("equip", mineEquipList(mineItems(userName))); // [2026-12-28] "획득 후 갱신이 안 된다" -- 새로 얻은 장비가 바로 인벤토리에 보이게
         String rw = MINE_SHRINE_REWARD_MSG.remove(userName); // [2026-10-28] 닌자 두목을 함께 쓰러뜨린 보상 소식 -- 전투 중이 아니어도 1초 위치 알림으로 받는다
         if (rw != null) { out.put("rewardMsg", rw); if (MINE_REWARD_FX.remove(userName)) out.put("rewardFx", true); } // [2026-11-26] 전설 이상 -- 빛줄기
         out.put("feasts", mineFeastList(mapId, userName, now)); // [2026-12-08] 이 맵에 차려진 만찬

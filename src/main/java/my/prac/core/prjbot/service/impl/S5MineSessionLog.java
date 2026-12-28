@@ -136,9 +136,16 @@ public class S5MineSessionLog {
 
     /** [2026-12-10] "진 장비(속성 · 월드보스)나 장비를 얻으면 접속 전 화면(광산 한 판 카드)과 획득 기록(📜 최근 기록)에 남게" -- 장비는 광석이 아니라서
      *  광석 증감으로는 안 잡혔다(같이 잡은 보스의 다른 사람 몫은 아예 안 남았다). 최근 기록엔 언제나, 접속 기록엔 세션이 있을 때 "drop" 한 줄. */
+    private static final ConcurrentHashMap<String, Long> GEAR_NEW = new ConcurrentHashMap<String, Long>();
+    /** 새 장비를 얻은 지 2초가 지났으면 한 번만 true(그사이 지급이 저장된다) -- 화면의 장비 목록을 다시 보낼 때. */
+    public static boolean gearFresh(String user) {
+        Long at = user == null ? null : GEAR_NEW.get(user);
+        return at != null && System.currentTimeMillis() - at >= 2000L && GEAR_NEW.remove(user, at);
+    }
     public static void gear(String user, String src, String name, String text) {
         if (user == null || user.trim().isEmpty() || name == null) return;
         long now = System.currentTimeMillis();
+        GEAR_NEW.put(user, now);
         java.util.LinkedList<HashMap<String, Object>> l = RECENT.computeIfAbsent(user, u -> new java.util.LinkedList<HashMap<String, Object>>());
         synchronized (l) {
             HashMap<String, Object> e = new HashMap<String, Object>();

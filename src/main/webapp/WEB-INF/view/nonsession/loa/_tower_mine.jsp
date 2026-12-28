@@ -11698,7 +11698,7 @@ var TowerMine = (function () {
   }
   // [2026-10-28] "인벤토리에 캐릭터 이미지 + 부위별 장착 장비, 누르면 그 부위에 장착 가능한 것이 팝(장착 해제 포함)" -- 가운데 캐릭터, 둘레에 부위 칸
   var eqPop = null;
-  function eqPopGo(id) { eqPop = id; eqShowHid = false; if (smithOpen) renderSmith(smithNpc); } // [2026-12-09] 칸을 열 때마다 숨긴 장비는 접힌 채로
+  function eqPopGo(id) { eqPop = id; eqShowHid = false; eqNewNow = {}; if (smithOpen) renderSmith(smithNpc); } // [2026-12-09] 칸을 열 때마다 숨긴 장비는 접힌 채로
   /** [2026-11-20] "장비창에 낚싯대/찌(있으면) 등 낚시용품도" -- 누르지 않는 칸: 낚싯대 · 찌 · 낚시 내구도. */
   function fishSlotHtml() {
     var g = st && st.fishGear;
@@ -11970,8 +11970,22 @@ var TowerMine = (function () {
   var eqShowHid = false;
   // [2026-12-09] 같은 날 "가리기 · 숨긴 장비 접기 상태를 기본으로" -- 안 낀 장비는 기본이 숨김(접힌 줄 안), [보이기]를 누른 것만 위에 나온다. 저장: 코드 -> 1 숨김 / 0 보이기(없으면 숨김).
   function eqHidRaw() { try { return JSON.parse(localStorage.getItem('mineEqHide') || '{}') || {}; } catch (e) { return {}; } }
-  function eqHidden() { var r = eqHidRaw(), o = {}; (st && st.equip || []).forEach(function (q) { o[q.code] = r[q.code] === undefined ? 1 : r[q.code] ? 1 : 0; }); return o; }
-  function eqHide(code) { var r = eqHidRaw(), cur = r[code] === undefined ? 1 : r[code] ? 1 : 0; r[code] = cur ? 0 : 1; try { localStorage.setItem('mineEqHide', JSON.stringify(r)); } catch (e) { } if (smithOpen) renderSmith(smithNpc); }
+  // [2026-12-28] "새로 얻고 한 번도 확인 안 한 장비는 숨기지 않게" -- 확인한 장비를 기기에 기억(mineEqSeen). 처음 한 번은 지금 가진 것을 확인한 것으로(진 월드보스 장비 · 진 용의 반지는 빼고).
+  var eqNewNow = {}; // 지금 연 칸에서 처음 보여 주는 장비(칸을 다시 열 때까지 펼쳐 둔다)
+  function eqSeenSave(s) { try { localStorage.setItem('mineEqSeen', JSON.stringify(s)); } catch (e) { } }
+  function eqSeen() {
+    var s = null; try { s = JSON.parse(localStorage.getItem('mineEqSeen') || 'null'); } catch (e) { }
+    if (!s && st && st.equip && st.equip.length) { s = {}; st.equip.forEach(function (q) { if (!/^TRUE_/.test(q.code || '')) s[q.code] = 1; }); eqSeenSave(s); }
+    return s || {};
+  }
+  function eqMarkNew(slotId) {
+    var s = eqSeen(), hit = false;
+    (st && st.equip || []).forEach(function (q) { if (q.slot === slotId && !s[q.code]) { s[q.code] = 1; eqNewNow[q.code] = 1; hit = true; } });
+    if (hit) eqSeenSave(s);
+  }
+  function eqFresh(list) { eqSeen(); st.equip = list; if (smithOpen && smithView === 'equip') renderSmith(smithNpc); } // 보상으로 장비가 늘었을 때
+  function eqHidden() { var r = eqHidRaw(), o = {}; (st && st.equip || []).forEach(function (q) { o[q.code] = r[q.code] === undefined ? (eqNewNow[q.code] ? 0 : 1) : r[q.code] ? 1 : 0; }); return o; }
+  function eqHide(code) { var r = eqHidRaw(), cur = eqHidden()[code] ? 1 : 0; r[code] = cur ? 0 : 1; try { localStorage.setItem('mineEqHide', JSON.stringify(r)); } catch (e) { } if (smithOpen) renderSmith(smithNpc); }
   function eqShowHidT() { eqShowHid = !eqShowHid; if (smithOpen) renderSmith(smithNpc); }
   // [2026-12-16] 장비 프리셋 1~3(서버 minePreset -- 바꿀 때 지금 장비는 지금 프리셋에 저절로 기억)
   function presetMenuSync() { // [2026-12-16] ☰ 메뉴의 프리셋 1 · 2 · 3
@@ -11999,6 +12013,7 @@ var TowerMine = (function () {
         + '<div class="mine-smith-say" style="margin-top:8px">칸을 누르면 그 부위에 장착할 수 있는 장비가 나와요.</div>' + tsSetHtml(true);
     if (eqPop && by[eqPop]) {
       // [2026-12-09] "장비 칸에 미사용 아이템이 많아 개별로 가릴 수 있게, 장비는 Lv 높은 순" -- 안 낀 장비마다 [숨기기](이 기기에 기억), 숨긴 것은 맨 아래 "숨긴 장비 n개" 줄로 접는다.
+      eqMarkNew(by[eqPop].id);
       var sl = by[eqPop], hid = eqHidden(), rows0 = (st.equip || []).filter(function (e) { return e.slot === sl.id; }).map(function (e, i) { return { e: e, i: i }; });
       rows0.sort(function (a, b) { return ((b.e.lv | 0) - (a.e.lv | 0)) || (a.i - b.i); });
       var hidRows = rows0.filter(function (q) { return !q.e.worn && hid[q.e.code]; }).map(function (q) { return q.e; });
@@ -12013,7 +12028,7 @@ var TowerMine = (function () {
         var off = e.worn && e.code !== 'SWORD' && e.code !== 'BASIC_PICK'; // 무기/채집 도구는 해제하면 기본(칼/기본 곡괭이) -- 기본은 "사용 중"
         var isHid = !!hid[e.code], gm = /^TS_([WAGR])([1-8])$/.exec(e.code || ''), canIn = gm && hmP[gm[1]] && !(hmP[gm[1]] & (1 << +gm[2]));
         h += '<div class="mine-smith-row' + (e.worn ? ' worn' : '') + '"' + (isHid ? ' style="opacity:.55"' : '') + '><span class="nm">' + (e.worn ? '✔ ' : '') + gradeName(e.name, e.grade)
-            + (e.lv ? ' <small style="display:inline;color:#9fe0ff">Lv.' + e.lv + '</small>' : '') + (canIn ? ' <small style="display:inline;color:#ffd86a">🌈 조화 장비에 끼울 수 있음</small>' : '') + '<small>' + (e.grades ? effLines(eqTip(e)) : eqTip(e)) + '</small>'
+            + (e.lv ? ' <small style="display:inline;color:#9fe0ff">Lv.' + e.lv + '</small>' : '') + (eqNewNow[e.code] ? ' <small style="display:inline;color:#ff9a4a">NEW</small>' : '') + (canIn ? ' <small style="display:inline;color:#ffd86a">🌈 조화 장비에 끼울 수 있음</small>' : '') + '<small>' + (e.grades ? effLines(eqTip(e)) : eqTip(e)) + '</small>'
             + (e.grades && e.grades.length ? '<span class="gchips">' + e.grades.map(function (g) { // [2026-10-30] 무기 등급별 보관 -- 가진 등급을 색 칩으로, 누르면 그 등급을 든다
                 return '<button type="button" class="gchip' + (g === e.grade ? ' on' : '') + (g === 7 ? ' g7' : '') + '"' + (g < 7 ? ' style="background:' + GRADE_COL[g] + '"' : '') + ' onclick="TowerMine.equipRing(\'' + e.code + '#' + g + '\')" aria-label="등급 ' + (g + 1) + '"></button>';
               }).join('') + '</span>' : '') + '</span>'
@@ -13427,6 +13442,7 @@ var TowerMine = (function () {
   // [2026-10-24] 장비/합성/선장 응답 -- 서버가 장비 목록·광석·이동 속도·물 위 걷기를 함께 돌려준다.
   function applyGear(d) {
     if (!d) return;
+    if (d.equip) eqSeen(); // 새 목록을 넣기 전에 '확인한 장비' 기준을 잡는다
     ['preset', 'gear', 'equip', 'wenh', 'aenh', 'wbr', 'armorRegen', 'gloveCode', 'twinDrain', 'archiShop', 'archi', 'dragon', 'sevenMax', 'galaxyMax', 'sevenDayNeed', 'deliverDone', 'ores', 'waterWalk', 'stepMs', 'step', 'regen', 'ult', 'mgs', 'look', 'cosShop', 'genderCosts', 'genderCan', 'durability', 'durabilityMax', 'ringMaps', 'ringReadyAt', 'hairStyles', 'hairDyes', 'hairStyleCur', 'hairDyeCur', 'barber', 'whirl'].forEach(function (k) { if (d[k] != null) st[k] = d[k]; });
     if (d.ringOff) { st.ringMaps = null; st.ringReadyAt = 0; } // [2026-11-20] 용의 반지를 빼면 지도 이동도 끝
     if (d.durability != null) showStamina(); // [2026-10-28] 구리 납품 -- 곡괭이 내구도 표시
@@ -13559,6 +13575,7 @@ var TowerMine = (function () {
       if (d.mercPay) { mercPayNote(d.mercPay); if (!d.merc && st) st.merc = null; }
       if (d.levelUp) floats.push({ x: P.x, y: P.y - 1, text: '⬆️ 레벨 업!', color: '#ffe14d', big: true, t0: performance.now() });
       if ('pStealth' in d) pStealth = d.pStealth; // [2026-10-30]
+      if (d.equip) eqFresh(d.equip);
       if (d.rewardMsg) { if (d.ores) st.ores = d.ores; flashT0 = t; msg(d.rewardMsg, 4200); if (d.rewardFx) rainbowGo(); } // [2026-10-28] 함께 싸운 닌자 두목 첫 처치 보상 // [2026-11-26] 전설 이상(월드보스 장비/용병 장비) -- 빛줄기
       if (d.iceBroke && !d.died) { if (iceSt) iceSt.frozen = null; iceStruggleN = 0; flashT0 = t; floats.push({ x: P.x, y: P.y - 0.9, text: '🧊 쨍그랑! -' + d.iceBroke, color: '#bfefff', big: true, t0: t }); msg(d.message || '🧊 얼음이 깨졌어요!', 2800); } // [2026-11-18] 언 채로 맞으면 최대 체력 50% + 얼음이 깨진다
       if (d.combat) setCombat(d.combat);
@@ -15253,6 +15270,7 @@ var TowerMine = (function () {
       presBusy = false;
       if (d) patchShow(d); // [2026-10-28] 패치 전 공지
       if (d && d.angel) angelShow(d.angel); // [2026-12-11] 진 속성 장비 천사 강림
+      if (d && d.equip) eqFresh(d.equip);
       if (d && d.rewardMsg) { flashT0 = performance.now(); msg(d.rewardMsg, 4200); if (d.rewardFx) rainbowGo(); } // [2026-10-28] 닌자 두목 함께 처치 보상 // [2026-11-26] 전설 이상 -- 빛줄기
       unityShow(d && d.unity); // [2026-11-17] 우리는 하나
       if (d && d.ael) aelApply(d.ael); // [2026-11-22] 갑옷 속성
