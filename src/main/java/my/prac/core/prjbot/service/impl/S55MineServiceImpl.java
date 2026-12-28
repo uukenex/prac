@@ -207,6 +207,12 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (out.getOrDefault(MINE_ITEM_RING_SLOT, 0) == MINE_RING_DRAGON) { // [2026-12-09] "용왕의 반지 -> 용왕의 신발" -- 반지 칸에 끼던 사람은 신발 칸에 신은 것으로
             try { dao.upsertMineItem(userName, MINE_ITEM_RING_SLOT, 0); dao.upsertMineItem(userName, MINE_ITEM_BOOTS_SLOT, 1); out.put(MINE_ITEM_RING_SLOT, 0); out.put(MINE_ITEM_BOOTS_SLOT, 1); } catch (Exception ignore) { }
         }
+        if (out.getOrDefault(MINE_ITEM_WYRM_RING, 0) >= 2) { // [2026-12-28] 처음엔 진 용의 반지를 용의 반지 Lv.2로 줬다 -- 따로 된 장비(TRUE_WYRM_RING)로 옮긴다
+            try {
+                dao.upsertMineItem(userName, MINE_ITEM_TRUE_WYRM_RING, 1); dao.upsertMineItem(userName, MINE_ITEM_WYRM_RING, 0); out.put(MINE_ITEM_TRUE_WYRM_RING, 1); out.put(MINE_ITEM_WYRM_RING, 0);
+                if (out.getOrDefault(MINE_ITEM_RING_SLOT, 0) == MINE_RING_WYRM) { dao.upsertMineItem(userName, MINE_ITEM_RING_SLOT, MINE_RING_WYRM_TRUE); out.put(MINE_ITEM_RING_SLOT, MINE_RING_WYRM_TRUE); }
+            } catch (Exception ignore) { }
+        }
         for (int k = 0; k <= MINE_MERC_K3; k++) { MercXp mx = MINE_MERC_XP.get(mineMercXpKey(userName, k)); if (mx != null && mx.p > 0) out.put(mineMercKey(k, "XPP"), (int) mx.p); } // [2026-11-18] 아직 DB에 안 쓴 용병 경험치(화면용)
         if (isMineAdminName(userName) && mineShoesGm(out)) mineAdminSkills(out); // [2026-11-23] 고침: isMineAdmin(신발 확인 -> mineItems)을 여기서 부르면 서로 끝없이 불러 관리자 접속이 안 됐다 -- 이름 + 방금 읽은 아이템의 신발로 // [2026-11-07] "관리자는 전부 5레벨" -- 배운 단계만 덮어 읽는다(DB는 그대로, 켜는 단계는 스킬 탭에서)
         try { long fu = out.getOrDefault(MINE_ITEM_FEAST_UNTIL, 0) * 1000L; if (out.getOrDefault(MINE_ITEM_FEAST_EF, 0) == MINE_FEAST_HP && fu > System.currentTimeMillis()) MINE_FEAST_HP_OF.put(userName, new long[] { out.getOrDefault(MINE_ITEM_FEAST_PCT, 0), fu }); else MINE_FEAST_HP_OF.remove(userName); } catch (Exception ignore) { } // [2026-12-08] 만찬 최대 체력
