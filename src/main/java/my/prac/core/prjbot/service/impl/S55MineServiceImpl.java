@@ -5330,7 +5330,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final boolean MINE_AWK3_OPEN = true; // [2026-12-22] "다음 배포 때 진 보로네오 유저들에게 오픈하자"
     /** 이 진 보스를 일반 유저가 부르고 들어갈 수 있는지(관리자는 늘). */
     // [2026-12-23] "진 심해의 크라켄 만들어줘" -- 각성 심해의 크라켄(진 물). 관리자 시험이 끝날 때까지 관리자만.
-    static final boolean MINE_AWK4_OPEN = false;
+    static final boolean MINE_AWK4_OPEN = true; // [2026-12-28] "진 크라켄도 오픈하자"
     static boolean mineAwkTypeOpen(int t) { return mineAwkOld(t) || (t == S5MineMobs.KRAKEN_TYPE ? MINE_AWK4_OPEN : t == S5MineMobs.BORO_BOSS_TYPE ? MINE_AWK3_OPEN : MINE_AWK2_OPEN); }
     /** [2026-12-16] 진 보스 순번(심장 · 진 장비 파편 · 속성): 0 대주교 1 얼음 여왕 2 용암 거신 3 파라오 미라 4 하피 여왕 5 천둥 황소 6 보로네오 7 크라켄. */
     static int mineAwkIdx(int t) { return t == S5MineMobs.RAID_BOSS_TYPE ? 0 : t == S5MineMobs.ICE_BOSS_TYPE ? 1 : t == S5MineMobs.LAVA_BOSS_TYPE ? 2 : t == S5MineMobs.PHARAOH_BOSS_TYPE ? 3 : t == S5MineMobs.HARPY_BOSS_TYPE ? 4 : t == S5MineMobs.THUNDER_BOSS_TYPE ? 5 : t == S5MineMobs.BORO_BOSS_TYPE ? 6 : t == S5MineMobs.KRAKEN_TYPE ? 7 : -1; }
