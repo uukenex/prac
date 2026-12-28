@@ -57,6 +57,10 @@ var TowerMine = (function () {
   ORE_NAME[82] = '거룡의 심장 조각'; /* [2026-11-20] 예전 이름 내구도 회복 키트 */ ORE_COL[82] = ['#c8a040', '#8ad8ff']; RARE_GEM[82] = 1; // [2026-11-18] 거룡 토벌 1·2위 -- 워프 포인트 내구도 +20
   ORE_NAME[81] = '물의 심장'; ORE_COL[81] = ['#2a7ad8', '#bfe8ff']; RARE_GEM[81] = 1; // [2026-11-18] 심해의 크라켄
   ORE_NAME[80] = '정제된 마석'; ORE_COL[80] = ['#5a1a6a', '#ff8ae8']; RARE_GEM[80] = 1; // [2026-11-18] 마계 마을 채광
+  // [2026-12-28] 스타더스트 -- 조각 130 · 파편 131 · Lv.1~10 = 132~141
+  var SD_COL = ['#8fb8ff', '#7fe0e8', '#8ff0a8', '#d8f07a', '#ffd86a', '#ffac5a', '#ff7a7a', '#ff86d0', '#c89aff', '#ffffff'];
+  ORE_NAME[130] = '스타더스트 조각'; ORE_COL[130] = ['#6a8cff', '#cfdcff']; ORE_NAME[131] = '스타더스트 파편'; ORE_COL[131] = ['#b08aff', '#f0e0ff']; RARE_GEM[131] = 1;
+  SD_COL.forEach(function (c, i) { ORE_NAME[132 + i] = '스타더스트 Lv.' + (i + 1); ORE_COL[132 + i] = [c, '#ffffff']; RARE_GEM[132 + i] = 1; });
   ORE_NAME[79] = '심판의 증표'; ORE_COL[79] = ['#c8a040', '#fff4c0']; RARE_GEM[79] = 1; // [2026-11-18] 심판자 보로네오 50% -- 마계 입구 통행
   ORE_NAME[20] = '달빛석'; ORE_COL[20] = ['#8fa8e8', '#f4f8ff']; // [2026-10-28] 다도해 -- 1인용 배 재료
   // [2026-10-28] 다도해 바다 보석(본섬/일곱 섬에서 캘 때) -- 진주/산호석/자수정/오팔/흑진주
@@ -2448,6 +2452,18 @@ var TowerMine = (function () {
   function oreIcon(grade) {
     if (oreIcons[grade]) return oreIcons[grade];
     var c = mk(T, T), g = c.getContext('2d'), col = ORE_COL[grade] || ORE_COL[1];
+    if (grade >= 130 && grade <= 141) { // [2026-12-28] 스타더스트 -- 네 갈래 별(조각은 작은 것 둘, 파편은 중간 것)
+      var star = function (cx, cy, r, fill, core) {
+        var k = r * 0.24;
+        g.fillStyle = fill; g.beginPath(); g.moveTo(cx, cy - r); g.lineTo(cx + k, cy - k); g.lineTo(cx + r, cy); g.lineTo(cx + k, cy + k); g.lineTo(cx, cy + r); g.lineTo(cx - k, cy + k); g.lineTo(cx - r, cy); g.lineTo(cx - k, cy - k); g.closePath(); g.fill();
+        g.fillStyle = core; g.beginPath(); g.moveTo(cx, cy - r * 0.45); g.lineTo(cx + r * 0.45, cy); g.lineTo(cx, cy + r * 0.45); g.lineTo(cx - r * 0.45, cy); g.closePath(); g.fill();
+      };
+      if (grade === 130) { star(T * 0.36, T * 0.6, T * 0.3, col[0], col[1]); star(T * 0.7, T * 0.32, T * 0.22, col[0], col[1]); }
+      else if (grade === 131) star(T / 2, T / 2, T * 0.4, col[0], col[1]);
+      else { g.shadowColor = col[0]; g.shadowBlur = grade >= 139 ? 6 : grade >= 136 ? 4 : 2; star(T / 2, T / 2, T * 0.48, col[0], '#ffffff'); g.shadowBlur = 0; }
+      oreIcons[grade] = c.toDataURL();
+      return oreIcons[grade];
+    }
     if ((grade >= 89 && grade <= 91) || grade === 118 || grade === 119 || grade === 121 || grade === 123 /* [2026-12-21] 진 빛의 심장 */ || grade === 125 /* [2026-12-23] 진 물의 심장 */) { // [2026-12-06] 진 어둠/얼음/화산의 심장 -- 심장 둘레 금빛 테 + 작은 왕관 + 반짝임 // [2026-12-16] + 진 사막의 심장
       var TC = grade === 125 ? ['#0e3a6a', '#3a9ae8', '#e0f8ff'] : grade === 123 ? ['#8a6a14', '#f0d060', '#fffef0'] : grade === 121 ? ['#1a2a6a', '#5a7ae8', '#fff6b0'] : grade === 119 ? ['#12503e', '#3ab88e', '#e0fff4'] : grade === 118 ? ['#6a3a12', '#c8843a', '#ffe8a8'] : grade === 89 ? ['#2a0a3a', '#7a2aa8', '#e0b0ff'] : grade === 90 ? ['#1a5a98', '#4fc8f0', '#f0fcff'] : ['#8a1a0a', '#e8461a', '#ffe08a'];
       [[4, 5, 3, 2], [9, 5, 3, 2], [3, 6, 10, 4], [4, 10, 8, 2], [5, 12, 6, 1], [6, 13, 4, 1], [7, 14, 2, 1]].forEach(function (r) { px(g, '#ffd24a', r[0] - 1, r[1] - 1, r[2] + 2, r[3] + 2); });
@@ -11654,17 +11670,74 @@ var TowerMine = (function () {
   ];
   // [2026-10-28] "장비 버튼 -> 캐러셀, 장착 탭과 치장 탭으로 나눠서 둘 다 조정" -- 장착: 반지/옷/장갑 줄, 치장: 가진 치장만 부위별 줄(입기/기본으로)
   var equipTab = 'gear';
-  function equipTabGo(t) { equipTab = t; if (smithOpen) renderSmith(smithNpc); }
+  function equipTabGo(t) { equipTab = t; dustStep = null; if (smithOpen) renderSmith(smithNpc); }
+  // ---- [2026-12-28] 스타더스트 탭(시안 승인) -- 조각 · 파편 모으기, 1개만 장착, 같은 레벨 3개 + 별빛석(만드는 레벨 x 10)으로 합성
+  var dustStep = null; // null = 목록, {up: 재료 레벨} = 합성 확인, {done: 만든 레벨} = 결과
+  function sdHave(lv) { return oreHave(131 + lv); }
+  function sdFx(lv) { return (500 * Math.pow(2, lv - 1)).toLocaleString(); }
+  function sdStar(lv, size) {
+    var c = SD_COL[lv - 1], glow = lv >= 8 ? 4 : lv >= 5 ? 2.5 : 1;
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" style="flex:none;filter:drop-shadow(0 0 ' + glow + 'px ' + c + ')"><path d="M12 1 L14.6 9.4 L23 12 L14.6 14.6 L12 23 L9.4 14.6 L1 12 L9.4 9.4 Z" fill="' + c + '"/>'
+        + '<path d="M12 7 L13.4 10.6 L17 12 L13.4 13.4 L12 17 L10.6 13.4 L7 12 L10.6 10.6 Z" fill="#fff"/>'
+        + (lv >= 5 ? '<circle cx="19" cy="5" r="1.4" fill="' + c + '"/><circle cx="5" cy="19" r="1.2" fill="' + c + '"/>' : '')
+        + (lv >= 8 ? '<circle cx="5" cy="5" r="1.2" fill="#fff"/><circle cx="19" cy="19" r="1.4" fill="#fff"/>' : '') + '</svg>';
+  }
+  function dustSlotHtml() {
+    var on = st.dust | 0;
+    return '<div class="dollb-lab">⭐ 스타더스트 <small>1개만 장착</small></div><button type="button" class="sd-slot' + (on ? ' on' : '') + '" onclick="TowerMine.equipTab(\'dust\')">'
+        + (on ? sdStar(on, 40) + '<span class="tx"><span class="dt">스타더스트</span><b style="color:' + SD_COL[on - 1] + '">스타더스트 Lv.' + on + '</b><span class="op">공격력 <i>+' + sdFx(on) + '</i></span><span class="op">최대 체력 <i>+' + sdFx(on) + '</i></span></span><span class="go">바꾸기 ›</span>'
+            : '<span class="tx"><span class="dt">스타더스트</span><b style="color:#8a84a0">없음</b></span><span class="go">장착하기 ›</span>') + '</button>';
+  }
+  function dustHtml() {
+    var on = st.dust | 0, ss = oreHave(6), h = '';
+    if (dustStep && dustStep.up) {
+      var u = dustStep.up, cost = (u + 1) * 10;
+      return '<div class="sd-box"><b>⭐ 스타더스트 합성</b><div class="sd-flow"><div>' + sdStar(u, 30) + sdStar(u, 30) + sdStar(u, 30) + '<small>Lv.' + u + ' × 3<br>(보유 ' + sdHave(u) + ')</small></div><span class="ar">＋</span><div><span style="font-size:28px">⭐</span><small>별빛석 ' + cost + '<br>(보유 ' + ss.toLocaleString() + ')</small></div><span class="ar">→</span><div>'
+          + sdStar(u + 1, 40) + '<small><b style="color:' + SD_COL[u] + '">Lv.' + (u + 1) + ' × 1</b><br>+' + sdFx(u + 1) + '</small></div></div></div>'
+          + '<div class="mine-ask">합성하면 재료는 사라져요. 실패 없이 반드시 성공해요.' + (on === u && sdHave(u) <= 3 ? '<br><b style="color:#ffb0a0">장착 중인 Lv.' + u + '도 재료로 쓰여 장착이 풀려요.</b>' : '') + '</div>'
+          + '<div class="mine-smith-menu"><button type="button" onclick="TowerMine.dustAct(\'up:' + u + '\')">합성하기</button><button type="button" onclick="TowerMine.dustStep(null)">취소</button></div>';
+    }
+    if (dustStep && dustStep.done) {
+      var d = dustStep.done;
+      return '<div class="sd-done">' + sdStar(d, 72) + '<div class="nm" style="color:' + SD_COL[d - 1] + '">✨ 스타더스트 Lv.' + d + '</div><div>공격력 +' + sdFx(d) + ' · 최대 체력 +' + sdFx(d) + '</div></div>'
+          + '<div class="mine-smith-menu"><button type="button" onclick="TowerMine.dustAct(\'wear:' + d + '\')">바로 장착</button><button type="button" onclick="TowerMine.dustStep(null)">확인</button></div>';
+    }
+    var bar = function (name, have, to) { return '<div class="sd-bar"><span class="l">' + name + '</span><span class="g"><i style="width:' + Math.min(100, have * 10) + '%"></i></span><b>' + have + ' / 10</b><small>→ ' + to + '</small></div>'; };
+    h += '<div class="sd-box">' + bar('조각', oreHave(130), '파편 1개') + bar('파편', oreHave(131), 'Lv.1 1개') + '<small class="sd-note">일반 몬스터 처치: 조각 5% · 파편 0.5% · 10개가 모이면 저절로 바뀌어요</small></div>';
+    h += on ? '<div class="sd-box sd-now">' + sdStar(on, 34) + '<span><b style="color:' + SD_COL[on - 1] + '">장착 중 · 스타더스트 Lv.' + on + '</b><br>공격력 +' + sdFx(on) + ' · 최대 체력 +' + sdFx(on) + '</span></div>'
+        : '<div class="sd-box sd-now"><span>장착한 스타더스트가 없어요. 1개만 장착할 수 있어요.</span></div>';
+    h += '<div class="cos-slot-h">합성 <small>같은 레벨 3개 + 별빛석 → 다음 레벨 1개 · ⭐ 보유 ' + ss.toLocaleString() + '</small></div>';
+    for (var lv = 1; lv <= 10; lv++) {
+      var n = sdHave(lv), worn = on === lv, cost2 = (lv + 1) * 10, can = lv < 10 && n >= 3 && ss >= cost2;
+      h += '<div class="sd-row' + (n || worn ? '' : ' none') + (worn ? ' worn' : '') + '">' + sdStar(lv, 26) + '<span class="nm"><b style="color:' + SD_COL[lv - 1] + '">Lv.' + lv + '</b> <span class="q">×' + n + '</span>' + (worn ? ' <span class="mine-worn">✔ 장착 중</span>' : '') + '<small>공격력·체력 +' + sdFx(lv) + '</small></span><span class="bt">'
+          + (worn ? '<button type="button" class="ghost" onclick="TowerMine.dustAct(\'off\')">해제</button>' : n ? '<button type="button" onclick="TowerMine.dustAct(\'wear:' + lv + '\')">장착</button>' : '')
+          + (lv < 10 ? '<button type="button" class="up"' + (can ? ' onclick="TowerMine.dustStep({up:' + lv + '})"' : ' disabled') + '>▲ Lv.' + (lv + 1) + '<small>' + Math.min(n, 3) + '/3 · ⭐' + cost2 + '</small></button>' : '<span class="mine-worn">최고</span>') + '</span></div>';
+    }
+    return h;
+  }
+  function dustStepGo(v) { dustStep = v; if (smithOpen) renderSmith(smithNpc); }
+  function dustAct(cmd) {
+    if (busy) return;
+    busy = true;
+    api('/api/tower-mine-ring?code=' + encodeURIComponent('dust:' + cmd)).then(function (d) {
+      busy = false;
+      applyGear(d);
+      if (d.dustMade) { dustStep = { done: d.dustMade }; flashT0 = performance.now(); }
+      else { dustStep = null; msg(d.message || d.error || '완료', 3200); }
+      if (smithOpen) renderSmith(smithNpc);
+    }).catch(function () { busy = false; msg('요청 실패 -- 다시 시도해주세요.'); });
+  }
   // [2026-10-28] "메뉴의 장비 -> 인벤토리, 장비/치장/기타로 분류, 탭은 항상 상단에 고정" -- 탭을 위쪽 고정 머리(닫기 줄) 안에 넣는다
   function equipHtml() {
-    var tab = function (id, label) { return '<button type="button" class="' + (equipTab === id ? 'on' : '') + '" onclick="TowerMine.equipTab(\'' + id + '\')">' + label + '</button>'; };
+    var tab = function (id, label) { return '<button type="button" class="' + (equipTab === id ? 'on' : '') + (id === 'dust' ? ' wide' : '') + '" onclick="TowerMine.equipTab(\'' + id + '\')">' + label + '</button>'; };
     var h = '<div class="mine-smith-head inv-head">🎒 인벤토리 <span><button type="button" class="mine-close" onclick="TowerMine.closeSmith()">✖ 닫기</button></span>'
-        + '<div class="eq-tabs">' + tab('gear', '⚔️ 장비') + tab('look', '👗 치장') + tab('skill', '🌀 스킬') + '</div>' // [2026-12-09] "인벤토리 탭을 두 줄로 -- 장비 치장 스킬 / 배 낚시 기타"
+        + '<div class="eq-tabs">' + tab('gear', '⚔️ 장비') + tab('look', '👗 치장') + tab('skill', '🌀 스킬') + tab('dust', '✨ 스타더스트') + '</div>' // [2026-12-09] "인벤토리 탭을 두 줄로 -- 장비 치장 스킬 / 배 낚시 기타"
         + '<div class="eq-tabs">' + tab('ship', '⛵ 배') + tab('fish', '🎣 낚시') + tab('ore', '⛏️ 광석') + tab('mat', '🧰 재료') + '</div></div>'; // [2026-12-11] 기타 -> 광석 · 재료
     if (equipTab === 'ship') return h + shipInvHtml(); // [2026-12-09] 내 배(그림 + 강화)
     if (equipTab === 'fish') return h + fishInvHtml(); // [2026-11-19] 낚시(성급별)
     if (equipTab === 'etc' || equipTab === 'ore') return h + invEtcHtml(INV_ORE_CATS, false); // [2026-12-11]
     if (equipTab === 'mat') return h + invEtcHtml(INV_MAT_CATS, true);
+    if (equipTab === 'dust') return h + dustHtml(); // [2026-12-28]
     if (equipTab === 'skill') return h + skillHtml(); // [2026-11-04] 검기
     if (equipTab === 'look') {
       var lk = st.look || {};
@@ -12010,6 +12083,7 @@ var TowerMine = (function () {
     var h = '<div class="dollb-top"><div class="doll-char"><img src="' + lookImg(st.look || {}, 'down') + '" alt="내 캐릭터"><small>Lv.' + myLv() + '</small></div>' + tsNowBox(dws) + '</div>' + presetBarHtml()
         + '<div class="dollb-lab">⚔️ 세트 장비</div><div class="dollb-row4">' + ['weapon', 'armor', 'gloves', 'ring'].map(function (k) { return slot(by[k]); }).join('') + '</div>'
         + '<div class="dollb-lab">✨ 장신구 · 🧰 생활</div><div class="dollb-row4">' + ['necklace', 'boots', 'tool'].map(function (k) { return slot(by[k]); }).join('') + fishSlotHtml() + '</div>'
+        + dustSlotHtml() // [2026-12-28] 스타더스트 칸(1개)
         + '<div class="mine-smith-say" style="margin-top:8px">칸을 누르면 그 부위에 장착할 수 있는 장비가 나와요.</div>' + tsSetHtml(true);
     if (eqPop && by[eqPop]) {
       // [2026-12-09] "장비 칸에 미사용 아이템이 많아 개별로 가릴 수 있게, 장비는 Lv 높은 순" -- 안 낀 장비마다 [숨기기](이 기기에 기억), 숨긴 것은 맨 아래 "숨긴 장비 n개" 줄로 접는다.
@@ -12436,6 +12510,7 @@ var TowerMine = (function () {
     var cell = function (o) { var nm = o.name || ORE_NAME[o.grade] || ''; return '<div class="minv-item" style="cursor:pointer" onclick="TowerMine.oreCard(' + o.grade + ', this)"><img src="' + oreIcon(o.grade) + '" alt=""><span' + ' class="wnm"' + '>' + nm + '</span><b>' + o.qty + '</b></div>'; }; // [2026-12-11] 긴 이름은 두 줄(잘리지 않게)
     ores.forEach(function (o) { by[o.grade] = o; });
     INV_ORE_CATS.concat(INV_MAT_CATS).forEach(function (c) { c[1].forEach(function (g) { used[g] = 1; }); });
+    for (var sg = 130; sg <= 141; sg++) used[sg] = 1; // [2026-12-28] 스타더스트는 제 탭에서
     var a = st.archi || {}, keys = [];
     if (a.boat) keys.push('⛵ 1인용 배');
     if (a.key) keys.push('🗝️ 신궁 열쇠');
@@ -13443,7 +13518,7 @@ var TowerMine = (function () {
   function applyGear(d) {
     if (!d) return;
     if (d.equip) eqSeen(); // 새 목록을 넣기 전에 '확인한 장비' 기준을 잡는다
-    ['preset', 'gear', 'equip', 'wenh', 'aenh', 'wbr', 'armorRegen', 'gloveCode', 'twinDrain', 'archiShop', 'archi', 'dragon', 'sevenMax', 'galaxyMax', 'sevenDayNeed', 'deliverDone', 'ores', 'waterWalk', 'stepMs', 'step', 'regen', 'ult', 'mgs', 'look', 'cosShop', 'genderCosts', 'genderCan', 'durability', 'durabilityMax', 'ringMaps', 'ringReadyAt', 'hairStyles', 'hairDyes', 'hairStyleCur', 'hairDyeCur', 'barber', 'whirl'].forEach(function (k) { if (d[k] != null) st[k] = d[k]; });
+    ['dust', 'preset', 'gear', 'equip', 'wenh', 'aenh', 'wbr', 'armorRegen', 'gloveCode', 'twinDrain', 'archiShop', 'archi', 'dragon', 'sevenMax', 'galaxyMax', 'sevenDayNeed', 'deliverDone', 'ores', 'waterWalk', 'stepMs', 'step', 'regen', 'ult', 'mgs', 'look', 'cosShop', 'genderCosts', 'genderCan', 'durability', 'durabilityMax', 'ringMaps', 'ringReadyAt', 'hairStyles', 'hairDyes', 'hairStyleCur', 'hairDyeCur', 'barber', 'whirl'].forEach(function (k) { if (d[k] != null) st[k] = d[k]; });
     if (d.ringOff) { st.ringMaps = null; st.ringReadyAt = 0; } // [2026-11-20] 용의 반지를 빼면 지도 이동도 끝
     if (d.durability != null) showStamina(); // [2026-10-28] 구리 납품 -- 곡괭이 내구도 표시
     STEP_MS = st.stepMs || 140;
@@ -16741,6 +16816,7 @@ var TowerMine = (function () {
   function smithGo(v) { smithView = v; renderSmith(smithNpc); }
   function closeSmith() {
     smithOpen = false;
+    dustStep = null;
     smithRenderedView = null; // [2026-11-20] 다음에 열면 맨 위부터
     el.smith.style.display = 'none';
     if (el.ov) el.ov.classList.remove('npc-open');
@@ -18464,7 +18540,7 @@ var TowerMine = (function () {
     return d.toDateString() === now.toDateString() ? hm : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
   }
 
-  return { preset: presetGo, wbTab: function (t) { wbTabSel = t; if (smithOpen && smithView === 'wbboard') renderSmith(smithNpc); }, /* [2026-12-25] 월드보스 게시판 탭 */ /* [2026-12-16] 장비 프리셋 */ hwb: hwbFuse, /* [2026-12-10] 진 월드보스 장비 각인 */ wbCraft: wbCraftGo, /* [2026-12-10] 월드보스 장비 공방장 */ wbCraftTab: wbCraftTabGo, /* [2026-12-16] 탭 */ stepSet: stepSet, regenSet: regenSet, ultSet: ultSet, /* [2026-12-11] 재생 · 필살기 레벨 */ /* [2026-12-09] 다람쥐의 발걸음 */ harmGo: harmGo, /* [2026-12-09] 조화의 장비 */ farmUp: farmUp, farmMake: farmMake, /* [2026-12-09] 농부의 반지 */ eqHide: eqHide, eqShowHid: eqShowHidT, /* [2026-12-09] 장비 숨기기 */ hfuse: hfuse, /* [2026-12-09] 조화의 장갑 */ cookBtn: cookBtn, cookGo: cookGo, /* [2026-12-08] 물고기 요리 */ mercLvSet: mercLvSet, /* [2026-11-24] */ prefetch: prefetch, prefetchBind: prefetchBind, prefetchOk: function () { return preSt.ok; }, /* [2026-11-24] 앱을 켤 때 미리 받기 */ fishInfo: fishInfo, oreCard: oreCard, /* [2026-12-11] 아이템 설명 카드 */ fishBuy: function (k, g) { fishShopGo('fishbuy:' + k + ':' + g); }, /* [2026-11-23] 낚시 용품 상인 */ primal: primalGo, alchemy: function (f, n) { alchemyGo('alchemy', f, n); }, alchemyBack: function (f, n) { alchemyGo('alchemyBack', f, n); }, barber: function (a, i) { tryLook = null; lookAct(a, String(i)); }, barberTry: barberTry, /* [2026-11-20] 미용실 */ dmgSum: function (on) { dmgSumGo(on); }, /* [2026-11-20] 데미지 합산 */ charRes: function (hd) { charResGo(hd); }, /* [2026-11-20] 캐릭터 그림 16/64 */ /* [2026-11-20] 연금술사 복원 */ /* [2026-11-20] 연금술사 */ /* [2026-11-20] 태초의 보석 */ nbAdmin: function (k) { api('/api/tower-mine-archi?action=nb:' + k).then(function (d) { msg((d && d.message) || '요청 실패', 3500); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, /* [2026-12-01] 관리자 */ mgPlus: function (p, k) { tokenGo('mgplus', p, k); }, /* [2026-12-01] 초신성 조각 */ krkRespawn: function () { api('/api/tower-mine-archi?action=krkrespawn').then(function (d) { msg((d && d.message) || '요청 실패', 3500); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, /* [2026-11-19] 관리자 */ wbTest: function (a) { api('/api/tower-mine-wb?action=' + a).then(function (d) { if (d && d.message) msg(d.message, 3000); if (a === 'stop') { wbInfo = null; wbRender(); } }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, tkGem: function (c, n) { tokenGo('gem', c, n); }, mgShard: function (g) { tokenGo('mgshard', 'x', g); }, mgNova: function (n) { tokenGo('mgnova', 'x', n); } /* [2026-12-06] 용병 장비 파편 */, demonRefine: function (n) { refineGo('refine', n); }, /* [2026-11-18] 예전 이름 refine이 구리 정련(refine: refine)과 겹쳐 정제사 버튼이 구리 정련을 불렀다 */ manaSwap: function (n) { refineGo('mana', n); }, mailGet: function (id) { mailGo('mailGet', id); }, mailAll: function () { mailGo('mailAll', null); } /* [2026-11-27] */, tkTab: function (t) { tokenTab = t; if (smithOpen) renderSmith(smithNpc); }, mgPull: function (k, t, n) { tokenGo(n === 10 ? 'pull10' : 'pull', k, t); }, mgOn: function (c, m) { tokenGo('equip', c, m); }, mgOff: function (p, m) { tokenGo('unequip', p, m); }, mg7: function (c, m) { tokenGo('mg7', c, m); }, u3Open: function (s) { tokenGo('u3open', 'x', s | 0); } /* [2026-11-27] 3차 스킬 열기 */, sqGift: sqGiftGo, sqAppraise: sqAppraise, mgPop: mgPopGo, twRoll: twRoll, twFloors: twFloors, twGrp: twGrp, smug: smugGo, /* [2026-12-09] 해적 밀수상 */ /* [2026-12-09] */ twGo: twGo, twExit: twExit, twFerry: twFerry, wbJoin: wbJoin, bossCall: bossCallGo, worldBoss: function () { worldBossOpen = !worldBossOpen; if (smithOpen && smithView === 'world') renderSmith(smithNpc); if (worldBossOpen) bossListRefresh(); }, hermitGo: hermitGo, open: open, close: close, eqPop: eqPopGo, archiBuy: archiBuy, cityBuy: cityBuy, mercHire: mercHire, wpTab: wpTabGo, mercHireGo: mercHireGo, mercUse: mercUse, mercSkill: mercSkill, mercMode: mercMode, mercView: mercViewGo, mercLv99: mercLv99, mercPay: mercPay, mercAuto: mercAuto, mercSel: mercSelGo, mercTab: mercTabGo, talkNext: talkNext, smelt: smelt, gemCut: gemCut, artisan: artisan, digBtn: digBtn, atkBtn: atkBtn, ult: ultBtn, ultReset: ultReset, ultLearn: ultLearn, ultGift: ultGift, whirlSet: whirlSet, whirlLearn: whirlLearn, elup: function (e) { elupGo('elup', e); }, /* [2026-12-07] 속성 강화사 */ elswap: function (e, n) { elupGo('elswap', e, elswapTo + (n | 0)); }, elswapTo: function (k) { elswapTo = k; if (smithOpen && smithView === 'elup') renderSmith(smithNpc); }, /* [2026-12-18] 진 심장 교환 */ toggleMenu: toggleMenu, menuGo: menuGo, zoom: zoomGo, openEquip: openEquip, eqInfo: eqInfo, equipTab: equipTabGo, auraSet: auraSet, auraLearn: auraLearn, auraGift: auraGift, archiAct: archiAct, sail: sailGo, wpFix: function (id, n) { wpKeepGo('wpfix:' + id + ':' + n); }, wpScale: function (n) { wpKeepGo('wpscale:' + n); } /* [2026-12-07] 비늘 -> 심장 조각 */, boatFix: function (code, n) { gearAct('/api/tower-mine-archi?action=' + encodeURIComponent('boatfix:' + (code || 'PEARL') + ':' + (n || 1))); }, dig: dig, goVillage: goVillage, toggleMini: toggleMini, toggleLog: toggleLog, oreIcon: oreIcon, pickUpgrade: pickUpgrade, helmetUpgrade: helmetUpgrade, closeSmith: closeSmith, smithGo: smithGo, craft: craft, equipRing: equipRing, enhance: enhance, enhanceArmor: enhanceArmor, wbRefine: wbRefine /* [2026-12-06] */, synthGalaxy: synthGalaxy, synth: synth, captain: captain,
+  return { dustAct: dustAct, dustStep: dustStepGo, preset: presetGo, wbTab: function (t) { wbTabSel = t; if (smithOpen && smithView === 'wbboard') renderSmith(smithNpc); }, /* [2026-12-25] 월드보스 게시판 탭 */ /* [2026-12-16] 장비 프리셋 */ hwb: hwbFuse, /* [2026-12-10] 진 월드보스 장비 각인 */ wbCraft: wbCraftGo, /* [2026-12-10] 월드보스 장비 공방장 */ wbCraftTab: wbCraftTabGo, /* [2026-12-16] 탭 */ stepSet: stepSet, regenSet: regenSet, ultSet: ultSet, /* [2026-12-11] 재생 · 필살기 레벨 */ /* [2026-12-09] 다람쥐의 발걸음 */ harmGo: harmGo, /* [2026-12-09] 조화의 장비 */ farmUp: farmUp, farmMake: farmMake, /* [2026-12-09] 농부의 반지 */ eqHide: eqHide, eqShowHid: eqShowHidT, /* [2026-12-09] 장비 숨기기 */ hfuse: hfuse, /* [2026-12-09] 조화의 장갑 */ cookBtn: cookBtn, cookGo: cookGo, /* [2026-12-08] 물고기 요리 */ mercLvSet: mercLvSet, /* [2026-11-24] */ prefetch: prefetch, prefetchBind: prefetchBind, prefetchOk: function () { return preSt.ok; }, /* [2026-11-24] 앱을 켤 때 미리 받기 */ fishInfo: fishInfo, oreCard: oreCard, /* [2026-12-11] 아이템 설명 카드 */ fishBuy: function (k, g) { fishShopGo('fishbuy:' + k + ':' + g); }, /* [2026-11-23] 낚시 용품 상인 */ primal: primalGo, alchemy: function (f, n) { alchemyGo('alchemy', f, n); }, alchemyBack: function (f, n) { alchemyGo('alchemyBack', f, n); }, barber: function (a, i) { tryLook = null; lookAct(a, String(i)); }, barberTry: barberTry, /* [2026-11-20] 미용실 */ dmgSum: function (on) { dmgSumGo(on); }, /* [2026-11-20] 데미지 합산 */ charRes: function (hd) { charResGo(hd); }, /* [2026-11-20] 캐릭터 그림 16/64 */ /* [2026-11-20] 연금술사 복원 */ /* [2026-11-20] 연금술사 */ /* [2026-11-20] 태초의 보석 */ nbAdmin: function (k) { api('/api/tower-mine-archi?action=nb:' + k).then(function (d) { msg((d && d.message) || '요청 실패', 3500); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, /* [2026-12-01] 관리자 */ mgPlus: function (p, k) { tokenGo('mgplus', p, k); }, /* [2026-12-01] 초신성 조각 */ krkRespawn: function () { api('/api/tower-mine-archi?action=krkrespawn').then(function (d) { msg((d && d.message) || '요청 실패', 3500); }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, /* [2026-11-19] 관리자 */ wbTest: function (a) { api('/api/tower-mine-wb?action=' + a).then(function (d) { if (d && d.message) msg(d.message, 3000); if (a === 'stop') { wbInfo = null; wbRender(); } }).catch(function () { msg('요청 실패 -- 다시 시도해주세요.'); }); }, tkGem: function (c, n) { tokenGo('gem', c, n); }, mgShard: function (g) { tokenGo('mgshard', 'x', g); }, mgNova: function (n) { tokenGo('mgnova', 'x', n); } /* [2026-12-06] 용병 장비 파편 */, demonRefine: function (n) { refineGo('refine', n); }, /* [2026-11-18] 예전 이름 refine이 구리 정련(refine: refine)과 겹쳐 정제사 버튼이 구리 정련을 불렀다 */ manaSwap: function (n) { refineGo('mana', n); }, mailGet: function (id) { mailGo('mailGet', id); }, mailAll: function () { mailGo('mailAll', null); } /* [2026-11-27] */, tkTab: function (t) { tokenTab = t; if (smithOpen) renderSmith(smithNpc); }, mgPull: function (k, t, n) { tokenGo(n === 10 ? 'pull10' : 'pull', k, t); }, mgOn: function (c, m) { tokenGo('equip', c, m); }, mgOff: function (p, m) { tokenGo('unequip', p, m); }, mg7: function (c, m) { tokenGo('mg7', c, m); }, u3Open: function (s) { tokenGo('u3open', 'x', s | 0); } /* [2026-11-27] 3차 스킬 열기 */, sqGift: sqGiftGo, sqAppraise: sqAppraise, mgPop: mgPopGo, twRoll: twRoll, twFloors: twFloors, twGrp: twGrp, smug: smugGo, /* [2026-12-09] 해적 밀수상 */ /* [2026-12-09] */ twGo: twGo, twExit: twExit, twFerry: twFerry, wbJoin: wbJoin, bossCall: bossCallGo, worldBoss: function () { worldBossOpen = !worldBossOpen; if (smithOpen && smithView === 'world') renderSmith(smithNpc); if (worldBossOpen) bossListRefresh(); }, hermitGo: hermitGo, open: open, close: close, eqPop: eqPopGo, archiBuy: archiBuy, cityBuy: cityBuy, mercHire: mercHire, wpTab: wpTabGo, mercHireGo: mercHireGo, mercUse: mercUse, mercSkill: mercSkill, mercMode: mercMode, mercView: mercViewGo, mercLv99: mercLv99, mercPay: mercPay, mercAuto: mercAuto, mercSel: mercSelGo, mercTab: mercTabGo, talkNext: talkNext, smelt: smelt, gemCut: gemCut, artisan: artisan, digBtn: digBtn, atkBtn: atkBtn, ult: ultBtn, ultReset: ultReset, ultLearn: ultLearn, ultGift: ultGift, whirlSet: whirlSet, whirlLearn: whirlLearn, elup: function (e) { elupGo('elup', e); }, /* [2026-12-07] 속성 강화사 */ elswap: function (e, n) { elupGo('elswap', e, elswapTo + (n | 0)); }, elswapTo: function (k) { elswapTo = k; if (smithOpen && smithView === 'elup') renderSmith(smithNpc); }, /* [2026-12-18] 진 심장 교환 */ toggleMenu: toggleMenu, menuGo: menuGo, zoom: zoomGo, openEquip: openEquip, eqInfo: eqInfo, equipTab: equipTabGo, auraSet: auraSet, auraLearn: auraLearn, auraGift: auraGift, archiAct: archiAct, sail: sailGo, wpFix: function (id, n) { wpKeepGo('wpfix:' + id + ':' + n); }, wpScale: function (n) { wpKeepGo('wpscale:' + n); } /* [2026-12-07] 비늘 -> 심장 조각 */, boatFix: function (code, n) { gearAct('/api/tower-mine-archi?action=' + encodeURIComponent('boatfix:' + (code || 'PEARL') + ':' + (n || 1))); }, dig: dig, goVillage: goVillage, toggleMini: toggleMini, toggleLog: toggleLog, oreIcon: oreIcon, pickUpgrade: pickUpgrade, helmetUpgrade: helmetUpgrade, closeSmith: closeSmith, smithGo: smithGo, craft: craft, equipRing: equipRing, enhance: enhance, enhanceArmor: enhanceArmor, wbRefine: wbRefine /* [2026-12-06] */, synthGalaxy: synthGalaxy, synth: synth, captain: captain,
            act: act, toggleAuto: toggleAuto, greet: greet, greetPick: greetPick, sail: sail, lookAct: lookAct, openWarp: openWarp, openWarpForm: openWarpForm, worldWarp: worldWarp, worldTab: worldTabGo, worldZoom: worldZoom, worldGo: worldGo, adminWarp: adminWarp, openWorld: openWorld, tryOn: tryOn, priestAct: priestAct, teleport: teleport, guideGo: guideGo, askYes: askYes, coatAct: coatAct, refine: refine, deliver: deliver, noticeOk: noticeOk, dayGo: dayGo, mthGo: mthGo, ORE_NAME: ORE_NAME, digTime: digTime };
 })();
 </script>

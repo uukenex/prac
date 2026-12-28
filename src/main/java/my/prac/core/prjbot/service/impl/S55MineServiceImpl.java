@@ -216,7 +216,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         for (int k = 0; k <= MINE_MERC_K3; k++) { MercXp mx = MINE_MERC_XP.get(mineMercXpKey(userName, k)); if (mx != null && mx.p > 0) out.put(mineMercKey(k, "XPP"), (int) mx.p); } // [2026-11-18] 아직 DB에 안 쓴 용병 경험치(화면용)
         if (isMineAdminName(userName) && mineShoesGm(out)) mineAdminSkills(out); // [2026-11-23] 고침: isMineAdmin(신발 확인 -> mineItems)을 여기서 부르면 서로 끝없이 불러 관리자 접속이 안 됐다 -- 이름 + 방금 읽은 아이템의 신발로 // [2026-11-07] "관리자는 전부 5레벨" -- 배운 단계만 덮어 읽는다(DB는 그대로, 켜는 단계는 스킬 탭에서)
         try { long fu = out.getOrDefault(MINE_ITEM_FEAST_UNTIL, 0) * 1000L; if (out.getOrDefault(MINE_ITEM_FEAST_EF, 0) == MINE_FEAST_HP && fu > System.currentTimeMillis()) MINE_FEAST_HP_OF.put(userName, new long[] { out.getOrDefault(MINE_ITEM_FEAST_PCT, 0), fu }); else MINE_FEAST_HP_OF.remove(userName); } catch (Exception ignore) { } // [2026-12-08] 만찬 최대 체력
-        try { MineWeapon ar = mineArmorOn(out); MINE_ARMOR_HP_OF.put(userName, ar == null ? 0 : (int) Math.round(mineArmorHpAt(ar.code, mineWeaponGrade(out, ar)) * mineWbrBase(out, ar.code)) /* [2026-12-06] 재련 */ + mineArmorHpEnh(ar.code, mineWeaponGrade(out, ar), mineArmorEnh(out))); } catch (Exception ignore) { } // [2026-11-17] 갑옷 최대 체력(mineHpCap), [2026-11-18] + 갑옷 칸 강화
+        try { MineWeapon ar = mineArmorOn(out); MINE_ARMOR_HP_OF.put(userName, mineStardustBonus(out) /* [2026-12-28] 스타더스트 */ + (ar == null ? 0 : (int) Math.round(mineArmorHpAt(ar.code, mineWeaponGrade(out, ar)) * mineWbrBase(out, ar.code)) /* [2026-12-06] 재련 */ + mineArmorHpEnh(ar.code, mineWeaponGrade(out, ar), mineArmorEnh(out)))); } catch (Exception ignore) { } // [2026-11-17] 갑옷 최대 체력(mineHpCap), [2026-11-18] + 갑옷 칸 강화
         return out;
     }
     // [2026-11-17] "갑옷류에 최대 체력 추가 -- 닌자의 갑주 5,000~10,000, 백화 갑주 10만~20만(등급별 상이)" -- 일반(0)에서 신화(7)까지 고르게.
@@ -587,6 +587,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             for (int i = 0; i < S5MineMap.SEA_GEM_CODES.length; i++) scl.add(S5MineMap.seaCutCode(i));
             sc = scl.toArray(new String[0]);
         }
+        sc = java.util.stream.Stream.concat(java.util.Arrays.stream(sc), java.util.stream.Stream.concat(java.util.stream.Stream.of(S5MineMap.STARDUST_SHARD_CODE, S5MineMap.STARDUST_FRAG_CODE), java.util.Arrays.stream(S5MineMap.STARDUST_CODES))).toArray(String[]::new); // [2026-12-28] 스타더스트
         sc = mineWithSeaGems(sc); // [2026-10-28] 다도해 바다 보석(34~38) // [2026-10-28] 달빛석(20), 비급서(32), 얼음의 심장(33)
         for (String c : sc) {
             HashMap<String, Object> o = new HashMap<>();
@@ -10889,6 +10890,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final int MINE_WEST_GEM_P10K = 100; // [2026-11-06] 마물의 숲 보석 1%
     static final double[] MINE_RANK_GEM_MUL = { 0.7, 1.0, 2.0 };
     List<HashMap<String, Object>> mineMobDrops(String userName, S5MineMap map, S5MineMobs.Type type, StringBuilder msg, int rank) {
+        List<HashMap<String, Object>> drops = mineMobDrops0(userName, map, type, msg, rank);
+        if (!type.boss && !type.noReward && (type.chaos || !type.minion)) mineStardustDrop(userName, msg, drops); // [2026-12-28] 보스 · 소환된 몬스터는 빼고 모두
+        return drops;
+    }
+    List<HashMap<String, Object>> mineMobDrops0(String userName, S5MineMap map, S5MineMobs.Type type, StringBuilder msg, int rank) {
         if (type.chaos) return mineChaosDrops(userName, type, msg); // [2026-11-17] 혼돈스러운 마계 -- [2026-12-16] 고침: "파편이 안 나왔다" -- 혼돈 몬스터도 minion이라 아래 줄(12-02)에 먼저 걸려 종말의 파편이 안 나왔다(혼돈은 먼저)
         if (type.minion) return new ArrayList<>(); // [2026-12-02] "소환되는 몬스터는 드랍템이 없게"(언데드 용병, 새끼 메기, 보로네오/대주교 수하 등)
         List<HashMap<String, Object>> drops = new ArrayList<>();
@@ -14465,9 +14471,82 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             default: return "sword";
         }
     }
+    // ---- [2026-12-28] 스타더스트 -- "모든 일반 몬스터에게 조각 5% · 파편 0.5%, 조각 10개 = 파편 1개, 파편 10개 = 스타더스트 Lv.1(저절로), 같은 레벨 3개 + 별빛석으로 다음 레벨,
+    //  1개만 장착, 10레벨 장착 시 25만 정도" -> Lv.1 공격력 · 최대 체력 +500, 레벨마다 2배(Lv.10 = +256,000). 별빛석 = 만드는 레벨 x 10. 장착 레벨은 광산 아이템 STARDUST_ON.
+    static final String MINE_ITEM_STARDUST = "STARDUST_ON";
+    static final int MINE_SD_SHARD_P1K = 50, MINE_SD_FRAG_P1K = 5, MINE_SD_CONVERT = 10, MINE_SD_MERGE = 3, MINE_SD_STAR_PER_LV = 10, MINE_SD_BASE = 500;
+    static int mineStardustBonus(int lv) { return lv <= 0 ? 0 : MINE_SD_BASE << (Math.min(S5MineMap.STARDUST_CODES.length, lv) - 1); }
+    static int mineStardustBonus(Map<String, Integer> items) { return mineStardustBonus(items.getOrDefault(MINE_ITEM_STARDUST, 0)); }
+    /** 일반 몬스터 처치 -- 조각 / 파편 드랍(따로 굴림). */
+    void mineStardustDrop(String userName, StringBuilder msg, List<HashMap<String, Object>> drops) {
+        boolean shard = RND.nextInt(1000) < MINE_SD_SHARD_P1K, frag = RND.nextInt(1000) < MINE_SD_FRAG_P1K;
+        if (shard) {
+            dao.addUserOre(userName, S5MineMap.STARDUST_SHARD_CODE, 1);
+            drops.add(mineDrop(S5MineMap.STARDUST_SHARD_GRADE, S5MineMap.STARDUST_SHARD_NAME, 1));
+            msg.append(" · ✨ ").append(S5MineMap.STARDUST_SHARD_NAME).append(" 1개");
+        }
+        if (frag) {
+            dao.addUserOre(userName, S5MineMap.STARDUST_FRAG_CODE, 1);
+            drops.add(mineDrop(S5MineMap.STARDUST_FRAG_GRADE, S5MineMap.STARDUST_FRAG_NAME, 1));
+            msg.append(" · 🌠 ").append(S5MineMap.STARDUST_FRAG_NAME).append(" 1개!");
+        }
+        if (shard || frag) mineStardustConvert(userName, msg, drops);
+    }
+    /** 조각 10개 -> 파편 1개, 파편 10개 -> 스타더스트 Lv.1. */
+    void mineStardustConvert(String userName, StringBuilder msg, List<HashMap<String, Object>> drops) {
+        Map<String, Integer> have = mineOreHave(userName);
+        int frags = have.getOrDefault(S5MineMap.STARDUST_FRAG_CODE, 0), up = have.getOrDefault(S5MineMap.STARDUST_SHARD_CODE, 0) / MINE_SD_CONVERT;
+        if (up > 0 && dao.takeUserOre(userName, S5MineMap.STARDUST_SHARD_CODE, up * MINE_SD_CONVERT) > 0) {
+            dao.addUserOre(userName, S5MineMap.STARDUST_FRAG_CODE, up);
+            frags += up;
+            msg.append(" · 🌠 조각이 모여 ").append(S5MineMap.STARDUST_FRAG_NAME).append(' ').append(up).append("개!");
+        }
+        int made = frags / MINE_SD_CONVERT;
+        if (made > 0 && dao.takeUserOre(userName, S5MineMap.STARDUST_FRAG_CODE, made * MINE_SD_CONVERT) > 0) {
+            dao.addUserOre(userName, S5MineMap.STARDUST_CODES[0], made);
+            drops.add(mineDrop(S5MineMap.STARDUST_LV1_GRADE, "스타더스트 Lv.1", made));
+            msg.append(" · ⭐ 스타더스트 Lv.1 ").append(made).append("개 완성!");
+        }
+    }
+    /** 장착 / 해제 / 합성 -- cmd = "wear:레벨" | "off" | "up:재료 레벨". */
+    HashMap<String, Object> mineStardustAct(String userName, String cmd) {
+        mineRow(userName, false);
+        dao.selectMineUserForUpdate(userName); // 같은 유저 동시 요청 직렬화
+        String[] a = cmd.split(":");
+        if ("off".equals(a[0])) {
+            dao.upsertMineItem(userName, MINE_ITEM_STARDUST, 0);
+            return mineGearResult(userName, true, "⭐ 스타더스트를 뺐어요.");
+        }
+        int lv = 0, max = S5MineMap.STARDUST_CODES.length;
+        try { if (a.length > 1) lv = Integer.parseInt(a[1]); } catch (NumberFormatException ignore) { }
+        if (lv < 1 || lv > max) return mineGearResult(userName, false, "그런 스타더스트는 없어요.");
+        String code = S5MineMap.STARDUST_CODES[lv - 1];
+        Map<String, Integer> have = mineOreHave(userName);
+        int n = have.getOrDefault(code, 0);
+        if ("wear".equals(a[0])) {
+            if (n < 1) return mineGearResult(userName, false, "스타더스트 Lv." + lv + "이(가) 없어요.");
+            dao.upsertMineItem(userName, MINE_ITEM_STARDUST, lv);
+            return mineGearResult(userName, true, "⭐ 스타더스트 Lv." + lv + " 장착! 공격력 · 최대 체력 +" + String.format("%,d", mineStardustBonus(lv)));
+        }
+        if (!"up".equals(a[0])) return mineGearResult(userName, false, "알 수 없는 요청이에요.");
+        if (lv >= max) return mineGearResult(userName, false, "이미 가장 높은 레벨이에요.");
+        String starCode = S5MineMap.ORE_CODES[5];
+        int star = MINE_SD_STAR_PER_LV * (lv + 1);
+        if (n < MINE_SD_MERGE) return mineGearResult(userName, false, "스타더스트 Lv." + lv + "이(가) " + MINE_SD_MERGE + "개 있어야 해요. (보유 " + n + ")");
+        if (have.getOrDefault(starCode, 0) < star) return mineGearResult(userName, false, "⭐ 별빛석이 " + star + "개 있어야 해요. (보유 " + have.getOrDefault(starCode, 0) + ")");
+        if (dao.takeUserOre(userName, code, MINE_SD_MERGE) == 0) return mineGearResult(userName, false, "재료가 모자라요.");
+        if (dao.takeUserOre(userName, starCode, star) == 0) { dao.addUserOre(userName, code, MINE_SD_MERGE); return mineGearResult(userName, false, "⭐ 별빛석이 모자라요."); }
+        dao.addUserOre(userName, S5MineMap.STARDUST_CODES[lv], 1);
+        // 장착한 레벨을 재료로 다 썼으면 장착이 풀린다
+        if (n - MINE_SD_MERGE <= 0 && mineItems(userName).getOrDefault(MINE_ITEM_STARDUST, 0) == lv) dao.upsertMineItem(userName, MINE_ITEM_STARDUST, 0);
+        HashMap<String, Object> out = mineGearResult(userName, true, "✨ 스타더스트 Lv." + (lv + 1) + " 합성 성공!");
+        out.put("dustMade", lv + 1);
+        return out;
+    }
     static int mineWeaponPct(Map<String, Integer> items) { MineWeapon w = mineWeaponOn(items); if (w == null) return 0; int g = mineWeaponGrade(items, w); return w.pctAt(g) + w.pctEnh(g, mineWeaponEnh(items)); } // [2026-11-06] + 무기 칸 강화
     /** 무기 고정 공격력(양산 +10, 드랍 무기는 등급대로). */
-    static int mineWeaponFlat(Map<String, Integer> items) { MineWeapon w = mineWeaponOn(items); if (w != null) { int g = mineWeaponGrade(items, w); return (int) Math.round(w.atkAt(g) * mineWbrBase(items, w.code)) + w.atkEnh(g, mineWeaponEnh(items)); } /* [2026-12-06] 재련 */ return mineParasolOn(items) ? MINE_PARASOL_ATK_FLAT : 0; } // [2026-11-06] + 강화
+    static int mineWeaponFlat(Map<String, Integer> items) { return mineWeaponFlat0(items) + mineStardustBonus(items); } // [2026-12-28] + 스타더스트
+    static int mineWeaponFlat0(Map<String, Integer> items) { MineWeapon w = mineWeaponOn(items); if (w != null) { int g = mineWeaponGrade(items, w); return (int) Math.round(w.atkAt(g) * mineWbrBase(items, w.code)) + w.atkEnh(g, mineWeaponEnh(items)); } /* [2026-12-06] 재련 */ return mineParasolOn(items) ? MINE_PARASOL_ATK_FLAT : 0; } // [2026-11-06] + 강화
     // [2026-10-29] 무기 속성 부여 -- ENCH_EL(S5MineMobs.EL_*) / ENCH_LEFT(남은 공격 횟수). 상성 몬스터에게 피해 x1.5(곱연산).
     static final String MINE_ITEM_ENCH_EL = "ENCH_EL", MINE_ITEM_ENCH_LEFT = "ENCH_LEFT";
     /** 성당 신부 성속성 1000번, [2026-10-29] "원소술사 속성 부여는 500회" -- 물/번개/불/땅 500번. */
@@ -18861,6 +18940,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
 
     static int mineCodeGrade(String code) {
+        if (S5MineMap.STARDUST_SHARD_CODE.equals(code)) return S5MineMap.STARDUST_SHARD_GRADE; // [2026-12-28] 스타더스트
+        if (S5MineMap.STARDUST_FRAG_CODE.equals(code)) return S5MineMap.STARDUST_FRAG_GRADE;
+        for (int i = 0; i < S5MineMap.STARDUST_CODES.length; i++) if (S5MineMap.STARDUST_CODES[i].equals(code)) return S5MineMap.STARDUST_LV1_GRADE + i;
         for (int i = 0; i < S5MineMap.ORE_CODES.length; i++) if (S5MineMap.ORE_CODES[i].equals(code)) return i + 1;
         for (int i = 0; i < S5MineMap.DAY_STONE_CODES.length; i++) if (S5MineMap.DAY_STONE_CODES[i].equals(code)) return S5MineMap.DAY_STONE_GRADE_BASE + i;
         if (S5MineMap.SEVEN_STONE_CODE.equals(code)) return S5MineMap.SEVEN_STONE_GRADE;
@@ -18923,6 +19005,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
 
     static String mineCodeName(String code) { // [2026-10-28] 광산 접속 기록(S5MineSessionLog)도 쓴다
         int g = mineCodeGrade(code);
+        if (g == S5MineMap.STARDUST_SHARD_GRADE) return S5MineMap.STARDUST_SHARD_NAME; // [2026-12-28]
+        if (g == S5MineMap.STARDUST_FRAG_GRADE) return S5MineMap.STARDUST_FRAG_NAME;
+        if (g >= S5MineMap.STARDUST_LV1_GRADE && g < S5MineMap.STARDUST_LV1_GRADE + S5MineMap.STARDUST_CODES.length) return "스타더스트 Lv." + (g - S5MineMap.STARDUST_LV1_GRADE + 1);
         if (g == S5MineMap.ICE_STONE_GRADE) return S5MineMap.ICE_STONE_NAME; // [2026-10-28]
         if (g == S5MineMap.SEAL_GRADE) return S5MineMap.SEAL_NAME;
         if (g == S5MineMap.MOON_STONE_GRADE) return S5MineMap.MOON_STONE_NAME; // [2026-10-28]
@@ -19672,6 +19757,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     }
 
     void mineGearPayload(String userName, Map<String, Integer> items, HashMap<String, Object> out) {
+        out.put("dust", items.getOrDefault(MINE_ITEM_STARDUST, 0)); // [2026-12-28] 장착한 스타더스트 레벨
         Map<String, Integer> have = mineOreHave(userName);
         int slot = items.getOrDefault(MINE_ITEM_RING_SLOT, 0);
         List<HashMap<String, Object>> gear = new ArrayList<>();
@@ -19957,6 +20043,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (!mineAccess(userName)) return mineClosed();
         if (code != null && code.startsWith("preset:")) return minePreset(userName, code.substring(7));
         if (code != null && code.startsWith("tsset:")) return mineTsSetWear(userName, code.substring(6)); // [2026-12-09] 세트 장비 일괄 착용
+        if (code != null && code.startsWith("dust:")) return mineStardustAct(userName, code.substring(5)); // [2026-12-28] 스타더스트 장착 · 합성
         if (code != null && code.startsWith("hwb:")) return mineHarmonyWbFuse(userName, code.substring(4)); // [2026-12-10] 조화 장비에 진 월드보스 장비 각인
         if (code != null && code.startsWith("hfuse:")) return mineHarmonyFuse(userName, code.substring(6)); // [2026-12-09] 조화의 장갑에 진 장갑 넣기
         MineGear g = mineGear(code);

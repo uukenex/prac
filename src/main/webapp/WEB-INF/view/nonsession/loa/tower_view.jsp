@@ -916,6 +916,28 @@
     .ts-badges em{ font-style:normal; font-size:11px; font-weight:800; line-height:1; padding:2px 4px; border-radius:7px; white-space:nowrap; }
     .eq-tabs button{ flex:1; min-width:0; white-space:nowrap; letter-spacing:-.5px; padding:7px 0; font-size:12px; font-weight:800; /* [2026-11-06] 탭 5개(강화) -- 한 줄로 */ background:#2a2340; color:#fff; border:2px solid rgba(244,240,230,.4); cursor:pointer; }
     .eq-tabs button.on{ background:#ffcf4a; color:#2a1d10; border-color:#ffcf4a; }
+    /* [2026-12-28] 스타더스트 */
+    .eq-tabs button.wide{ flex:1.6; }
+    .sd-slot{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:8px 10px; background:#2a2340; color:#fff; border:2px solid rgba(244,240,230,.35); font-family:inherit; cursor:pointer; }
+    .sd-slot.on{ border-color:#ffcf4a; }
+    .sd-slot .tx{ flex:1; display:flex; flex-direction:column; line-height:1.3; } .sd-slot .dt{ font-size:10px; color:#a8a0c0; font-weight:700; }
+    .sd-slot b{ font-size:14px; } .sd-slot .op{ font-size:12px; } .sd-slot i{ font-style:normal; font-weight:800; color:#8affb0; } .sd-slot .go{ font-size:11px; color:#cfc6b0; }
+    .sd-box{ background:rgba(0,0,0,.28); border:1px solid rgba(255,216,138,.5); padding:7px 8px; margin-bottom:8px; font-size:12px; }
+    .sd-bar{ display:flex; align-items:center; gap:6px; margin-bottom:5px; } .sd-bar .l{ width:28px; font-weight:800; }
+    .sd-bar .g{ flex:1; height:9px; background:#2a2340; border:1px solid rgba(244,240,230,.35); } .sd-bar .g i{ display:block; height:100%; background:linear-gradient(90deg,#6a8cff,#d0a8ff); }
+    .sd-bar b{ width:44px; text-align:right; color:#ffe14d; } .sd-bar small{ width:64px; color:#cfc8e8; }
+    .sd-note{ color:#cfc8e8; font-size:10.5px; }
+    .sd-now{ display:flex; align-items:center; gap:10px; line-height:1.4; }
+    .sd-row{ display:flex; align-items:center; gap:7px; padding:5px 0; border-top:1px solid rgba(244,240,230,.2); }
+    .sd-row.none{ opacity:.45; } .sd-row.worn{ background:rgba(255,207,74,.1); }
+    .sd-row .nm{ flex:1; min-width:0; font-size:13px; } .sd-row .nm small{ display:block; font-size:10.5px; color:#cfc8e8; } .sd-row .q{ color:#ffe14d; font-weight:800; }
+    .sd-row .bt{ display:flex; gap:4px; align-items:center; }
+    .sd-row button{ font-size:11px; padding:4px 7px; border:2px solid #f4f0e6; background:#3a2f55; color:#fff; font-weight:800; font-family:inherit; cursor:pointer; }
+    .sd-row button.ghost{ background:transparent; }
+    .sd-row button.up{ width:70px; background:#7a5a1a; border-color:#ffcf4a; line-height:1.15; } .sd-row button.up small{ display:block; font-size:9.5px; font-weight:600; }
+    .sd-row button:disabled{ opacity:.35; cursor:default; }
+    .sd-flow{ display:flex; align-items:center; justify-content:space-between; text-align:center; margin:10px 0 2px; } .sd-flow small{ display:block; font-size:11px; margin-top:4px; } .sd-flow .ar{ font-size:20px; color:#ffd86a; }
+    .sd-done{ text-align:center; padding:10px 0; } .sd-done .nm{ font-size:17px; font-weight:800; margin-top:6px; }
     .cos-card.worn{ border-color:#ffe14d; background:rgba(255,225,77,.12); }
     .cos-card.gm{ border-color:#b07cff; }
     .cos-card > img{ width:48px; height:48px; image-rendering:pixelated; background:#2a2340; cursor:pointer; }
