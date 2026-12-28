@@ -11845,7 +11845,8 @@ var TowerMine = (function () {
   }
   function hfxFire(g, cx, cy, now) {
     var fr = hfxFireBuild(), k = Math.floor(now / 80) % HFX_N;
-    var gl = g.createRadialGradient(cx, cy, 0, cx, cy, 64); gl.addColorStop(0, 'rgba(255,120,30,0)'); gl.addColorStop(0.46, 'rgba(255,120,30,0)'); gl.addColorStop(0.52, 'rgba(255,120,30,.5)'); gl.addColorStop(1, 'rgba(255,80,20,0)'); // 구슬 안은 그대로 g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, 64, 0, Math.PI * 2); g.fill();
+    var gl = g.createRadialGradient(cx, cy, 0, cx, cy, 64); gl.addColorStop(0, 'rgba(255,120,30,0)'); gl.addColorStop(0.46, 'rgba(255,120,30,0)'); gl.addColorStop(0.52, 'rgba(255,120,30,.5)'); gl.addColorStop(1, 'rgba(255,80,20,0)');
+    g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, 64, 0, Math.PI * 2); g.fill(); // 주황빛 후광(구슬 안은 그대로)
     g.save(); g.imageSmoothingEnabled = false; g.drawImage(fr[k], Math.round(cx - 64), Math.round(cy - 64), 128, 128); g.restore();
   }
   function hfxElec(g, cx, cy, R, now) {
