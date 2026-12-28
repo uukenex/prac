@@ -5189,6 +5189,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  피해는 진 보로네오와 같은 정해진 양(160레벨 기준 최대 체력 20% x 2, MINE_BR_FIX_*). 기술은 하나씩만(앞 기술이 끝나기 전엔 3초씩 미룬다).
     static final int MINE_KR_TT_LEN = 14, MINE_KR_INK_R = 2, MINE_KR_MW_R = 3;
     static final long MINE_KR_TT_WARN = 1_400L /* [2026-12-28] 2.0 -> 1.4초 */, MINE_KR_TT_GAP = 1_200L, MINE_KR_INK_WARN = 1_500L /* [2026-12-28] 2.2 -> 1.5초 */, MINE_KR_MW_WARN = 5_000L, MINE_KR_MS_WARN = 6_000L, MINE_KR_INK_STUN = 1_000L;
+    static final int MINE_KR_ATK_X = 3; // [2026-12-28] "진 크라켄 공격력 3배" -- 기술 피해(근접은 이미 한 방 상한)
     static final double MINE_KR_TT_W = 1.5, MINE_KR_ARENA = 20.0;
     static final int MINE_ZK_KR_TT = 90, MINE_ZK_KR_INK = 91, MINE_ZK_KR_MW = 92, MINE_ZK_KR_MS = 93;
     static boolean mineKrBusy(AwkState a, long now) { return (a.ktHit > 0 && now < a.ktHit + MINE_KR_TT_GAP + 1_200L) || (a.inkHit > 0 && now < a.inkHit + 1_500L) || (a.mwHit > 0 && now < a.mwHit + 1_500L) || (a.voHit > 0 && now < a.voHit + 1_500L); }
@@ -5203,6 +5204,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     /** (px, py) 둘레(체비셰프 3칸까지)에서 가장 가까운 빈 칸. */
     static int[] mineBrFree(S5MineMap map, int px, int py) {
         for (int r = 0; r <= 3; r++) for (int yy = py - r; yy <= py + r; yy++) for (int xx = px - r; xx <= px + r; xx++) if (Math.max(Math.abs(xx - px), Math.abs(yy - py)) == r && map.inside(xx, yy) && mineAwkFree(map, xx, yy)) return new int[] { xx, yy };
+        return null;
+    }
+    /** [2026-12-28] 진 크라켄 대소용돌이 공기 방울 자리 -- 싸움터가 바다라 걷는 칸만 고르면 방울이 거의 안 생겼다. 배가 가는 물 칸도 된다. */
+    static int[] mineKrFree(S5MineMap map, int px, int py) {
+        for (int r = 0; r <= 3; r++) for (int yy = py - r; yy <= py + r; yy++) for (int xx = px - r; xx <= px + r; xx++) if (Math.max(Math.abs(xx - px), Math.abs(yy - py)) == r && map.inside(xx, yy) && mineWalk(map, xx, yy, 1) && map.portalAt(xx, yy) == null) return new int[] { xx, yy };
         return null;
     }
     /** 이 맵에 있는 사람 {이름, x, y} (나는 지금 자리로). */
@@ -5556,7 +5562,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                         for (int i = 0; i < 3; i++) {
                             double ang = a0 + Math.PI * 2 * i / 3 + (RND.nextDouble() - 0.5) * 0.6;
                             int rr = 7 + RND.nextInt(4), px = (int) Math.round(ccx - 0.5 + Math.cos(ang) * rr), py = (int) Math.round(ccy - 0.5 + Math.sin(ang) * rr);
-                            int[] f = mineBrFree(map, px, py);
+                            int[] f = mineKrFree(map, px, py);
                             if (f != null) a.voBub.add(new int[] { f[0], f[1] });
                         }
                         a.voHit = now + MINE_KR_MS_WARN; busy = true;
@@ -5967,7 +5973,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 }
             }
             int[] zks = { MINE_ZK_KR_TT, MINE_ZK_KR_INK, MINE_ZK_KR_MW, MINE_ZK_KR_MS };
-            int fix = 0, d1 = Math.max(1, (int) Math.round(mineHpMax(MINE_BR_FIX_LV, rb) * MINE_BR_FIX_PCT / 100.0)); // 160레벨 기준 20% 한 번
+            int fix = 0, d1 = Math.max(1, (int) Math.round(mineHpMax(MINE_BR_FIX_LV, rb) * MINE_BR_FIX_PCT / 100.0) * MINE_KR_ATK_X); // 160레벨 기준 20% x 3 한 번
             for (int k = 0; k < 4; k++) {
                 if (hn[k] <= 0) continue;
                 int n = (int) Math.ceil(hn[k]), dd = hn[k] < 1 ? Math.max(1, d1 / 2) : d1;
