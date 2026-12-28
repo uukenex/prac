@@ -121,7 +121,7 @@ GET /loa/chat
 
 ## 월드보스 (2026-12-28 요일제)
 - 하루(KST)가 한 판: 월·수·금 진거룡 / 화·목·토 진베히모스 / 일 산타슬라임(1/2부터 킹슬라임). 0시에 나와 체력 5%가 닳으면 물러나고 30분 뒤 다시, 100%면 그날 끝. 그날 못 잡으면 0시에 다음 보스.
-- 보상: 1%마다 구간 보상 + 오늘 요일석(미스릴 원석과 같은 개수), 5%마다 처치 보상(슬라임은 진 장비 확률 -- `mineKsKillReward`. 진 용의 반지(용의 반지 Lv.2)는 진거룡 · 슬라임 0.5%, 유물 감정 0.1% -- `mineWyrmTrueRoll`). 사람마다 모아 5%마다(길면 10분마다) 우편 한 통. 코드: `S55MineServiceImpl.mineWbApply / mineKsApply / mineWbdSegment / mineWbdRoundEnd / mineWbdFlush`.
+- 보상: 1%마다 구간 보상 + 오늘 요일석(미스릴 원석과 같은 개수), 5%마다 처치 보상(슬라임은 진 장비 확률 -- `mineKsKillReward`. 진 용의 반지(`TRUE_WYRM_RING`, 용의 반지와 같은 효과 · 조화의 반지에 각인)는 진거룡 · 슬라임 0.5%, 유물 감정 0.1% -- `mineWyrmTrueRoll`). 사람마다 모아 5%마다(길면 10분마다) 우편 한 통. 코드: `S55MineServiceImpl.mineWbApply / mineKsApply / mineWbdSegment / mineWbdRoundEnd / mineWbdFlush`.
 - `MINE_WB_POOL`의 첫 칸, `AWS_/TBS_/KSS_<n>`, `MINE_AWK_C<n>` 등의 n은 맵 주기가 아니라 날짜 번호(1970-01-01부터 며칠째).
 
 ## 오늘 월드보스 바꾸기 -- 배포/재시작 없이

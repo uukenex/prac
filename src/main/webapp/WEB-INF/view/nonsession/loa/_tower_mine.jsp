@@ -11635,7 +11635,7 @@ var TowerMine = (function () {
       if (rleft > 0) { msg('💍 용의 반지의 힘이 아직 돌아오지 않았어요. (' + callLeftTxt(rleft) + ' 뒤)'); return; }
       if (map && map.id === id) { msg('이미 그곳에 있어요.'); return; }
       // [2026-11-20] "용의 반지 사용자가 안 된다" -- confirm()은 카카오톡 등 앱 안 브라우저에서 창 없이 '취소'가 되는 일이 있어 게임 확인 창(ask)으로
-      ask('💍 용의 반지', '「' + e.name + '」(으)로 갈까요? (' + (st.ringWait || '한 시간에 한 번') + ')', '이동', function () { setAuto(false); travel('/api/tower-mine-admin-warp?mapId=' + encodeURIComponent(id) + '&x=' + (e.sx != null ? e.sx : 0) + '&y=' + (e.sy != null ? e.sy : 0), '이동하지 못했어요.'); });
+      ask('💍 용의 반지', '「' + e.name + '」(으)로 갈까요? (한 시간에 한 번)', '이동', function () { setAuto(false); travel('/api/tower-mine-admin-warp?mapId=' + encodeURIComponent(id) + '&x=' + (e.sx != null ? e.sx : 0) + '&y=' + (e.sy != null ? e.sy : 0), '이동하지 못했어요.'); });
       return;
     }
     closeSmith();
@@ -11913,20 +11913,20 @@ var TowerMine = (function () {
   function bitCnt(n) { var c = 0; for (var e = 1; e <= 8; e++) if (n & (1 << e)) c++; return c; }
   // [2026-12-10] 진 월드보스 장비 각인(시안 승인) -- 조화의 검(이빨 · 전율) / 갑주(피부조각 · 비늘 갑옷) / 장갑(수정구슬)에 넣으면 고유 효과가 75%로(기본 공격력 · 방어는 그대로), 목걸이는 없음.
   var HWB_P = { 0: [['TRUE_WYRM_TOOTH', '🐉', '진 거룡의 이빨', '피해 증가 · 용병 공격력'], ['TRUE_BH_TREMOR', '🐋', '진 베히모스의 전율', '피해 증가 · 용병 공격력']],
-    1: [['TRUE_WYRM_SKIN', '🐉', '진 거룡의 피부조각', '받는 피해 감소 · 즉사 방지'], ['TRUE_BH_SCALE', '🐋', '진 베히모스의 비늘 갑옷', '용병 스킬 쿨타임 감소']], 2: [['TRUE_BH_ORB', '🐋', '진 베히모스의 수정구슬', '공중 물대포']] };
+    1: [['TRUE_WYRM_SKIN', '🐉', '진 거룡의 피부조각', '받는 피해 감소 · 즉사 방지'], ['TRUE_BH_SCALE', '🐋', '진 베히모스의 비늘 갑옷', '용병 스킬 쿨타임 감소']], 2: [['TRUE_BH_ORB', '🐋', '진 베히모스의 수정구슬', '공중 물대포']], 4: [['TRUE_WYRM_RING', '🐉', '진 용의 반지', '전체 지도 이동']] }; // [2026-12-28] 반지는 효과 그대로
   function hwbHtml(hp, f, top) {
     var L = HWB_P[hp.p]; if (!L) return '';
     var h = top ? '<div style="display:flex;gap:10px;justify-content:center;margin:-2px 0 8px">' : '';
-    if (top) L.forEach(function (t, i) { var on = (f.hwb | 0) & (1 << i); h += '<div style="width:118px;padding:6px 4px;text-align:center;border-radius:8px;font-size:11px;font-weight:700;' + (on ? 'border:2px solid #ffb84a;background:radial-gradient(circle,rgba(255,140,40,.35),rgba(60,10,10,.6));color:#ffe8b0;box-shadow:0 0 14px rgba(255,140,40,.7)' : 'border:2px dashed rgba(244,240,230,.45);color:#cfc6e6') + '">' + t[1] + ' ' + (on ? t[2] + '<br>75% 깃듦' : '월드보스 각인<br>비어 있음') + '</div>'; });
+    if (top) L.forEach(function (t, i) { var on = (f.hwb | 0) & (1 << i); h += '<div style="width:118px;padding:6px 4px;text-align:center;border-radius:8px;font-size:11px;font-weight:700;' + (on ? 'border:2px solid #ffb84a;background:radial-gradient(circle,rgba(255,140,40,.35),rgba(60,10,10,.6));color:#ffe8b0;box-shadow:0 0 14px rgba(255,140,40,.7)' : 'border:2px dashed rgba(244,240,230,.45);color:#cfc6e6') + '">' + t[1] + ' ' + (on ? t[2] + (hp.p === 4 ? '<br>깃듦' : '<br>75% 깃듦') : '월드보스 각인<br>비어 있음') + '</div>'; });
     if (top) return h + '</div>';
     var rows = '';
-    L.forEach(function (t, i) { if (((f.hwb | 0) & (1 << i)) || !f.twOwn[t[0]]) return; rows += '<div class="mine-smith-row"><span class="nm">🔥 ' + t[2] + '<small>' + t[3] + ' -> 75%로 · ' + t[1] + ' 각인 칸</small></span><button type="button" ' + (f.has ? '' : 'data-lack="1" ') + 'onclick="TowerMine.hwb(' + hp.p + ',' + i + ')">' + (f.has ? '끼우기' : '바꾸기') + '</button></div>'; });
-    if (rows || f.hwb) h += '<div class="mine-smith-say">🔥 <b>진 월드보스 장비</b> <small>-- 끼우면 그 고유 효과가 <b>75%</b>로 깃들어요' + (f.has ? '' : ' (조화의 ' + hp.nm + '(으)로 바꿔요)') + '</small></div>' + rows;
+    L.forEach(function (t, i) { if (((f.hwb | 0) & (1 << i)) || !f.twOwn[t[0]]) return; rows += '<div class="mine-smith-row"><span class="nm">🔥 ' + t[2] + '<small>' + t[3] + (hp.p === 4 ? ' (효과 그대로) · ' : ' -> 75%로 · ') + t[1] + ' 각인 칸</small></span><button type="button" ' + (f.has ? '' : 'data-lack="1" ') + 'onclick="TowerMine.hwb(' + hp.p + ',' + i + ')">' + (f.has ? '끼우기' : '바꾸기') + '</button></div>'; });
+    if (rows || f.hwb) h += '<div class="mine-smith-say">🔥 <b>진 월드보스 장비</b> <small>-- 끼우면 그 ' + (hp.p === 4 ? '효과가 <b>그대로</b>' : '고유 효과가 <b>75%</b>로') + ' 깃들어요' + (f.has ? '' : ' (조화의 ' + hp.nm + '(으)로 바꿔요)') + '</small></div>' + rows;
     return h;
   }
   function hwbFuse(p, i) {
     var hp = harmP(p), t = HWB_P[p] && HWB_P[p][i]; if (!hp || !t) return;
-    ask('🌈 조화의 ' + hp.nm, '🔥 <b>' + t[2] + '</b>을(를) 조화의 ' + hp.nm + (harmInfo(hp).has ? '에 끼울까요?' : '(으)로 바꿀까요?') + '<br><br>· ' + t[1] + ' 각인 칸이 불타올라요<br>· ' + t[2] + '의 고유 효과(' + t[3] + ')가 <b>75%</b>로 깃들어요<br>· 조화의 ' + hp.nm + '의 속성 소켓 · 기본 성능은 그대로<br>· <b style="color:#ff8a7a">한 번 끼운 장비는 다시 떼어낼 수 없어요</b> (' + t[2] + '은(는) 사라져요)',
+    ask('🌈 조화의 ' + hp.nm, '🔥 <b>' + t[2] + '</b>을(를) 조화의 ' + hp.nm + (harmInfo(hp).has ? '에 끼울까요?' : '(으)로 바꿀까요?') + '<br><br>· ' + t[1] + ' 각인 칸이 불타올라요<br>· ' + t[2] + '의 ' + (p === 4 ? '효과(' + t[3] + ')가 <b>그대로</b> 깃들어요<br>· 조화의 반지는 Lv.150부터 낄 수 있어요' : '고유 효과(' + t[3] + ')가 <b>75%</b>로 깃들어요') + '<br>· 조화의 ' + hp.nm + '의 속성 소켓 · 기본 성능은 그대로<br>· <b style="color:#ff8a7a">한 번 끼운 장비는 다시 떼어낼 수 없어요</b> (' + t[2] + '은(는) 사라져요)',
       '끼우기', function () { if (harmonyNpc) { harmonyPick = true; harmonyPart = p; openSmith(harmonyNpc, 'harmony'); } equipRing('hwb:' + p + ':' + i); });
   }
   function hfuse(p, e) {
@@ -13426,7 +13426,7 @@ var TowerMine = (function () {
   // [2026-10-24] 장비/합성/선장 응답 -- 서버가 장비 목록·광석·이동 속도·물 위 걷기를 함께 돌려준다.
   function applyGear(d) {
     if (!d) return;
-    ['preset', 'gear', 'equip', 'wenh', 'aenh', 'wbr', 'armorRegen', 'gloveCode', 'twinDrain', 'archiShop', 'archi', 'dragon', 'sevenMax', 'galaxyMax', 'sevenDayNeed', 'deliverDone', 'ores', 'waterWalk', 'stepMs', 'step', 'regen', 'ult', 'mgs', 'look', 'cosShop', 'genderCosts', 'genderCan', 'durability', 'durabilityMax', 'ringMaps', 'ringReadyAt', 'ringWait', 'hairStyles', 'hairDyes', 'hairStyleCur', 'hairDyeCur', 'barber', 'whirl'].forEach(function (k) { if (d[k] != null) st[k] = d[k]; });
+    ['preset', 'gear', 'equip', 'wenh', 'aenh', 'wbr', 'armorRegen', 'gloveCode', 'twinDrain', 'archiShop', 'archi', 'dragon', 'sevenMax', 'galaxyMax', 'sevenDayNeed', 'deliverDone', 'ores', 'waterWalk', 'stepMs', 'step', 'regen', 'ult', 'mgs', 'look', 'cosShop', 'genderCosts', 'genderCan', 'durability', 'durabilityMax', 'ringMaps', 'ringReadyAt', 'hairStyles', 'hairDyes', 'hairStyleCur', 'hairDyeCur', 'barber', 'whirl'].forEach(function (k) { if (d[k] != null) st[k] = d[k]; });
     if (d.ringOff) { st.ringMaps = null; st.ringReadyAt = 0; } // [2026-11-20] 용의 반지를 빼면 지도 이동도 끝
     if (d.durability != null) showStamina(); // [2026-10-28] 구리 납품 -- 곡괭이 내구도 표시
     STEP_MS = st.stepMs || 140;
