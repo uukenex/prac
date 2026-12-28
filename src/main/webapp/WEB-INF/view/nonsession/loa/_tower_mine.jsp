@@ -14846,21 +14846,61 @@ var TowerMine = (function () {
   // [2026-11-06] "마물의 숲에서 몹이 뭉치면 렉" -- 캔버스에서 가장 비싼 일이 테두리 글자(strokeText). 이름표/피해 숫자를 작은 그림으로 한 번 그려 두고 drawImage로 다시 쓴다.
   //  share = true(이름표)는 같은 글자끼리 나눠 쓰고(600개 넘으면 비움), 피해 숫자는 그 숫자에만 붙여 둔다. (x, y) = 예전 textAlign center 글자의 기준선 자리.
   var textImgC = {}, textImgN = 0;
+  /** 긴 안내를 두 줄로 -- ' -- '에서, 없으면 가운데에 가까운 빈칸에서. */
+  function gimWrap(text) {
+    var i = text.indexOf(' -- ');
+    if (i > 0) return [text.slice(0, i), text.slice(i + 4)];
+    var mid = text.length / 2, best = -1;
+    for (var k = 0; k < text.length; k++) if (text.charAt(k) === ' ' && (best < 0 || Math.abs(k - mid) < Math.abs(best - mid))) best = k;
+    return best > 0 ? [text.slice(0, best), text.slice(best + 1)] : [text];
+  }
   function textImg(text, font, fill, lw, share) {
     var key = share ? font + '|' + fill + '|' + lw + '|' + text : null;
     if (key && textImgC[key]) return textImgC[key];
     var g0 = (textImg.m || (textImg.m = document.createElement('canvas').getContext('2d')));
     g0.font = font;
     var tw = g0.measureText(text).width, fs = parseInt((font.match(/(\d+)px/) || [0, 12])[1], 10), pad = Math.ceil(lw) + 2;
-    var c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(tw + pad * 2)); c.height = Math.ceil(fs * 1.4 + pad * 2);
+    var gim = text.length >= 8 && /--|!/.test(text), lines = [text]; // [2026-12-28] 기믹 안내 문구 -- 지도에 안 가리게(gimDraw), 화면보다 넓으면 두 줄로
+    if (gim && ctx && tw > ctx.canvas.width - 16 * dpr) { lines = gimWrap(text); tw = Math.max(g0.measureText(lines[0]).width, g0.measureText(lines[1] || '').width); }
+    var c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(tw + pad * 2)); c.height = Math.ceil(fs * 1.4 + (lines.length - 1) * fs * 1.25 + pad * 2);
     var g = c.getContext('2d'), by = Math.round(pad + fs * 1.05);
     g.font = font; g.textAlign = 'center'; g.lineWidth = lw; g.strokeStyle = '#000';
-    g.strokeText(text, c.width / 2, by); g.fillStyle = fill; g.fillText(text, c.width / 2, by);
+    g.fillStyle = fill; lines.forEach(function (ln, i) { g.strokeText(ln, c.width / 2, by + i * fs * 1.25); g.fillText(ln, c.width / 2, by + i * fs * 1.25); });
     c._by = by; c._tw = tw;
+    c._gim = gim;
     if (key) { if (++textImgN > 600) { textImgC = {}; textImgN = 1; } textImgC[key] = c; }
     return c;
   }
-  function drawTextImg(c, x, y) { ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c._by)); }
+  function drawTextImg(c, x, y) {
+    if (c._gim) { var m = ctx.getTransform ? ctx.getTransform() : null; if (!m || (m.a === 1 && m.b === 0 && m.c === 0 && m.d === 1)) { gimDraw(c, x, y, m ? m.e : 0, m ? m.f : 0); return; } }
+    ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c._by));
+  }
+  // [2026-12-28] "기믹 어떻게 하라는 문구가 지도에 가려진다" -- 안내 문구는 화면 위 HUD(지도 · 좌표 · 지형 이름)나 앞에 그린 안내와 겹치면 그 아래로, 화면보다 넓으면 줄여서.
+  var gimSeen = [], gimHud = [], gimHudAt = 0; // gimSeen = 이번 프레임에 그린 안내 상자 [왼, 위, 오른, 아래] (draw에서 비운다)
+  function gimHudRects() {
+    var t = Date.now();
+    if (t - gimHudAt < 400) return gimHud;
+    gimHudAt = t; gimHud = [];
+    try {
+      var cv = ctx.canvas.getBoundingClientRect(), k = cv.width ? ctx.canvas.width / cv.width : 1;
+      var list = ctx.canvas.parentNode.querySelectorAll('.mine-hud-tr > *, .mine-hud-tl > *');
+      for (var i = 0; i < list.length; i++) {
+        var r = list[i].getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) gimHud.push([(r.left - cv.left) * k, (r.top - cv.top) * k, (r.right - cv.left) * k, (r.bottom - cv.top) * k]);
+      }
+    } catch (e) { }
+    return gimHud;
+  }
+  function gimDraw(c, x, y, ox, oy) {
+    var W = ctx.canvas.width, H = ctx.canvas.height, sx = x + ox, sy = y + oy;
+    if (sx < 0 || sx > W || sy < -H * 0.3 || sy > H) { ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c._by)); return; } // 화면 밖 대상의 글자는 끌어오지 않는다
+    var s = Math.min(1, (W - 8 * dpr) / c.width), w = c.width * s, h = c.height * s;
+    var left = Math.max(4 * dpr, Math.min(W - 4 * dpr - w, sx - w / 2)), top = Math.max(4 * dpr, sy - c._by * s);
+    var boxes = gimHudRects().concat(gimSeen).sort(function (a, b) { return a[1] - b[1]; });
+    for (var i = 0; i < boxes.length; i++) { var b = boxes[i]; if (left < b[2] && left + w > b[0] && top < b[3] && top + h > b[1]) top = b[3] + 2 * dpr; }
+    gimSeen.push([left, top, left + w, top + h]);
+    ctx.drawImage(c, Math.round(left - ox), Math.round(top - oy), w, h);
+  }
   function myNick() { var u = (cfg && cfg.user) || ''; var i = u.indexOf('/'); return i > 0 ? u.slice(0, i) : u; }
   /** [2026-11-05] 캐릭터 머리 위 이름 -- 작은 글씨 + 검은 테두리. */
   function nameTag(text, x, y, col) {
@@ -16919,6 +16959,7 @@ var TowerMine = (function () {
     travel('/api/tower-mine-warp?mapId=' + encodeURIComponent(map.id) + '&x=' + P.x + '&y=' + P.y + '&px=' + px2 + '&py=' + py2 + verQ(), '들어갈 수 없어요.');
   }
   function draw(now) {
+    gimSeen.length = 0; // [2026-12-28] 안내 문구 겹침 확인은 프레임마다 새로
     dkBossScr = null; // [2026-12-02] 용병왕 그림 자리(몬스터를 그릴 때 다시 적는다)
     var W = el.cv.width, H = el.cv.height, pos = curPos(now), cam = krkView(now, W, H, pos), TS = T * scale;
     var camX = Math.round(cam.x * TS + TS / 2 - W / 2), camY = Math.round(cam.y * TS + TS / 2 - H / 2);
