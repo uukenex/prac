@@ -4709,7 +4709,10 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // [2026-12-16] "진 보스 중 160 이상은 160레벨 기준으로 공격력 · 체력 보정" -- 능력치(체력 · 공격 · 레벨 차이 받는 피해)는 160까지만(표시 레벨은 그대로)
     static final int MINE_AWK_STAT_LV_MAX = 160;
     static int mineAwkStatLv(S5MineMobs.Type t) { return Math.min(MINE_AWK_STAT_LV_MAX, mineAwkLv(t)); }
-    static double mineAwkHpOf(S5MineMobs.Type t) { return MINE_AWK_HP_FIX * Math.pow(2.5, (mineAwkStatLv(t) - MINE_AWK_BOSS_LV) / 10.0); }
+    static final double MINE_AWK_KRK_HP_X = 3, MINE_AWK_KRK_WATER_TAKEN = 0.5; // [2026-12-28] "진 크라켄은 너무 빨리 죽어 체력 3배" · 물대포(수정구슬 · 물 속성 포격) 50% 저항
+    static double mineAwkHpOf(S5MineMobs.Type t) { return MINE_AWK_HP_FIX * Math.pow(2.5, (mineAwkStatLv(t) - MINE_AWK_BOSS_LV) / 10.0) * (t == S5MineMobs.TYPES.get(S5MineMobs.KRAKEN_TYPE) ? MINE_AWK_KRK_HP_X : 1); }
+    static boolean mineAwkKrk(S5MineMobs.Type t) { return t == S5MineMobs.TYPES.get(S5MineMobs.KRAKEN_TYPE) && mineAwkT(t); }
+    static double mineKrkWater(S5MineMobs.Type t) { return mineAwkKrk(t) ? MINE_AWK_KRK_WATER_TAKEN : 1; }
     static double mineAwkAtkOf(S5MineMobs.Type t) { return MINE_AWK_ATK_FIX * Math.pow(2.0, (mineAwkStatLv(t) - MINE_AWK_BOSS_LV) / 10.0) * (t == S5MineMobs.TYPES.get(S5MineMobs.THUNDER_BOSS_TYPE) ? 0.5 /* [2026-12-16] 진 천둥 황소 피해 1/2 */ : 1); }
     static final int MINE_ZK_AWK_WAVE = 39, MINE_ZK_AWK_METEOR = 40, MINE_ZK_AWK_FROST = 41, MINE_ZK_AWK_ZERO = 42, MINE_ZK_AWK_SURGE = 43, MINE_ZK_AWK_REFLECT = 44;
     static final int MINE_AWK_SURGE_R = 10;
@@ -8268,7 +8271,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         if (hp - dmgSum > 0 && !MINE_AWK.isEmpty()) { int ad = mineAwkHit(userName, map, x, y, lv, rb, items, now, hits, out); Object afx = out.remove(MINE_AWK_FIXED_KEY); if (afx instanceof Integer && (Integer) afx > 0) { awkFix += (Integer) afx; ad += (Integer) afx; } if (ad > 0) { dmgSum += ad; if (killerName == null) killerName = "각성 보스"; } } // [2026-12-06] 각성 보스 -- 절대영도 / 용암 해일 / 눈보라
         { Object kp = out.remove("dkKnockPend"); if (kp instanceof Integer && hp - dmgSum > 0) mineDkKnock(userName, map, x, y, now, out, (Integer) kp); } // [2026-12-01] 할버드 후려치기([2026-12-02] 피해는 떨어진 뒤)
         if (map.boat() && map.terrainAt(x, y) == '~') { // [2026-11-18] 바다 위 -- 몬스터 한 대 1%(고래 2%, 크라켄 3%), 촉수 내려찍기 25%, 물보라 5%. 0이 되면 배가 부서져 마을로(mineBoatHit). 등대 섬 위(배에서 내림)는 배가 안 맞는다
-            for (HashMap<String, Object> h : hits) if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); if (zk == 11) boatDmg += MINE_BOAT_SMASH_PCT * MINE_BOAT_UNIT; else if (zk == 12) boatDmg += MINE_BOAT_SPLASH_PCT * MINE_BOAT_UNIT; else if (zk == MINE_ZK_PK_SHOT) boatDmg += MINE_BOAT_PK_SHOT; else if (zk == MINE_ZK_PK_VOLLEY) boatDmg += MINE_BOAT_PK_VOLLEY; else if (zk == MINE_ZK_PK_HOOK) boatDmg += MINE_BOAT_PK_HOOK; /* [2026-12-08] 해적왕 */ }
+            for (HashMap<String, Object> h : hits) if (Boolean.TRUE.equals(h.get("zone"))) { int zk = intVal(h.get("zk"), -1); if (zk >= MINE_ZK_KR_TT && zk <= MINE_ZK_KR_MS) boatDmg += MINE_BOAT_AWK_KRK_PCT * MINE_BOAT_UNIT; /* [2026-12-28] 진 크라켄 -- 촉수 난타 · 먹물 · 아가리 · 소용돌이 */ else if (zk == 11) boatDmg += MINE_BOAT_SMASH_PCT * MINE_BOAT_UNIT; else if (zk == 12) boatDmg += MINE_BOAT_SPLASH_PCT * MINE_BOAT_UNIT; else if (zk == MINE_ZK_PK_SHOT) boatDmg += MINE_BOAT_PK_SHOT; else if (zk == MINE_ZK_PK_VOLLEY) boatDmg += MINE_BOAT_PK_VOLLEY; else if (zk == MINE_ZK_PK_HOOK) boatDmg += MINE_BOAT_PK_HOOK; /* [2026-12-08] 해적왕 */ }
             if (boatDmg > 0 && items.getOrDefault(S5MineMap.BOAT_ITEM, 0) > 0) {
                 long left = mineBoatHit(userName, items, boatDmg, out); // [2026-12-09] "1%가 아니고 고정 수치로" -- 선체 강화만큼 오래 버틴다
                 out.put("boatHp", Math.max(0, left));
@@ -8851,7 +8854,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final long MINE_KRK_SMASH_WARN = 3_000L, MINE_KRK_SMASH_GAP = 8_000L, MINE_KRK_SMASH_GAP_RAGE = 5_000L, MINE_KRK_STUN_MS = 8_000L, MINE_KRK_BARREL_BACK = 60_000L;
     static final double MINE_KRK_BARREL_PCT = 0.05, MINE_KRK_ARMOR = 0.3, MINE_KRK_STUN_MUL = 2.0;
     static final int MINE_KRK_SMASH_PERMIL = 200, MINE_KRK_SPLASH_PERMIL = 100;
-    static final int MINE_BOAT_HIT_PCT = 1, MINE_BOAT_WHALE_PCT = 2, MINE_BOAT_KRK_PCT = 3, MINE_BOAT_SMASH_PCT = 25, MINE_BOAT_SPLASH_PCT = 5;
+    static final int MINE_BOAT_HIT_PCT = 1, MINE_BOAT_WHALE_PCT = 2, MINE_BOAT_KRK_PCT = 3, MINE_BOAT_SMASH_PCT = 25, MINE_BOAT_SPLASH_PCT = 5, MINE_BOAT_AWK_KRK_PCT = 10;
     static final long MINE_KRK_STEP_MS = 1_200L, MINE_KRK_FIGHT_MS = 10_000L;
     static final int MINE_KRK_JUMP_MIN = 14, MINE_KRK_JUMP_MAX = 24;
     static final long MINE_KRK_BELL_CD = 90_000L, MINE_KRK_RES_IN = 7_000L, MINE_KRK_SHOT_GAP = 1_300L, MINE_KRK_RES_MAX = 40_000L, MINE_KRK_RES_SMASH1 = 2_600L, MINE_KRK_RES_SMASH_GAP = 4_000L, MINE_KRK_RES_WARN = 2_500L;
@@ -8887,7 +8890,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static void mineKrkGimmickUsed() { mineKrkGimmick = true; }
     /** 크라켄 체력 바닥(기믹 전 = 최대 체력 50%). 모든 피해 뒤 쓰러짐 판정 전에. */
     static void mineKrkFloor(MobState s, long now) {
-        if (!s.kraken || mineKrkGimmick || mineKrkMax <= 0) return;
+        if (!s.kraken || mineReqAwk() /* [2026-12-28] 진 크라켄에는 등대 · 바위 기믹이 없다 */ || mineKrkGimmick || mineKrkMax <= 0) return;
         int fl = mineKrkMax / 2;
         if (s.hp < fl) { s.hp = fl; if (!mineKrkFloorSaid) { mineKrkFloorSaid = true; mineKrkSay("🐙 크라켄의 몸이 단단히 굳어 꿈쩍도 하지 않아요...", now); } }
     }
@@ -10562,7 +10565,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 int wbB = s.hp; // [2026-11-15] 월드보스 기여도
                 s.hp -= dmg;
                 if (auraRange > 0) { auraMain = mineAuraMainHits(userName, map, type, hitCell, x, y, dir, auraRange, aura, atkBase, vul); for (int[] h : auraMain) { if (mob.type == S5MineMobs.PIRATE_TYPE) h[1] = Math.max(1, h[1] * MINE_PK_EL_TAKEN / 100); s.hp -= h[1]; } } // [2026-11-04] 검기 속성 피해 // [2026-12-09] 해적왕 속성 피해 90% 면역
-                if (mineWbU(items, MINE_ITEM_BH_ORB) > 0 && s.hp > 0 && RND.nextInt(100) < MINE_BH_ORB_PCT) { double omul = mineWbU(items, MINE_ITEM_BH_ORB) * /* [2026-12-10] 진 · 각인 */ mineTsElMul(items)[S5MineMobs.EL_WATER]; int odm = mob.type == S5MineMobs.WB_BOSS_TYPE ? (int) Math.round(MINE_BH_ORB_DMG * omul * MINE_PROC_BOSS_TAKEN) /* [2026-12-08] 베히모스는 물대포 50% 면역 -> [2026-12-09] 월드보스 모두 80% 덜 */ : mineProcDmg(type, mobMax, omul); /* [2026-12-07] 최대 체력 1% */ /* [2026-12-07] 물 세트 속성 피해 */ /* [2026-12-06] 재련 */ if (mob.type == S5MineMobs.PIRATE_TYPE) odm = Math.max(1, odm * MINE_PK_EL_TAKEN / 100); /* [2026-12-09] 해적왕 속성 피해 90% 면역 */ s.hp -= odm; out.put("waterCannon", odm); } // [2026-11-23] 베히모스의 수정구슬 -- 공중 물대포(물 속성 고정 20만)
+                if (mineWbU(items, MINE_ITEM_BH_ORB) > 0 && s.hp > 0 && RND.nextInt(100) < MINE_BH_ORB_PCT) { double omul = mineWbU(items, MINE_ITEM_BH_ORB) * /* [2026-12-10] 진 · 각인 */ mineTsElMul(items)[S5MineMobs.EL_WATER]; int odm = mob.type == S5MineMobs.WB_BOSS_TYPE ? (int) Math.round(MINE_BH_ORB_DMG * omul * MINE_PROC_BOSS_TAKEN) /* [2026-12-08] 베히모스는 물대포 50% 면역 -> [2026-12-09] 월드보스 모두 80% 덜 */ : mineProcDmg(type, mobMax, omul * mineKrkWater(type)); /* [2026-12-07] 최대 체력 1% */ /* [2026-12-07] 물 세트 속성 피해 */ /* [2026-12-06] 재련 */ if (mob.type == S5MineMobs.PIRATE_TYPE) odm = Math.max(1, odm * MINE_PK_EL_TAKEN / 100); /* [2026-12-09] 해적왕 속성 피해 90% 면역 */ s.hp -= odm; out.put("waterCannon", odm); } // [2026-11-23] 베히모스의 수정구슬 -- 공중 물대포(물 속성 고정 20만)
                 if (s.hp > 0 && mob.type != S5MineMobs.WB_BOSS_TYPE) { List<int[]> tsc = mineTsCannon(items, type, mobMax); if (!tsc.isEmpty()) { for (int[] q : tsc) { if (mob.type == S5MineMobs.PIRATE_TYPE) q[0] = Math.max(1, q[0] * MINE_PK_EL_TAKEN / 100); s.hp -= q[0]; } out.put("tsCannon", tsc); } } // [2026-12-07] 진 검 · 장갑 -- 그 속성 포격
                 if (mob.type == S5MineMobs.TREANT_TYPE) { // [2026-12-16] 나무 괴물 -- 불 · 번개 공격만(평타는 평타 속성, 검기는 그 속성 몫만, 포격 · 물대포는 무효)
                     boolean mOk = mineTreantEl(mineAtkEl(items));
@@ -14034,7 +14037,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         double pil = 1;
         if (t == S5MineMobs.TYPES.get(S5MineMobs.RAID_BOSS_TYPE) && mineAwkT(t)) { AwkState a = MINE_AWK_ST.get(MINE_AWK_RUINS); if (a != null) synchronized (a) { if (!a.pillars.isEmpty()) pil = MINE_AWK_PIL_TAKEN; } }
         double bt = mineBossLike(t) && t != S5MineMobs.TYPES.get(S5MineMobs.PIRATE_TYPE) /* 해적왕은 제 속성 면역(90%)이 더 세다 */ ? MINE_PROC_BOSS_TAKEN : 1.0; // [2026-12-09] 보스류 80% 덜
-        return Math.max(1, (int) Math.min(Integer.MAX_VALUE / 4, Math.round(Math.max(1, mobMax) * MINE_PROC_PCT / 100.0 * mul * pil * bt * mineAwkPartyTaken(t)))); // [2026-12-18] 진 보스 인원 체력
+        return Math.max(1, (int) Math.min(Integer.MAX_VALUE / 4, Math.round(Math.max(1, mobMax) * MINE_PROC_PCT / 100.0 * mul * pil * bt * mineAwkPartyTaken(t) / (mineAwkKrk(t) ? MINE_AWK_KRK_HP_X : 1)))); // [2026-12-18] 진 보스 인원 체력 // [2026-12-28] 진 크라켄 3배 체력
     }
     static final ThreadLocal<double[]> MINE_SWEEP_PCT = new ThreadLocal<>();
     static final ThreadLocal<Boolean> MINE_SWEEP_PEARL = new ThreadLocal<>(); // [2026-12-09] 진주목걸이 장비 회오리 중 -- 보스급에 물 피해 MINE_PEARL_BOSS_PCT%
@@ -14046,13 +14049,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         for (int e = 1; e <= 8; e++) for (int b : new int[] { 1, 4 }) {
             if ((m[e] & b) == 0 || RND.nextInt(100) >= MINE_TS_CANNON_PCT) continue;
             if (mul == null) mul = mineTsElMul(items);
-            o.add(new int[] { mineProcDmg(t, mobMax, mul[e]), e });
+            o.add(new int[] { mineProcDmg(t, mobMax, mul[e] * (e == S5MineMobs.EL_WATER ? mineKrkWater(t) : 1)), e });
         }
         for (int hp : new int[] { 0, 2 }) { int hm = mineHarmonyWornMask(items, hp); // [2026-12-09] 조화의 검 · 장갑 -- 켜진 속성마다 절반 확률 · 절반 피해
         if (hm != 0) for (int e = 1; e <= 8; e++) {
             if ((hm & (1 << e)) == 0 || RND.nextInt(1000) >= (int) Math.round(MINE_TS_CANNON_PCT * 10 * MINE_HARMONY_MUL)) continue;
             if (mul == null) mul = mineTsElMul(items);
-            o.add(new int[] { mineProcDmg(t, mobMax, mul[e] * MINE_HARMONY_MUL), e });
+            o.add(new int[] { mineProcDmg(t, mobMax, mul[e] * MINE_HARMONY_MUL * (e == S5MineMobs.EL_WATER ? mineKrkWater(t) : 1)), e });
         } }
         return o;
     }
