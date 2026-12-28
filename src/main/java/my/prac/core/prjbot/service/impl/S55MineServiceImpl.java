@@ -1751,7 +1751,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 int[] c = mineThunderBeside(map, x, y, s.fx, s.fy);
                 if (c != null) { s.fx = c[0]; s.fy = c[1]; s.lastMoveAt = now; }
                 h.put("pull", true);
-            } else { // 가까우면 들이받아 밀쳐낸다
+            } else if (!map.isAwkCopy()) { // 가까우면 들이받아 밀쳐낸다 // [2026-12-28] 진 천둥 황소는 기본 기술로 밀치지 않는다(천둥 질주만)
                 int[] k = mineThunderKnock(map, s.fx, s.fy, x, y, 4, mineWalkMode(items));
                 out.put("knockX", k[0]);
                 out.put("knockY", k[1]);
@@ -1773,9 +1773,11 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         } else if (dist <= 1 && now >= nx[2]) { // 붙어 있으면 밀쳐내고 근접 장판(보스 둘레 반지름 3)
             nx[2] = now + 8_000L + RND.nextInt(3_000);
             int d = mineCoatHit(items, Math.max(1, (int) Math.round(atk * MINE_SLAM_MULT * (0.8 + RND.nextDouble() * 0.4))), type.elem());
-            int[] k = mineThunderKnock(map, s.fx, s.fy, x, y, 3, mineWalkMode(items));
-            out.put("knockX", k[0]);
-            out.put("knockY", k[1]);
+            if (!map.isAwkCopy()) { // [2026-12-28] 진 천둥 황소는 내려찍어도 밀치지 않는다(장판 · 피해만)
+                int[] k = mineThunderKnock(map, s.fx, s.fy, x, y, 3, mineWalkMode(items));
+                out.put("knockX", k[0]);
+                out.put("knockY", k[1]);
+            }
             for (int ly = s.fy - 3; ly <= s.fy + 4; ly++) for (int lx = s.fx - 3; lx <= s.fx + 4; lx++)
                 if (map.inside(lx, ly) && Math.abs(lx - s.fx - 0.5) + Math.abs(ly - s.fy - 0.5) <= 4.5) mineShock(map).merge(ly * map.w + lx, now + MINE_FIELD_ZONE_MS, Math::max);
             h.put("thunder", "slam");
@@ -4280,7 +4282,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             int awkPick = -1;
             if (awk && !mineAwkChained(st, now) && now >= st.start + MINE_AWK_PAT_FIRST_MS) {
                 long[] ch = st.chain; long busy = Math.max(st.patBusy, ch != null && st.chainRes == 0 ? ch[8] : 0);
-                if (now >= busy + MINE_AWK_PAT_REST_MS - stage * 300L) awkPick = mineAwkNextPat(st);
+                // [2026-12-28] "진거룡 너무 패턴을 동시에 쓴다" -- 쉬는 틈 1.5초 -> 4초(단계마다 0.5초 짧게), 불새가 살아 있으면 3초 더
+                if (now >= busy + MINE_AWK_DRAGON_REST_MS - stage * 500L + (mineFirebirdAlive(a, now) ? MINE_AWK_BIRD_REST_MS : 0)) awkPick = mineAwkNextPat(st);
             }
             if (tbh && st.vulnUntil <= now && now >= st.start + MINE_AWK_PAT_FIRST_MS) { // [2026-12-23] 진 베히모스도 차례로 하나씩(번개 회로를 잇는 동안은 기다린다)
                 long[] cc = st.circ; long busy = Math.max(st.patBusy, cc != null && cc[4] == 0 ? cc[2] : 0);
@@ -4365,7 +4368,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 } // [2026-12-10] 불의 파도 -- {방향 0 서->동 / 1 동->서 / 2 북->남 / 3 남->북}
                 else st.zones.add(new long[] { cx, cy, at, ++st.zoneSeq, MINE_WB_PAT_R[k], k }); // 꼬리 휩쓸기 / 멸망의 숨결 -- 거룡 가운데에서
             }
-            if (now >= st.roarNext) { st.roarNext = now + MINE_WB_ROAR_GAP_MS - stage * 5_000L; st.roarAt = now; st.roarSeq++; }
+            // [2026-12-28] 진 거룡의 포효(기절)는 패턴 · 사슬이 진행 중이면 끝난 뒤에, 포효 중엔 다음 패턴도 기다린다
+            if (now >= st.roarNext && !(awk && (now < st.patBusy + 1_000L || (st.chain != null && st.chainRes == 0)))) { st.roarNext = now + MINE_WB_ROAR_GAP_MS - stage * 5_000L; st.roarAt = now; st.roarSeq++; if (awk) st.patBusy = Math.max(st.patBusy, now + MINE_WB_ROAR_MS); }
         }
     }
     // ---- [2026-11-16] 악마(악마의 들판) 기술 -- 나와 싸우는 동안(전투 턴마다): 2칸 넘게 떨어지면 MINE_DEMON_BLINK_MS마다 내 곁으로 순간이동,
@@ -5622,7 +5626,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             }
             if (mob.type == S5MineMobs.THUNDER_BOSS_TYPE) { // [2026-12-16] 각성 천둥 황소 -- 싸움터 기술
                 double ccx = bx + 1.0, ccy = by + 1.0;
-                if (a.rods.isEmpty() && now >= a.rodAt) { // 피뢰침 대방전
+                if (a.rods.isEmpty() && now >= a.rodAt && (a.stHit == 0 || now > a.stHit + 1_500L)) { // 피뢰침 대방전 // [2026-12-28] 천둥 질주(밀치기)가 끝난 뒤에
                     a.rodAt = now + (rage ? 28_000L : 35_000L);
                     for (int t = 0; t < 120 && a.rods.size() < 3; t++) {
                         double ang = Math.PI * 2 * (a.rods.size() + RND.nextDouble() * 0.7) / 3;
@@ -5643,7 +5647,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                         mineAwkSay(a, "⛓️ 번개 사슬! " + mineNick(a.chWho) + "에게 표식 -- " + MINE_TH_CH_WARN / 1000 + "초 뒤 " + MINE_TH_CH_R + "칸 안 사람에게 이어 튀어요, 흩어져요!", now);
                     }
                 }
-                if ((long) s.hp * 10 < (long) bmax * 3 && now >= a.stAt && (a.stHit == 0 || now > a.stHit + 1_500L)) { // 천둥 질주 -- 체력 30% 아래
+                if ((long) s.hp * 10 < (long) bmax * 3 && now >= a.stAt && a.rods.isEmpty() && (a.stHit == 0 || now > a.stHit + 1_500L)) { // 천둥 질주 -- 체력 30% 아래 // [2026-12-28] 피뢰침 대방전 중엔 안 한다
                     a.stAt = now + (rage ? MINE_TH_ST_GAP_RAGE : MINE_TH_ST_GAP);
                     Object[] far = null; double fd = -1;
                     for (Object[] p : mineAwkPeople(map, userName, x, y, now)) { double d = Math.hypot((Integer) p[1] + 0.5 - ccx, (Integer) p[2] + 0.5 - ccy); if (d <= MINE_TH_ARENA + 4 && d > fd) { fd = d; far = p; } }
@@ -6863,7 +6867,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 mineGossipAdd(nm + " 님이 사슬 " + n + "개로 각성한 거룡을 끌어내렸대요!");
             } else { st.landBurst = true; st.moveNext = now; }
         }
-        if (now >= st.chainNext && now >= st.patBusy && (c == null || st.chainRes != 0) && !mineAwkChained(st, now)) { // [2026-12-11] 패턴 중엔 사슬도 기다린다
+        if (now >= st.chainNext && now >= st.patBusy + 2_000L && (c == null || st.chainRes != 0) && !mineAwkChained(st, now)) { // [2026-12-11] 패턴 중엔 사슬도 기다린다 // [2026-12-28] 끝나고 2초 뒤
             st.chainNext = now + MINE_AWK_CHAIN_GAP_MS - stage * 5_000L;
             S5MineMap a = S5MineMap.get(S5MineMap.CASTLE);
             if (a == null) return;
@@ -6884,6 +6888,13 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  불의 파도 = 방벽 하나(뭉친 곳과 조금 떨어진, 뛰어가면 닿는 곳) / 용암 소용돌이 = 둘 중 하나를 점점 줄여 없앰 / 유성우 = 둘이 각자 안전 칸으로 순간이동해 3x3 보호막.
     static final long MINE_AWK_VORTEX_FADE_MS = 4_000L;
     /** [2026-12-11] 각성 거룡 패턴 k가 터진 뒤 이어지는 시간(그동안 다른 패턴은 나오지 않는다). */
+    static final long MINE_AWK_DRAGON_REST_MS = 4_000L, MINE_AWK_BIRD_REST_MS = 3_000L; // [2026-12-28] 진 거룡 패턴 사이 틈(진 베히모스는 아래 값)
+    /** 동쪽 성곽에 살아 있는 불새가 있는지. */
+    static boolean mineFirebirdAlive(S5MineMap map, long now) {
+        if (map == null) return false;
+        for (S5MineMap.Mob mb : map.mobs()) { if (mb.type != S5MineMobs.FIREBIRD_TYPE) continue; MobState ms = MINE_MOB_STATE.get(mineMobKey(map, mb.id)); if (ms != null && ms.deadUntil <= now) return true; }
+        return false;
+    }
     static final long MINE_AWK_PAT_FIRST_MS = 6_000L, MINE_AWK_PAT_REST_MS = 1_500L; // 첫 패턴 · 패턴 사이 쉬는 틈(체력 단계마다 0.3초씩 짧게)
     // ---- [2026-12-23] 진 베히모스 기술(21~27) · 번개 회로 잇기 -- 위 mineWbTbh 설명.
     static final long MINE_TBH_CIRC_FIRST_MS = 35_000L, MINE_TBH_CIRC_GAP_MS = 55_000L, MINE_TBH_CIRC_MS = 9_000L, MINE_TBH_BUBBLE_MS = 5_000L;
@@ -7018,7 +7029,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             st.awkLast = k; return k;
         }
     }
-    static long mineAwkPatLen(int k) { return k == 23 ? 4_500L : k == 24 ? 1_800L : k == 21 ? 1_500L : k == 22 || k == 25 ? 1_200L : k == 26 ? 800L /* [2026-12-23] 진 베히모스 */ : k == 13 ? 500L /* [2026-12-11] 소용돌이가 도는 동안에도 다른 패턴 */ : k == 16 ? MINE_AWK_WALL_MS : k == 10 ? 3_000L : k == 12 ? 2_600L : k == 14 ? 1_800L : k == 15 ? 2_000L : 1_000L; }
+    static long mineAwkPatLen(int k) { return k == 23 ? 4_500L : k == 24 ? 1_800L : k == 21 ? 1_500L : k == 22 || k == 25 ? 1_200L : k == 26 ? 800L /* [2026-12-23] 진 베히모스 */ : k == 13 ? MINE_AWK_VORTEX_MS /* [2026-12-28] 소용돌이가 도는 동안엔 다른 패턴 없음(12-11엔 500ms) */ : k == 16 ? MINE_AWK_WALL_MS : k == 10 ? 3_000L : k == 12 ? 2_600L : k == 14 ? 1_800L : k == 15 ? 2_000L : 1_000L; }
     /** 싸우는 사람(최근 때린, 내성 안) 자리. */
     List<int[]> mineAwkFighters(WbState st, long now) {
         List<int[]> ps = new ArrayList<>();
