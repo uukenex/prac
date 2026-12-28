@@ -10891,7 +10891,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static final double[] MINE_RANK_GEM_MUL = { 0.7, 1.0, 2.0 };
     List<HashMap<String, Object>> mineMobDrops(String userName, S5MineMap map, S5MineMobs.Type type, StringBuilder msg, int rank) {
         List<HashMap<String, Object>> drops = mineMobDrops0(userName, map, type, msg, rank);
-        if (!type.boss && !type.noReward && (type.chaos || !type.minion)) mineStardustDrop(userName, msg, drops); // [2026-12-28] 보스 · 소환된 몬스터는 빼고 모두
+        if (!type.boss && !type.noReward && (type.chaos || !type.minion)) mineStardustDrop(userName, type, msg, drops); // [2026-12-28] 보스 · 소환된 몬스터는 빼고 모두
         return drops;
     }
     List<HashMap<String, Object>> mineMobDrops0(String userName, S5MineMap map, S5MineMobs.Type type, StringBuilder msg, int rank) {
@@ -14471,15 +14471,17 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             default: return "sword";
         }
     }
-    // ---- [2026-12-28] 스타더스트 -- "모든 일반 몬스터에게 조각 5% · 파편 0.5%, 조각 10개 = 파편 1개, 파편 10개 = 스타더스트 Lv.1(저절로), 같은 레벨 3개 + 별빛석으로 다음 레벨,
+    // ---- [2026-12-28] 스타더스트 -- "모든 일반 몬스터에게 조각 5% · 결정 0.5%, 조각 10개 = 결정 1개, 결정 10개 = 스타더스트 Lv.1(저절로), 같은 레벨 3개 + 별빛석으로 다음 레벨,
     //  1개만 장착, 10레벨 장착 시 25만 정도" -> Lv.1 공격력 · 최대 체력 +500, 레벨마다 2배(Lv.10 = +256,000). 별빛석 = 만드는 레벨 x 10. 장착 레벨은 광산 아이템 STARDUST_ON.
     static final String MINE_ITEM_STARDUST = "STARDUST_ON";
     static final int MINE_SD_SHARD_P1K = 50, MINE_SD_FRAG_P1K = 5, MINE_SD_CONVERT = 10, MINE_SD_MERGE = 3, MINE_SD_STAR_PER_LV = 10, MINE_SD_BASE = 500;
     static int mineStardustBonus(int lv) { return lv <= 0 ? 0 : MINE_SD_BASE << (Math.min(S5MineMap.STARDUST_CODES.length, lv) - 1); }
     static int mineStardustBonus(Map<String, Integer> items) { return mineStardustBonus(items.getOrDefault(MINE_ITEM_STARDUST, 0)); }
-    /** 일반 몬스터 처치 -- 조각 / 파편 드랍(따로 굴림). */
-    void mineStardustDrop(String userName, StringBuilder msg, List<HashMap<String, Object>> drops) {
-        boolean shard = RND.nextInt(1000) < MINE_SD_SHARD_P1K, frag = RND.nextInt(1000) < MINE_SD_FRAG_P1K;
+    /** 일반 몬스터 처치 -- 조각 / 결정 드랍(따로 굴림). 드랍률 만찬은 타고, 행운의 주문서는 안 탄다. 마물의 숲 입구 마물은 절반(장비 드랍과 같은 조건). */
+    void mineStardustDrop(String userName, S5MineMobs.Type type, StringBuilder msg, List<HashMap<String, Object>> drops) {
+        int pct = 100 + mineFeastPct(mineItems(userName), MINE_FEAST_DROP, System.currentTimeMillis());
+        if (java.util.Arrays.asList(type.maps).contains(S5MineMap.WESTROAD)) pct /= 2;
+        boolean shard = RND.nextInt(100_000) < MINE_SD_SHARD_P1K * pct, frag = RND.nextInt(100_000) < MINE_SD_FRAG_P1K * pct;
         if (shard) {
             dao.addUserOre(userName, S5MineMap.STARDUST_SHARD_CODE, 1);
             drops.add(mineDrop(S5MineMap.STARDUST_SHARD_GRADE, S5MineMap.STARDUST_SHARD_NAME, 1));
@@ -14492,7 +14494,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
         }
         if (shard || frag) mineStardustConvert(userName, msg, drops);
     }
-    /** 조각 10개 -> 파편 1개, 파편 10개 -> 스타더스트 Lv.1. */
+    /** 조각 10개 -> 결정 1개, 결정 10개 -> 스타더스트 Lv.1. */
     void mineStardustConvert(String userName, StringBuilder msg, List<HashMap<String, Object>> drops) {
         Map<String, Integer> have = mineOreHave(userName);
         int frags = have.getOrDefault(S5MineMap.STARDUST_FRAG_CODE, 0), up = have.getOrDefault(S5MineMap.STARDUST_SHARD_CODE, 0) / MINE_SD_CONVERT;

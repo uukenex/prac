@@ -214,8 +214,8 @@ public final class S5MineMap {
     public static final int SQ_MEDAL_R_GRADE = 87;
     public static final String SUN_STONE_CODE = "SUNLIGHT", SUN_STONE_NAME = "햇빛석"; // [2026-11-23] 두 번째 월드보스 하늘고래 베히모스 보상
     public static final int SUN_STONE_GRADE = 85;
-    // [2026-12-28] 스타더스트 -- 조각(130) · 파편(131) · Lv.1~10(132~141). 보유는 TBOT_S5_USER_ORE.
-    public static final String STARDUST_SHARD_CODE = "STARDUST_SHARD", STARDUST_SHARD_NAME = "스타더스트 조각", STARDUST_FRAG_CODE = "STARDUST_FRAG", STARDUST_FRAG_NAME = "스타더스트 파편";
+    // [2026-12-28] 스타더스트 -- 조각(130) · 결정(131) · Lv.1~10(132~141). 보유는 TBOT_S5_USER_ORE.
+    public static final String STARDUST_SHARD_CODE = "STARDUST_SHARD", STARDUST_SHARD_NAME = "스타더스트 조각", STARDUST_FRAG_CODE = "STARDUST_FRAG", STARDUST_FRAG_NAME = "스타더스트 결정";
     public static final String[] STARDUST_CODES = { "STARDUST_1", "STARDUST_2", "STARDUST_3", "STARDUST_4", "STARDUST_5", "STARDUST_6", "STARDUST_7", "STARDUST_8", "STARDUST_9", "STARDUST_10" };
     public static final int STARDUST_SHARD_GRADE = 130, STARDUST_FRAG_GRADE = 131, STARDUST_LV1_GRADE = 132;
     // [2026-12-01] 신규 보스(몰락한 용병왕 · 호수 대왕 메기) 보상 -- 용병 장비 칸을 +1~+10으로(왕도 용병소 햇빛 대장장이)
