@@ -5187,7 +5187,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  대소용돌이(93): 체력 30% 아래, 6초 뒤 싸움터 전체 -- 공기 방울 셋(3x3) 위만 안전.
     //  피해는 진 보로네오와 같은 정해진 양(160레벨 기준 최대 체력 20% x 2, MINE_BR_FIX_*). 기술은 하나씩만(앞 기술이 끝나기 전엔 3초씩 미룬다).
     static final int MINE_KR_TT_LEN = 14, MINE_KR_INK_R = 2, MINE_KR_MW_R = 3;
-    static final long MINE_KR_TT_WARN = 2_000L, MINE_KR_TT_GAP = 1_200L, MINE_KR_INK_WARN = 2_200L, MINE_KR_MW_WARN = 5_000L, MINE_KR_MS_WARN = 6_000L, MINE_KR_INK_STUN = 1_000L;
+    static final long MINE_KR_TT_WARN = 1_400L /* [2026-12-28] 2.0 -> 1.4초 */, MINE_KR_TT_GAP = 1_200L, MINE_KR_INK_WARN = 1_500L /* [2026-12-28] 2.2 -> 1.5초 */, MINE_KR_MW_WARN = 5_000L, MINE_KR_MS_WARN = 6_000L, MINE_KR_INK_STUN = 1_000L;
     static final double MINE_KR_TT_W = 1.5, MINE_KR_ARENA = 20.0;
     static final int MINE_ZK_KR_TT = 90, MINE_ZK_KR_INK = 91, MINE_ZK_KR_MW = 92, MINE_ZK_KR_MS = 93;
     static boolean mineKrBusy(AwkState a, long now) { return (a.ktHit > 0 && now < a.ktHit + MINE_KR_TT_GAP + 1_200L) || (a.inkHit > 0 && now < a.inkHit + 1_500L) || (a.mwHit > 0 && now < a.mwHit + 1_500L) || (a.voHit > 0 && now < a.voHit + 1_500L); }
@@ -5548,9 +5548,9 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 List<Object[]> ps = new ArrayList<>();
                 for (Object[] p : mineAwkPeople(map, userName, x, y, now)) if (Math.hypot((Integer) p[1] + 0.5 - ccx, (Integer) p[2] + 0.5 - ccy) <= MINE_KR_ARENA) ps.add(p);
                 if ((long) s.hp * 10 < (long) bmax * 3 && now >= a.voAt) { // 대소용돌이(체력 30% 아래) -- 먼저
-                    if (busy) a.voAt = now + 2_000L;
+                    if (busy) a.voAt = now + 1_000L;
                     else {
-                        a.voAt = now + 30_000L; a.voX = ccx; a.voY = ccy; a.voBub.clear(); a.voSeen.clear();
+                        a.voAt = now + 15_000L; /* [2026-12-28] 진 크라켄 "공격속도 2배" */ a.voX = ccx; a.voY = ccy; a.voBub.clear(); a.voSeen.clear();
                         double a0 = RND.nextDouble() * Math.PI * 2;
                         for (int i = 0; i < 3; i++) {
                             double ang = a0 + Math.PI * 2 * i / 3 + (RND.nextDouble() - 0.5) * 0.6;
@@ -5563,26 +5563,26 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                     }
                 }
                 if (now >= a.ktAt) { // 촉수 난타
-                    if (busy) a.ktAt = now + 3_000L;
+                    if (busy) a.ktAt = now + 1_500L;
                     else {
-                        a.ktAt = now + (rage ? 16_000L : 20_000L);
+                        a.ktAt = now + (rage ? 8_000L : 10_000L);
                         a.ktX = ccx; a.ktY = ccy; a.ktRot = RND.nextInt(2); a.ktHit = now + MINE_KR_TT_WARN; a.ktSeen1.clear(); a.ktSeen2.clear(); busy = true;
                         mineAwkSay(a, "🐙 촉수 난타! 여덟 갈래 촉수가 차례로 내려쳐요 -- 촉수 사이로!", now);
                     }
                 }
                 if (now >= a.inkAt) { // 먹물 폭탄
-                    if (busy || ps.isEmpty()) a.inkAt = now + 3_000L;
+                    if (busy || ps.isEmpty()) a.inkAt = now + 1_500L;
                     else {
-                        a.inkAt = now + (rage ? 21_000L : 26_000L);
+                        a.inkAt = now + (rage ? 10_500L : 13_000L);
                         a.inkPts.clear(); for (Object[] p : ps) a.inkPts.add(new int[] { (Integer) p[1], (Integer) p[2] });
                         a.inkHit = now + MINE_KR_INK_WARN; a.inkSeen.clear(); busy = true;
                         mineAwkSay(a, "🖤 먹물 폭탄! 발밑에 먹물이 떨어져요 -- 자리를 옮겨요!", now);
                     }
                 }
                 if (now >= a.mwAt) { // 심해의 아가리
-                    if (busy || ps.isEmpty()) a.mwAt = now + 3_000L;
+                    if (busy || ps.isEmpty()) a.mwAt = now + 1_500L;
                     else {
-                        a.mwAt = now + (rage ? 26_000L : 32_000L);
+                        a.mwAt = now + (rage ? 13_000L : 16_000L);
                         a.mwWho = (String) ps.get(RND.nextInt(ps.size()))[0]; a.mwHit = now + MINE_KR_MW_WARN; a.mwDone = false; a.mwN = 0; a.mwAr = ps.size(); a.mwSeen.clear(); a.mwGroup.clear(); busy = true;
                         mineAwkSay(a, "🦑 심해의 아가리! " + mineNick(a.mwWho) + " 님 발밑이 열려요 -- " + MINE_KR_MW_WARN / 1000 + "초 안에 모여서 나눠 받아요!", now);
                     }
@@ -8206,7 +8206,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
                 }
                 Long last = e.mobs.get(id);
                 boolean shatterNow = iceHeld && id == boss.id; // [2026-10-30] 언 사람에게 닿는 순간(공격 간격 대기 없이) 즉사
-                if (dist <= 1 && !splitting && !type.venom && !S5MineMobs.diving(type, id, now) && (shatterNow || last == null || now - last >= (S5MineMobs.sqIndex(map.mobs().get(id).type) >= 0 ? MINE_SQ_HIT_MS : mineAwkRage(type, s) ? MINE_MOB_STRIKE_GAP_MS / 2 /* [2026-12-06] 각성 광폭화 */ : MINE_MOB_STRIKE_GAP_MS)) && hp - dmgSum > 0) { // [2026-11-23] 최강다람쥐 = 1초에 7번 // [2026-11-18] 물속에선 안 때린다
+                if (dist <= 1 && !splitting && !type.venom && !S5MineMobs.diving(type, id, now) && (shatterNow || last == null || now - last >= (S5MineMobs.sqIndex(map.mobs().get(id).type) >= 0 ? MINE_SQ_HIT_MS : mineAwkRage(type, s) || mineAwkKrk(type) /* [2026-12-28] 진 크라켄 공격속도 2배 */ ? MINE_MOB_STRIKE_GAP_MS / 2 /* [2026-12-06] 각성 광폭화 */ : MINE_MOB_STRIKE_GAP_MS)) && hp - dmgSum > 0) { // [2026-11-23] 최강다람쥐 = 1초에 7번 // [2026-11-18] 물속에선 안 때린다
                     int d = mineCoatHit(items, Math.max(1, (int) Math.round(S5MineMobs.atk(type, map.mobs().get(id).rank) * mineChaosAtk(type, userName) * mineNightAtk(map, type, now) * mineBoroMul(map.mobs().get(id).type, now) * (0.8 + RND.nextDouble() * 0.4)))); // [2026-11-05] 마물의 숲 밤 2배 // [2026-10-29] 개체 단계, [2026-10-26] 방한 외투 = 2배([2026-10-28] 갑옷 1.5배)
                     d = mineHitCap(d, lv, rb); // [2026-12-17] 모든 맵 한 방 상한 // [2026-12-13] 마계 한 방 상한
                     if (map.mobs().get(id).type == S5MineMobs.WB_BOSS_TYPE) d = Math.max(1, (int) Math.round(mineHpFull(lv, rb) * MINE_WB_MELEE_PCT * mineWbDmgMul())); // [2026-11-15] 월드보스 근접 = 최대 체력 %
