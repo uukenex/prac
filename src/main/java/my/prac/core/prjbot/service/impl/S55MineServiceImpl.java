@@ -4288,8 +4288,8 @@ public abstract class S55MineServiceImpl implements BotS5Service {
             int awkPick = -1;
             if (awk && !mineAwkChained(st, now) && now >= st.start + MINE_AWK_PAT_FIRST_MS) {
                 long[] ch = st.chain; long busy = Math.max(st.patBusy, ch != null && st.chainRes == 0 ? ch[8] : 0);
-                // [2026-12-28] "진거룡 너무 패턴을 동시에 쓴다" -- 쉬는 틈 1.5초 -> 4초(단계마다 0.5초 짧게), 불새가 살아 있으면 3초 더
-                if (now >= busy + MINE_AWK_DRAGON_REST_MS - stage * 500L + (mineFirebirdAlive(a, now) ? MINE_AWK_BIRD_REST_MS : 0)) awkPick = mineAwkNextPat(st);
+                // [2026-12-28] "진거룡 너무 패턴을 동시에 쓴다" -- 쉬는 틈 1.5초 -> 4초(단계마다 0.5초 짧게)
+                if (now >= busy + MINE_AWK_DRAGON_REST_MS - stage * 500L) awkPick = mineAwkNextPat(st);
             }
             if (tbh && st.vulnUntil <= now && now >= st.start + MINE_AWK_PAT_FIRST_MS) { // [2026-12-23] 진 베히모스도 차례로 하나씩(번개 회로를 잇는 동안은 기다린다)
                 long[] cc = st.circ; long busy = Math.max(st.patBusy, cc != null && cc[4] == 0 ? cc[2] : 0);
@@ -6894,13 +6894,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     //  불의 파도 = 방벽 하나(뭉친 곳과 조금 떨어진, 뛰어가면 닿는 곳) / 용암 소용돌이 = 둘 중 하나를 점점 줄여 없앰 / 유성우 = 둘이 각자 안전 칸으로 순간이동해 3x3 보호막.
     static final long MINE_AWK_VORTEX_FADE_MS = 4_000L;
     /** [2026-12-11] 각성 거룡 패턴 k가 터진 뒤 이어지는 시간(그동안 다른 패턴은 나오지 않는다). */
-    static final long MINE_AWK_DRAGON_REST_MS = 4_000L, MINE_AWK_BIRD_REST_MS = 3_000L; // [2026-12-28] 진 거룡 패턴 사이 틈(진 베히모스는 아래 값)
-    /** 동쪽 성곽에 살아 있는 불새가 있는지. */
-    static boolean mineFirebirdAlive(S5MineMap map, long now) {
-        if (map == null) return false;
-        for (S5MineMap.Mob mb : map.mobs()) { if (mb.type != S5MineMobs.FIREBIRD_TYPE) continue; MobState ms = MINE_MOB_STATE.get(mineMobKey(map, mb.id)); if (ms != null && ms.deadUntil <= now) return true; }
-        return false;
-    }
+    static final long MINE_AWK_DRAGON_REST_MS = 4_000L; // [2026-12-28] 진 거룡 패턴 사이 틈(진 베히모스는 아래 값)
     static final long MINE_AWK_PAT_FIRST_MS = 6_000L, MINE_AWK_PAT_REST_MS = 1_500L; // 첫 패턴 · 패턴 사이 쉬는 틈(체력 단계마다 0.3초씩 짧게)
     // ---- [2026-12-23] 진 베히모스 기술(21~27) · 번개 회로 잇기 -- 위 mineWbTbh 설명.
     static final long MINE_TBH_CIRC_FIRST_MS = 35_000L, MINE_TBH_CIRC_GAP_MS = 55_000L, MINE_TBH_CIRC_MS = 9_000L, MINE_TBH_BUBBLE_MS = 5_000L;
@@ -7031,7 +7025,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     static int mineAwkNextPat(WbState st) {
         synchronized (st.awkBag) {
             int k;
-            do { k = 9 + RND.nextInt(8); } while (k == st.awkLast);
+            do { k = 9 + RND.nextInt(6); } while (k == st.awkLast); // [2026-12-28] "쫄 소환(불새 15) · 십자 불벽(화염 장벽 16) 없애줘" -- 9~14만
             st.awkLast = k; return k;
         }
     }
