@@ -14480,7 +14480,7 @@ public abstract class S55MineServiceImpl implements BotS5Service {
     // ---- [2026-12-28] 스타더스트 -- "모든 일반 몬스터에게 조각 5% · 결정 0.5%, 조각 10개 = 결정 1개, 결정 10개 = 스타더스트 Lv.1(저절로), 같은 레벨 3개 + 별빛석으로 다음 레벨,
     //  1개만 장착, 10레벨 장착 시 25만 정도" -> Lv.1 공격력 · 최대 체력 +500, 레벨마다 2배(Lv.10 = +256,000). 별빛석 = 만드는 레벨 x 10. 장착 레벨은 광산 아이템 STARDUST_ON.
     static final String MINE_ITEM_STARDUST = "STARDUST_ON";
-    static final int MINE_SD_SHARD_P1K = 50, MINE_SD_FRAG_P1K = 5, MINE_SD_CONVERT = 10, MINE_SD_MERGE = 3, MINE_SD_STAR_PER_LV = 10, MINE_SD_BASE = 500;
+    static final int MINE_SD_SHARD_P1K = 50, MINE_SD_FRAG_P1K = 15 /* [2027-01-01] 결정 드랍 3배 */, MINE_SD_CONVERT = 10, MINE_SD_MERGE = 3, MINE_SD_STAR_PER_LV = 2 /* [2027-01-01] 별빛석 1/5 */, MINE_SD_BASE = 500;
     static int mineStardustBonus(int lv) { return lv <= 0 ? 0 : MINE_SD_BASE << (Math.min(S5MineMap.STARDUST_CODES.length, lv) - 1); }
     static int mineStardustBonus(Map<String, Integer> items) { return mineStardustBonus(items.getOrDefault(MINE_ITEM_STARDUST, 0)); }
     /** 일반 몬스터 처치 -- 조각 / 결정 드랍(따로 굴림). 드랍률 만찬은 타고, 행운의 주문서는 안 탄다. 마물의 숲 입구 마물은 절반(장비 드랍과 같은 조건). */

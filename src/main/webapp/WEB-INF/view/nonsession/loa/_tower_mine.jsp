@@ -11671,7 +11671,7 @@ var TowerMine = (function () {
   // [2026-10-28] "장비 버튼 -> 캐러셀, 장착 탭과 치장 탭으로 나눠서 둘 다 조정" -- 장착: 반지/옷/장갑 줄, 치장: 가진 치장만 부위별 줄(입기/기본으로)
   var equipTab = 'gear';
   function equipTabGo(t) { equipTab = t; dustStep = null; if (smithOpen) renderSmith(smithNpc); }
-  // ---- [2026-12-28] 스타더스트 탭(시안 승인) -- 조각 · 결정 모으기, 1개만 장착, 같은 레벨 3개 + 별빛석(만드는 레벨 x 10)으로 합성
+  // ---- [2026-12-28] 스타더스트 탭(시안 승인) -- 조각 · 결정 모으기, 1개만 장착, 같은 레벨 3개 + 별빛석(만드는 레벨 x 2)으로 합성
   var dustStep = null; // null = 목록, {up: 재료 레벨} = 합성 확인, {done: 만든 레벨} = 결과
   function sdHave(lv) { return oreHave(131 + lv); }
   function sdFx(lv) { return (500 * Math.pow(2, lv - 1)).toLocaleString(); }
@@ -11691,7 +11691,7 @@ var TowerMine = (function () {
   function dustHtml() {
     var on = st.dust | 0, ss = oreHave(6), h = '';
     if (dustStep && dustStep.up) {
-      var u = dustStep.up, cost = (u + 1) * 10;
+      var u = dustStep.up, cost = (u + 1) * 2;
       return '<div class="sd-box"><b>⭐ 스타더스트 합성</b><div class="sd-flow"><div>' + sdStar(u, 30) + sdStar(u, 30) + sdStar(u, 30) + '<small>Lv.' + u + ' × 3<br>(보유 ' + sdHave(u) + ')</small></div><span class="ar">＋</span><div><span style="font-size:28px">⭐</span><small>별빛석 ' + cost + '<br>(보유 ' + ss.toLocaleString() + ')</small></div><span class="ar">→</span><div>'
           + sdStar(u + 1, 40) + '<small><b style="color:' + SD_COL[u] + '">Lv.' + (u + 1) + ' × 1</b><br>+' + sdFx(u + 1) + '</small></div></div></div>'
           + '<div class="mine-ask">합성하면 재료는 사라져요. 실패 없이 반드시 성공해요.' + (on === u && sdHave(u) <= 3 ? '<br><b style="color:#ffb0a0">장착 중인 Lv.' + u + '도 재료로 쓰여 장착이 풀려요.</b>' : '') + '</div>'
@@ -11703,7 +11703,7 @@ var TowerMine = (function () {
           + '<div class="mine-smith-menu"><button type="button" onclick="TowerMine.dustAct(\'wear:' + d + '\')">바로 장착</button><button type="button" onclick="TowerMine.dustStep(null)">확인</button></div>';
     }
     var bar = function (name, have, to) { return '<div class="sd-bar"><span class="l">' + name + '</span><span class="g"><i style="width:' + Math.min(100, have * 10) + '%"></i></span><b>' + have + ' / 10</b><small>→ ' + to + '</small></div>'; };
-    h += '<div class="sd-box">' + bar('조각', oreHave(130), '결정 1개') + bar('결정', oreHave(131), 'Lv.1 1개') + '<small class="sd-note">일반 몬스터 처치: 조각 5% · 결정 0.5% · 10개가 모이면 저절로 바뀌어요</small></div>';
+    h += '<div class="sd-box">' + bar('조각', oreHave(130), '결정 1개') + bar('결정', oreHave(131), 'Lv.1 1개') + '<small class="sd-note">일반 몬스터 처치: 조각 5% · 결정 1.5% · 10개가 모이면 저절로 바뀌어요</small></div>';
     h += on ? '<div class="sd-box sd-now">' + sdStar(on, 34) + '<span><b style="color:' + SD_COL[on - 1] + '">장착 중 · 스타더스트 Lv.' + on + '</b><br>공격력 +' + sdFx(on) + ' · 최대 체력 +' + sdFx(on) + '</span></div>'
         : '<div class="sd-box sd-now"><span>장착한 스타더스트가 없어요. 1개만 장착할 수 있어요.</span></div>';
     h += '<div class="cos-slot-h">합성 <small>같은 레벨 3개 + 별빛석 → 다음 레벨 1개 · ⭐ 보유 ' + ss.toLocaleString() + '</small></div>';
